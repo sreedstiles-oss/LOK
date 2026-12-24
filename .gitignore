@@ -1,0 +1,8 @@
+# Original game data and anything converted from it: not ours to publish.
+/data/
+*.dbm
+*.dbt
+*.dbc
+tiles.png
+critters.png
+__pycache__/
