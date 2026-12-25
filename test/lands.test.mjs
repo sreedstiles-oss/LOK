@@ -41,6 +41,21 @@ test('each land can be crossed on foot from its own town', real, () => {
   }
 });
 
+test('no hidden door stands on the way from the stables to the dark city', real, () => {
+  const world = createWorld(load());
+  const at = (id, x, y) => [LEVELS[id].x0 + x, LEVELS[id].y0 + y];
+  const start = at('stables', 5, 14), seen = new Set([world.key(...start)]), todo = [start];
+  while (todo.length) {
+    const [x, y] = todo.pop();
+    const next = DIRS.slice(0, 4).map(([dx, dy]) => [x + dx, y + dy]).filter(([nx, ny]) => !world.at(nx, ny).solid);
+    const link = world.stairs.get(world.key(x, y));
+    if (link) next.push([link.x, link.y]);
+    for (const c of next) if (['stables', 'darkcity'].includes(levelAt(...c)) && !seen.has(world.key(...c))) { seen.add(world.key(...c)); todo.push(c); }
+  }
+  assert.ok(seen.has(world.key(...at('stables', 38, 3))), 'the stairs');
+  assert.ok(seen.has(world.key(...at('darkcity', 57, 20))), 'the avenue');
+});
+
 test('every bounty of the lands has its quarry, and pays no less than the one before', real, () => {
   const game = setup({ populate: true, seed: 3 });
   for (const { id } of LANDS) {

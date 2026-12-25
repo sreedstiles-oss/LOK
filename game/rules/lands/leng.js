@@ -60,7 +60,7 @@ const stables = plan(56, 32, 13, 'floor', 'rock');
   p.house(3, 6, 24, 22, 'log', 'dirt', { doors: [[24, 14]] });
   for (let x = 5; x <= 20; x += 5) { p.wall('log', [x, 7, x, 10], [x, 18, x, 21]); p.put('reeds', [x + 2, 8], [x + 3, 20]); }
   p.sow('stones', 0.05, 'dirt');
-  p.house(24, 9, 34, 19, 'dungeon', 'floor', { doors: [[24, 14]], secrets: [[29, 9]] }).put('cot', [26, 11], [26, 17], [32, 17]).put('campfire', [30, 15]);
+  p.house(24, 9, 34, 19, 'dungeon', 'floor', { doors: [[24, 14], [29, 9]] }).put('cot', [26, 11], [26, 17], [32, 17]).put('campfire', [30, 15]);
   p.box(29, 3, 29, 8, 'floor').box(29, 3, 37, 4, 'floor').house(36, 1, 40, 6, 'dungeon', 'floor', { gaps: [[36, 3], [36, 4]] });
   // The ninja's own rooms. Only a heap of bones leads there.
   p.house(38, 11, 54, 30, 'log', 'logs', {}).wall('log', [44, 11, 44, 22], [44, 22, 50, 22]).box(50, 23, 50, 23, 'logs');
@@ -109,7 +109,7 @@ const city = plan(70, 48, 15, 'torn');
   // The grand avenue, and the mausoleum at the end of it.
   p.box(52, 14, 63, 32, 'cobble').box(56, 14, 59, 33, 'slab');
   for (let y = 16; y <= 31; y += 3) p.put('pillar', [54, y], [61, y]);
-  p.house(50, 2, 66, 13, 'sooty', 'dirty', { gaps: [[57, 13], [58, 13]], secrets: [[62, 7]] }).wall('sooty', [62, 2, 62, 13]).secrets('sooty', [62, 7]);
+  p.house(50, 2, 66, 13, 'sooty', 'dirty', { gaps: [[57, 13], [58, 13]] }).wall('sooty', [62, 2, 62, 13]).doors('sooty', [62, 7]);
   p.put('coffin', [52, 5], [52, 9], [60, 5], [60, 9]).put('opencoffin', [56, 4]).box(46, 24, 52, 27, 'torn');
   p.edge('greyrock');
 }
@@ -238,7 +238,7 @@ export default {
           'What lives up here shrugs off common steel. Weapons that glow blue bite, and so does anything of +3 or better. Magic always does.',
           'The vampire on top of the tower fears silver and nothing else you can hold. The smith by the west gate has some.',
           'You won’t see the vampire until he’s beside you. Keep your back to a wall and your potion in your hand.',
-          'The way to the dark city: the veil west of town, through the stables, behind the wall in the quarters. Or down the pit in the far north-east.',
+          'The way to the dark city: the veil west of town, through the stables, and out by the north door of the quarters. Or down the pit in the far north-east.',
           'When the wind rises on the plains, look at the ground. It darkens where the storm will strike.',
           'Kosh keeps the ledge over the griffins’ cliffs. Daisy was a kitten next to him.',
           'Follow the Amber River up from the cliffs. It starts in the mountains, and so do most of our troubles.',
