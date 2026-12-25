@@ -2,7 +2,7 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { alive, kindOf } from './rules/combat.js';
-import { currentQuest, questReady } from './rules/sim.js';
+import { currentQuest, isVisible, questReady } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { LEVELS, PORTALS, levelAt } from './rules/places.js';
@@ -383,7 +383,7 @@ export function createRenderer(canvas, area, atlas) {
     let best = null, near = 0.62;
     for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
       const p = position(m), d = Math.hypot(p.x + 0.5 - x, p.y + 0.42 - y);
-      if (d < near && (m.npc || (alive(m) && game.visible.has(game.world.key(m.to.x, m.to.y))))) { best = m; near = d; }
+      if (d < near && (m.npc || (alive(m) && isVisible(game, m)))) { best = m; near = d; }
     }
     return best;
   }

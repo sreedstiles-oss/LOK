@@ -1,10 +1,12 @@
 // The hero's numbers: stats, gear, experience and skills.
 
-import { CLASSES } from './classes.js';
+import { CLASSES, SKILLS } from './classes.js';
 import { BASES, info, make, mods } from './items.js';
 
 export const BAG_SIZE = 24;
+export const FIRST_LEVEL = 3; // where the original's characters began
 export const MAX_LEVEL = 25;
+export const LOCKER_SIZE = 48;
 
 export function rollStats(cls, rng = Math.random) {
   const die = () => 1 + Math.floor(rng() * 6);
@@ -18,7 +20,9 @@ export function rollStats(cls, rng = Math.random) {
 export function createHero({ name, cls, body = 0, stats }) {
   const c = CLASSES[cls];
   const hero = {
-    name, cls, body, stats: { ...stats }, level: 1, xp: 0, gold: 40,
+    name, cls, body, stats: { ...stats }, level: FIRST_LEVEL, xp: 0, gold: 40,
+    boon: 0, // health given by Harriette
+    locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
     gear: {}, bag: [make('balm', 3), make('recall', 1)], status: {}, cooldowns: {},
   };
@@ -31,11 +35,16 @@ export function createHero({ name, cls, body = 0, stats }) {
 
 export const classOf = (hero) => CLASSES[hero.cls];
 export const skillLevel = (hero, skill) => hero.skills[skill]?.level ?? 0;
+// What opens the hero's abilities, and how far along it is.
+export function gateOf(hero) {
+  const { gate } = classOf(hero);
+  return gate ? { now: skillLevel(hero, gate), name: `${SKILLS[gate].toLowerCase()}` } : { now: hero.level, name: 'level' };
+}
 
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0 };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0 };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;
@@ -45,12 +54,15 @@ export function refresh(hero) {
   const s = {};
   for (const k of Object.keys(hero.stats)) s[k] = hero.stats[k] + total[k];
   hero.now = s;
-  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 12) * 0.35) * (hero.level - 1) + total.hp);
-  hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 14) * 0.2) * (hero.level - 1) + total.mp) : 0;
+  // The original's figures, for the constitution and casting stat of most heroes.
+  const gained = hero.level - FIRST_LEVEL;
+  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + total.hp);
+  hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + total.mp) : 0;
   hero.maxSt = 100 + 2 * hero.level;
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
   hero.regen = total.regen;
+  hero.fireproof = Math.min(75, total.fire);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
   hero.st = Math.min(hero.st ?? hero.maxSt, hero.maxSt);
@@ -122,7 +134,10 @@ export function unequip(hero, slot) {
   return null;
 }
 
-export const xpFor = (level) => Math.round(10 * level ** 1.2 * (7 + level));
+// From the original: 1,600 at level 3, and twice as much for each level after.
+// `hero.xp` counts from the start of the level, so a level takes what it began with.
+export const xpFor = (level) => 1600 * 2 ** (level - FIRST_LEVEL);
+export const totalXp = (hero) => xpFor(hero.level) + hero.xp;
 
 // Returns how many levels were gained.
 export function gainXp(hero, amount) {
@@ -141,7 +156,8 @@ export function gainXp(hero, amount) {
   return gained;
 }
 
-export const skillNeeds = (level) => 30 + 9 * level;
+// ESTIMATE: how much practice a skill takes.
+export const skillNeeds = (level) => 24 + 8 * level;
 export const skillCap = (hero) => hero.level + 3;
 
 // Practice against something far below you teaches little. Returns true on a gain.

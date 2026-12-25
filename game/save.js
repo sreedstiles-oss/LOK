@@ -1,15 +1,20 @@
 // Turning a game into plain data and back, and keeping it. The browser holds one
 // save. On claude.ai the page also keeps a copy with the person's account.
+//
+// Version 1 was the game before it followed the original: heroes began at level
+// 1, levels took less experience, and four of the bosses were others. Those
+// saves still load: `current` turns one into version 2.
 
 import { CLASSES } from './rules/classes.js';
-import { refresh } from './rules/hero.js';
+import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES } from './rules/items.js';
+import { MONSTERS } from './rules/monsters.js';
 import { isSafe, START } from './rules/places.js';
 import { createGame, look } from './rules/sim.js';
 import { createWorld } from './rules/world.js';
 
 const KEY = 'kesmai-save';
-const VERSION = 1;
+const VERSION = 2;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -34,11 +39,30 @@ export function toSave(game) {
 }
 
 export function readable(save) {
-  return !!save && save.version === VERSION && !!CLASSES[save.hero?.cls]
-    && [...save.hero.bag, ...Object.values(save.hero.gear)].every((i) => BASES[i.base]);
+  return !!save && (save.version === 1 || save.version === VERSION) && !!CLASSES[save.hero?.cls]
+    && [...save.hero.bag, ...Object.values(save.hero.gear), ...(save.hero.locker ?? [])].every((i) => BASES[i.base]);
 }
 
-export function fromSave(area, save) {
+// Version 1's bounties in order, each with the bounty that now stands in its
+// place: wolves, kobolds, Kobold King, skeletons, Troll King, great spider,
+// lich, demon, dragon, and all done.
+const OLD_BOUNTIES = [0, 0, 1, 1, 2, 4, 5, 7, 8, 9];
+
+export function current(save) {
+  if (save.version !== 1) return save;
+  const { hero } = save;
+  const share = Math.min(0.99, hero.xp / Math.round(10 * hero.level ** 1.2 * (7 + hero.level)));
+  const level = Math.max(FIRST_LEVEL, hero.level);
+  return {
+    ...save, version: VERSION,
+    hero: { ...hero, level, xp: hero.level < FIRST_LEVEL ? 0 : Math.round(xpFor(level) * share), boon: 0, locker: [] },
+    quest: { index: OLD_BOUNTIES[save.quest.index] ?? 0, taken: false, count: 0 },
+    slain: save.slain.filter((kind) => MONSTERS[kind]),
+  };
+}
+
+export function fromSave(area, saved) {
+  const save = current(saved);
   const world = createWorld(area);
   for (const k of save.found) world.found.add(k);
   const hero = structuredClone(save.hero);

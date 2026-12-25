@@ -2,7 +2,7 @@
 
 import { LEVELS, NPCS, PORTALS, levelAt } from '../rules/places.js';
 import { alive } from '../rules/combat.js';
-import { currentQuest, questReady } from '../rules/sim.js';
+import { currentQuest, isVisible, questReady } from '../rules/sim.js';
 
 export function createMaps(area) {
   const colours = area.stacks.map((ids) => {
@@ -59,7 +59,7 @@ export function createMaps(area) {
       if (near(x, y) && levelAt(x, y) === level && game.explored[k]) dot(ctx, ...at(x, y), s * 0.9, '#fff');
     }
     for (const m of game.monsters)
-      if (alive(m) && near(m.to.x, m.to.y) && game.visible.has(game.world.key(m.to.x, m.to.y))) dot(ctx, ...at(m.to.x, m.to.y), s * 0.8, '#ff4a36');
+      if (alive(m) && near(m.to.x, m.to.y) && isVisible(game, m)) dot(ctx, ...at(m.to.x, m.to.y), s * 0.8, '#ff4a36');
     const goal = questGoal(game);
     if (goal && levelAt(...goal) === level) {
       // Held at the edge when it is further off.

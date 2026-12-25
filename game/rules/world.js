@@ -1,7 +1,7 @@
 // The map as the rules see it: what blocks, what hides, what leads elsewhere.
 // Nothing here touches the page, so it runs under Node as well.
 
-import { LINKS } from './places.js';
+import { GAPS, LINKS } from './places.js';
 
 export const DIRS = [
   [0, -1], [1, 0], [0, 1], [-1, 0],
@@ -41,9 +41,11 @@ export function createWorld(area, links = LINKS) {
   const open = (x, y) => !at(x, y).solid;
 
   // A diagonal step needs both neighbours clear, so nobody slips through the
-  // corner where two walls meet.
+  // corner where two walls meet. The caves in GAPS are drawn that way.
+  const slips = (x, y, dx, dy) => GAPS.some(([x0, y0, x1, y1]) =>
+    Math.min(x, x + dx) >= x0 && Math.max(x, x + dx) <= x1 && Math.min(y, y + dy) >= y0 && Math.max(y, y + dy) <= y1);
   const canStep = (x, y, dx, dy) =>
-    open(x + dx, y + dy) && (!dx || !dy || (open(x + dx, y) && open(x, y + dy)));
+    open(x + dx, y + dy) && (!dx || !dy || (open(x + dx, y) && open(x, y + dy)) || slips(x, y, dx, dy));
 
   const stairs = new Map();
   for (const [a, b] of links) {
@@ -105,7 +107,7 @@ export function createWorld(area, links = LINKS) {
     return steps;
   }
 
-  return { width, height, at, open, canStep, key, stairs, cost, sees, view, field, found };
+  return { width, height, at, open, canStep, slips, key, stairs, cost, sees, view, field, found };
 }
 
 // A* over the eight directions. If the goal can't be reached, the path leads to

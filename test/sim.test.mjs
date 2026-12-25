@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createHero, equip, gainXp, rollStats, unequip } from '../game/rules/hero.js';
-import { hurtHero } from '../game/rules/combat.js';
+import { addToBag, createHero, equip, gainXp, rollStats, unequip } from '../game/rules/hero.js';
+import { hurtHero, known } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../game/rules/places.js';
 import { attack, createGame, finishQuest, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
-import { buy, sell, stock } from '../game/rules/town.js';
-import { createWorld, findPath } from '../game/rules/world.js';
+import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
+import { DIRS, createWorld, findPath } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
@@ -114,7 +114,7 @@ test('every class can kill a wolf, and learns from it', () => {
 test('a foe in the way is fought even when the target stands behind it', () => {
   const { game, hero } = setup(['......'], [0, 0]);
   hero.hp = hero.maxHp = 500;
-  const front = spawn(game, 'rat', { x: 2, y: 0 }), back = spawn(game, 'rat', { x: 3, y: 0 });
+  const front = spawn(game, 'kobold', { x: 2, y: 0 }), back = spawn(game, 'kobold', { x: 3, y: 0 });
   attack(game, back);
   run(game, 40);
   assert.ok(front.hp <= 0 && back.hp <= 0);
@@ -147,7 +147,7 @@ test('levels raise health and open abilities', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   const before = hero.maxHp;
   gainXp(hero, 100000);
-  assert.ok(hero.level > 5 && hero.maxHp > before);
+  assert.ok(hero.level > 6 && hero.maxHp > before);
   assert.ok(game);
 });
 
@@ -183,11 +183,76 @@ test('a bounty counts only its own quarry, and pays once', () => {
   const [q] = QUESTS, gold = hero.gold;
   game.onKill('dragon');
   assert.equal(game.quest.count, 0);
+  game.onKill('koboldthrower'); // a kobold like any other
+  assert.equal(game.quest.count, 1);
   for (let i = 0; i < q.count + 2; i++) game.onKill(q.kind);
   assert.ok(questReady(game));
   finishQuest(game);
   assert.equal(finishQuest(game), null);
   assert.equal(hero.gold, gold + q.gold);
+});
+
+test('spells come with magic skill, whatever the level', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'wizard');
+  const has = (id) => known(hero).some((a) => a.id === id);
+  assert.ok(has('missile') && !has('fireball'));
+  Object.assign(hero, { level: 10, gold: 1e6 });
+  assert.ok(!has('fireball'));
+  const [oskar, sven] = ['oskar', 'sven'].map((id) => NPCS.find((n) => n.id === id));
+  assert.ok(learn(game, sven, 'magic'));
+  while (hero.skills.magic.level < 6) assert.equal(learn(game, oskar, 'magic'), null);
+  assert.ok(has('fireball') && !has('icestorm'));
+});
+
+test('Neela stops at the blue belt, where Phong begins', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'martial');
+  Object.assign(hero, { level: 12, gold: 1e6 });
+  const [neela, phong] = ['neela', 'phong'].map((id) => NPCS.find((n) => n.id === id));
+  assert.ok(learn(game, phong, 'hand'));
+  while (!learn(game, neela, 'hand'));
+  assert.equal(hero.skills.hand.level, 7);
+  assert.equal(learn(game, phong, 'hand'), null);
+});
+
+test('Hermann knights fighters of level 8, and Harriette pays knights for the gem once', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'fighter');
+  assert.ok(knight(game));
+  hero.level = 8;
+  addToBag(hero, make('agate', 2));
+  assert.ok(sell(game, hero.bag.at(-1)));
+  assert.ok(giveAgate(game));
+  assert.equal(knight(game), null);
+  assert.equal(hero.cls, 'knight');
+  assert.equal(known(hero).length, CLASSES.knight.abilities.length);
+  assert.equal(game.me.sprite, CLASSES.knight.sprites[hero.body]);
+  const before = hero.maxHp;
+  assert.equal(giveAgate(game), null);
+  assert.equal(hero.maxHp, before + 37);
+  assert.ok(giveAgate(game));
+});
+
+test('Ironbar turns ore and ytrill into a black broadsword', () => {
+  const { game, hero } = setup(['.'], [0, 0]);
+  hero.gold = 600;
+  addToBag(hero, make('ore'));
+  assert.ok(forge(game));
+  addToBag(hero, make('ytrill'));
+  assert.equal(forge(game), null);
+  assert.equal(hero.gold, 100);
+  assert.equal(hero.bag.filter((i) => i.base === 'blacksword').length, 1);
+  assert.ok(!hero.bag.some((i) => i.base === 'ore' || i.base === 'ytrill'));
+});
+
+test('a locker gives back what was put in it', () => {
+  const { game, hero } = setup(['.'], [0, 0]);
+  const balm = hero.bag.find((i) => i.base === 'balm'), { qty } = balm;
+  assert.equal(stow(game, balm), null);
+  addToBag(hero, make('balm', 2));
+  assert.equal(stow(game, hero.bag.find((i) => i.base === 'balm')), null);
+  assert.equal(hero.locker.length, 1);
+  assert.equal(takeOut(game, hero.locker[0]), null);
+  assert.equal(hero.bag.find((i) => i.base === 'balm').qty, qty + 2);
+  assert.equal(hero.locker.length, 0);
 });
 
 // ---- the real island. Skipped where the packed area hasn't been built. ----
@@ -209,7 +274,7 @@ test('every bounty has quarry where the sheriff says', real, () => {
   const rng = rngFrom(3);
   const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rng) }), { random: rng });
   for (const q of QUESTS) {
-    const there = game.monsters.filter((m) => m.kind === q.kind && levelAt(m.home.x, m.home.y) === levelAt(...q.at));
+    const there = game.monsters.filter((m) => m.kind === q.kind && levelAt(m.home.x, m.home.y) === levelAt(...(q.lair ?? q.at)));
     assert.ok(there.length >= Math.min(q.count, 3), `${q.title}: ${there.length}`);
   }
   for (const s of SPAWNS) for (const [kind] of s.kinds) assert.ok(MONSTERS[kind], kind);
@@ -226,7 +291,7 @@ test('no stair or portal leaves the hero shut in', real, () => {
     const seen = new Set([world.key(...to)]), todo = [to];
     while (todo.length && seen.size < 30) {
       const [x, y] = todo.pop();
-      for (const [dx, dy] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) {
+      for (const [dx, dy] of DIRS) {
         const k = world.key(x + dx, y + dy);
         if (world.canStep(x, y, dx, dy) && !seen.has(k)) { seen.add(k); todo.push([x + dx, y + dy]); }
       }
@@ -242,7 +307,7 @@ test('a save survives the trip through text', real, () => {
   const game = createGame(createWorld(area), createHero({ name: 'Ann', cls: 'thaum', stats: rollStats('thaum', rng) }), { random: rng });
   run(game, 3, { dx: 1 });
   game.hero.gold = 321;
-  gainXp(game.hero, 500);
+  gainXp(game.hero, 5000);
   takeQuest(game);
   const save = JSON.parse(JSON.stringify(toSave(game)));
   assert.ok(readable(save));
@@ -256,7 +321,55 @@ test('a save survives the trip through text', real, () => {
   assert.ok(!readable(null));
 });
 
+// What the first version of the game wrote, with every item it had.
+const OLD_ITEMS = `dagger silverdagger misericorde nightblade shortsword longsword greatsword katana broadsword blacksword mace hammer flail
+  staff ramstaff ebonystaff shortbow longbow crossbow greatbow robe magerobe archrobe leather lizard trollvest chain plate wyvernplate dragonscale
+  woodshield platedshield steelshield cap helm winghelm gloves chaingloves steelgloves crystalgloves boots crocboots steelboots ring amulet
+  balm mana antidote recall`.split(/\s+/);
+const oldSave = (hero, more) => ({
+  version: 1, at: 1, pos: { x: 32, y: 18 }, time: 900, mark: null, quest: { index: 4, taken: true, count: 0 }, won: false,
+  slain: ['koboldking'], portals: ['town'], found: [], explored: '',
+  hero: { name: 'Old', cls: 'knight', body: 1, stats: { str: 16, dex: 12, con: 13, int: 9, wis: 14 }, level: 9, xp: 0, gold: 500, hp: 80, mp: 20, st: 110,
+    skills: { sword: { level: 8, xp: 3 }, magic: { level: 4, xp: 0 } }, gear: { weapon: { base: 'katana', plus: 2 } }, bag: OLD_ITEMS.map((base) => ({ base, qty: 1 })), status: {}, cooldowns: {}, ...hero },
+  ...more,
+});
+
+test('a hero from before the change keeps level, gear, gold and place in the bounties', real, () => {
+  const area = load();
+  const half = Math.round((10 * 9 ** 1.2 * 16) / 2);
+  const save = oldSave({ xp: half });
+  assert.ok(readable(save));
+  const { hero, quest, slain } = fromSave(area, JSON.parse(JSON.stringify(save)));
+  assert.equal(hero.level, 9);
+  assert.ok(Math.abs(hero.xp / (1600 * 2 ** 6) - 0.5) < 0.01);
+  assert.equal(hero.gold, 500);
+  assert.equal(hero.bag.length, OLD_ITEMS.length);
+  assert.equal(hero.gear.weapon.plus, 2);
+  assert.deepEqual(hero.locker, []);
+  assert.equal(QUESTS[quest.index].kind, 'orc');
+  assert.equal(slain.size, 0);
+  // Heroes now start at level 3, so no one is left below it.
+  assert.equal(fromSave(area, oldSave({ level: 1, xp: 50 })).hero.level, 3);
+  // A finished game stays finished, and one saved again is a new save.
+  const done = fromSave(area, oldSave({ level: 18 }, { won: true, slain: ['dragon', 'lich'], quest: { index: 9, taken: false, count: 0 } }));
+  assert.ok(done.won && done.quest.index === QUESTS.length && done.slain.has('dragon'));
+  assert.ok(readable(toSave(done)));
+  assert.equal(toSave(done).version, 2);
+});
+
+test('the Trog is reached only by way of the Shrine of Bones', real, () => {
+  const world = createWorld(load());
+  const { at } = BOSSES.find((b) => b.kind === 'trog');
+  assert.ok(reach(world).has(world.key(...at)));
+  for (const k of [world.key(52, 79), world.key(59, 78)]) {
+    const to = world.stairs.get(k);
+    world.stairs.delete(k);
+    world.stairs.delete(world.key(to.x, to.y));
+  }
+  assert.ok(!reach(world).has(world.key(...at)));
+});
+
 test('a bot gets through the first bounty', real, () => {
-  const r = play('knight', 2, { hours: 0.15 });
+  const r = play('thaum', 2, { hours: 0.15 });
   assert.ok(r.quests.length >= 1 && r.level >= 4, `level ${r.level}, ${r.quests.length} bounties`);
 });

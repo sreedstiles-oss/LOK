@@ -114,6 +114,7 @@ button.tile:hover { background: var(--stone); }
 .action:hover:enabled { border-color: var(--plaster); }
 .action.main { background: var(--plaster); border-color: var(--plaster); color: #23200a; font-weight: 700; }
 .action:disabled { opacity: .45; cursor: default; }
+.grid > p { grid-column: 1 / -1; }
 .grid + .action { margin-top: 12px; }
 .speech { font-size: 19px; line-height: 1.45; }
 .reward { color: var(--rare); }

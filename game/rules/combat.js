@@ -1,9 +1,9 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, gainXp, practise, refresh, weaponDamage } from './hero.js';
+import { attackRating, classOf, gainXp, gateOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { make, randomGear } from './items.js';
-import { MONSTERS, base } from './monsters.js';
+import { MONSTERS, base, called } from './monsters.js';
 import { position } from './movement.js';
 import { distance, DIRS } from './world.js';
 
@@ -60,6 +60,18 @@ export function learn(game, skill, amount, level) {
   if (practise(game.hero, skill, amount, level)) {
     say(game, `${SKILLS[skill]} improved to ${game.hero.skills[skill].level}.`, 'good');
     sound(game, 'skill');
+    opened(game, skill);
+  }
+}
+
+// Spells and kicks come with skill. Called after `skill` has gone up by one.
+export function opened(game, skill) {
+  const c = classOf(game.hero);
+  if (c.gate !== skill) return;
+  for (const a of c.abilities) {
+    if (a.level !== game.hero.skills[skill].level) continue;
+    say(game, `You learned ${a.name}.`, 'good');
+    game.events.push({ type: 'toast', text: `You learned ${a.name}.` });
   }
 }
 
@@ -93,26 +105,28 @@ function kill(game, m) {
   sound(game, kind.boss ? 'bossdeath' : 'death');
   if (game.target === m) game.target = null;
 
-  const worth = base(level).xp * (kind.boss ? 6 : 1) * clamp(1 + (level - hero.level) * 0.12, 0.1, 1.5);
-  const xp = Math.max(1, Math.round(worth));
-  say(game, `You killed the ${kind.name}. ${xp} experience.`);
+  // One lucky kill far above the hero's level never gives more than a share of a level.
+  const worth = kind.xp ?? base(level).xp * (kind.boss ? 6 : 1);
+  const xp = Math.max(1, Math.round(Math.min(worth, xpFor(hero.level) * (kind.boss ? 0.6 : 0.09))));
+  say(game, `You killed ${called(kind)}. ${xp} experience.`);
   reward(game, xp);
 
   const at = { x: m.to.x, y: m.to.y };
   const drop = (thing) => game.loot.push({ ...at, ...thing, age: 0 });
   if (kind.boss) {
     drop({ gold: Math.round(level * 25 * between(rng, 0.8, 1.2)) });
-    drop({ item: structuredClone(kind.loot) });
+    for (const l of kind.loot) drop({ item: structuredClone(l.choice ? l.choice[Math.floor(rng() * l.choice.length)] : l) });
     drop({ item: randomGear(rng, level + 2, { luck: 1.5 }) });
   } else {
     if (rng() < 0.65) drop({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
     if (rng() < 0.13) drop({ item: randomGear(rng, level) });
     if (rng() < 0.14) drop({ item: make(hero.maxMp && rng() < 0.45 ? 'mana' : 'balm') });
     if (rng() < 0.03) drop({ item: make('recall') });
+    if (level >= 7 && rng() < 0.03) drop({ item: make('ore') });
     if (kind.poison && rng() < 0.2) drop({ item: make('antidote') });
   }
   game.onKill?.(m.kind);
-  if (m.home) game.graves.push({ kind: m.kind, home: m.home, boss: kind.boss, guard: m.guard, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });
+  if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });
   if (m.kind === 'dragon' && !game.won) {
     game.won = true;
     game.events.push({ type: 'won' });
@@ -124,7 +138,8 @@ export function reward(game, xp) {
   if (!gained) return;
   const { level } = game.hero;
   say(game, `You are now level ${level}.`, 'good');
-  const learned = classOf(game.hero).abilities.filter((a) => a.level <= level && a.level > level - gained);
+  const c = classOf(game.hero);
+  const learned = c.gate ? [] : c.abilities.filter((a) => a.level <= level && a.level > level - gained);
   for (const a of learned) say(game, `You learned ${a.name}.`, 'good');
   game.events.push({ type: 'level', level, learned: learned.map((a) => a.name) });
   sound(game, 'level');
@@ -132,18 +147,20 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'stun']);
-export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= hero.level);
+export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'stun']);
+export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
 // Tries an ability. Returns a short reason when it can't be used.
 export function useAbility(game, ability, target) {
   const { hero, me } = game;
   const pool = purse(hero);
-  if (hero.level < ability.level) return `${ability.name} opens at level ${ability.level}.`;
+  const gate = gateOf(hero);
+  if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp) return 'You aren’t hurt.';
+  if (ability.kind === 'cleanse' && !hero.status.poison) return 'You aren’t poisoned.';
 
   if (NEEDS_TARGET.has(ability.kind)) {
     if (!alive(target)) return 'No one to use that on.';
@@ -226,7 +243,18 @@ const EFFECTS = {
     for (const m of near(game, game.me.to, a.range)) if (kindOf(m).undead) hurt(game, m, game.hero.magicPower * a.power, 'spell');
   },
   heal(game, a) {
-    heal(game, game.hero.maxHp * a.share);
+    const { hero, rng } = game;
+    // The original's cure closed 30 to 80% of the wounds, not of all health.
+    heal(game, a.wounds ? (hero.maxHp - hero.hp) * between(rng, ...a.wounds) : hero.maxHp * a.share);
+  },
+  cleanse(game) {
+    delete game.hero.status.poison;
+    sound(game, 'heal');
+  },
+  locate(game) {
+    const goal = game.seek();
+    say(game, goal ? `${goal.name}: ${goal.far} squares ${goal.way}.` : 'There is no one to find on this level.', 'good');
+    sound(game, 'holy');
   },
   buff(game, a) {
     game.hero.status[a.status] = a.time;
@@ -254,7 +282,7 @@ export function heal(game, amount) {
 
 // ---- creatures strike ----
 
-export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.75) * 0.03, -0.12, 0.62);
+export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.8) * 0.03, -0.12, 0.62);
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
@@ -277,19 +305,19 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
-    hurtHero(game, damage, kind.name);
-    if (kind.drains) m.hp = Math.min(m.maxHp, m.hp + damage);
+    hurtHero(game, damage, called(kind), far ? kind.magic : null);
     if (kind.poison && rng() < 0.3 && !game.over) {
-      if (!hero.status.poison) say(game, `The ${kind.name} poisoned you.`, 'bad');
+      if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.`, 'bad');
       hero.status.poison = 8;
       hero.poison = 0.5 + kind.level * 0.28;
     }
   }
 }
 
-export function hurtHero(game, damage, by) {
+export function hurtHero(game, damage, by, look) {
   const { hero } = game;
   if (game.over) return;
+  if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   damage = Math.max(1, Math.round(damage));
   hero.hp -= damage;
   game.calm = 0;
