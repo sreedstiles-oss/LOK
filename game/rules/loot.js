@@ -1,0 +1,127 @@
+// What the dead leave behind, and the potion that makes a thing one better.
+//
+// Reed's idea, all of it new: a boss leaves one find, whatever its list in
+// monsters.js holds, and no two finds running are of the same type. What a
+// trade still needs comes on top, or that trade could never be finished.
+// ESTIMATE: every chance and limit here.
+
+import { classOf, canHold, canWear, refresh, skillLevel, takeFromBag } from './hero.js';
+import { DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
+import { NPCS } from './places.js';
+
+export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere
+export const TEMPER = { boss: 0.5, other: 0.02, below: 8, most: 5 }; // `below`: creatures further than this below the hero never have one
+
+const between = (rng, min, max) => min + rng() * (max - min);
+const pick = (rng, list) => list[Math.floor(rng() * list.length)];
+
+const things = (hero) => [...hero.bag, ...(hero.locker ?? []), ...Object.values(hero.gear), ...Object.values(hero.spare ?? {})].filter(Boolean);
+const owned = (hero, base) => things(hero).filter((i) => i.base === base).reduce((n, i) => n + (i.qty ?? 1), 0);
+
+// The trades that take things from bosses, those of Kesmai included.
+const TRADES = [
+  { needs: ['ytrill'], gives: { base: 'blacksword' } },
+  { needs: ['agate'], over: (hero) => !!hero.boon },
+  ...NPCS.filter((n) => n.trade?.needs).map((n) => ({ needs: n.trade.needs, gives: n.trade.gives, over: (hero) => !!n.trade.once && !!hero.favours?.includes(n.id) })),
+];
+// Whether some trade still waits for this, and the hero has none to give.
+export const wanted = (hero, base) => !owned(hero, base)
+  && TRADES.some((t) => t.needs.includes(base) && !t.over?.(hero) && !(t.gives && things(hero).some((i) => i.base === t.gives.base && i.name === t.gives.name)));
+const TRADED = new Set(TRADES.flatMap((t) => t.needs));
+
+// Whether the hero has a use for it. With a single find, one for another
+// profession would be none at all.
+export function suits(hero, item) {
+  const b = info(item), c = classOf(hero);
+  if (item.base === 'drakepotion') return (hero.drakes ?? 0) + owned(hero, 'drakepotion') < DRAKE.most;
+  if (!b.slot) return true;
+  if (canHold(hero, item)) return true;
+  if (b.needsMods || b.power) return !!c.magicStat || Object.keys(mods(item)).some((k) => !['int', 'wis', 'mp', 'magic'].includes(k));
+  if (!canWear(hero, item) || (b.icon === 'robe' && !c.magicStat)) return false;
+  if (b.slot !== 'weapon') return true;
+  const best = Math.max(...Object.keys(hero.skills).filter((s) => s !== 'magic').map((s) => skillLevel(hero, s)));
+  return hero.cls !== 'martial' && !!hero.skills[b.skill] && skillLevel(hero, b.skill) >= best / 2;
+}
+// A second crown is of no use. A second ring is.
+const spare = (hero, item) => (item.name || info(item).rare) && things(hero).filter((i) => i.base === item.base && i.name === item.name).length >= (info(item).offhand ? 2 : placesFor(item).length);
+
+const typeOf = (item) => info(item).slot ?? (info(item).use ? 'potion' : 'treasure');
+const TYPES = ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring'];
+
+function ownFind(hero, rng, list) {
+  const good = (item) => suits(hero, item) && !spare(hero, item) && typeOf(item) !== hero.lastFind;
+  const options = list.map((l) => (l.choice ?? [l]).filter(good)).filter((l) => l.length);
+  return options.length ? structuredClone(pick(rng, pick(rng, options))) : null;
+}
+function anyFind(hero, rng, level) {
+  // Each type is as likely as the next, however many things there are of it.
+  for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
+    const only = (b) => b.slot === type && (b.needsMods || b.level >= level - 8);
+    for (let n = 0; n < 12; n++) {
+      const item = randomGear(rng, level, { luck: 2, only });
+      if (item && suits(hero, item)) return item;
+    }
+  }
+  return null;
+}
+
+// What `kind` leaves, as entries for game.loot.
+export function spoils({ hero, rng }, kind) {
+  const { level } = kind, out = [];
+  const item = (i) => out.push({ item: i });
+  if (kind.boss) {
+    out.push({ gold: Math.round(level * 25 * between(rng, 0.8, 1.2)) });
+    const list = kind.loot.filter((l) => {
+      if (!TRADED.has(l.base)) return true;
+      if (wanted(hero, l.base)) { item(structuredClone(l)); return false; }
+      return !!info(l).slot; // gear that no trade waits for is a find like any other
+    });
+    const find = (rng() < OWN && ownFind(hero, rng, list)) || anyFind(hero, rng, level + 2);
+    if (find) { hero.lastFind = typeOf(find); item(find); }
+    if (rng() < TEMPER.boss) item(make('temper'));
+  } else {
+    if (rng() < 0.65) out.push({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
+    if (rng() < 0.13) item(randomGear(rng, level));
+    if (rng() < 0.03) item(make('recall'));
+    if (level >= 7 && rng() < 0.03) item(make('ore'));
+    if (kind.poison && rng() < 0.2) item(make('antidote'));
+    if (kind.treasure && rng() < (kind.odds ?? 0.1)) item(make(kind.treasure));
+    if (level >= hero.level - TEMPER.below && rng() < TEMPER.other) item(make('temper'));
+  }
+  return out;
+}
+
+// ---- the tempering potion ----
+
+// What one potion adds to a ring or an amulet, by what it gives. Anything else is 1.
+const STEP = { hp: 6, mp: 6, fire: 5, death: 5, flame: 5 };
+const JEWELS = ['ring', 'amulet'];
+
+// What a potion could raise in this thing: [power, amount]. Weapons and armour
+// have the one +, which has no name.
+export function raises(item) {
+  const b = info(item);
+  if (!b.slot || (item.tempered ?? 0) >= TEMPER.most) return [];
+  if (!JEWELS.includes(b.slot)) return [[null, 1]];
+  return Object.keys(mods(item)).map((k) => [k, STEP[k] ?? 1]);
+}
+// Whether it is with the hero, worn, in the other weapon set or in the bag.
+const carries = (hero, item) => [...hero.bag, ...Object.values(hero.gear), ...Object.values(hero.spare)].includes(item);
+
+// Uses one potion up. Returns why it can't be done, or null.
+export function temper(game, item, power = null) {
+  const { hero } = game;
+  const potion = hero.bag.find((i) => i.base === 'temper');
+  if (!potion) return 'You have no tempering potion.';
+  if (!carries(hero, item)) return 'You don’t have that with you.';
+  if (info(item).slot && (item.tempered ?? 0) >= TEMPER.most) return `It has taken ${TEMPER.most} potions, and takes no more.`;
+  const raise = raises(item).find(([k]) => k === power);
+  if (!raise) return 'The potion does nothing for that.';
+  takeFromBag(hero, potion);
+  if (power) item.mods = { ...item.mods, [power]: (item.mods?.[power] ?? 0) + raise[1] };
+  // Rings of one power show their strength in their name already.
+  if (!info(item).power) item.plus = (item.plus ?? 0) + 1;
+  item.tempered = (item.tempered ?? 0) + 1;
+  refresh(hero);
+  return null;
+}

@@ -1,0 +1,117 @@
+// What bosses and creatures leave, and the tempering potion.
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { addToBag, createHero, refresh, rollStats, skillCap } from '../game/rules/hero.js';
+import { CLASSES } from '../game/rules/classes.js';
+import { BASES, info, itemName, make, makeRing, mods } from '../game/rules/items.js';
+import { TEMPER, raises, spoils, suits, temper, wanted } from '../game/rules/loot.js';
+import { MONSTERS } from '../game/rules/monsters.js';
+import { NPCS } from '../game/rules/places.js';
+import { rngFrom } from './bot.mjs';
+
+function setup(cls = 'knight', level = 23, seed = 1) {
+  const rng = rngFrom(seed);
+  const hero = createHero({ name: 'T', cls, stats: rollStats(cls, rng) });
+  hero.level = level;
+  for (const s of Object.values(hero.skills)) s.level = skillCap(hero);
+  refresh(hero);
+  return { hero, rng };
+}
+const bosses = Object.entries(MONSTERS).filter(([, m]) => m.boss);
+const itemsOf = (drops) => drops.filter((d) => d.item).map((d) => d.item);
+const QUEST = new Set(['ytrill', 'agate', ...NPCS.flatMap((n) => n.trade?.needs ?? [])]);
+
+test('every boss leaves gold and one find, for any profession, never of one type twice running', () => {
+  for (const cls of Object.keys(CLASSES)) for (const [id, kind] of bosses) {
+    const game = setup(cls, Math.min(35, kind.level));
+    // With everything a trade wants in hand, there is nothing on top but the potion.
+    for (const base of QUEST) addToBag(game.hero, make(base));
+    let last = null;
+    for (let n = 0; n < 40; n++) {
+      const drops = spoils(game, kind);
+      assert.equal(drops.filter((d) => d.gold).length, 1, id);
+      const finds = itemsOf(drops).filter((i) => i.base !== 'temper');
+      assert.equal(finds.length, 1, `${cls} ${id}`);
+      assert.ok(BASES[finds[0].base] && suits(game.hero, finds[0]), `${cls} ${id} ${finds[0].base}`);
+      const type = info(finds[0]).slot ?? finds[0].base;
+      assert.notEqual(type, last, id);
+      last = type;
+    }
+  }
+});
+
+test('all that a boss is known for can still be won, along with many other types', () => {
+  const game = setup(), seen = new Set(), types = new Set();
+  for (let n = 0; n < 1500; n++) for (const i of itemsOf(spoils(game, MONSTERS.cursedking))) { seen.add(i.name ?? i.base); types.add(info(i).slot ?? i.base); }
+  for (const what of ['Crown of the cursed king', 'drakepotion', 'dragonplate', 'dragonblade', 'temper']) assert.ok(seen.has(what), what);
+  for (const slot of ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring']) assert.ok(types.has(slot), slot);
+});
+
+test('what a trade needs comes on top until the hero has it, or has what it was for', () => {
+  for (const [boss, base, gives] of [['kingwolf', 'obsidianegg', 'obsidianaxe'], ['shidosha', 'buddha', 'puckgloves'], ['yoric', 'yetidagger', 'halberd'], ['trog', 'ytrill'], ['dragon', 'agate'], ['titan', 'titanheart'], ['overlord', 'bowl'], ['trollking', 'hummingbirdamulet', 'hummingbird']]) {
+    const game = setup();
+    const got = itemsOf(spoils(game, MONSTERS[boss])).map((i) => i.base);
+    assert.ok(got.includes(base) && got.filter((b) => b !== 'temper').length === 2, `${boss}: ${got}`);
+    addToBag(game.hero, make(base));
+    assert.ok(!wanted(game.hero, base), base);
+    if (!gives) continue;
+    game.hero.bag = [make(gives)];
+    assert.ok(!wanted(game.hero, base), `${base} after ${gives}`);
+  }
+  // Any old ring is not the ring the bowl is wanted for.
+  const { hero } = setup();
+  hero.bag.push({ base: 'ring', mods: { str: 1 } });
+  assert.ok(wanted(hero, 'bowl'));
+});
+
+test('a hero who has had ten drake potions finds something else', () => {
+  const game = setup();
+  game.hero.drakes = 10;
+  for (let n = 0; n < 300; n++) assert.ok(!itemsOf(spoils(game, MONSTERS.asmodeus)).some((i) => i.base === 'drakepotion'));
+});
+
+test('tempering potions: often from bosses, seldom from others, never from the far weaker', () => {
+  const game = setup();
+  const share = (id, n) => { let k = 0; for (let i = 0; i < n; i++) k += itemsOf(spoils(game, MONSTERS[id])).some((i) => i.base === 'temper'); return k / n; };
+  assert.ok(Math.abs(share('asmodeus', 2000) - TEMPER.boss) < 0.05);
+  const other = Object.keys(MONSTERS).find((id) => !MONSTERS[id].boss && MONSTERS[id].level === 20);
+  assert.ok(Math.abs(share(other, 20000) - TEMPER.other) < 0.005);
+  assert.equal(share('kobold', 5000), 0);
+});
+
+test('a tempering potion makes a thing one better, five times', () => {
+  const game = setup(), { hero } = game;
+  assert.equal(temper(game, hero.gear.weapon), 'You have no tempering potion.');
+  addToBag(hero, make('temper', 8));
+  const potion = () => hero.bag.find((i) => i.base === 'temper')?.qty ?? 0;
+  const [ac, plus] = [hero.ac, hero.weapon.plus];
+  assert.equal(temper(game, hero.gear.body), null);
+  assert.equal(hero.ac, ac + 1);
+  for (let n = 1; n <= 5; n++) assert.equal(temper(game, hero.gear.weapon), null);
+  assert.equal(hero.weapon.plus, plus + 5);
+  assert.ok(hero.weapon.glow);
+  assert.equal(potion(), 2);
+  assert.match(temper(game, hero.gear.weapon), /no more/);
+  assert.match(temper(game, make('dagger')), /with you/);
+  assert.match(temper(game, hero.bag.find((i) => i.base === 'recall')), /nothing/);
+  assert.equal(potion(), 2);
+});
+
+test('rings and amulets grow in the one power that is chosen', () => {
+  const game = setup(), { hero } = game;
+  const listed = MONSTERS.cursedking.loot[0];
+  const ring = makeRing('deathring', 'rare', 2), amulet = { base: 'amulet', name: 'Heart', mods: { str: 3, hp: 40 } }, given = make('hummingbirdamulet');
+  hero.bag.push(ring, amulet, given);
+  addToBag(hero, make('temper', 5));
+  assert.deepEqual(raises(amulet), [['str', 1], ['hp', 6]]);
+  assert.equal(temper(game, amulet, 'hp'), null);
+  assert.deepEqual([amulet.mods, itemName(amulet)], [{ str: 3, hp: 46 }, 'Heart +1']);
+  assert.match(temper(game, amulet), /nothing/);
+  assert.equal(temper(game, ring, 'death'), null);
+  assert.equal(itemName(ring), 'Death ring 40%');
+  assert.equal(temper(game, given, 'dex'), null);
+  assert.equal(mods(given).dex, 5);
+  assert.equal(BASES.hummingbirdamulet.mods.dex, 4);
+  assert.ok(!listed.tempered);
+});

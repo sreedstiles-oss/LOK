@@ -211,7 +211,7 @@ export function use(game, ability) {
 export function useItem(game, item) {
   const { hero } = game;
   const kind = info(item).use;
-  if (!kind || game.over) return;
+  if (!kind || kind === 'temper' || game.over) return; // that one needs to know what for: see temper in loot.js
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   if (kind === 'recall') {
     if (!takeFromBag(hero, item)) return;

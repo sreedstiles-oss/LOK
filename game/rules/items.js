@@ -172,6 +172,7 @@ export const BASES = {
   obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
   goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
   drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
+  temper: { use: 'temper', name: 'Tempering potion', icon: 'temper', price: 3000, stack: true, tone: 'rare', text: 'Pour it over a weapon, a piece of armour, a ring or an amulet to make it one better, for good. A thing takes five and no more.' },
   cellkey: { name: 'Key to a cell', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Googog stole it from the Troll King. It opens the princess’s cell, in the jail below the palace.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
@@ -232,7 +233,7 @@ export function price(item) {
 // Dik was known for selling at three times what he paid, and here every shop does.
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
-export const rarity = (item) => (item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+export const rarity = (item) => (info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
@@ -248,7 +249,8 @@ function randomMods(rng, level, count) {
 
 export function randomGear(rng, level, { luck = 0, only } = {}) {
   const options = Object.entries(BASES).filter(([, b]) =>
-    b.slot && !b.rare && b.level <= level + 1 && b.level >= (level > 25 && !b.needsMods ? level - 9 : Math.min(level - 6, 5)) && (!only || only(b)));
+    b.slot && !b.rare && b.level <= level + 1 && (b.needsMods || b.level >= (level > 25 ? level - 9 : Math.min(level - 6, 5))) && (!only || only(b)));
+  if (!options.length) return null;
   const [base, b] = pick(rng, options);
   if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : level < 28 ? 2 : 4);
   const item = { base };

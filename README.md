@@ -37,7 +37,7 @@ remake's wiki, which may differ from the original.
 | --- | --- |
 | Which monsters live where, how many go together, which cast spells | How many packs there are, how common each kind is, how soon they return |
 | Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
-| Most of what the Trog, Ydnac and Daisy carry | How often ordinary monsters drop anything |
+| Most of what the Trog, Ydnac and Daisy carry | How often monsters and bosses drop each thing |
 | Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
 | Health and mana per level, the experience each level takes | How fast mana returns |
 | The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
@@ -138,6 +138,15 @@ walks into lava, but whoever is pushed there burns until they step out. His
 fireballs fly straight in every direction, can be walked between, and stop at a
 pillar. The numbers are `FIREBALL` and `LAVA` in `sim.js` and `SHOVE` in
 `combat.js`.
+
+A boss leaves one find each time, new here, where the original's left several
+things. Six times in ten it is from the boss's own list in `monsters.js`, or else
+anything of its level. It is always something the hero's profession can use, and never
+the same type twice running. Gold, and what a trade still needs, come on top.
+Tempering potions are new too: bosses have one half of the time, and one in fifty
+other creatures does, unless it is more than eight levels below the hero. One potion makes a
+weapon or a piece of armour +1 better, or raises one power of a ring or an amulet.
+A thing takes five. The numbers are in `game/rules/loot.js`.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
