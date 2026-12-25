@@ -153,7 +153,7 @@ export function createHud(root, art, maps, act) {
     foe.hidden = !m;
     if (m) {
       const k = kindOf(m);
-      write(foeName, `${k.name.replace(/^./, (c) => c.toUpperCase())}, level ${k.level}${m.stun > 0 ? ' (stunned)' : ''}`);
+      write(foeName, `${k.name.replace(/^./, (c) => c.toUpperCase())}, level ${k.level}${k.hard && k.boss ? ', hard' : ''}${m.stun > 0 ? ' (stunned)' : ''}`);
       foeName.className = k.level > hero.level + 3 ? 'deadly' : '';
       set(foeHp, m.hp, m.maxHp);
     }
@@ -164,7 +164,7 @@ export function createHud(root, art, maps, act) {
     measure();
     write(name, hero.name);
     write(rank, `Level ${hero.level} ${classOf(hero).name.toLowerCase()}`);
-    write(place, LEVELS[levelAt(game.me.to.x, game.me.to.y)].name);
+    write(place, `${LEVELS[levelAt(game.me.to.x, game.me.to.y)].name}${game.hard[landOf(game)] ? ' · Hard' : ''}`);
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
     const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));

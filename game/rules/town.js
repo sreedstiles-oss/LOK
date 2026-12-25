@@ -100,7 +100,7 @@ export function takeOut(game, item) {
 
 // ---- quests of the original ----
 
-export const carried = (hero, base) => hero.bag.find((i) => i.base === base);
+export const carried = (hero, base) => hero.bag.find((i) => i.base === base && !i.dire);
 
 export const FORGE_PRICE = 500; // ESTIMATE
 export function forge(game) {
@@ -161,7 +161,7 @@ export function trade(game, npc) {
   const { needs = [], gold = 0, gives, once, cls, refuse } = npc.trade;
   if (cls && hero.cls !== cls) return refuse;
   if (isDone(hero, npc)) return 'That can be done only once.';
-  const items = needs.map((base) => carried(hero, base) ?? [...Object.values(hero.gear), ...Object.values(hero.spare)].find((i) => i?.base === base));
+  const items = needs.map((base) => carried(hero, base) ?? [...Object.values(hero.gear), ...Object.values(hero.spare)].find((i) => i?.base === base && !i.dire));
   if (items.some((i) => !i)) return 'Something is still missing.';
   if (hero.gold < gold) return 'You can’t afford that.';
   const kept = npc.trade.keeps ?? [];

@@ -4,6 +4,7 @@ import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
+import { beaten } from './rules/hard.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, swapWeapons, talkTo, update, use } from './rules/sim.js';
 import { BOUNTIES, PORTALS } from './rules/places.js';
@@ -99,6 +100,10 @@ function start(art, revived) {
     panels.begin(game);
     lesson = fresh ? 0 : null;
     if (fresh) hud.toast('The sheriff is looking for help.', `Welcome, ${game.hero.name}`);
+    // Heroes from before there was a Hard mode hear of it once.
+    const open = Object.keys(BOUNTIES).filter((land) => beaten(game, land));
+    if (open.length && !game.hero.toldOfHard) hud.toast(`Lands you’ve beaten can be made harder, for better loot: ${open.map((land) => BOUNTIES[land].name).join(', ')}. See Bounties, or any ring.`, 'Hard mode');
+    if (open.length) game.hero.toldOfHard = true;
     save(true);
   }
 

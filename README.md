@@ -171,6 +171,18 @@ thief's entry in `classes.js`.
 Fighters and knights can brace (new): for one second they take 60% less damage
 and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
 
+A land whose last lord has fallen can be put on Hard, and back, from Bounties or
+any ring, though not from the wild of that same land. All of it is new
+(`game/rules/hard.js`). Its creatures rise to the hero's level: the last lord is
+two levels above the hero, and the others keep half their distance to it. They
+keep up as the hero grows. The lords last longer, pause less, change sooner and
+know one move more (`LEARNED` in `bosses.js`). Each leaves a tempering potion
+every time, and its find is dire: as good as gear of the lord's new level would
+be, and fit for ten potions instead of five. A lord killed on Hard stays dead
+there for its usual time, but not off it, and the other way round.
+`HARD=1 LEVEL=35 node test/duel.mjs knight dragon,lucy 10` fights them so, and
+`DIRE=1` puts the hero in dire gear.
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
 the original's five spells. The returning hammer and the returning axe can be

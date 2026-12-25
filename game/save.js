@@ -42,7 +42,7 @@ export function toSave(game) {
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
-    quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain],
+    quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain], hard: { ...game.hard }, hardSlain: [...game.hardSlain],
     found: [...game.world.found], explored: pack(game.explored),
     fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
@@ -96,8 +96,8 @@ export function fromSave(area, saved) {
   refresh(hero);
   if (hero.hp <= 0) hero.hp = hero.maxHp;
   const { x, y } = save.pos;
-  const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START });
-  Object.assign(game, { time: save.time, mark: save.mark, won: save.won, slain: new Set(save.slain) });
+  const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START, hard: save.hard });
+  Object.assign(game, { time: save.time, mark: save.mark, won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
   // Before there were other lands, there was one list of bounties.
   Object.assign(game.quests, { kesmai: { ...save.quest } }, structuredClone(save.quests ?? {}));
   sendHome(game);
@@ -105,7 +105,7 @@ export function fromSave(area, saved) {
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
   game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]);
   for (const g of save.fallen ?? []) {
-    game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m)));
+    game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m) && !!m.hard === !!g.hard));
     game.graves.push(g);
   }
   // Lesser creatures near the hero step aside for a while, so that nobody wakes

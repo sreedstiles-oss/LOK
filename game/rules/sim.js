@@ -6,6 +6,7 @@ import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, stunHero, throwNet, useAbility, wake } from './combat.js';
+import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
@@ -19,7 +20,7 @@ const DOOR_CLOSES_AFTER = 0.8;
 const NEAR = 26;
 const ACTIVE = 22; // creatures further away than this stand still
 
-export function createGame(world, hero, { at = START, random = Math.random, populate = true } = {}) {
+export function createGame(world, hero, { at = START, random = Math.random, populate = true, hard = {} } = {}) {
   const game = {
     world, hero, rng: random,
     me: { ...mover(classOf(hero).sprites[hero.body], at[0], at[1]), stun: 0 },
@@ -31,6 +32,8 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     visible: new Set(),
     mines: new Map(), // cell key -> when a mine that went off is ready again
     slain: new Set(), // bosses killed at least once
+    hard: { ...hard }, // the lands that are on Hard
+    hardSlain: new Set(), // the lords who have fallen there
     quests: Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, { index: 0, taken: false, count: 0 }])),
     // The bounty of the land the hero is in.
     get quest() { return this.quests[landAt(this.me.to.x, this.me.to.y)]; },
@@ -44,7 +47,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
   game.occupied = (x, y) => (game.near && Math.abs(x - game.me.to.x) <= NEAR && Math.abs(y - game.me.to.y) <= NEAR ? game.near : game.monsters)
     .find((m) => alive(m) && m.to.x === x && m.to.y === y);
   game.reveal = (range) => reveal(game, range);
-  game.onKill = (kind) => countKill(game, kind);
+  game.onKill = (kind, m) => countKill(game, kind, m);
   if (populate) fill(game);
   look(game);
   return game;
@@ -116,12 +119,14 @@ export function reach(world, { secrets = true, swim = true } = {}) {
   return seen;
 }
 
+const healthOf = (m) => Math.round(base(kindOf(m).level).hp * kindOf(m).hp);
 export function spawn(game, kind, at, extra = {}) {
-  const k = MONSTERS[kind];
-  const maxHp = Math.round(base(k.level).hp * k.hp);
+  const k = MONSTERS[kind], land = landAt(at.x, at.y);
+  const hard = game.hard[land] ? hardLevel(kind, land, game.hero.level) : 0;
+  const maxHp = healthOf({ kind, hard });
   const m = {
     ...mover(k.sprite, at.x, at.y), kind, hp: maxHp, maxHp, home: { x: at.x, y: at.y },
-    state: 'idle', wait: game.rng() * 3, swing: 0, stun: 0, lost: 0, special: 5, ...extra,
+    state: 'idle', wait: game.rng() * 3, swing: 0, stun: 0, lost: 0, special: 5, ...(hard && { hard }), ...extra,
   };
   game.monsters.push(m);
   game.near = null;
@@ -319,6 +324,7 @@ export function travel(game, to) {
   }
   look(game);
   const land = landAt(to.x, to.y);
+  if (game.hard[land]) temperTo(game, land);
   game.events.push({ type: 'travel', level: levelAt(to.x, to.y), land: land === before ? null : land });
 }
 
@@ -348,8 +354,17 @@ export function takeQuest(game) {
   const q = currentQuest(game);
   game.quest.count = q.count === 1 && game.slain.has(q.kind) ? 1 : 0;
 }
-function countKill(game, kind) {
-  if (MONSTERS[kind]?.boss) game.slain.add(kind);
+function countKill(game, kind, m) {
+  if (MONSTERS[kind]?.boss) {
+    const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
+    game.slain.add(kind);
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${BOUNTIES[land].name} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.` });
+    if (m?.hard && !game.hardSlain.has(kind)) {
+      game.hardSlain.add(kind);
+      const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;
+      game.events.push({ type: 'toast', text: n === lords.length ? `Every lord of ${BOUNTIES[land].name} has fallen on Hard.` : `${n} of ${lords.length} lords of ${BOUNTIES[land].name} beaten on Hard.` });
+    }
+  }
   for (const land of Object.keys(BOUNTIES)) {
     const q = questOf(game, land), at = game.quests[land];
     if (!q || !at.taken || !(kind === q.kind || (MONSTERS[kind] && countsAs(kind, q.kind))) || at.count >= q.count) continue;
@@ -388,6 +403,45 @@ export function finishQuest(game) {
   if (q.item && !addToBag(game.hero, structuredClone(q.item))) game.loot.push({ ...game.me.to, item: structuredClone(q.item), age: 0 });
   sound(game, 'coins');
   return q;
+}
+
+// ---- hard mode ----
+
+// Brings the creatures of a land that is on Hard to where the hero is now, and
+// those of any other back to what they were.
+function temperTo(game, land) {
+  for (const m of game.monsters) {
+    if (landAt(m.home.x, m.home.y) !== land) continue;
+    const hard = game.hard[land] ? hardLevel(m.kind, land, game.hero.level) : 0;
+    if (hard === (m.hard ?? 0)) continue;
+    const share = m.hp / m.maxHp;
+    m.hard = hard;
+    m.maxHp = healthOf(m);
+    m.hp = Math.max(1, Math.round(m.maxHp * share));
+  }
+}
+const LAIRED = new Set(BOSSES.map((b) => b.kind));
+// Turns Hard on or off in a land. Returns why it can't be done, or null.
+export function setHard(game, land, on) {
+  const { x, y } = game.me.to;
+  if (!beaten(game, land)) return `${called(MONSTERS[lordOf(land)]).replace(/^t/, 'T')} has to fall first.`;
+  if (!!game.hard[land] === on) return null;
+  if (landAt(x, y) === land && !isSafe(x, y)) return 'Not out here. Go back to town first.';
+  if (on) game.hard[land] = true; else delete game.hard[land];
+  const here = (m) => landAt(m.home.x, m.home.y) === land;
+  game.monsters = game.monsters.filter((m) => !(here(m) && (m.master || LAIRED.has(m.kind))));
+  game.near = null;
+  temperTo(game, land);
+  // A lord killed on one side is still up on the other, but stays dead on its
+  // own: going back and forth brings nobody back sooner.
+  const dead = game.graves.filter((g) => LAIRED.has(g.kind) && !!g.hard === on && g.at > game.time && here(g));
+  for (const b of BOSSES) {
+    if (landAt(...b.at) !== land) continue;
+    const i = dead.findIndex((g) => g.kind === b.kind);
+    if (i >= 0) dead.splice(i, 1);
+    else if (!game.occupied(...b.at)) spawn(game, b.kind, b2(b.at));
+  }
+  return null;
 }
 
 // ---- time passes ----
@@ -1059,6 +1113,8 @@ function doors(game, dt, active) {
 // The dead come back in time, but never in front of the hero.
 function graves(game) {
   game.graves = game.graves.filter((g) => {
+    // A lord killed on the other side of Hard mode is up on this one.
+    if (LAIRED.has(g.kind) && !!g.hard !== !!game.hard[landAt(g.home.x, g.home.y)]) return game.time < g.at;
     if (game.time < g.at || distance(g.home, game.me.to) < 16) return true;
     if (!game.occupied(g.home.x, g.home.y)) spawn(game, g.kind, g.home);
     return false;

@@ -172,7 +172,7 @@ export const BASES = {
   obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
   goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
   drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
-  temper: { use: 'temper', name: 'Tempering potion', icon: 'temper', price: 3000, stack: true, tone: 'rare', text: 'Pour it over a weapon, a piece of armour, a ring or an amulet to make it one better, for good. A thing takes five and no more.' },
+  temper: { use: 'temper', name: 'Tempering potion', icon: 'temper', price: 3000, stack: true, tone: 'rare', text: 'Pour it over a weapon, a piece of armour, a ring or an amulet to make it one better, for good. A thing takes five and no more, or ten if it’s dire.' },
   cellkey: { name: 'Key to a cell', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Googog stole it from the Troll King. It opens the princess’s cell, in the jail below the palace.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
@@ -205,12 +205,15 @@ export const SLOTS = {
 const PLACES = { wrist: ['wrist', 'wrist2'], ring: ['ring', 'ring2', 'ring3', 'ring4'] };
 export const placesFor = (item) => PLACES[info(item).slot] ?? [info(item).slot];
 
-export const info = (item) => BASES[item.base];
+// What a dire thing has in place of its type's own figures is in `up`: see hard.js.
+export const info = (item) => (item.up ? { ...BASES[item.base], ...item.up } : BASES[item.base]);
 export const make = (base, qty = 1) => (BASES[base].stack ? { base, qty } : { base });
 
+const OWNED = /’s|Yasnaki|Hummingbird|Overlord|Thor/; // names that keep their capital
 export function itemName(item) {
   const b = info(item);
   let name = item.name ?? b.name;
+  if (item.dire) name = `Dire ${item.name || OWNED.test(name) ? name : name.toLowerCase()}`;
   if (b.power) return `${name} ${powerOf(item)}`;
   if (!item.name && b.needsMods && item.mods) name += ` of ${MOD_NAMES[Object.keys(item.mods)[0]]}`;
   return item.plus ? `${name} +${item.plus}` : name;
@@ -233,7 +236,7 @@ export function price(item) {
 // Dik was known for selling at three times what he paid, and here every shop does.
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
-export const rarity = (item) => (info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+export const rarity = (item) => (item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
