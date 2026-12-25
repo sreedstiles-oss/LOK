@@ -371,7 +371,7 @@ export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
 export function shove(game, from, squares) {
   const { world, me } = game;
   const at = me.to;
-  if (world.at(at.x, at.y).lava) return; // no deeper
+  if (world.at(at.x, at.y).lava || game.hero.status.brace) return; // no deeper
   const turn = Math.atan2(at.y - from.y, at.x - from.x);
   const ways = [0, 1, -1].map((n) => {
     const dx = Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy = Math.round(Math.sin(turn + (n * Math.PI) / 4));
@@ -420,13 +420,23 @@ export function caught(game, by) {
   say(game, `${by.replace(/^t/, 'T')} nets you.`, 'bad');
 }
 
+// Whoever has braced keeps their wits. Returns whether the hero was stunned.
+export function stunHero(game, seconds) {
+  const { hero, me } = game;
+  if (hero.status.brace) return false;
+  me.stun = Math.max(me.stun, seconds * (1 - hero.deathproof / 100));
+  return true;
+}
+
 export const slowHero = (hero, seconds) => { hero.status.slow = Math.max(hero.status.slow ?? 0, seconds); };
 
+export const BRACED = 0.4; // what is left of the damage to a hero who has braced
 export function hurtHero(game, damage, by, look) {
   const { hero } = game;
   if (game.over) return;
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse') damage *= 1 - hero.deathproof / 100;
+  if (hero.status.brace) damage *= BRACED;
   damage = Math.max(1, Math.round(damage));
   game.calm = 0;
   if (hero.status.ward) {

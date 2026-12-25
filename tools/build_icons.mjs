@@ -11,7 +11,7 @@ const PICKS = {
   scales: 'scale-mail', chain: 'chain-mail', plate: 'breastplate', shield: 'round-shield', hood: 'light-helm', helm: 'visored-helm',
   winghelm: 'viking-helmet', gloves: 'gloves', gauntlet: 'gauntlet', boots: 'boots', greaves: 'steeltoe-boots', bracer: 'bracer', bracers: 'bracers', leggings: 'trousers', legplates: 'armored-pants', ring: 'ring',
   amulet: 'gem-pendant', balm: 'health-potion', manapotion: 'round-potion', temper: 'fizzing-flask', herb: 'herbs-bundle', scroll: 'tied-scroll', gold: 'two-coins',
-  heavyblow: 'sword-clash', sweep: 'spinning-sword', roar: 'shouting', heal: 'healing', bash: 'shield-bash', strength: 'biceps',
+  heavyblow: 'sword-clash', sweep: 'spinning-sword', roar: 'shouting', heal: 'healing', brace: 'vibrating-shield', strength: 'biceps',
   light: 'sun', vow: 'templar-shield', kick: 'high-kick', jumpkick: 'jump-across', focus: 'meditation', flurry: 'punch-blast',
   hide: 'hooded-figure', secrets: 'secret-door', venom: 'poison-bottle', speed: 'sprint', shadowstep: 'cloak-dagger',
   missile: 'missile-swarm', magicshield: 'magic-shield', fireball: 'fireball', icespear: 'ice-spear', firestorm: 'fire-zone',

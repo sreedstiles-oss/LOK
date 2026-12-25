@@ -30,6 +30,10 @@ class OutOfTime extends Error {}
 export const AREA = new URL('../game/area/area.json', import.meta.url);
 export const hasArea = () => existsSync(AREA);
 
+// When it pays to brace: a blow is about to land here, or things look bad up close.
+export const worthBracing = ({ hero, me, zones, monsters }) => zones.some((z) => z.left > 0 && z.left < 0.8 && z.cells.some((c) => c.x === me.to.x && c.y === me.to.y))
+  || (hero.hp < hero.maxHp * 0.5 && monsters.some((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 1));
+
 export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy, lands = [], made } = {}) {
   const rng = rngFrom(seed);
   const area = furnish(JSON.parse(readFileSync(AREA)));
@@ -125,6 +129,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       for (const a of known(hero).slice().reverse()) {
         if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
+        if (a.id === 'brace' && !worthBracing(game)) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;
         if (a.look === 'fire' && MONSTERS[m.kind].fireproof) continue;

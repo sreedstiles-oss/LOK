@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, throwNet, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, stunHero, throwNet, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
@@ -882,8 +882,8 @@ function court(game, m) {
 // A giant covers up to three squares in a moment, and whoever it runs into is stunned.
 export const RAM = { squares: 3, speed: 14, stun: 0.5, every: 5 };
 function ram(game, m) {
-  const { me, hero } = game;
-  me.stun = Math.max(me.stun, RAM.stun * (1 - hero.deathproof / 100));
+  const { me } = game;
+  stunHero(game, RAM.stun);
   game.events.push({ type: 'burst', ...position(me), radius: 0.9, look: 'steel' });
   sound(game, 'thud');
   tell(game, `${called(kindOf(m)).replace(/^t/, 'T')} charges into you.`, 'bad');
@@ -998,7 +998,7 @@ function zones(game, dt) {
       hurtHero(game, z.damage, z.by, z.look);
       if (z.slows && !game.over) { slowHero(game.hero, FROZEN); tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
-      if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns * (1 - game.hero.deathproof / 100)); tell(game, 'It knocks the wits out of you.', 'bad'); }
+      if (z.stuns && !game.over && stunHero(game, z.stuns)) tell(game, 'It knocks the wits out of you.', 'bad');
     }
     return z.burning;
   });

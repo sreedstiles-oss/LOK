@@ -13,7 +13,7 @@ import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { AREA, rngFrom } from './bot.mjs';
+import { AREA, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
 
@@ -121,6 +121,7 @@ export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
           if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide') continue;
+          if (a.id === 'brace' && !worthBracing(game)) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;
           use(game, a);

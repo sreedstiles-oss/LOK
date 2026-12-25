@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn } from '../game/rules/hero.js';
-import { NET, hurtHero, known, monsterStrike, netResist, throwNet } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -342,6 +342,30 @@ test('a giant charges up to three squares, stuns for half a second, and needs fi
   again();
   run(game, 0.3);
   assert.ok(game.me.stun > 0);
+});
+
+test('bracing takes 60% off all damage for a second, holds off stuns and pushes, and is back after ten', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.level = 6;
+  hero.hp = hero.maxHp = 1000;
+  const brace = CLASSES.fighter.abilities.find((a) => a.id === 'brace');
+  use(game, brace);
+  hurtHero(game, 100, 'a test');
+  assert.equal(hero.hp, 1000 - 100 * BRACED);
+  assert.equal(stunHero(game, 2), false);
+  shove(game, { x: 9, y: 2 }, SHOVE.charge);
+  assert.ok(!game.me.stun && !game.me.shoved);
+  run(game, 1.1);
+  use(game, brace); // too soon
+  hero.hp = 1000;
+  hurtHero(game, 100, 'a test');
+  assert.equal(hero.hp, 900);
+  assert.equal(stunHero(game, 2), true);
+  shove(game, { x: 9, y: 2 }, SHOVE.charge);
+  assert.ok(game.me.stun && game.me.shoved);
+  run(game, 9);
+  use(game, brace);
+  assert.ok(hero.status.brace);
 });
 
 test('a giant five squares away can’t reach the hero with a charge', () => {

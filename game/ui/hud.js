@@ -8,7 +8,7 @@ import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', focus: 'Focus', hidden: 'Hidden',
+  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden',
   venom: 'Venom', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
 };
 const BAD = new Set(['poison', 'slow', 'net']);

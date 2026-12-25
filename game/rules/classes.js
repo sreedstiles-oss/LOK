@@ -15,7 +15,7 @@ const CURE = { wounds: [0.3, 0.8], text: 'Closes 30 to 80% of your wounds.' };
 const MOVES = [
   A('power', 'Heavy blow', 'heavyblow', 3, 22, 4, 'strike', { power: 2, text: 'One blow for double damage.' }),
   A('sweep', 'Sweep', 'sweep', 5, 30, 6, 'sweep', { power: 1.3, text: 'Strikes everyone next to you.' }),
-  A('bash', 'Bash', 'bash', 6, 24, 7, 'strike', { power: 1.3, stun: 2, text: 'A blow that stuns for 2 seconds.' }),
+  A('brace', 'Brace', 'brace', 6, 15, 10, 'buff', { status: 'brace', time: 1, text: 'For 1 second you take 60% less damage, and nothing can stun or push you.' }),
   A('roar', 'War cry', 'roar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
   A('wind', 'Second wind', 'heal', 9, 20, 45, 'heal', { share: 0.4, text: 'Restores 40% of your health.' }),
 ];

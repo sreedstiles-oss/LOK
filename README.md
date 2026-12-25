@@ -15,7 +15,8 @@ Convert the original data (below), then:
     python3 -m http.server -d game               # then open localhost:8000
 
 The keys are listed in the game's menu. The Pace slider there sets the speed of
-the whole world.
+the whole world. Its Normal is `NORMAL` in `game/main.js`, 80% of the seconds the
+rules count in: 125% on the slider is one second for one second.
 
 - `game/rules/` is the game itself. It never touches the page, so it also runs
   under Node. `places.js` holds the stairs, townsfolk, spawns, bosses and
@@ -156,6 +157,9 @@ Tempering potions are new too: bosses have one half of the time, and one in fift
 other creatures does, unless it is more than eight levels below the hero. One potion makes a
 weapon or a piece of armour +1 better, or raises one power of a ring or an amulet.
 A thing takes five. The numbers are in `game/rules/loot.js`.
+
+Fighters and knights can brace (new): for one second they take 60% less damage
+and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of

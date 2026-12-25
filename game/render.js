@@ -289,8 +289,18 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (size > 1) ctx.restore();
     ctx.globalAlpha = 1;
-    const { shield, ward, net } = mine ? game.hero.status : {};
+    const { shield, ward, net, brace } = mine ? game.hero.status : {};
     if (net) drawNet(...centre(p), 28);
+    if (brace) {
+      const [cx, cy] = centre(p);
+      ctx.fillStyle = 'rgba(214,226,240,.22)';
+      ctx.strokeStyle = '#e4edf7';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 32, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+    }
     if ((shield || ward) && alpha === 1) {
       const [cx, cy] = centre(p);
       ctx.strokeStyle = ward ? 'rgba(255,216,77,.8)' : 'rgba(176,123,255,.7)';

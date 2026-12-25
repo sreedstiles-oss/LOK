@@ -478,7 +478,7 @@ export function createPanels(root, art, maps, hooks) {
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
         el('p', { class: 'dim' }, 'The game waits while a panel is open, and saves by itself.'),
-        range('pace', 'Pace of the whole world', 50, 200, 10, Math.round(s.pace * 100), (v) => (v === 100 ? 'Normal' : `${v}%`), (v) => hooks.set('pace', v / 100)),
+        range('pace', 'Pace of the whole world', 50, 200, 5, Math.round(s.speed * 100), (v) => (v === 100 ? 'Normal' : `${v}%`), (v) => hooks.set('speed', v / 100)),
         range('zoom', 'Zoom', 1, hooks.maxZoom(), 1, s.zoom, (v) => `${v}×`, (v) => hooks.set('zoom', v)),
         range('volume', 'Sound', 0, 100, 5, Math.round(s.volume * 100), (v) => (v ? `${v}%` : 'Off'), (v) => hooks.set('volume', v / 100)),
         el('div', { class: 'actions' }, button('Back to the game', close, { class: 'action main' }),
