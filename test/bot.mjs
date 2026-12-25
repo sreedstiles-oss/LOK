@@ -1,14 +1,16 @@
 // Plays the whole game by itself, to check that it can be finished and how long
-// each part takes. Needs the packed area. Run: node test/bot.mjs [class] [seed]
+// each part takes. Needs the packed area. Run: node test/bot.mjs [class] [seed] [lands]
+// Lands come after Kesmai, in the order given, such as leng,oakvael. With `only`
+// in front, as in only,leng, a hero who has just killed Daisy is made up for it.
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
-import { climb, createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
-import { canWear, createHero, equip, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
+import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
+import { canWear, createHero, equip, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
-import { info, price } from '../game/rules/items.js';
-import { NPCS } from '../game/rules/places.js';
+import { info, make, price } from '../game/rules/items.js';
+import { BOUNTIES, NPCS, PORTALS, homeOf, landAt } from '../game/rules/places.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { buy, knight, learn, sell, stock } from '../game/rules/town.js';
 
@@ -27,7 +29,7 @@ class OutOfTime extends Error {}
 export const AREA = new URL('../game/area/area.json', import.meta.url);
 export const hasArea = () => existsSync(AREA);
 
-export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy } = {}) {
+export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy, lands = [], made } = {}) {
   const rng = rngFrom(seed);
   const area = furnish(JSON.parse(readFileSync(AREA)));
   const world = createWorld(area);
@@ -59,6 +61,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     const end = world.key(to.x, to.y);
     ends.set(end, [...(ends.get(end) ?? []), { x: k % world.width, y: Math.floor(k / world.width) }]);
   }
+
+  // The rings in the towns lead to each other.
+  const rings = PORTALS.filter((p) => p.id === 'town' || p.town).map((p) => ({ x: p.at[0], y: p.at[1] }));
+  for (const r of rings) ends.set(world.key(r.x, r.y), [...(ends.get(world.key(r.x, r.y)) ?? []), ...rings.filter((o) => o !== r)]);
 
   // Steps over the whole world, stairs included, from a goal back to the hero.
   const flow = (goal, dodge, all) => {
@@ -144,6 +150,8 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       if (n === undefined || stuck > 6) { steps = flow(goal, true); n = steps.get(world.key(x, y)); stuck = 0; if (n === undefined) return false; }
       const link = world.stairs.get(world.key(x, y));
       if (link && steps.get(world.key(link.x, link.y)) === n - 1) { climb(game); if (!tick(11)) return false; continue; }
+      const ring = rings.some((r) => r.x === x && r.y === y) && rings.find((r) => steps.get(world.key(r.x, r.y)) === n - 1);
+      if (ring) { travel(game, ring); if (!tick(2)) return false; continue; }
       let at = { x, y }, next = null, first = null;
       // Look a few cells ahead so walking is smooth.
       for (let i = 0; i < 6; i++) {
@@ -155,7 +163,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         }
         if (!found) break;
         next = found; at = found; first ??= found; n--;
-        if (world.stairs.has(world.key(at.x, at.y)) || world.at(at.x, at.y).solid) break;
+        if (world.stairs.has(world.key(at.x, at.y)) || rings.some((r) => r.x === at.x && r.y === at.y) || world.at(at.x, at.y).solid) break;
       }
       if (!next) { stuck = 99; tick(10); continue; }
       walkTo(game, next);
@@ -195,14 +203,21 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     }
   };
   const teachers = () => (cls === 'martial' ? [skillLevel(hero, 'hand') < 7 ? 'neela' : 'phong'] : ['olaf', { wizard: 'oskar', thaum: 'sven', thief: 'lars' }[cls]].filter(Boolean));
+  // The same round in another land, whose people go by other names.
+  let land = 'kesmai';
+  const round = () => {
+    const there = NPCS.filter((n) => landAt(...n.at) === land);
+    const teaches = (n) => n.role === 'train' && (!n.only || n.only.includes(cls)) && n.skills.some((s) => (s === 'magic' ? !!CLASSES[hero.cls].magicStat : s === hero.weapon.skill)) && skillLevel(hero, n.skills[0]) >= (n.from ?? 0);
+    return [BOUNTIES[land].giver, ...there.filter((n) => n.role === 'shop').map((n) => n.id), ...there.filter(teaches).map((n) => n.id).slice(0, 2)];
+  };
   const errands = () => {
-    for (const id of ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', ...teachers()]) {
+    for (const id of land !== 'kesmai' ? round() : ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', ...teachers()]) {
       const npc = NPCS.find((n) => n.id === id);
-      if (id !== 'sheriff' && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
+      if (id !== BOUNTIES[land].giver && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
       while (!goTo({ x: npc.front[0], y: npc.front[1] })) if (game.time > hours * 3600) return;
-      if (id === 'sheriff') {
+      if (id === BOUNTIES[land].giver) {
         const q = currentQuest(game);
-        if (questReady(game)) { finishQuest(game); stats.quests.push([q.title, minutes(), hero.level]); log(`${minutes()} ${q.title} done, level ${hero.level}, ${hero.gold} gold`); }
+        if (questReady(game)) { finishQuest(game); stats.quests.push([q.title, minutes(), hero.level]); log(`${minutes()} ${q.title} done, level ${hero.level}, ${hero.gold} gold, ${stats.deaths} deaths`); }
         if (currentQuest(game) && !game.quest.taken) takeQuest(game);
       }
       dress();
@@ -232,20 +247,69 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
   // Hunts whatever is worth it until strong enough for the bounty at hand.
   const hunt = () => {
-    const prey = game.monsters.filter((m) => alive(m) && !MONSTERS[m.kind].boss && MONSTERS[m.kind].swims !== 'only'
+    const prey = game.monsters.filter((m) => alive(m) && landAt(m.home.x, m.home.y) === land && !MONSTERS[m.kind].boss && MONSTERS[m.kind].swims !== 'only'
       && MONSTERS[m.kind].level <= hero.level + 1 && MONSTERS[m.kind].level >= hero.level - 2);
     // Someone who plays would not cross the island for each one: pick among the nearest.
     const walk = flow(game.me.to, false, true);
     const far = (n) => walk.get(world.key(n.to.x, n.to.y)) ?? 999;
     prey.sort((a, b) => far(a) - far(b)).splice(8);
-    const m = prey[Math.floor(rng() * prey.length)] ?? game.monsters.find((n) => MONSTERS[n.kind].level <= hero.level && MONSTERS[n.kind].swims !== 'only');
-    goTo({ ...m.to }, () => !alive(m) || isVisible(game, m));
+    const m = prey[Math.floor(rng() * prey.length)] ?? game.monsters.find((n) => landAt(n.home.x, n.home.y) === land && MONSTERS[n.kind].level <= hero.level + 2 && MONSTERS[n.kind].swims !== 'only');
+    goTo({ ...m.to }, () => !alive(m) || (isVisible(game, m) && distance(m.to, game.me.to) <= 6));
     for (let i = 0; i < 5 && fight() === true; i++);
   };
 
+  // What a boss of the other lands takes is bought before the fight, if it can be.
+  const arm = (needs) => {
+    if (!needs || hero.weapon[needs] || hero.cls === 'wizard') return;
+    const fits = (i) => info(i).slot === 'weapon' && (info(i)[needs] || (needs === 'glow' && i.plus >= 3)) && hero.skills[info(i).skill];
+    let item = hero.bag.filter(fits)[0];
+    for (const npc of item ? [] : NPCS.filter((n) => landAt(...n.at) === land && n.role === 'shop')) {
+      const good = stock(game, npc).filter((i) => fits(i) && price(i) <= hero.gold).sort((a, b) => worth(b) - worth(a))[0];
+      if (!good || !goTo({ x: npc.front[0], y: npc.front[1] }) || buy(game, npc, good)) continue;
+      item = hero.bag.at(-1);
+      break;
+    }
+    if (item) { equip(hero, item); log(`${minutes()} takes up ${info(item).name}`); }
+  };
+
   let trips = 0;
+  const goOn = () => {
+    errands();
+    for (let q = currentQuest(game); game.time < hours * 3600; q = BOUNTIES[land].list[game.quests[land].index]) {
+      if (!q) return;
+      if (landAt(game.me.to.x, game.me.to.y) !== land) { const [x, y] = homeOf(land); goTo({ x, y }); continue; }
+      if (questReady(game) || ++trips % 9 === 0) { errands(); continue; }
+      const prisoner = NPCS.find((n) => n.id === q.kind);
+      if (prisoner) { if (goTo({ x: prisoner.front[0], y: prisoner.front[1] })) free(game, prisoner); continue; }
+      const kind = MONSTERS[q.kind];
+      if (hero.level < kind.level - 1) { hunt(); continue; }
+      arm(kind.needs);
+      const m = game.monsters.filter((n) => alive(n) && countsAs(n.kind, q.kind) && landAt(n.home.x, n.home.y) === land).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+      if (!m) { hunt(); continue; }
+      if (hero.hp > hero.maxHp * 0.8) goTo({ ...m.to }, () => !alive(m) || (isVisible(game, m) && distance(m.to, game.me.to) <= 6));
+      if (alive(m)) fight();
+      rest();
+      if (stats.deaths > 150) break;
+    }
+  };
+  if (made) {
+    // About what the bot has when it kills Daisy.
+    while (hero.level < 12) gainXp(hero, xpFor(hero.level));
+    const skill = { wizard: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
+    for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = 13;
+    for (const base of [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', cls === 'wizard' || cls === 'martial' ? null : 'steelshield'].filter(Boolean)) {
+      addToBag(hero, { ...make(base), plus: 2 });
+      equip(hero, hero.bag.at(-1));
+    }
+    hero.gold = 6000;
+    if (cls === 'fighter') knight(game);
+    refresh(hero);
+    hero.hp = hero.maxHp;
+    game.won = true;
+    for (const q of BOUNTIES.kesmai.list) if (q.count === 1) game.slain.add(q.kind);
+  }
   try {
-  errands();
+  if (!made) errands();
   while (!game.won && game.time < hours * 3600) {
     const q = currentQuest(game);
     const ready = MONSTERS[q.kind].level + (MONSTERS[q.kind].boss ? 1 : -1);
@@ -259,17 +323,23 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     if (hero.level < ready) { hunt(); continue; }
     const m = game.monsters.filter((n) => alive(n) && countsAs(n.kind, q.kind)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
     if (!m) { hunt(); continue; }
-    if (hero.hp > hero.maxHp * 0.8) goTo({ ...m.to }, () => !alive(m) || isVisible(game, m));
+    if (hero.hp > hero.maxHp * 0.8) goTo({ ...m.to }, () => !alive(m) || (isVisible(game, m) && distance(m.to, game.me.to) <= 6));
     if (alive(m)) fight();
     if (stats.deaths > 80) break;
   }
-  } catch (e) { if (!(e instanceof OutOfTime)) throw e; log(e.stack); }
+  for (land of game.won ? lands : []) {
+    travel(game, { x: homeOf(land)[0], y: homeOf(land)[1] });
+    log(`${minutes()} to ${land}`);
+    goOn();
+  }
+  } catch (e) { if (!(e instanceof OutOfTime)) throw e; log(`${minutes()} out of time`); }
   return { cls, seed, won: game.won, minutes: Number(minutes()), level: hero.level, gold: hero.gold, ...stats, hero, game };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
-  const [cls = 'fighter', seed = 1] = process.argv.slice(2);
-  const r = play(cls, Number(seed), { log: console.log });
+  const [cls = 'fighter', seed = 1, list = ''] = process.argv.slice(2);
+  const lands = list.split(',').filter(Boolean), made = lands[0] === 'only';
+  const r = play(cls, Number(seed), { log: console.log, lands: made ? lands.slice(1) : lands, made });
   console.log(cls, 'won', r.won, 'after', r.minutes, 'minutes, level', r.level, 'deaths', r.deaths);
   console.log('levels', r.levels.map(([l, t]) => `${l}@${t}`).join(' '));
   console.log(JSON.stringify(r.hero.gear), JSON.stringify(r.hero.skills), 'hp', r.hero.maxHp, 'ac', r.hero.ac, 'gold', r.gold);

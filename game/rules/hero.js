@@ -1,9 +1,10 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, info, make, mods } from './items.js';
+import { BASES, DRAKE, info, make, mods } from './items.js';
 
 export const BAG_SIZE = 24;
+export const PIT_HEALTH = 16; // the original's, for a knight who comes through the reptile pit
 export const FIRST_LEVEL = 3; // where the original's characters began
 export const MAX_LEVEL = 25;
 export const LOCKER_SIZE = 48;
@@ -22,6 +23,8 @@ export function createHero({ name, cls, body = 0, stats }) {
   const hero = {
     name, cls, body, stats: { ...stats }, level: FIRST_LEVEL, xp: 0, gold: 40,
     boon: 0, // health given by Harriette
+    drakes: 0, // drake potions drunk
+    favours: [], // what the old masters of the other lands have done, once each
     locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
     gear: {}, bag: [make('recall', 1)], status: {}, cooldowns: {},
@@ -55,7 +58,7 @@ export function refresh(hero) {
   hero.now = s;
   // The original's figures, for the constitution and casting stat of most heroes.
   const gained = hero.level - FIRST_LEVEL;
-  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + total.hp);
+  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + (hero.favours?.includes('gorfwylltra') ? PIT_HEALTH : 0) + total.hp);
   hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + total.mp) : 0;
   hero.maxSt = 100 + 2 * hero.level;
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);
@@ -71,12 +74,12 @@ export function refresh(hero) {
   const martial = hero.cls === 'martial';
   const held = (item) => {
     const w = info(item);
-    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, blunt: w.blunt, edge: martial ? 0.8 : c.edge };
+    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, edge: martial ? 0.8 : c.edge };
   };
   const { weapon, shield, hands } = hero.gear;
   const fist = hands ? info(hands).fist ?? 0 : 0;
   hero.weapon = weapon ? held(weapon)
-    : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hands?.plus ?? 0, blunt: true, edge: martial ? c.edge : 0.6 };
+    : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hands?.plus ?? 0, blunt: true, ...bareHands(hero), edge: martial ? c.edge : 0.6 };
   // What the other hand can throw. It goes by whichever is better, its own
   // skill or that of the weapon in the main hand. ESTIMATE: four fifths of its damage.
   hero.thrown = shield && info(shield).slot === 'weapon' ? { ...held(shield), icon: info(shield).icon } : null;
@@ -84,6 +87,15 @@ export function refresh(hero) {
     hero.thrown.edge *= 0.8;
     if (skillLevel(hero, hero.weapon.skill) > skillLevel(hero, hero.thrown.skill)) hero.thrown.skill = hero.weapon.skill;
   }
+}
+
+// ESTIMATE: from this skill on, a martial artist's hands count as silver that
+// glows. In the original, those of the fifth dan could stop a dragon's claws.
+const MASTER = 13;
+function bareHands(hero) {
+  const { hands } = hero.gear, b = hands && info(hands);
+  const master = hero.cls === 'martial' && skillLevel(hero, 'hand') >= MASTER;
+  return { silver: master || !!b?.silver, glow: master || !!b?.glow || hands?.plus >= 3 };
 }
 
 export function weaponDamage(hero, weapon = hero.weapon) {

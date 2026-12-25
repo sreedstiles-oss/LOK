@@ -1,9 +1,9 @@
 // The game, advanced by real time instead of rounds.
 
-import { CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, QUESTS, SPAWNS, START, TEMPLE, isSafe, isTown, levelAt } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
-import { POTIONS, info, itemName, make } from './items.js';
-import { addToBag, classOf, takeFromBag, xpFor } from './hero.js';
+import { DRAKE, POTIONS, info, itemName, make } from './items.js';
+import { addToBag, classOf, refresh, takeFromBag, xpFor } from './hero.js';
 import { NEEDS_TARGET, alive, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -12,6 +12,7 @@ const WALK = 5; // cells per second
 const RUN = 1.5;
 const SWIM = 0.5;
 const DOOR_CLOSES_AFTER = 0.8;
+const NEAR = 26;
 const ACTIVE = 22; // creatures further away than this stand still
 
 export function createGame(world, hero, { at = START, random = Math.random, populate = true } = {}) {
@@ -25,12 +26,18 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
     slain: new Set(), // bosses killed at least once
-    quest: { index: 0, taken: false, count: 0 },
+    quests: Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, { index: 0, taken: false, count: 0 }])),
+    // The bounty of the land the hero is in.
+    get quest() { return this.quests[landAt(this.me.to.x, this.me.to.y)]; },
+    set quest(q) { this.quests[landAt(this.me.to.x, this.me.to.y)] = q; },
     mark: null, // where a recall ring leads back to
     events: [],
     over: null, won: false,
   };
-  game.occupied = (x, y) => game.monsters.find((m) => alive(m) && m.to.x === x && m.to.y === y);
+  // Asked for very often, and nearly always about cells near the hero, so those
+  // who are far away are left out of the search there.
+  game.occupied = (x, y) => (game.near && Math.abs(x - game.me.to.x) <= NEAR && Math.abs(y - game.me.to.y) <= NEAR ? game.near : game.monsters)
+    .find((m) => alive(m) && m.to.x === x && m.to.y === y);
   game.reveal = (range) => reveal(game, range);
   game.onKill = (kind) => countKill(game, kind);
   if (populate) fill(game);
@@ -47,6 +54,7 @@ function fill(game) {
     game.folk.push({ ...mover(sprite, x, y), home: { x, y }, roam, wait: rng() * 3 });
   }
   const reachable = reach(world);
+  const stairs = [...world.stairs.values()];
   for (const s of SPAWNS) {
     const [x0, y0, x1, y1] = s.box;
     const cells = [];
@@ -55,7 +63,7 @@ function fill(game) {
         const t = world.at(x, y);
         if (t.solid || t.door || t.fire || t.air || !!t.water !== !!s.water || !reachable.has(world.key(x, y)) || isSafe(x, y)) continue;
         if (BOSSES.some((b) => distance(b2(b.at), { x, y }) < 5)) continue;
-        if ([...world.stairs.values()].some((c) => distance(c, { x, y }) < 5)) continue;
+        if (stairs.some((c) => distance(c, { x, y }) < 5)) continue;
         cells.push({ x, y });
       }
     const total = s.kinds.reduce((n, k) => n + k[1], 0);
@@ -111,6 +119,7 @@ export function spawn(game, kind, at, extra = {}) {
     state: 'idle', wait: game.rng() * 3, swing: 0, stun: 0, lost: 0, special: 5, ...extra,
   };
   game.monsters.push(m);
+  game.near = null;
   return m;
 }
 function spawnBeside(game, kind, at, radius) {
@@ -205,9 +214,17 @@ export function useItem(game, item) {
     recall(game);
     return;
   }
+  if (kind === 'drake' && (hero.drakes ?? 0) >= DRAKE.most) { tell(game, 'Your body can’t take another.', 'dim'); return; }
   if (kind === 'cure' && !hero.status.poison) { tell(game, 'You aren’t poisoned.', 'dim'); return; }
   takeFromBag(hero, item);
   if (kind === 'cure') { delete hero.status.poison; sound(game, 'heal'); }
+  if (kind === 'drake') {
+    hero.drakes = (hero.drakes ?? 0) + 1;
+    refresh(hero);
+    hero.hp = hero.maxHp;
+    tell(game, `Your health is ${DRAKE.health} higher, for good.`, 'good');
+    sound(game, 'level');
+  }
 }
 export function quaff(game, base) {
   if (POTIONS[base]) { drink(game, base); return; }
@@ -241,7 +258,7 @@ function recall(game) {
     game.mark = null;
   } else {
     game.mark = { x, y };
-    travel(game, b2(START));
+    travel(game, b2(homeOf(landAt(x, y))));
   }
   sound(game, 'portal');
 }
@@ -256,6 +273,8 @@ function makeRoom(game, to) {
 }
 
 export function travel(game, to) {
+  const before = landAt(game.me.to.x, game.me.to.y);
+  game.near = null;
   makeRoom(game, to);
   place(game.me, to);
   game.path = [];
@@ -270,7 +289,8 @@ export function travel(game, to) {
     if (t.secret && t.solid) openSecret(game, to.x + dx, to.y + dy);
   }
   look(game);
-  game.events.push({ type: 'travel', level: levelAt(to.x, to.y) });
+  const land = landAt(to.x, to.y);
+  game.events.push({ type: 'travel', level: levelAt(to.x, to.y), land: land === before ? null : land });
 }
 
 export function rise(game) {
@@ -283,13 +303,16 @@ export function rise(game) {
   game.over = null;
   game.me.stun = 0;
   game.calm = 10;
-  travel(game, b2(TEMPLE));
-  tell(game, `The priest called you back. It cost ${gold} gold and ${xp} experience.`);
+  const land = landAt(game.me.to.x, game.me.to.y);
+  travel(game, b2(land === 'kesmai' ? TEMPLE : homeOf(land)));
+  tell(game, `${land === 'kesmai' ? 'The priest called you' : 'You were carried'} back. It cost ${gold} gold and ${xp} experience.`);
 }
 
 // ---- bounties ----
 
-export const currentQuest = (game) => QUESTS[game.quest.index] ?? null;
+export const landOf = (game) => landAt(game.me.to.x, game.me.to.y);
+export const questOf = (game, land) => BOUNTIES[land].list[game.quests[land].index] ?? null;
+export const currentQuest = (game) => questOf(game, landOf(game));
 export function takeQuest(game) {
   game.quest.taken = true;
   // A boss who is already dead counts.
@@ -297,14 +320,28 @@ export function takeQuest(game) {
   game.quest.count = q.count === 1 && game.slain.has(q.kind) ? 1 : 0;
 }
 function countKill(game, kind) {
-  if (MONSTERS[kind].boss) game.slain.add(kind);
-  const q = currentQuest(game);
-  if (!q || !game.quest.taken || !countsAs(kind, q.kind) || game.quest.count >= q.count) return;
-  game.quest.count++;
-  if (game.quest.count === q.count) {
-    game.events.push({ type: 'toast', text: `${q.title}: done. Return to the sheriff.` });
-    sound(game, 'quest');
+  if (MONSTERS[kind]?.boss) game.slain.add(kind);
+  for (const land of Object.keys(BOUNTIES)) {
+    const q = questOf(game, land), at = game.quests[land];
+    if (!q || !at.taken || !(kind === q.kind || (MONSTERS[kind] && countsAs(kind, q.kind))) || at.count >= q.count) continue;
+    at.count++;
+    if (at.count === q.count) {
+      game.events.push({ type: 'toast', text: `${q.title}: done. Return to ${BOUNTIES[land].call}.` });
+      sound(game, 'quest');
+    }
   }
+}
+// Someone held prisoner is free, and finds their own way home. It counts even
+// before anyone has asked for it.
+export function free(game, npc) {
+  if (game.slain.has(npc.id)) return;
+  game.slain.add(npc.id);
+  countKill(game, npc.id);
+  sendHome(game);
+}
+// Prisoners who are free are no longer where they were held.
+export function sendHome(game) {
+  game.folk = game.folk.filter((f) => !(f.npc?.role === 'captive' && game.slain.has(f.npc.id)));
 }
 export const questReady = (game) => game.quest.taken && game.quest.count >= currentQuest(game)?.count;
 export function finishQuest(game) {
@@ -313,6 +350,7 @@ export function finishQuest(game) {
   game.hero.gold += q.gold;
   game.quest = { index: game.quest.index + 1, taken: false, count: 0 };
   reward(game, q.xp);
+  if (q.item && !addToBag(game.hero, structuredClone(q.item))) game.loot.push({ ...game.me.to, item: structuredClone(q.item), age: 0 });
   sound(game, 'coins');
   return q;
 }
@@ -323,9 +361,11 @@ export function finishQuest(game) {
 export function update(game, dt, input) {
   game.time += dt;
   if (game.over) return;
+  game.near = game.monsters.filter((m) => distance(m.to, game.me.to) <= NEAR + 10);
   clocks(game, dt);
   moveHero(game, dt, input);
   heroFights(game);
+  weather(game, dt);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   for (const m of active) if (alive(m)) monsterTurn(game, m, dt);
   for (const f of game.folk) if (f.home) stroll(game, f, dt);
@@ -707,7 +747,7 @@ function special(game, m) {
   m.special = 8 + rng() * 4;
   const warn = (cells, delay, power, look) => {
     const open = cells.filter((c) => world.open(c.x, c.y));
-    game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind) });
+    game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), stuns: kind.stuns });
   };
   const square = (at, r) => {
     const out = [];
@@ -737,6 +777,46 @@ function special(game, m) {
 
 // ---- the rest of the world ----
 
+// What the sky does in the other lands. Storms mark the ground before they
+// strike, as the big monsters do. ESTIMATE: how often, and all the damage.
+const SKIES = {
+  sand: { every: [9, 16], size: 2, share: 0.16, look: 'steel', by: 'a sandstorm', says: 'The wind rises.' },
+  lightning: { every: [6, 11], size: 1, share: 0.2, look: 'lightning', by: 'the lightning', says: 'The air crackles.' },
+  snow: { every: [12, 20], size: 2, share: 0.13, look: 'ice', by: 'the blizzard', says: 'The wind bites.' },
+};
+const CHILL = { every: 2.5, share: 0.03, warm: 20 };
+function weather(game, dt) {
+  const { hero, me, rng, world } = game;
+  const level = LEVELS[levelAt(me.to.x, me.to.y)];
+  const sky = SKIES[level.weather];
+  if (isSafe(me.to.x, me.to.y)) return;
+  if (sky) {
+    game.storm = (game.storm ?? 8) - dt;
+    if (game.storm <= 0) {
+      game.storm = sky.every[0] + rng() * (sky.every[1] - sky.every[0]);
+      // It moves across: three patches, one after another.
+      const [dx, dy] = DIRS[Math.floor(rng() * DIRS.length)];
+      for (let n = 0; n < 3; n++) {
+        const x = me.to.x + dx * (n - 1) * 3, y = me.to.y + dy * (n - 1) * 3, cells = [];
+        for (let cy = y - sky.size; cy <= y + sky.size; cy++) for (let cx = x - sky.size; cx <= x + sky.size; cx++)
+          if (Math.hypot(cx - x, cy - y) <= sky.size + 0.3 && world.open(cx, cy) && !isSafe(cx, cy)) cells.push({ x: cx, y: cy });
+        const left = 1.3 + n * 0.5;
+        game.zones.push({ cells, left, total: left, damage: hero.maxHp * sky.share, look: sky.look, by: sky.by });
+      }
+      tell(game, sky.says, 'dim');
+    }
+  }
+  // From the original: without protection, the glacier itself freezes a hero.
+  if (level.cold && world.at(me.to.x, me.to.y).ice && hero.fireproof < CHILL.warm) {
+    game.chill = (game.chill ?? 0) + dt;
+    if (game.chill >= CHILL.every) {
+      game.chill = 0;
+      hurtHero(game, hero.maxHp * CHILL.share, 'the cold');
+      if (!(game.warned > game.time)) { game.warned = game.time + 60; tell(game, 'The ice burns through your boots. Fur would help, or anything against fire and ice.', 'bad'); }
+    }
+  }
+}
+
 function shots(game, dt) {
   game.shots = game.shots.filter((s) => {
     const goal = position(s.target);
@@ -757,7 +837,10 @@ function zones(game, dt) {
     if (z.left > 0) return true;
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
-    if (z.cells.some((c) => c.x === me.to.x && c.y === me.to.y)) hurtHero(game, z.damage, z.by, z.look);
+    if (z.cells.some((c) => c.x === me.to.x && c.y === me.to.y)) {
+      hurtHero(game, z.damage, z.by, z.look);
+      if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns); tell(game, 'It knocks the wits out of you.', 'bad'); }
+    }
     return false;
   });
 }

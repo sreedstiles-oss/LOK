@@ -1,6 +1,9 @@
 // Where things are. Cells are [x, y] on the one big map: the island is rows 0
 // to 42, below it the four dungeon levels sit side by side, and the underworld
-// is under those.
+// is under those. The other lands have files of their own in lands/, and are
+// added to these lists at the end.
+
+import { LANDS, parts } from './lands/index.js';
 
 export const START = [32, 18];
 export const TEMPLE = [31, 9];
@@ -49,10 +52,12 @@ export const GAPS = [
 ];
 
 // The portals in the dungeon and at Stonehenge are the original's, where they
-// led to other lands. The one in town is new. Each leads to all the others.
+// led to other lands. `to` is where each led, and it still does, first of all.
+// The ones in the towns are new. Each leads to all the others, but the `hidden`
+// ones are listed only once they have been found.
 export const PORTALS = [
   { id: 'town', name: 'Town square', at: [30, 17] },
-  { id: 'temple', name: 'The Leng portal room', at: [66, 78] },
+  { id: 'temple', name: 'The Leng portal room', at: [66, 78], to: 'amber' },
   { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78] },
   { id: 'grove', name: 'The Oakvael portal room', at: [114, 54] },
   { id: 'stones', name: 'Stonehenge', at: [128, 27] },
@@ -63,7 +68,7 @@ export const PORTALS = [
 ];
 
 const box = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-export const isTown = box(21, 4, 46, 33);
+const kesmaiTown = box(21, 4, 46, 33);
 const inLockers = box(123, 69, 131, 76);
 // Roofs outside town where nothing follows the hero in.
 const ROOFS = [
@@ -80,15 +85,29 @@ export const LEVELS = {
   halls3: { name: 'Dungeon, level 3', dark: true, x0: 72, y0: 43, x1: 107, y1: 85 },
   halls4: { name: 'Dungeon, level 4', dark: true, x0: 108, y0: 43, x1: 144, y1: 85 },
   under: { name: 'The underworld', tint: 'rgba(46, 22, 84, .3)', x0: 0, y0: 86, x1: 59, y1: 117 },
+  ...parts.levels,
 };
+const BEYOND = Object.entries(parts.levels);
 
 export function levelAt(x, y) {
   if (inLockers(x, y)) return 'inn';
   if (y < 43) return 'island';
+  if (y > 117) return BEYOND.find(([, l]) => x >= l.x0 && x <= l.x1 && y >= l.y0 && y <= l.y1)?.[0] ?? BEYOND[0][0];
   if (y > 85) return 'under';
   return x < 36 ? 'halls1' : x < 72 ? 'halls2' : x < 108 ? 'halls3' : 'halls4';
 }
-export const isSafe = (x, y) => isTown(x, y) || inLockers(x, y) || ROOFS.some((roof) => roof(x, y));
+const SAFE = parts.safe.map((b) => box(...b));
+export const isSafe = (x, y) => (y > 117 ? SAFE.some((safe) => safe(x, y)) : kesmaiTown(x, y) || inLockers(x, y) || ROOFS.some((roof) => roof(x, y)));
+
+export const landAt = (x, y) => LEVELS[levelAt(x, y)].land ?? 'kesmai';
+// Where a recall ring leads, in each land, and where a hero wakes after falling
+// in one of the new lands.
+export const homeOf = (land) => parts.homes[land] ?? START;
+const TOWNS = LANDS.map(({ id }) => {
+  const [x, y] = homeOf(id);
+  return box(...parts.safe.find(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1));
+});
+export const isTown = (x, y) => kesmaiTown(x, y) || TOWNS.some((town) => town(x, y));
 
 // The people of Kesmai, where the original had them. Those without a name had
 // none on record. Shopkeepers stand behind their counters, so the hero talks
@@ -207,3 +226,26 @@ export const QUESTS = [
   { kind: 'dragon', count: 1, gold: 5000, xp: 800000, title: 'Daisy', where: 'The great hall, north of dungeon level 4', at: [127, 48],
     ask: 'The brotherhood summoned a dragon, and she ate most of them. The town calls her Daisy. It helps, a little. She’s at the west end of the great hall, on the fourth level, by the altar they called her with.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
 ];
+
+// Each land has its own list, and someone who gives them out. A list goes in
+// order, but the lands can be done in any order, or all at once.
+export const BOUNTIES = {
+  kesmai: {
+    name: 'Kesmai', giver: 'sheriff', call: 'the sheriff', list: QUESTS,
+    find: 'The sheriff has a bounty for you. The office is behind the gym, east of the town square. Its door is on the north side.',
+    over: 'Nothing left on my list. If you want more, take the ring in the square to another land. They have worse things there than we ever did.',
+  },
+  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, list: parts.quests[land.id] }])),
+};
+// ESTIMATE: half a level's experience for a hero of the bounty's level.
+for (const { list } of Object.values(BOUNTIES)) for (const q of list) {
+  q.gold ??= 2000 + 100 * Math.round(0.04 * q.level ** 2) * 5;
+  q.xp ??= 800 * 2 ** (q.level - 3);
+}
+
+LINKS.push(...parts.links);
+NPCS.push(...parts.npcs);
+CRITTERS.push(...parts.critters);
+SPAWNS.push(...parts.spawns);
+BOSSES.push(...parts.bosses);
+PORTALS.push(...parts.portals);

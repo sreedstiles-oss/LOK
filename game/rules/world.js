@@ -2,29 +2,41 @@
 // Nothing here touches the page, so it runs under Node as well.
 
 import { ADDED, FALLS, GAPS, LINKS } from './places.js';
+import { FIRST_ROW, HEIGHT, rows } from './lands/index.js';
 import { LEGEND, ROWS, TOP } from './underworld.js';
 
 export const DIRS = [
   [0, -1], [1, 0], [0, 1], [-1, 0],
   [1, -1], [1, 1], [-1, 1], [-1, -1],
 ];
-const WATER = /^(Water|Clear fresh water|Dark and cloudy water)/;
-const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil/; // blocks the way but not the view
+const WATER = /^(Water$|Clear fresh water|Dark and cloudy water)/;
+const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite/; // blocks the way but not the view
 
 export const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 // The original map with the game's own additions: tiles laid over it, and the
-// underworld in new rows below it.
+// underworld and the other lands in new rows below it.
 export function furnish(area) {
   const stacks = [...area.stacks], cells = area.cells.map((row) => [...row]);
+  // Some of the original's names have a space too many.
+  const tidy = (name) => name.replace(/\s+/g, ' ').trim();
+  const ids = new Map();
+  for (const [id, t] of Object.entries(area.tiles)) if (!ids.has(tidy(t.name))) ids.set(tidy(t.name), Number(id));
   const tile = (name) => {
-    const id = Object.keys(area.tiles).find((i) => area.tiles[i].name === name);
-    if (!id) throw new Error(`The area has no tile called ${name}`);
-    return Number(id);
+    const id = ids.get(tidy(name));
+    if (!id) throw new Error(`The area has no tile called ${name}. Build it again with tools/build_area.py`);
+    return id;
   };
   for (const { at: [x, y], tile: name } of ADDED) cells[y][x] = stacks.push([...stacks[cells[y][x]], tile(name)]) - 1;
   const stackOf = Object.fromEntries(Object.entries(LEGEND).map(([sign, names]) => [sign, stacks.push(names.map(tile)) - 1]));
   ROWS.forEach((row, i) => { cells[TOP + i] = Array.from({ length: area.width }, (_, x) => stackOf[row[x] ?? '#']); });
+  const known = new Map();
+  const stackFor = (names) => {
+    const key = names.join('|');
+    if (!known.has(key)) known.set(key, stacks.push(names.map(tile)) - 1);
+    return known.get(key);
+  };
+  for (let y = 0; y < HEIGHT; y++) cells[FIRST_ROW + y] = Array.from({ length: area.width }, (_, x) => stackFor(rows[y]?.[x] ?? ['Solid Rock Cube']));
   return { ...area, height: cells.length, stacks, cells };
 }
 
@@ -42,6 +54,7 @@ export function createWorld(area, links = LINKS) {
       door: some((t) => t.opensTo),
       trees: some((t) => /Tree$/.test(t.name)),
       fire: some((t) => t.name === 'Fire'),
+      ice: some((t) => t.name === 'Ice'),
       secret: some((t) => t.foundAs),
     };
   });
@@ -69,7 +82,7 @@ export function createWorld(area, links = LINKS) {
   const stairs = new Map();
   for (const [a, b, only] of links) {
     if (only !== 'up') stairs.set(key(...a), { x: b[0], y: b[1], way: 'down' });
-    stairs.set(key(...b), { x: a[0], y: a[1], way: 'up' });
+    if (only !== 'down') stairs.set(key(...b), { x: a[0], y: a[1], way: 'up' });
   }
 
   // How much a route avoids a cell. Fire and water are only used on purpose.

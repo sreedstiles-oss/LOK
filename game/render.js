@@ -5,7 +5,7 @@ import { alive, kindOf } from './rules/combat.js';
 import { currentQuest, isVisible, questReady } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
-import { LEVELS, PORTALS, levelAt } from './rules/places.js';
+import { BOUNTIES, LEVELS, PORTALS, landAt, levelAt } from './rules/places.js';
 import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
@@ -106,6 +106,10 @@ export function createRenderer(canvas, area, atlas) {
         if (known(x, y)) for (const t of look(x, y).floor) blit(t.sprite, x * T, y * T);
 
     for (const p of PORTALS) if (seen(...p.at)) drawPortal(game, p);
+    if (level.land) for (const [k, { way }] of world.stairs) {
+      const x = k % world.width, y = Math.floor(k / world.width);
+      if (known(x, y) && seen(x, y)) drawWay(game, x, y, way);
+    }
     for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
@@ -236,6 +240,24 @@ export function createRenderer(canvas, area, atlas) {
       ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);
       ctx.stroke();
     }
+  }
+
+  // An arrow where a stair, a rope or a gate leads on. Some of the tiles are
+  // hardly to be seen on rough ground.
+  function drawWay(game, x, y, way) {
+    const [cx, cy] = centre({ x, y }), turn = way === 'up' ? -1 : 1;
+    const up = cy + turn * (calm.matches ? 0 : Math.sin(game.time * 3) * 3);
+    ctx.beginPath();
+    ctx.moveTo(cx - 12, up - 6 * turn);
+    ctx.lineTo(cx, up + 7 * turn);
+    ctx.lineTo(cx + 12, up - 6 * turn);
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0,0,0,.75)';
+    ctx.lineWidth = 9;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 4;
+    ctx.stroke();
   }
 
   // Open air: a red edge that beats, so nobody takes it for a floor.
@@ -388,7 +410,7 @@ export function createRenderer(canvas, area, atlas) {
   }
 
   function drawFolkMark(game, f) {
-    if (f.npc.role !== 'bounties') return;
+    if (f.npc.role !== 'bounties' || f.npc.id !== BOUNTIES[landAt(game.me.to.x, game.me.to.y)].giver) return;
     const q = currentQuest(game);
     if (!q || (game.quest.taken && !questReady(game))) return;
     const [x, y] = centre(position(f));

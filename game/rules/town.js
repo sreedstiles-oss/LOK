@@ -10,7 +10,7 @@ export function stock(game, npc) {
   const shops = (game.shops ??= {});
   const s = shops[npc.id];
   if (!s || s.level !== hero.level || game.time - s.at > 600) {
-    shops[npc.id] = { level: hero.level, at: game.time, goods: stockFor(npc.stock, hero.level, game.rng) };
+    shops[npc.id] = { level: hero.level, at: game.time, goods: stockFor(npc.stock, hero.level, game.rng, npc.sells) };
   }
   return shops[npc.id].goods;
 }
@@ -84,7 +84,7 @@ export function takeOut(game, item) {
 
 // ---- quests of the original ----
 
-const carried = (hero, base) => hero.bag.find((i) => i.base === base);
+export const carried = (hero, base) => hero.bag.find((i) => i.base === base);
 
 export const FORGE_PRICE = 500; // ESTIMATE
 export function forge(game) {
@@ -134,5 +134,31 @@ export function giveAgate(game) {
   hero.boon = AGATE_HEALTH;
   refresh(hero);
   hero.hp = hero.maxHp;
+  return null;
+}
+
+// The masters of the other lands. Each wants certain things, does one favour,
+// and says so in lands/. A favour with `once` is never done again.
+export const isDone = (hero, npc) => !!npc.trade.once && !!hero.favours?.includes(npc.id);
+export function trade(game, npc) {
+  const { hero } = game;
+  const { needs = [], gold = 0, gives, once, cls, refuse } = npc.trade;
+  if (cls && hero.cls !== cls) return refuse;
+  if (isDone(hero, npc)) return 'That can be done only once.';
+  const items = needs.map((base) => carried(hero, base) ?? Object.values(hero.gear).find((i) => i?.base === base));
+  if (items.some((i) => !i)) return 'Something is still missing.';
+  if (hero.gold < gold) return 'You can’t afford that.';
+  const kept = npc.trade.keeps ?? [];
+  const spent = items.filter((i) => !kept.includes(i.base));
+  if (gives && hero.bag.length >= BAG_SIZE && !spent.some((i) => hero.bag.includes(i) && !(i.qty > 1))) return 'Your bag is full.';
+  for (const item of spent) {
+    if (takeFromBag(hero, item)) continue;
+    const slot = Object.keys(hero.gear).find((k) => hero.gear[k] === item);
+    delete hero.gear[slot];
+  }
+  hero.gold -= gold;
+  if (gives) addToBag(hero, structuredClone(gives));
+  if (once) (hero.favours ??= []).push(npc.id);
+  refresh(hero);
   return null;
 }

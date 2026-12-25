@@ -3,8 +3,8 @@
 import { alive, kindOf, purse } from '../rules/combat.js';
 import { classOf, gateOf, xpFor } from '../rules/hero.js';
 import { POTIONS } from '../rules/items.js';
-import { currentQuest, isVisible, questReady, stairHere } from '../rules/sim.js';
-import { LEVELS, levelAt } from '../rules/places.js';
+import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
+import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
@@ -161,7 +161,7 @@ export function createHud(root, art, maps, act) {
     const q = currentQuest(game);
     quest.hidden = !q;
     if (q) {
-      write(quest, !game.quest.taken ? 'See the sheriff for a bounty' : questReady(game) ? `${q.title}: done. See the sheriff` : `${q.title}${q.count > 1 ? `: ${game.quest.count} of ${q.count}` : ''}. ${q.where}.`);
+      write(quest, !game.quest.taken ? `See ${BOUNTIES[landOf(game)].call} for a bounty` : questReady(game) ? `${q.title}: done. See ${BOUNTIES[landOf(game)].call}` : `${q.title}${q.count > 1 ? `: ${game.quest.count} of ${q.count}` : ''}. ${q.where}.`);
     }
   }
 
