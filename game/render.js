@@ -2,16 +2,17 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { alive, kindOf } from './rules/combat.js';
-import { currentQuest, isVisible, questReady } from './rules/sim.js';
+import { armed, currentQuest, isVisible, questReady, sightOf } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
-import { BOUNTIES, LEVELS, PORTALS, landAt, levelAt } from './rules/places.js';
+import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
 import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
 };
+const HAUNTED = ['#7a7a7a', '#5fd0c0'];
 const TONES = {
   hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a',
 };
@@ -141,6 +142,7 @@ export function createRenderer(canvas, area, atlas) {
       if (known(x, y) && seen(x, y)) drawWay(game, x, y, way);
     }
     for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
+    for (const at of MINES) if (seen(...at) && armed(game, world.key(...at))) drawMine(game, at);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -182,7 +184,7 @@ export function createRenderer(canvas, area, atlas) {
       for (let y = y0; y <= y1; y++)
         for (let x = x0; x <= x1; x++) if (known(x, y) && !seen(x, y)) ctx.fillRect(x * T, y * T, T, T);
       const [cx, cy] = centre(hero);
-      const reach = (game.hero.status.light ? 12 : 8) * T;
+      const reach = (sightOf(game.hero, level) + 1) * T;
       const glow = ctx.createRadialGradient(cx, cy, reach * 0.3, cx, cy, reach);
       glow.addColorStop(0, 'rgba(0,0,0,0)');
       glow.addColorStop(1, 'rgba(0,0,0,.62)');
@@ -239,7 +241,7 @@ export function createRenderer(canvas, area, atlas) {
       ctx.translate(x + T / 2, y + T);
       ctx.scale(size, size);
       ctx.translate(-x - T / 2, -y - T);
-      if (m.volley) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3); }
+      if (m.volley) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3, kindOf(m).magic); }
     }
     const at = game.world.at(m.to.x, m.to.y);
     if ((at.water || at.lava) && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
@@ -252,7 +254,8 @@ export function createRenderer(canvas, area, atlas) {
       ctx.drawImage(tinted(m.sprite, '#8a8a8a', '#ffb400'), x - ox, y - oy);
       drawGlints(game, m);
     } else {
-      if (m.kind && kindOf(m).haunted) ctx.drawImage(tinted(m.sprite, '#7a7a7a', '#5fd0c0'), x - ox, y - oy);
+      const paint = m.kind && (kindOf(m).tint ?? (kindOf(m).haunted && HAUNTED));
+      if (paint) ctx.drawImage(tinted(m.sprite, ...paint), x - ox, y - oy);
       else ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
       if (m.guarded) {
         // The spectres' hold on their king.
@@ -343,6 +346,22 @@ export function createRenderer(canvas, area, atlas) {
     ctx.setLineDash([9, 5]);
     ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6);
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+  }
+
+  // A mine is a small light in the floor, for whoever looks where they walk.
+  function drawMine(game, [x, y]) {
+    const [cx, cy] = centre({ x, y }), [bright, deep] = LOOKS.force;
+    ctx.strokeStyle = deep;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 10, 0, 7);
+    ctx.stroke();
+    ctx.globalAlpha = calm.matches ? 0.9 : 0.65 + 0.35 * Math.sin(game.time * 5 + x);
+    ctx.fillStyle = bright;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, 7);
+    ctx.fill();
     ctx.globalAlpha = 1;
   }
 
@@ -478,8 +497,8 @@ export function createRenderer(canvas, area, atlas) {
     ctx.globalAlpha = 1;
   }
 
-  function drawGlow(x, y, r) {
-    const [bright, deep] = LOOKS.fire;
+  function drawGlow(x, y, r, look = 'fire') {
+    const [bright, deep] = LOOKS[look];
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, bright);
     g.addColorStop(0.5, deep);

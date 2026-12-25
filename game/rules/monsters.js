@@ -6,10 +6,12 @@
 // shoves (pushes the hero back, into lava if there is any), needs ('silver' or
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
 // `turns` are the kinds of bolt it throws one after another, even up close.
+// drains (its blows take stamina and mana), sniffs (finds a hidden hero).
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // `size` is how much larger than its picture it is drawn. `reach` is how far off
 // the hero can be when it does its special, 6 if it isn't given.
+// `tint` colours its picture anew. `rage` is said when the fight turns.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -143,6 +145,54 @@ export const MONSTERS = {
   doomknight: M(123, 'fallen knight', 22, { hp: 1.2, def: 2, opens: true }),
   icepresence: M(66, 'presence of ice', 22, { hp: 1.4, needs: 'glow', magic: 'ice', ranged: 6, dmg: 0.95, iceproof: true, speed: 2 }),
   giantbear: M(24, 'giant bear', 23, { hp: 1.8, dmg: 1.3, like: 'bear' }),
+  // The UnderKingdom. The kinds, where they live and what they cast are the original's.
+  greenwyvern: M(17, 'green wyvern', 25, { def: 1, speed: 3.8, like: 'wyvern' }),
+  redwyvern: M(202, 'red wyvern', 25, { def: 1, speed: 3.8, hp: 0.9, dmg: 0.9, magic: 'fire', ranged: 4, fireproof: true, like: 'wyvern' }),
+  whitewyvern: M(201, 'white wyvern', 25, { def: 1, speed: 3.8, hp: 0.9, dmg: 0.9, magic: 'ice', ranged: 4, iceproof: true, like: 'wyvern' }),
+  bluewyvern: M(203, 'blue wyvern', 26, { def: 1, speed: 4, hp: 0.9, dmg: 0.9, magic: 'lightning', ranged: 4, lightningproof: true, like: 'wyvern' }),
+  lurker: M(198, 'lurker', 25, { hp: 1.1, swims: 'only', poison: true, speed: 3.4 }),
+  sentrygoblin: M(209, 'goblin sentry', 25, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
+  sentryorc: M(9, 'orc sentry of the king', 25, { hp: 1.05, opens: true, like: 'orc' }),
+  lightninghob: M(20, 'lightning hobgoblin', 26, { hp: 0.8, dmg: 0.9, magic: 'lightning', ranged: 7, lightningproof: true, opens: true, like: 'hobgoblin' }),
+  lightningtroll: M(21, 'lightning troll', 26, { hp: 1.2, dmg: 0.95, magic: 'lightning', ranged: 6, lightningproof: true, opens: true, like: 'troll' }),
+  hammertroll: M(197, 'hammer troll', 26, { hp: 1.25, ranged: 5, dmg: 0.95, opens: true, like: 'troll' }),
+  quickhob: M(20, 'quick hobgoblin', 27, { hp: 0.95, dmg: 0.8, interval: 0.8, speed: 3.6, opens: true, like: 'hobgoblin' }),
+  goblinwizard: M(2, 'goblin wizard', 26, { hp: 0.55, dmg: 0.6, magic: 'fire', ranged: 7, opens: true, like: 'goblin' }),
+  junglearcher: M(9, 'jungle archer', 26, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'orc' }),
+  jungletroll: M(21, 'jungle troll', 26, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
+  junglebull: M(26, 'jungle minotaur', 27, { hp: 1.3, dmg: 1.1, charges: true, opens: true, like: 'minotaur' }),
+  goblinfist: M(209, 'goblin martial artist', 27, { hp: 1.2, dmg: 0.85, interval: 0.8, speed: 4.2, charges: true, opens: true }),
+  trollsentry: M(197, 'troll sentry', 27, { hp: 1.3, dmg: 1.05, opens: true, like: 'troll' }),
+  eliteguard: M(197, 'elite troll guard', 28, { hp: 1.5, dmg: 1.2, def: 1, opens: true }),
+  darkknight: M(206, 'dark knight', 28, { hp: 1.2, def: 2, opens: true }),
+  deepwizard: M(205, 'Yasnaki wizard', 28, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'darkknight' }),
+  deepassassin: M(207, 'pupil of Carfel', 28, { hp: 0.9, dmg: 1.1, unseen: true, speed: 3.8, opens: true, like: 'darkknight' }),
+  deepghoul: M(19, 'Yasnaki ghoul', 29, { ...venom, speed: 3.4, like: 'ghoul', ...undead }),
+  deepbanshee: M(62, 'Yasnaki banshee', 29, { hp: 0.5, dmg: 0.7, magic: 'curse', ranged: 7, speed: 3.6, like: 'banshee', ...undead }),
+  deepskeleton: M(10, 'Yasnaki skeleton', 29, { bones: true, like: 'skeleton', ...undead }),
+  councilmummy: M(195, 'mummy of the council', 30, { hp: 1.7, dmg: 1.05, needs: 'glow', drains: true, speed: 2.1, like: 'mummy', ...undead }),
+  councilshade: M(62, 'shade of the council', 30, { hp: 0.6, dmg: 0.5, magic: 'curse', ranged: 6, speed: 3.2, ...undead }),
+
+  // Rift Glacier. The kinds and where they live are the original's, from the
+  // older Island of Kesmai.
+  shade: M(82, 'shade', 29, { hp: 0.8, dmg: 0.85, magic: 'curse', ranged: 6, speed: 3.4, ...undead }),
+  shadow: M(83, 'shadow', 29, { unseen: true, dmg: 1.05, speed: 3.8 }),
+  houseghoul: M(19, 'house ghoul', 30, { ...venom, speed: 3.4, like: 'ghoul', ...undead }),
+  rifttroll: M(21, 'rift troll', 30, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
+  riftogre: M(71, 'rift ogre', 30, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true, like: 'ogre' }),
+  riftwolf: M(5, 'rift wolf', 30, { hp: 0.75, dmg: 0.8, speed: 4.4, like: 'wolf' }),
+  riftlizard: M(70, 'rift lizard', 31, { hp: 1.1, dmg: 0.9, magic: 'ice', ranged: 5, iceproof: true, like: 'icelizard' }),
+  rifttiger: M(78, 'sabertooth', 31, { dmg: 1.1, speed: 4.6, charges: true, like: 'tiger' }),
+  riftgriffin: M(23, 'rift griffin', 31, { hp: 1.2, swims: true, speed: 4.4, like: 'griffin' }),
+  darkling: M(72, 'darkling', 32, { hp: 0.9, dmg: 1.2, magic: 'curse', ranged: 6, interval: 2.2 }),
+  riftwyrm: M(55, 'large wyrm', 32, { hp: 2.2, dmg: 1.2, def: 1, like: 'greatwyrm' }),
+  golem: M(67, 'golem', 33, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, treasure: 'crystalshaft', odds: 0.3 }),
+  ironwraith: M(11, 'iron wraith', 33, { hp: 1.2, def: 2, speed: 3.2, drains: true, like: 'wraith', ...undead }),
+  cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  cloudspirit: M(45, 'cloud spirit', 34, { hp: 1, dmg: 0.9, magic: 'lightning', ranged: 6, lightningproof: true, treasure: 'spearhead', odds: 0.4 }),
+  // Called up in the middle of a fight, like the king's spectres.
+  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
+  lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
 
@@ -237,7 +287,7 @@ Object.assign(MONSTERS, {
   // Reed's idea. Poraph, father of giants, is the original's: he took the castle
   // from the demon who built it. That he never left it, and all else here, is new.
   cursedking: M(93, 'Poraph the cursed king', 24, { proper: true, boss: true, haunted: true, hp: 13, dmg: 2.2, def: 1, magic: 'fire', turns: ['fire', 'ice'], ranged: 8, special: 'curse',
-    calls: { kind: 'throneshade', count: 3, at: [0.8, 0.55, 0.3], guarded: 0.4 }, sight: 9, speed: 2.6, ...undead, loot: [
+    calls: { kind: 'throneshade', count: 3, at: [0.8, 0.55, 0.3], guarded: 0.4, says: 'Spectres rise around the throne. While they stand, your blows hardly touch the king.' }, sight: 9, speed: 2.6, ...undead, loot: [
       { base: 'dragonhelm', plus: 6, name: 'Crown of the cursed king', mods: { str: 3, int: 3, wis: 3, con: 3, hp: 60, fire: 30 } },
       { base: 'drakepotion', qty: 1 },
       { choice: [{ base: 'dragonplate', plus: 5 }, { base: 'dragonrobe', plus: 5 }, { base: 'dragonshield', plus: 5 }, { base: 'dragonblade', plus: 5 }, { base: 'dragonmace', plus: 5 }, { base: 'dragonstaff', plus: 5 }, { base: 'dragondagger', plus: 5 }, { base: 'dragongloves', plus: 5 }] },
@@ -250,16 +300,79 @@ Object.assign(MONSTERS, {
   ] }),
   // Reed's idea too. In the original he built the castle and was banished. That he
   // sits below the Caverns of Doom, and how he fights, is new.
-  asmodeus: M(27, 'Asmodeus', 25, { proper: true, boss: true, size: 1.7, rams: true, shoves: true, hp: 15, dmg: 2.3, def: 1, magic: 'fire', fireproof: true, ranged: 9, special: 'inferno', reach: 10, opens: true, sight: 10, speed: 3, loot: [
+  asmodeus: M(27, 'Asmodeus', 25, { proper: true, boss: true, size: 1.7, rams: true, shoves: true, hp: 15, dmg: 2.3, def: 1, magic: 'fire', fireproof: true, ranged: 9, special: 'inferno', rage: 'Asmodeus burns white-hot.', reach: 10, opens: true, sight: 10, speed: 3, loot: [
     { base: 'dragongloves', plus: 7, name: 'Claws of Asmodeus', mods: { flame: 25, str: 4, dex: 4, int: 4, wis: 4, hp: 60 } },
     { base: 'drakepotion', qty: 2 },
     { choice: [{ base: 'dragonplate', plus: 6 }, { base: 'dragonrobe', plus: 6 }, { base: 'dragonshield', plus: 6 }, { base: 'dragonblade', plus: 6 }, { base: 'dragonmace', plus: 6 }, { base: 'dragonstaff', plus: 6 }, { base: 'dragondagger', plus: 6 }] },
   ] }),
 });
 
+// The lords of the UnderKingdom. From the original: where each lies, how it
+// fights and what it carries. It took magic to hurt the Overlord at all. Here
+// a glowing blade does too, or no fighter could finish.
+const deepset = (kinds, plus) => ({ choice: kinds.map((k) => ({ base: k, plus })) });
+Object.assign(MONSTERS, {
+  rover: M(87, 'Rover', 27, { proper: true, boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'fire', fireproof: true, swims: true, special: 'breath', speed: 5, sight: 9, loot: [
+    { base: 'amulet', name: 'Jade pendant', mods: { hp: 60, fire: 20, con: 3, dex: 3 } }, { base: 'wyvernmail', plus: 2, name: 'Drake vest', mods: { fire: 25 } }, { base: 'drakepotion', qty: 1 },
+  ] }),
+  trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 14, dmg: 1.7, def: 1, needs: 'glow', special: 'slam', stuns: 1, opens: true, speed: 3, sight: 9, loot: [
+    { base: 'hummingbirdamulet' }, deepset(['koboldplate', 'koboldrobe', 'wyvernmail'], 3), deepset(['koboldblade', 'koboldmace', 'koboldstaff', 'kobolddagger'], 3),
+  ] }),
+  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 7, dmg: 1.2, special: 'slam', speed: 4, sight: 9, loot: [
+    deepset(['koboldboots', 'koboldgloves', 'koboldleggings'], 2),
+  ] }),
+  carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 9, dmg: 1.1, interval: 0.9, needs: 'glow', charges: true, opens: true, speed: 4.2, sight: 9, loot: [
+    { base: 'carfeldagger', plus: 5 }, { base: 'carfeldagger', plus: 5 }, { base: 'ring', name: 'Carfel’s ring', mods: { str: 6, dex: 6, hp: 40 } }, { base: 'koboldbracer', plus: 4, name: 'Carfel’s bracer', mods: { dex: 4 } },
+  ] }),
+  swordmaster: M(200, 'Swordmaster', 30, { boss: true, size: 1.2, hp: 11, dmg: 1.4, def: 2, interval: 1.1, needs: 'glow', drains: true, special: 'slam', speed: 3.8, opens: true, sight: 9, ...undead, loot: [
+    { base: 'blackrapier', plus: 4 }, deepset(['koboldhelm', 'koboldshield', 'koboldgloves', 'koboldboots'], 5),
+  ] }),
+  kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', special: 'slam', reach: 2, speed: 3.6, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Ring of the blood pool', mods: { con: 5, hp: 60, regen: 3 } },
+  ] }),
+  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 17, dmg: 1.75, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, special: 'inferno', rage: 'The Overlord’s shape comes apart, and the cold grows.', reach: 10, opens: true, sight: 10, speed: 2.8,
+    calls: { kind: 'councilshade', count: 2, at: [0.6, 0.25], guarded: 0.5, says: 'The Overlord calls his council. While they stand, half of every blow goes through him.' }, ...undead, loot: [
+      { base: 'overlordstaff', plus: 5 }, { base: 'bowl', qty: 1 }, { base: 'drakepotion', qty: 2 },
+      { base: 'koboldrobe', plus: 6, name: 'Purple robe of the Overlord', mods: { int: 5, wis: 5, regen: 4, hp: 60 } },
+      { base: 'amulet', name: 'Eye of the Overlord', mods: { str: 5, con: 5, hp: 90, regen: 4, death: 25 } },
+      deepset(['koboldplate', 'wyvernmail', 'koboldshield', 'koboldblade', 'koboldmace', 'kobolddagger', 'koboldbow'], 7),
+    ] }),
+});
+
+// The lords of Rift Glacier. From the original: the Titan and his maul, the ice
+// dragon, the drake, the apparition's hall with Thor's hammer or the helm at
+// its end, and Lucy with her four spirits. Pazuzu had a shrine there. That he
+// is at home in it is new.
+Object.assign(MONSTERS, {
+  pazuzu: M(81, 'Pazuzu', 31, { proper: true, boss: true, size: 1.4, hp: 11, dmg: 1.45, magic: 'curse', turns: ['curse', 'fire'], ranged: 7, special: 'curse', speed: 3.6, opens: true, sight: 9, loot: [
+    { base: 'ring', name: 'Ring of the west wind', mods: { dex: 6, str: 4, hp: 50 } }, deepset(['cloudboots', 'cloudgloves', 'cloudbracer', 'cloudleggings'], 2),
+  ] }),
+  riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 14, dmg: 1.8, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
+    { base: 'cloudscale', plus: 3, name: 'Ice dragon scales', mods: { fire: 40, hp: 40 } }, { base: 'drakepotion', qty: 1 },
+  ] }),
+  titan: M(54, 'Titan', 33, { boss: true, size: 1.8, rams: true, shoves: true, hp: 18, dmg: 2.1, needs: 'glow', special: 'slam', stuns: 1.2, interval: 2.2, speed: 2.8, opens: true, sight: 9, loot: [
+    { base: 'titanmaul', plus: 5 }, { base: 'titanheart', qty: 1 }, deepset(['cloudplate', 'cloudrobe', 'cloudscale'], 3),
+  ] }),
+  riftdrake: M(87, 'rift drake', 33, { boss: true, hp: 13, dmg: 1.8, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.2, speed: 4, sight: 9, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the rift', mods: { str: 6, dex: 6, int: 6, wis: 6, hp: 80 } }, deepset(['cloudhelm', 'cloudshield', 'cloudgloves'], 4),
+  ] }),
+  apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, special: 'storm', speed: 3.2, ...undead,
+    calls: { kind: 'cryptguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'Two wights step out of the walls. While they stand, half of every blow goes through the apparition.' }, loot: [
+      { choice: [{ base: 'thorhammer', plus: 6 }, { base: 'nighthelm', plus: 6 }] }, deepset(['cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow'], 4),
+    ] }),
+  lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, special: 'tempest', rage: 'Lucy draws the whole sky in and holds it.', stuns: 0.8, reach: 10, speed: 3.6, sight: 11,
+    calls: { kind: 'lucyspirit', count: 4, at: [0.7, 0.35], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
+      { base: 'cloudscale', plus: 8, name: 'Cloud dragon scales', mods: { con: 8, hp: 120, fire: 40 } }, { base: 'ring', name: 'Ring of the open sky', mods: { str: 9, dex: 9, int: 9, wis: 9, hp: 80 } }, { base: 'drakepotion', qty: 3 },
+      deepset(['cloudplate', 'cloudrobe', 'cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow', 'cloudshield'], 8),
+    ] }),
+});
+
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // Whether killing one of these counts towards a bounty on `quarry`.
 export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === quarry;
+
+// Above level 25 a level takes twice as many foes and bounties. ESTIMATE.
+export const pay = (level) => (level > 25 ? 0.5 : 1);
 
 // ESTIMATE, all three. Experience doubles with each level, as the hero's needs
 // do, and starts within the 20 to 250 the original paid on dungeon level 1.
@@ -268,6 +381,6 @@ export function base(level) {
   return {
     hp: 8 + 6 * n + 0.35 * n * n,
     dmg: 2 + 1.25 * n + 0.025 * n * n,
-    xp: Math.round(60 * 2 ** (level - 3)),
+    xp: Math.round(60 * 2 ** (level - 3) * pay(level)),
   };
 }

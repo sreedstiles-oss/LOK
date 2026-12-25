@@ -10,7 +10,7 @@ const GROUND = {
   town: 'Town Floor', planks: 'Town Floor 2', logs: 'Floor made of giant logs.', temple: 'Temple Floor', tiles: 'Gray Tile Floor', marble: 'Fine marble plates. The snow white marble shows a',
   dirty: 'Dirty marble floor', blue: 'Bluish Marble Floor', rose: 'White granite with rose colored viens', skulls: 'Floor of Skulls', blood: 'Dark red liquid', mud: 'Tidal mud flats',
   snow: 'Snow', ice: 'Ice', gravel: 'Gravel Road', slabs: 'Sandstone Slabs',
-  water: 'Water', lake: 'Clear fresh water', pool: 'Dark and cloudy water (dungeon water, greenish ti', lava: 'Lava', air: 'Open Air', dark: 'Darkness',
+  water: 'Water', lake: 'Clear fresh water', pool: 'Dark and cloudy water (dungeon water, greenish ti', lava: 'Lava', air: 'Open Air', dark: 'Darkness', alfalfa: 'Green Alfalfa', stonecobble: 'Sandstone Cobblestones', yellowbrick: 'Yellow Brick Road',
 };
 const THING = {
   rock: 'Solid Rock Cube', yellowrock: 'Yellow Solid Rock', greyrock: 'Dark Grey Solid Rock', brownrock: 'Dark Brown Solid Rock',
@@ -22,6 +22,7 @@ const THING = {
   counter: 'H Counter', vcounter: 'V Counter', barrel: 'Barrel', cask: 'Wine Cask', anvil: 'A massive anvil.', table: 'Stone Table (horz)', cot: 'Jail Cot (horz)', ring: 'Boxing Ring',
   altar: 'A granite altar.', bluealtar: 'Bluish Altar', skullaltar: 'Altar of made of skulls', woodaltar: 'Elaborately carved wooden altar.', coffin: 'Closed Sarcophagus (horz)', opencoffin: 'Open Sarcophagus (horz)',
   throne: 'An oak throne (facing south)', ironthrone: 'A large iron throne (facing south)', bonethrone: 'A throne made of the bones of a dragon (facing so', carpet: 'Red Carpet', rug: 'Oriental Rug',
+  shelf: 'Bookshelf (horz)', stores: 'Storage Shelves (horz)',
   bones: 'Floor littered with crushed and splintered bones.', stain: 'Blood Stains', rubble: 'Dungeon Rubble', grave: ['An overgrown grave.', 'Tombstone 2'], freshgrave: ['A fresh grave.', 'Tombstone 1'],
   fountain: ['Fountain Pool', 'Fountain Center Piece (vertical)'], bars: 'Black Metal Bars (horz)', vbars: 'Black Metal Bars (vert)', falls: 'Waterfall (horz)',
 };

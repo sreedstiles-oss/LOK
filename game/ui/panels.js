@@ -318,9 +318,10 @@ export function createPanels(root, art, maps, hooks) {
     if (isDone(hero, npc)) return favour(npc, after);
     const has = (base) => [...hero.bag, ...Object.values(hero.gear), ...Object.values(hero.spare)].some((i) => i?.base === base);
     if (!needs.every(has)) return favour(npc, lacking);
-    return favour(npc, words, gold ? `${label} and ${number(gold)} gold` : label, () => trade(game, npc), done);
+    return favour(npc, words, gold ? `${label} ${needs.length ? 'and ' : 'for '}${number(gold)} gold` : label, () => trade(game, npc), done);
   }
   function captive(npc) {
+    if (npc.key && !game.hero.bag.some((i) => i.base === npc.key)) return favour(npc, npc.locked);
     return favour(npc, npc.words, npc.label, () => free(game, npc), npc.thanks);
   }
   function quest() {

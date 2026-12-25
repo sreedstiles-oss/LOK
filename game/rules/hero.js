@@ -4,9 +4,12 @@ import { CLASSES, SKILLS } from './classes.js';
 import { BASES, DRAKE, info, make, mods, placesFor, price } from './items.js';
 
 export const BAG_SIZE = 24;
-export const PIT_HEALTH = 16; // the original's, for a knight who comes through the reptile pit
+// Health that a favour gives for good. Gorfwylltra's is the original's, for a
+// knight who comes through the reptile pit. ESTIMATE: Difrod's, and what the
+// kobold king's potion gives. In the original that one gave mana only.
+export const FAVOURS = { gorfwylltra: { hp: 16 }, difrod: { hp: 24 }, kookoo: { hp: 20, mp: 20 } };
 export const FIRST_LEVEL = 3; // where the original's characters began
-export const MAX_LEVEL = 25;
+export const MAX_LEVEL = 35;
 export const LOCKER_SIZE = 48;
 
 export function rollStats(cls, rng = Math.random) {
@@ -44,6 +47,8 @@ export function gateOf(hero) {
   return gate ? { now: skillLevel(hero, gate), name: `${SKILLS[gate].toLowerCase()}` } : { now: hero.level, name: 'level' };
 }
 
+const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAVOURS[id]?.[what] ?? 0), 0);
+
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
@@ -59,8 +64,8 @@ export function refresh(hero) {
   hero.now = s;
   // The original's figures, for the constitution and casting stat of most heroes.
   const gained = hero.level - FIRST_LEVEL;
-  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + (hero.favours?.includes('gorfwylltra') ? PIT_HEALTH : 0) + total.hp);
-  hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + total.mp) : 0;
+  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + favoured(hero, 'hp') + total.hp);
+  hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + favoured(hero, 'mp') + total.mp) : 0;
   hero.maxSt = 100 + 2 * hero.level;
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
@@ -69,6 +74,7 @@ export function refresh(hero) {
   hero.deathproof = Math.min(75, total.death);
   hero.flame = total.flame;
   hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
+  hero.night = Object.values(hero.gear).some((item) => item && info(item).night);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
   hero.st = Math.min(hero.st ?? hero.maxSt, hero.maxSt);
@@ -77,7 +83,7 @@ export function refresh(hero) {
   const martial = hero.cls === 'martial';
   const held = (item) => {
     const w = info(item);
-    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, edge: martial ? 0.8 : c.edge };
+    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
   };
   const { weapon, shield, hands } = hero.gear;
   const fist = hands ? info(hands).fist ?? 0 : 0;

@@ -1,9 +1,9 @@
 // The game, advanced by real time instead of rounds.
 
-import { BOUNTIES, CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
-import { addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { NEEDS_TARGET, NET, SHOVE, ailing, alive, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, throwNet, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -27,6 +27,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
+    mines: new Map(), // cell key -> when a mine that went off is ready again
     slain: new Set(), // bosses killed at least once
     quests: Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, { index: 0, taken: false, count: 0 }])),
     // The bounty of the land the hero is in.
@@ -217,9 +218,17 @@ export function useItem(game, item) {
     return;
   }
   if (kind === 'drake' && (hero.drakes ?? 0) >= DRAKE.most) { tell(game, 'Your body can’t take another.', 'dim'); return; }
+  if (kind === 'royal' && hero.favours?.includes('kookoo')) { tell(game, 'It worked once. It won’t again.', 'dim'); return; }
   if (kind === 'cure' && !ailing(hero)) { tell(game, 'There is nothing to cure.', 'dim'); return; }
   takeFromBag(hero, item);
   if (kind === 'cure') { cure(hero); sound(game, 'heal'); }
+  if (kind === 'royal') {
+    (hero.favours ??= []).push('kookoo');
+    refresh(hero);
+    Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp });
+    tell(game, `Your health is ${FAVOURS.kookoo.hp} higher${hero.maxMp ? `, and your mana ${FAVOURS.kookoo.mp}` : ''}, for good.`, 'good');
+    sound(game, 'level');
+  }
   if (kind === 'drake') {
     hero.drakes = (hero.drakes ?? 0) + 1;
     refresh(hero);
@@ -350,12 +359,18 @@ function countKill(game, kind) {
   }
 }
 // Someone held prisoner is free, and finds their own way home. It counts even
-// before anyone has asked for it.
+// before anyone has asked for it. Some cells need a key. Returns why not, or null.
 export function free(game, npc) {
-  if (game.slain.has(npc.id)) return;
+  if (game.slain.has(npc.id)) return null;
+  if (npc.key) {
+    const key = game.hero.bag.find((i) => i.base === npc.key);
+    if (!key) return npc.locked;
+    takeFromBag(game.hero, key);
+  }
   game.slain.add(npc.id);
   countKill(game, npc.id);
   sendHome(game);
+  return null;
 }
 // Prisoners who are free are no longer where they were held.
 export function sendHome(game) {
@@ -569,6 +584,7 @@ function arrive(game, { x, y }) {
   const drop = world.falls.get(world.key(x, y));
   if (drop) { fall(game, drop); return true; }
   look(game);
+  mine(game, x, y);
   collect(game, { x, y });
   for (const [dx, dy] of DIRS) {
     const t = world.at(x + dx, y + dy);
@@ -576,6 +592,20 @@ function arrive(game, { x, y }) {
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
   if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
+}
+
+// The Overlord's concussion mines, the original's. Each is a mark on the floor,
+// goes off a moment after it is stepped on, and is ready again later. ESTIMATE: the numbers.
+export const MINE = { delay: 0.8, share: 0.25, again: 45 };
+export const armed = (game, key) => !(game.mines.get(key) > game.time);
+const MINED = new Set(MINES.map(([x, y]) => `${x},${y}`));
+function mine(game, x, y) {
+  const { world, hero } = game, key = world.key(x, y);
+  if (!MINED.has(`${x},${y}`) || !armed(game, key)) return;
+  game.mines.set(key, game.time + MINE.again);
+  const cells = [[0, 0], ...DIRS].map(([dx, dy]) => ({ x: x + dx, y: y + dy })).filter((c) => world.open(c.x, c.y));
+  game.zones.push({ cells, left: MINE.delay, total: MINE.delay, damage: hero.maxHp * MINE.share, look: 'force', by: 'a concussion mine' });
+  sound(game, 'force');
 }
 
 function collect(game, at) {
@@ -616,11 +646,15 @@ function reveal(game, range) {
   return n;
 }
 
+// How far the hero sees. In the deepest `gloom` even a light does little.
+export function sightOf(hero, { dark, gloom }) {
+  const lit = hero.status.light || hero.night;
+  return gloom ? (lit ? 7 : 5) : dark ? (lit ? 11 : 7) : 13;
+}
 // What the hero can see from here, and the map they have built up.
 export function look(game) {
   const { world, me: { to }, hero } = game;
-  const dark = LEVELS[levelAt(to.x, to.y)].dark;
-  game.visible = world.view(to.x, to.y, dark ? (hero.status.light ? 11 : 7) : 13, game.doors);
+  game.visible = world.view(to.x, to.y, sightOf(hero, LEVELS[levelAt(to.x, to.y)]), game.doors);
   // A ring that is not on the list from the start joins it when it is first seen.
   for (const p of PORTALS) {
     const k = world.key(...p.at);
@@ -684,7 +718,7 @@ function monsterTurn(game, m, dt) {
   if (m.volley && spew(game, m, dt)) return;
 
   const d = distance(m.to, me.to);
-  const seesHero = d <= 12 && !hero.status.hidden && !isSafe(me.to.x, me.to.y)
+  const seesHero = d <= 12 && (!hero.status.hidden || kind.sniffs) && !isSafe(me.to.x, me.to.y)
     && world.sees(m.to.x, m.to.y, me.to.x, me.to.y, game.doors);
 
   if (m.state !== 'hunt' && seesHero && d <= kind.sight) {
@@ -840,11 +874,12 @@ function court(game, m) {
   }
   m.guarded = true;
   sound(game, 'curse');
-  tell(game, 'Spectres rise around the throne. While they stand, your blows hardly touch the king.', 'bad');
+  tell(game, calls.says, 'bad');
 }
 
-// Asmodeus stands still while he throws fireballs all round. A volley is a list
-// of moments and directions, and the fireballs fly straight on, aimed at nobody.
+// Asmodeus stands still while he throws fireballs all round, and so do those who
+// throw ice or lightning the same way. A volley is a list of moments and
+// directions, and the fireballs fly straight on, aimed at nobody.
 export const FIREBALL = { speed: 4, width: 0.45, range: 14, power: 0.75 };
 function spew(game, m, dt) {
   const v = m.volley, kind = kindOf(m);
@@ -854,9 +889,9 @@ function spew(game, m, dt) {
   while (v.balls.length && v.balls[0].at <= v.time) {
     const { turn } = v.balls.shift(), from = position(m);
     thrown = true;
-    game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look: 'fire', speed: FIREBALL.speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind) });
+    game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look: kind.magic, speed: FIREBALL.speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind) });
   }
-  if (thrown) sound(game, 'fire');
+  if (thrown) sound(game, kind.magic);
   return true;
 }
 
@@ -886,13 +921,16 @@ function special(game, m) {
     return out;
   };
   sound(game, 'roar');
-  if (kind.special === 'slam') {
+  // Lucy breathes, then does as Asmodeus does, in turn.
+  let way = kind.special;
+  if (way === 'tempest') way = (m.breathes = !m.breathes) ? 'breath' : 'inferno';
+  if (way === 'slam') {
     warn(square(m.to, 2), 1.2, 1.8, 'steel');
     m.stun = 1.2;
-  } else if (kind.special === 'storm') {
+  } else if (way === 'storm') {
     warn(square(me.to, 1), 1.1, 1.6, kind.magic);
     for (let i = 0; i < 2; i++) warn(square({ x: me.to.x + Math.round(rng() * 6 - 3), y: me.to.y + Math.round(rng() * 6 - 3) }, 1), 1.5, 1.6, kind.magic);
-  } else if (kind.special === 'curse') {
+  } else if (way === 'curse') {
     // Fire along eight lines, or ice where the hero stands and all about. In turn.
     m.spell = !m.spell;
     if (m.spell) {
@@ -907,29 +945,29 @@ function special(game, m) {
     }
     m.stun = 1;
     m.special = (m.hp < m.maxHp * 0.3 ? 3 : 4.5) + rng() * 1.5;
-  } else if (kind.special === 'inferno') {
+  } else if (way === 'inferno') {
     // Three acts in turn: rings, a turning wheel, and fire from above. All of
     // them get worse once he is down to two fifths of his health.
     const rage = m.hp < m.maxHp * 0.4;
-    if (rage && !m.raged) { m.raged = true; tell(game, 'Asmodeus burns white-hot.', 'bad'); }
+    if (rage && !m.raged) { m.raged = true; tell(game, kind.rage, 'bad'); }
     m.act = ((m.act ?? -1) + 1) % 3;
     const balls = [], turn = Math.PI * 2;
     if (m.act === 0) {
       // The stamp drives the hero back, into the rings. Each ring's gaps are where the last one had its fireballs.
-      warn(square(m.to, 1), 1.1, 1.5, 'fire', { shoves: { ...m.to } });
+      warn(square(m.to, 1), 1.1, 1.5, kind.magic, { shoves: { ...m.to } });
       for (let ring = 0; ring < (rage ? 5 : 3); ring++) for (let n = 0; n < 10; n++) balls.push({ at: 1.2 + ring * 0.75, turn: ((n + ring / 2) / 10) * turn });
     } else if (m.act === 1) {
-      const arms = rage ? 4 : 3, way = rng() < 0.5 ? 1 : -1, start = rng() * turn;
-      for (let n = 0; n < 22; n++) for (let arm = 0; arm < arms; arm++) balls.push({ at: 0.7 + n * 0.16, turn: start + (arm / arms) * turn + way * n * 0.21 });
+      const arms = rage ? 4 : 3, spin = rng() < 0.5 ? 1 : -1, start = rng() * turn;
+      for (let n = 0; n < 22; n++) for (let arm = 0; arm < arms; arm++) balls.push({ at: 0.7 + n * 0.16, turn: start + (arm / arms) * turn + spin * n * 0.21 });
     } else {
-      warn(square(me.to, 1), 1.2, 1.5, 'fire');
-      for (let i = 0; i < (rage ? 10 : 6); i++) warn(square({ x: me.to.x + Math.round(rng() * 10 - 5), y: me.to.y + Math.round(rng() * 10 - 5) }, 1), 1.4 + i * 0.12, 1.5, 'fire');
+      warn(square(me.to, 1), 1.2, 1.5, kind.magic);
+      for (let i = 0; i < (rage ? 10 : 6); i++) warn(square({ x: me.to.x + Math.round(rng() * 10 - 5), y: me.to.y + Math.round(rng() * 10 - 5) }, 1), 1.4 + i * 0.12, 1.5, kind.magic);
       const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x);
       for (const at of rage ? [0.8, 1.5, 2.2] : [0.8, 1.6]) for (let n = -2; n <= 2; n++) balls.push({ at, turn: aim + n * 0.35 });
     }
     m.volley = { time: 0, balls };
     m.special = (rage ? 6 : 7.5) + rng();
-  } else if (kind.special === 'breath') {
+  } else if (way === 'breath') {
     // A cone toward the hero, widening with distance.
     const vx = me.to.x - m.to.x, vy = me.to.y - m.to.y, len = Math.hypot(vx, vy) || 1;
     const cone = square(m.to, 7).filter((c) => {

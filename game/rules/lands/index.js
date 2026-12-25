@@ -9,9 +9,11 @@ import { tilesOf } from './draw.js';
 import leng from './leng.js';
 import oakvael from './oakvael.js';
 import axe from './axe.js';
+import underkingdom from './underkingdom.js';
+import rift from './rift.js';
 
 // Add new lands at the end: a land's place on the map depends on those before it.
-export const LANDS = [leng, oakvael, axe];
+export const LANDS = [leng, oakvael, axe, underkingdom, rift];
 
 export const WIDTH = 145;
 export const FIRST_ROW = 118; // right below the underworld
@@ -26,7 +28,7 @@ const STAIRS = {
 const FLAT = new Set(['stair', 'pit']); // drawn in place of the ground
 
 export const rows = []; // rows[y][x] is a list of tile names, where a land has drawn something
-export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], homes: {}, quests: {} };
+export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {} };
 
 let left = 0, top = 0, tall = 0;
 for (const land of LANDS) {
@@ -55,12 +57,12 @@ for (const land of LANDS) {
     parts.links.push([at(from[0], from.slice(1)), at(to[0], to.slice(1)), ...(only ? [only] : [])]);
   }
   for (const [id, level] of Object.entries(land.levels)) {
-    const { plan, npcs = [], spawns = [], bosses = [], portals = [], critters = [], safe = [], falls = [], ...about } = level;
+    const { plan, npcs = [], spawns = [], bosses = [], portals = [], critters = [], safe = [], falls = [], mines = [], ...about } = level;
     const o = places[id];
     for (const p of portals) {
       const cell = plan.cells[p.at[1]][p.at[0]];
       cell.thing = null;
-      cell.extra = [land.rose];
+      cell.extra = [p.rose ?? land.rose];
       cell.flat = true;
     }
     tilesOf(plan).forEach((row, y) => row.forEach((names, x) => {
@@ -74,6 +76,7 @@ for (const land of LANDS) {
     parts.portals.push(...portals.map((p) => ({ ...p, land: land.id, at: at(id, p.at) })));
     parts.critters.push(...critters.map(([sprite, x, y, roam]) => [sprite, ...at(id, [x, y]), roam]));
     parts.falls.push(...falls.map((f) => ({ ...f, at: at(id, f.at), to: at(f.to[0], f.to.slice(1)) })));
+    parts.mines.push(...mines.map((m) => at(id, m)));
     parts.safe.push(...safe.map((b) => [...at(id, b), ...at(id, b.slice(2))]));
   }
   const spot = ([id, x, y]) => at(id, [x, y]);

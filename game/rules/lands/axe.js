@@ -118,6 +118,8 @@ const heights = plan(78, 50, 56, 'snow');
   p.sow('snowpine', 0.1, 'snow').sow('smallpine', 0.05, 'snow').sow('stones', 0.02, 'snow');
   // Harper Woods in the north-west, with a portal that has long been dead.
   p.blob(16, 12, 15, 10, 'forest').sow('pine', 0.16, 'forest').sow('smallpine', 0.08, 'forest').sow('yellowflowers', 0.03, 'forest').box(3, 3, 9, 9, 'forest').blob(18, 8, 3, 3, 'grass', 0).put('stone', [16, 6], [20, 6], [16, 10], [20, 10]).put('rubble', [18, 8]);
+  // It came alive again. The strange trees grew from seeds that came through it.
+  p.put('weird', [15, 7], [21, 7], [15, 9], [21, 9], [17, 5], [19, 5], [17, 11], [19, 11]);
   // The old Yasnaki settlement.
   p.box(34, 5, 72, 22, 'torn').sow('rubble', 0.06, 'torn');
   for (const [x, y, w, h, gap] of [[36, 6, 8, 6, [39, 11]], [47, 6, 9, 6, [51, 11]], [60, 6, 9, 6, [64, 11]], [37, 15, 8, 6, [40, 15]], [49, 15, 8, 6, [52, 15]], [61, 15, 9, 6, [65, 15]]]) p.house(x, y, x + w - 1, y + h - 1, 'granite', 'burnt', { gaps: [gap, [x + w - 1, y + 2]] }).sow('rubble', 0.15, 'burnt', [x, y, x + w - 1, y + h - 1]);
@@ -172,7 +174,7 @@ export default {
         { id: 'ojoule', name: 'Ojoule', sprite: 153, at: [41, 21], front: [42, 21], role: 'train', skills: ['magic'], only: ['wizard'],
           says: 'Fire, I presume? They all want fire, up here.', refuse: 'You’re no wizard, and you’re letting the cold in.' },
         { id: 'silvermoon', name: 'Silvermoon', sprite: 85, at: [41, 13], front: [42, 14], role: 'favour',
-          trade: { needs: ['ore', 'ytrill'], gold: 4000, gives: { base: 'greataxe' }, label: 'Forge the greataxe for', done: 'The silver greataxe is yours.',
+          trade: { needs: ['ore', 'ytrill'], gold: 4000, gives: { base: 'greataxe' }, label: 'Give the ore, the ytrill', done: 'The silver greataxe is yours.',
             lacking: 'Bring me ore and ytrill, and 4,000 gold, and I’ll make you an axe of silver that takes two hands. It’s the only blade that ever opened Mama’s hide. The ore is in the rockworms, up in the caverns. The Trog of Kesmai hoards ytrill, and so does the giant in the castle.',
             words: 'That’s ore, and that’s ytrill. The silver I have. Stand over there, and don’t talk to me until it stops singing.' } },
         { id: 'axelockers', name: 'Your locker', sprite: 59, at: [38, 30], front: [41, 30], role: 'locker' },
@@ -209,7 +211,7 @@ export default {
       spawns: [
         { box: [4, 3, 38, 19], packs: 11, kinds: [['giantaxe', 3, 1, 2], ['gianthand', 2, 1, 2], ['giantmage', 2, 1, 1]] },
         { box: [2, 21, 47, 26], packs: 3, kinds: [['giantaxe', 1, 1, 2]] },
-        { box: [2, 27, 43, 47], packs: 13, kinds: [['snowwolf', 3, 2, 3], ['icehob', 2, 2, 3], ['ogre', 3, 1, 1], ['rockworm', 2, 1, 1], ['icewraith', 1, 1, 2], ['icespectre', 1, 1, 1]] },
+        { box: [2, 27, 43, 47], packs: 13, kinds: [['snowwolf', 3, 2, 3], ['icehob', 2, 2, 3], ['ogre', 5, 1, 1], ['rockworm', 2, 1, 1], ['icewraith', 1, 1, 2], ['icespectre', 1, 1, 1]] },
         { box: [48, 2, 61, 38], packs: 6, kinds: [['icelizard', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'cursedking', at: [20, 5] }],
@@ -249,13 +251,14 @@ export default {
       portals: [
         { id: 'axetemple', name: 'The abandoned temple', at: [8, 36], hidden: true },
         { id: 'lockpick', name: 'Lockpick Town', at: [62, 41], hidden: true },
+        { id: 'purple', name: 'The purple portal', at: [18, 8], hidden: true, to: 'koboldcity', rose: 'Compass Rose (Underkingdom)' },
       ],
       npcs: [
         { id: 'minuet', name: 'Minuet', sprite: 114, at: [51, 29], front: [51, 32], role: 'shop', stock: 'weapons' },
         { id: 'aicze', name: 'Aicze', sprite: 166, at: [68, 30], front: [68, 31], role: 'train', skills: ['magic'], only: ['thaum'], says: 'They let me stay because I never ask where the offerings come from.', refuse: 'Thaumaturges only. The rest of you I just bless and count the candlesticks.' },
         { id: 'ogden', name: 'Ogden and Payton', sprite: 143, at: [53, 43], front: [53, 42], role: 'train', skills: ['hand'], from: 12, says: 'Payton holds, I hit. Then we swap. You’ll be holding first.', early: 'Go back down to Thurgen. We break beginners.' },
         { id: 'quelch', name: 'Quelch', sprite: 155, at: [70, 41], front: [69, 41], role: 'train', skills: ['magic'], only: ['wizard'], says: 'You climbed a hundred and eighty feet for a lesson. I’ll try to make it a good one.', refuse: 'I teach wizards. You I could turn into something, if you like.' },
-        { id: 'stump', name: 'A man by the stump', sprite: 111, at: [57, 36], front: [57, 37], role: 'advice', tips: ['That stump? Last sheriff we had. Friendly place, Lockpick.', 'The brotherhood’s old houses are just north. A few of the brothers still think they’re at home.', 'The temple in the west has a portal at the back. It goes to Kesmai. Nobody dusts it.'] },
+        { id: 'stump', name: 'A man by the stump', sprite: 111, at: [57, 36], front: [57, 37], role: 'advice', tips: ['That stump? Last sheriff we had. Friendly place, Lockpick.', 'The brotherhood’s old houses are just north. A few of the brothers still think they’re at home.', 'The temple in the west has a portal at the back. It goes to Kesmai. Nobody dusts it.', 'North of the temple, in Harper Woods, there’s a ring of trees like you’ve never seen, and a purple portal in it. Small people come out. They look worried.'] },
       ],
       critters: [[60, 60, 40, 5], [59, 50, 37, 4]],
       spawns: [
@@ -329,6 +332,6 @@ export default {
     { kind: 'mama', count: 1, level: 25, title: 'Mama', where: 'East and up from Sparky’s lair', at: ['axetop', 36, 24], lair: ['axelairs', 51, 11], item: { base: 'drakepotion', qty: 2 },
       ask: 'One is left, and no one I sent to her ever came back, so I stopped sending. Mama. An ice dragon, the most feared thing in the known lands. Only silver opens her, or a very great spell. If you go, go rested. If you don’t, I will think no less of you.', done: 'I lit a candle for you when you left. Look, it’s still burning. Blow it out yourself.' },
     { kind: 'asmodeus', count: 1, level: 25, title: 'The one who built the castle', where: 'Under the Caverns of Doom. The stair is between the two pools of lava', at: ['axe120', 64, 40], lair: ['axeabyss', 19, 27], item: { base: 'drakepotion', qty: 2 },
-      ask: 'I told you Mama was the last. I was hoping it was true. Asmodeus built the castle, was cast out, and got no further than the cellar. He’s under the Caverns of Doom, and his followers keep his seat warm in the temple upstairs. He throws fire in every direction at once, and he pushes. Mind what’s behind you.', done: 'I have crossed his name out of the prayer book. It took up a whole page. Now go home, child. There’s nobody left to send you after.' },
+      ask: 'I told you Mama was the last. I was hoping it was true. Asmodeus built the castle, was cast out, and got no further than the cellar. He’s under the Caverns of Doom, and his followers keep his seat warm in the temple upstairs. He throws fire in every direction at once, and he pushes. Mind what’s behind you.', done: 'I have crossed his name out of the prayer book. It took up a whole page. Now go home, child. There’s nobody left here to send you after. But a kobold came through the woods over Lockpick Town, weeping, and asked for you by name.' },
   ],
 };
