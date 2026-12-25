@@ -2,7 +2,8 @@
 
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
-import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
+import { createHeroes, newId, openAccount } from './heroes.js';
+import { fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { beaten } from './rules/hard.js';
 import { itemName } from './rules/items.js';
@@ -47,6 +48,10 @@ async function load() {
   return { area: furnish(area), atlas };
 }
 
+function browserStore() {
+  try { return localStorage; } catch { return null; }
+}
+
 function start(art, revived) {
   const { area, atlas } = art;
   const renderer = createRenderer(canvas, area, atlas);
@@ -62,7 +67,7 @@ function start(art, revived) {
 
   let game = null; // the hero's game, once there is one
   let scene = demo(area); // what is on screen; the empty town behind the first screen
-  let cloud = null;
+  const heroes = createHeroes(browserStore());
 
   const hud = createHud($('hud'), art, maps, {
     open: (id) => panels.toggle(id),
@@ -84,11 +89,13 @@ function start(art, revived) {
     toast: (text, big) => hud.toast(text, big),
     sound: play,
     rise() { rise(game); save(true); },
-    restart() { game = null; scene = demo(area); $('hud').hidden = true; title.show(null); },
+    // Closing the menu has just saved the one who leaves.
+    leave() { game = null; scene = demo(area); $('hud').hidden = true; title.show(heroes.list()); },
   });
   const title = createTitle($('panels'), art, {
-    onstart: (choice) => begin(createGame(createWorld(area), createHero(choice)), true),
+    onstart: (choice) => begin(createGame(createWorld(area), { ...createHero(choice), id: newId() }), true),
     oncontinue: (data) => begin(fromSave(area, data)),
+    ondelete(id) { heroes.remove(id); return heroes.list(); },
   });
 
   let lesson = null;
@@ -125,9 +132,9 @@ function start(art, revived) {
   let sent = 0;
   function save(now) {
     if (!game) return;
-    const data = toSave(game);
-    writeLocal(data);
-    if (cloud && (now || Date.now() - sent > 30000)) { sent = Date.now(); cloud.write(data); }
+    const due = now || Date.now() - sent > 30000;
+    if (due) sent = Date.now();
+    heroes.keep(toSave(game), due);
   }
   setInterval(save, 5000);
   addEventListener('pagehide', () => save(true));
@@ -236,7 +243,7 @@ function start(art, revived) {
     else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
     else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(game.quests[e.land].index || game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`, BOUNTIES[e.land].name); }
     else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
-    else if (e.type === 'won') setTimeout(() => panels.show('won'), 2500);
+    else if (e.type === 'won') { const winner = game; setTimeout(() => { if (game === winner) panels.show('won'); }, 2500); }
   }
 
   let last = performance.now();
@@ -263,15 +270,11 @@ function start(art, revived) {
   };
   requestAnimationFrame(frame);
 
-  const local = readLocal();
   if (readable(revived?.save)) begin(fromSave(area, revived.save));
-  else title.show(readable(local) ? current(local) : null);
-  openCloud().then(async (c) => {
-    cloud = c;
-    if (!c) return;
-    const copy = await c.read().catch(() => null);
-    if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(current(copy));
-  });
+  else title.show(heroes.list(), true);
+  openAccount().then((account) => account && heroes.connect(account))
+    .catch((e) => console.warn('The account copies were not read', e))
+    .finally(() => title.found(heroes.list()));
   if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings, renderer };
 }
 

@@ -1,5 +1,4 @@
-// Turning a game into plain data and back, and keeping it. The browser holds one
-// save. On claude.ai the page also keeps a copy with the person's account.
+// Turning a game into plain data and back. `heroes.js` keeps what comes out.
 //
 // Version 1 was the game before it followed the original: heroes began at level
 // 1, levels took less experience, and four of the bosses were others. Those
@@ -14,7 +13,6 @@ import { isSafe, START } from './rules/places.js';
 import { createGame, look, makeRoom, sendHome } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
-const KEY = 'kesmai-save';
 const VERSION = 2;
 
 const pack = (bytes) => {
@@ -64,7 +62,17 @@ export function readable(save) {
 // lich, demon, dragon, and all done.
 const OLD_BOUNTIES = [0, 0, 1, 1, 2, 4, 5, 7, 8, 9];
 
-export function current(save) {
+// Heroes from before there could be several have no id. Theirs is made of what
+// never changes about them, so that the same hero gets the same id everywhere.
+function idOf({ name, cls, body, stats }) {
+  const { [CLASSES[cls].main]: _, ...fixed } = stats; // the main one grows with the level
+  let hash = 0;
+  for (const c of JSON.stringify([name, body, Object.entries(fixed).sort()])) hash = (Math.imul(hash, 31) + c.codePointAt(0)) >>> 0;
+  return `old-${hash.toString(36)}`;
+}
+
+export function current(saved) {
+  const save = saved.hero.id ? saved : { ...saved, hero: { ...saved.hero, id: idOf(saved.hero) } };
   if (save.version !== 1) return save;
   const { hero } = save;
   const share = Math.min(0.99, hero.xp / Math.round(10 * hero.level ** 1.2 * (7 + hero.level)));
@@ -128,36 +136,9 @@ export function fromSave(area, saved) {
   return game;
 }
 
-export function readLocal(key = KEY) {
+export function readLocal(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
 }
-export function writeLocal(value, key = KEY) {
+export function writeLocal(value, key) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
-}
-
-// The account copy. Resolves to null wherever that isn't on offer.
-export async function openCloud() {
-  try {
-    const use = window.claude?.use;
-    if (!use) return null;
-    const [db, user] = await Promise.all([use('db'), use('user')]);
-    const id = await user?.id();
-    if (!db || !id) return null;
-    const doc = db.doc(`data/users/${id}/hero`);
-    let busy = false;
-    return {
-      async read() {
-        const snap = await doc.get();
-        return snap.exists ? JSON.parse(snap.data().save) : null;
-      },
-      async write(save) {
-        if (busy) return;
-        busy = true;
-        try { await doc.set({ save: JSON.stringify(save), at: save.at }); } catch (e) { console.warn('The account copy was not saved', e); } finally { busy = false; }
-      },
-    };
-  } catch (e) {
-    console.warn('No account copy', e);
-    return null;
-  }
 }

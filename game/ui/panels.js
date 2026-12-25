@@ -489,7 +489,6 @@ export function createPanels(root, art, maps, hooks) {
       el('p', { class: 'dim' }, 'White dots are stairs, blue is you, yellow is your bounty.')] };
   }
 
-  let sure = false;
   function menu() {
     const s = hooks.settings;
     const range = (id, label, min, max, step, value, text, onchange) => {
@@ -497,8 +496,6 @@ export function createPanels(root, art, maps, hooks) {
       return el('div', { class: 'range' }, el('label', { for: id }, label), out,
         el('input', { id, type: 'range', min: String(min), max: String(max), step: String(step), value: String(value), oninput: (e) => { const v = Number(e.target.value); onchange(v); out.textContent = text(v); } }));
     };
-    const asked = sure;
-    sure = false;
     const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Take a stair, or talk to someone near'], ['X', 'Swap weapon sets'], ['I, C, M, J', 'Bag, hero, map, bounties']];
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
@@ -507,7 +504,7 @@ export function createPanels(root, art, maps, hooks) {
         range('zoom', 'Zoom', 1, hooks.maxZoom(), 1, s.zoom, (v) => `${v}×`, (v) => hooks.set('zoom', v)),
         range('volume', 'Sound', 0, 100, 5, Math.round(s.volume * 100), (v) => (v ? `${v}%` : 'Off'), (v) => hooks.set('volume', v / 100)),
         el('div', { class: 'actions' }, button('Back to the game', close, { class: 'action main' }),
-          button(asked ? `Leave ${game.hero.name} for good?` : 'Start a new hero', () => { if (asked) { open.stay = false; close(); hooks.restart(); } else { sure = true; redo(); } }))),
+          button('Change hero', () => { close(); hooks.leave(); }))),
       el('div', {}, el('h3', {}, 'Keys'), el('dl', { class: 'keys' }, keys.flatMap(([k, what]) => [el('dt', {}, k), el('dd', {}, what)])),
         el('p', { class: 'dim' }, 'By mouse or touch: press where you want to go and hold to steer. Press a foe to fight it, or a townsperson to talk.'),
         el('p', { class: 'dim' }, 'Map and creature art from the original Legends of Kesmai files. Icons by Lorc, Delapouite and others at game-icons.net, CC BY 3.0.'))) };

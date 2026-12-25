@@ -201,6 +201,11 @@ level 4's ordinary monsters are new.
 Saves from before the game followed the original still load: `game/save.js`
 converts them.
 
+There can be any number of heroes, each with a save of their own. The first
+screen lists them, and Change hero in the menu goes back to it. `game/heroes.js`
+keeps the saves in the browser and, on claude.ai, with the person's account, and
+of two copies of one hero takes the later.
+
 `node --test` checks the rules. Tests that need the real map are skipped until
 `game/area` is built. `node test/bot.mjs wizard 1` plays the whole game by
 itself, to check that it can be finished after a change in balance, and
