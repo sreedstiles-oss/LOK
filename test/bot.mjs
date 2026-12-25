@@ -77,10 +77,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
   const care = () => {
     const share = hero.hp / hero.maxHp;
-    const cure = known(hero).find((a) => a.kind === 'heal');
-    if (share < 0.6 && cure && !(hero.cooldowns[cure.id] > 0) && hero[purse(hero)] >= cure.cost) use(game, cure);
-    else if (share < 0.45) quaff(game, 'balm');
-    else if (hero.maxMp && hero.mp / hero.maxMp < 0.2) quaff(game, 'mana');
+    const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
+    if (share < (cure?.ward ? 0.4 : 0.6) && cure && hero[purse(hero)] >= cure.cost) use(game, cure);
+    else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
+    else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
     if (hero.status.poison && share < 0.7) quaff(game, 'antidote');
     game.events.length = 0;
   };
@@ -105,7 +105,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'reveal', 'cleanse', 'locate'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'reveal', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;
@@ -211,7 +211,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         for (const item of [...hero.bag]) if (info(item).slot && item.base !== 'blacksword') sell(game, item);
         if (npc.stock === 'potions') {
           const have = (b) => hero.bag.find((i) => i.base === b)?.qty ?? 0;
-          for (const [b, n] of [['balm', 6 + Math.floor(hero.level / 2)], ['mana', hero.maxMp ? 6 : 0], ['antidote', 2], ['recall', hero.gold > 600 ? 1 : 0]]) {
+          for (const [b, n] of [['antidote', 2], ['recall', hero.gold > 600 ? 1 : 0]]) {
             const good = stock(game, npc).find((i) => i.base === b);
             while (have(b) < n && !buy(game, npc, good));
           }

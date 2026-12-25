@@ -24,7 +24,7 @@ const KEYS = {
   Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
 };
 const PANEL_KEYS = { KeyI: 'bag', KeyB: 'bag', KeyC: 'person', KeyM: 'map', KeyJ: 'quest', Escape: 'menu' };
-const POTION_KEYS = { KeyQ: 'balm', KeyR: 'mana', KeyF: 'antidote', KeyT: 'recall' };
+const POTION_KEYS = { KeyQ: 'balm', KeyR: 'elixir', KeyF: 'antidote', KeyT: 'recall' };
 
 async function load() {
   const [area, atlas] = await Promise.all([

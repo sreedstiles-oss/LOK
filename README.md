@@ -37,9 +37,9 @@ remake's wiki, which may differ from the original.
 | Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
 | Most of what the Trog, Ydnac and Daisy carry | How often ordinary monsters drop anything |
 | Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
-| Health and mana per level, the experience each level takes | How fast mana returns, a knight's mana |
+| Health and mana per level, the experience each level takes | How fast mana returns |
 | The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
-| Prices of chain, plate, crossbow, balm and recall ring; which armour beats which | All other prices, all weapon figures |
+| Prices of chain, plate, crossbow and recall ring; which armour beats which | All other prices, all weapon figures |
 | Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
 
 Two things are new, not the original's: the stair between dungeon level 2 and
@@ -56,8 +56,14 @@ graveyard. Its creatures, its places and the ice dragon in its far corner are
 from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its map
 (`game/rules/underworld.js`), levels, health and treasure are new.
 
+Healing is simpler too: no potions to buy or pick up, but two that fill again
+by themselves. A knight is a fighter with one ability more, the vow, instead of
+the original's five spells. The returning hammer and the returning axe can be
+held in the offhand by anyone but a wizard, and are thrown at whoever the main
+weapon can't reach. Ironbar sells the axe.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
-moves that cost stamina other than kicks, the knight's Shield bash, and most of
+moves that cost stamina other than kicks, the knight's vow, and most of
 level 4's ordinary monsters are new.
 
 Saves from before the game followed the original still load: `game/save.js`

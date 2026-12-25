@@ -8,7 +8,7 @@ import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
-import { attack, createGame, finishQuest, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
@@ -224,12 +224,79 @@ test('Hermann knights fighters of level 8, and Harriette pays knights for the ge
   assert.ok(giveAgate(game));
   assert.equal(knight(game), null);
   assert.equal(hero.cls, 'knight');
-  assert.equal(known(hero).length, CLASSES.knight.abilities.length);
+  // All that a fighter has, and the vow.
+  assert.deepEqual(CLASSES.knight.abilities.map((a) => a.id), [...CLASSES.fighter.abilities.map((a) => a.id), 'vow']);
+  assert.ok(known(hero).some((a) => a.id === 'vow'));
   assert.equal(game.me.sprite, CLASSES.knight.sprites[hero.body]);
   const before = hero.maxHp;
   assert.equal(giveAgate(game), null);
   assert.equal(hero.maxHp, before + 37);
   assert.ok(giveAgate(game));
+});
+
+test('the vow heals three quarters, cures poison and soaks up a tenth, then has to wait', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'fighter');
+  hero.level = 8;
+  knight(game);
+  const vow = CLASSES.knight.abilities.find((a) => a.id === 'vow'), tenth = Math.round(hero.maxHp / 10);
+  Object.assign(hero, { hp: 5 });
+  Object.assign(hero.status, { poison: 5 });
+  use(game, vow);
+  assert.equal(Math.round(hero.hp), Math.round(5 + hero.maxHp * 0.75));
+  assert.ok(!hero.status.poison);
+  const { hp } = hero;
+  hurtHero(game, tenth - 1, 'a test');
+  assert.equal(hero.hp, hp);
+  hurtHero(game, 4, 'a test');
+  assert.equal(hero.hp, hp - 3);
+  assert.ok(!hero.status.ward);
+  hero.hp = 5;
+  use(game, vow);
+  assert.equal(hero.hp, 5);
+});
+
+test('balm heals a fifth a second for five seconds, the elixir fills everything, and both make you wait', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'wizard');
+  Object.assign(hero, { hp: 1, mp: 0 });
+  game.calm = 0;
+  quaff(game, 'balm');
+  run(game, 2);
+  assert.ok(Math.abs(hero.hp - (1 + hero.maxHp * 0.4)) < 2, `${hero.hp}`);
+  run(game, 3.2);
+  assert.equal(hero.hp, hero.maxHp);
+  hero.hp = 1;
+  quaff(game, 'balm');
+  assert.ok(!hero.status.balm);
+  quaff(game, 'elixir');
+  assert.deepEqual([hero.hp, hero.mp, hero.st], [hero.maxHp, hero.maxMp, hero.maxSt]);
+  hero.hp = 1;
+  quaff(game, 'elixir');
+  assert.equal(hero.hp, 1);
+});
+
+test('a returning hammer in the offhand is thrown at whoever the sword can’t reach', () => {
+  for (const base of ['returnhammer', 'returnaxe']) {
+    const { game, hero } = setup(['......'], [0, 0], 'fighter');
+    hero.skills.sword.level = 10;
+    const item = make(base);
+    addToBag(hero, item);
+    assert.equal(equip(hero, hero.bag.at(-1), 'shield'), null);
+    assert.equal(hero.gear.weapon.base, 'shortsword');
+    assert.equal(hero.gear.shield.base, base);
+    assert.equal(hero.thrown.skill, 'sword');
+    const m = spawn(game, 'troll', { x: 4, y: 0 });
+    m.stun = 99;
+    game.target = m;
+    m.state = 'hunt';
+    run(game, 6);
+    assert.ok(m.hp < m.maxHp && game.me.to.x === 0, base);
+    addToBag(hero, make('greatsword'));
+    equip(hero, hero.bag.at(-1));
+    assert.ok(!hero.thrown && !hero.gear.shield);
+  }
+  const { hero } = setup(['.'], [0, 0], 'wizard');
+  addToBag(hero, make('returnaxe'));
+  assert.ok(equip(hero, hero.bag.at(-1), 'shield'));
 });
 
 test('Ironbar turns ore and ytrill into a black broadsword', () => {
@@ -246,13 +313,14 @@ test('Ironbar turns ore and ytrill into a black broadsword', () => {
 
 test('a locker gives back what was put in it', () => {
   const { game, hero } = setup(['.'], [0, 0]);
-  const balm = hero.bag.find((i) => i.base === 'balm'), { qty } = balm;
-  assert.equal(stow(game, balm), null);
-  addToBag(hero, make('balm', 2));
-  assert.equal(stow(game, hero.bag.find((i) => i.base === 'balm')), null);
+  const herb = make('antidote', 3), { qty } = herb;
+  hero.bag.push(herb);
+  assert.equal(stow(game, herb), null);
+  addToBag(hero, make('antidote', 2));
+  assert.equal(stow(game, hero.bag.find((i) => i.base === 'antidote')), null);
   assert.equal(hero.locker.length, 1);
   assert.equal(takeOut(game, hero.locker[0]), null);
-  assert.equal(hero.bag.find((i) => i.base === 'balm').qty, qty + 2);
+  assert.equal(hero.bag.find((i) => i.base === 'antidote').qty, qty + 2);
   assert.equal(hero.locker.length, 0);
 });
 
@@ -343,8 +411,9 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   const { hero, quest, slain } = fromSave(area, JSON.parse(JSON.stringify(save)));
   assert.equal(hero.level, 9);
   assert.ok(Math.abs(hero.xp / (1600 * 2 ** 6) - 0.5) < 0.01);
-  assert.equal(hero.gold, 500);
-  assert.equal(hero.bag.length, OLD_ITEMS.length);
+  // Potions are no longer things to carry. Two of the old ones are paid back.
+  assert.equal(hero.gold, 532);
+  assert.equal(hero.bag.length, OLD_ITEMS.length - 2);
   assert.equal(hero.gear.weapon.plus, 2);
   assert.deepEqual(hero.locker, []);
   assert.equal(QUESTS[quest.index].kind, 'orc');

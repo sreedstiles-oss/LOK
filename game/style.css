@@ -25,7 +25,7 @@ button { cursor: pointer; }
 
 /* ---- while playing ---- */
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hud button { pointer-events: auto; }
+#hud button { pointer-events: auto; touch-action: manipulation; }
 .pain { position: absolute; inset: 0; opacity: 0; transition: opacity .3s; box-shadow: inset 0 0 90px 20px #b3170a; }
 .plate, .foe { position: absolute; background: var(--slate); border: 2px solid var(--timber); }
 .plate { top: 10px; left: 10px; width: 290px; display: grid; grid-template-columns: 64px 1fr; gap: 8px; padding: 8px; }
@@ -56,18 +56,22 @@ button { cursor: pointer; }
 .log .old { opacity: .35; }
 .log .dim { color: #d2dadb; }
 .belt { display: grid; justify-items: center; gap: 6px; }
-.row { display: flex; gap: 5px; }
+.row { display: flex; align-items: end; gap: 5px; }
 .slot { position: relative; width: 56px; height: 56px; padding: 8px; background: var(--slate); border: 2px solid var(--edge); overflow: hidden; }
 .slot:hover { border-color: var(--plaster); }
 .slot:active { background: var(--stone); }
 .slot.main { border-color: var(--timber); color: var(--plaster); }
 .slot.small { width: 46px; height: 46px; padding: 7px; }
+.slot.potion { background: #6d1f16; border-color: var(--timber); }
+.slot.potion:active { background: var(--timber); }
 .slot kbd, .doors kbd { position: absolute; left: 3px; top: 1px; font: 700 13px/1.1 "Alegreya Sans", system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
 .shade { position: absolute; inset: 0; background: rgba(0, 0, 0, .72); transform-origin: 0 100%; transform: scaleY(0); }
 .count { position: absolute; right: 3px; bottom: 1px; font-size: 15px; line-height: 1.1; font-weight: 700; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
 .slot.locked { color: #5d6a6d; }
 .slot.locked .count { left: 0; right: 0; text-align: center; color: var(--dim); }
 .slot.dry { color: #75868a; }
+.slot.elixir { background: #1d3f73; border-color: var(--fine); }
+.slot.elixir:active { background: #3673d9; }
 .slot.small.dry { color: #5d6a6d; }
 .doors { justify-self: end; display: flex; gap: 5px; }
 .doors button { position: relative; width: 48px; height: 48px; padding: 9px; background: var(--slate); border: 2px solid var(--edge); }
@@ -175,6 +179,9 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .doors { align-self: end; }
   .hint { bottom: 240px; }
 }
+@media (pointer: coarse) {
+  .slot.potion { width: 72px; height: 72px; padding: 10px; }
+}
 @media (max-width: 700px) {
   body { font-size: 16px; }
   .plate { width: calc(100vw - 122px); max-width: 260px; grid-template-columns: 1fr; padding: 6px 8px; }
@@ -184,16 +191,20 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .tracker { display: none; }
   .foe { top: 172px; left: 10px; translate: none; width: 200px; }
   .status { top: calc(100% + 4px); }
-  .bottom { inset: auto 6px 6px; gap: 6px; grid-template-columns: 1fr; }
-  .log { max-height: 62px; font-size: 15px; }
-  .belt { justify-items: stretch; }
+  .bottom { inset: auto 6px max(20px, env(safe-area-inset-bottom)); gap: 6px; grid-template-columns: 1fr; }
+  .log { max-height: 62px; margin-right: 164px; font-size: 15px; }
+  .belt { position: relative; justify-items: stretch; }
   .row { gap: 4px; }
   .row .slot { flex: 1; width: auto; max-width: 56px; height: 48px; padding: 6px 4px; }
   .slot kbd, .doors kbd { display: none; }
   .doors { position: absolute; right: 0; bottom: 0; gap: 3px; }
   .doors button { width: 37px; height: 48px; padding: 6px 4px; }
-  .row .slot.small { flex: none; width: 37px; }
-  .hint { bottom: 186px; }
+  .row .slot.small { flex: none; width: 46px; }
+  /* Alone above the rest, under the right thumb. */
+  .row .slot.potion { position: absolute; right: 0; bottom: calc(100% + 10px); width: 80px; max-width: none; height: 80px; padding: 10px; }
+  .row .slot.elixir { right: 90px; width: 64px; height: 64px; }
+  .slot.potion .count { font-size: 19px; right: 6px; bottom: 3px; }
+  .hint { bottom: 226px; }
   .toasts { top: 30%; }
   .split, .split.even, .choice { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .panel .scroll { padding: 12px; }

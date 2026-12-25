@@ -1,7 +1,7 @@
 // Item types, random finds and shop stock. An item is { base, plus, mods, name, qty }.
 // Saves name the bases, so rename what the hero reads, never the key.
 //
-// From the original: the prices of chain, plate, crossbow, balm and recall
+// From the original: the prices of chain, plate, crossbow and recall
 // ring, what the hides do, and which body armour beats which (three points here
 // for each of its steps). ESTIMATE: every other price, and all weapon damage,
 // speeds and drop rates. No source gives them.
@@ -23,7 +23,8 @@ export const BASES = {
   silversword: weapon('Silver longsword', 'sword', 'sword', 8, 16, 1, 2400, 11, { silver: true, rare: true }),
   mace: weapon('Mace', 'mace', 'mace', 2, 7, 1.1, 25, 1, { blunt: true }),
   hammer: weapon('War hammer', 'hammer', 'mace', 5, 12, 1.2, 260, 6, { blunt: true }),
-  returnhammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, rare: true }),
+  returnhammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, offhand: true, rare: true }),
+  returnaxe: weapon('Returning axe', 'axe', 'mace', 8, 18, 1.2, 3000, 11, { range: 5, offhand: true, rare: true }),
   flail: weapon('Spiked flail', 'mace', 'mace', 9, 18, 1.2, 1500, 11, { blunt: true }),
   staff: weapon('Wooden staff', 'staff', 'staff', 1, 7, 1.1, 15, 1, { blunt: true, twoHanded: true }),
   ramstaff: weapon('Ram staff', 'staff', 'staff', 4, 11, 1.1, 450, 6, { blunt: true, twoHanded: true, mods: { magic: 1 } }),
@@ -60,8 +61,6 @@ export const BASES = {
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
 
-  balm: { use: 'heal', name: 'Balm', icon: 'balm', price: 16, stack: true, text: 'Restores 45% of your health at once.' },
-  mana: { use: 'mana', name: 'Mana potion', icon: 'manapotion', price: 16, stack: true, text: 'Restores half of your mana.' },
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison.' },
   recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
 
@@ -70,12 +69,19 @@ export const BASES = {
   agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
 };
 
+// The two potions every hero has. They never run out, but each needs time to
+// fill again. How they work is as a player remembers the original's. ESTIMATE: the waits.
+export const POTIONS = {
+  balm: { name: 'Balm', icon: 'balm', cooldown: 30, time: 5, share: 0.2, text: 'Heals 20% of your health every second for 5 seconds. Ready again after 30 seconds.' },
+  elixir: { name: 'Elixir', icon: 'manapotion', cooldown: 180, text: 'Fills your health, mana and stamina at once. Ready again after 3 minutes.' },
+};
+
 export const MOD_NAMES = {
   str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intellect', wis: 'wisdom',
   hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice',
 };
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
-export const SLOTS = { weapon: 'Weapon', shield: 'Shield', body: 'Body', head: 'Head', hands: 'Hands', feet: 'Feet', ring: 'Ring', amulet: 'Amulet' };
+export const SLOTS = { weapon: 'Weapon', shield: 'Offhand', body: 'Body', head: 'Head', hands: 'Hands', feet: 'Feet', ring: 'Ring', amulet: 'Amulet' };
 
 export const info = (item) => BASES[item.base];
 export const make = (base, qty = 1) => (BASES[base].stack ? { base, qty } : { base });
@@ -138,7 +144,7 @@ const STOCK = {
 };
 
 export function stockFor(kind, level, rng) {
-  if (kind === 'potions') return ['balm', 'mana', 'antidote', 'recall'].map((id) => make(id));
+  if (kind === 'potions') return ['antidote', 'recall'].map((id) => make(id));
   const wanted = STOCK[kind];
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
   const plain = Object.entries(BASES)

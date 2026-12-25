@@ -1,7 +1,7 @@
 // Every creature is a level plus multipliers, so the whole game can be retuned
 // from `base`. Flags: undead, silver (only silver or blunt bites fully), poison,
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof, iceproof.
-// `like` is the kind that a bounty counts it as. `proper` names take no "the".
+// `treasure` is what one in ten of them carries. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
 // Trog's experience and damage, and what the named ones carry. ESTIMATE: all
@@ -41,7 +41,7 @@ export const MONSTERS = {
   wraith: M(11, 'wraith', 9, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, ...undead }),
   salamander: M(22, 'salamander', 9, { fireproof: true, magic: 'fire', ranged: 5, dmg: 0.85, special: 'storm' }),
   minotaur: M(26, 'minotaur', 10, { hp: 1.3, dmg: 1.15, charges: true, opens: true }),
-  ghoul: M(19, 'ghoul', 10, { poison: true, unseen: true, speed: 3.2, ...undead }),
+  ghoul: M(19, 'ghoul', 10, { poison: true, unseen: true, speed: 3.2, treasure: 'returnhammer', ...undead }),
   trollveteran: M(197, 'troll veteran', 11, { hp: 1.25, dmg: 1.05, def: 1, opens: true, like: 'troll' }),
   spectre: M(13, 'spectre', 11, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, ...undead }),
 
@@ -72,7 +72,7 @@ export const MONSTERS = {
   ] }),
   // From the original: where she lies, and an ice storm for anyone she sees.
   // Her hoard is new.
-  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 9.5, dmg: 1.75, magic: 'ice', iceproof: true, special: 'breath', speed: 3.2, sight: 9, loot: [
+  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 8, dmg: 1.5, magic: 'ice', iceproof: true, special: 'breath', speed: 3.2, sight: 9, loot: [
     { base: 'amulet', name: 'Ankh of Osiris', mods: { con: 3, hp: 30, regen: 2 } },
     { base: 'greatbow', plus: 3, name: 'Poacher’s bow' },
     { choice: [{ base: 'archrobe', plus: 3 }, { base: 'crystalgloves', plus: 2 }, { base: 'steelboots', plus: 4 }, { base: 'winghelm', plus: 4 }] },

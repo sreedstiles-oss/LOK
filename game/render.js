@@ -211,9 +211,10 @@ export function createRenderer(canvas, area, atlas) {
       }
     }
     ctx.globalAlpha = 1;
-    if (mine && game.hero.status.shield && alpha === 1) {
+    const { shield, ward } = mine ? game.hero.status : {};
+    if ((shield || ward) && alpha === 1) {
       const [cx, cy] = centre(p);
-      ctx.strokeStyle = 'rgba(176,123,255,.7)';
+      ctx.strokeStyle = ward ? 'rgba(255,216,77,.8)' : 'rgba(176,123,255,.7)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
@@ -273,6 +274,20 @@ export function createRenderer(canvas, area, atlas) {
   function drawShot(s) {
     const [x, y] = centre(s.at);
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
+    if (s.icon) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 3);
+      ctx.scale(30 / 512, 30 / 512);
+      ctx.translate(-256, -256);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 50;
+      ctx.stroke(shape(s.icon));
+      ctx.fillStyle = bright;
+      ctx.fill(shape(s.icon));
+      ctx.restore();
+      return;
+    }
     if (s.look === 'arrow') {
       const goal = position(s.target), a = Math.atan2(goal.y - s.at.y, goal.x - s.at.x);
       ctx.strokeStyle = bright;

@@ -2,12 +2,13 @@
 
 import { alive, kindOf, purse } from '../rules/combat.js';
 import { classOf, gateOf, xpFor } from '../rules/hero.js';
+import { POTIONS } from '../rules/items.js';
 import { currentQuest, isVisible, questReady } from '../rules/sim.js';
 import { LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', strength: 'Strength', light: 'Light', enchant: 'Enchanted', focus: 'Focus', hidden: 'Hidden',
+  poison: 'Poisoned', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', focus: 'Focus', hidden: 'Hidden',
   venom: 'Venom', speed: 'Speed', shield: 'Shield',
 };
 
@@ -51,9 +52,16 @@ export function createHud(root, art, maps, act) {
   const pain = el('div', { class: 'pain' });
   root.append(pain, plate, foe, corner, el('div', { class: 'bottom' }, log, belt, doors), toasts, hint);
 
+  // These act the moment they are touched. A tap by a second finger, while the
+  // first one is walking, never becomes a click on a phone.
+  const press = (act) => ({
+    onpointerdown: (e) => { if (!e.button) act(); },
+    onclick: (e) => { if (!e.detail) act(); }, // the keyboard
+  });
+
   function slot(key, iconName, label, onclick, extra = {}) {
     const shade = el('i', { class: 'shade' }), count = el('span', { class: 'count' });
-    const node = el('button', { class: `slot ${extra.class ?? ''}`, title: extra.title ?? label, 'aria-label': label, onclick }, icon(iconName), shade, count, el('kbd', {}, key));
+    const node = el('button', { class: `slot ${extra.class ?? ''}`, title: extra.title ?? label, 'aria-label': label, ...press(onclick) }, icon(iconName), shade, count, el('kbd', {}, key));
     return { node, shade, count };
   }
 
@@ -65,9 +73,9 @@ export function createHud(root, art, maps, act) {
     status.replaceChildren();
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = classOf(hero).abilities.map((a, i) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
-      title: `${a.name}: ${a.text} Costs ${a.cost} ${classOf(hero).pool}.` }) }));
-    const potions = [['balm', 'Q', 'balm', 'Balm'], ...(hero.maxMp ? [['mana', 'R', 'manapotion', 'Mana potion']] : []), ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
-      .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: 'small' }) }));
+      title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
+    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
+      .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     belt.replaceChildren(
       el('div', { class: 'row' }, slot('Space', 'attack', 'Attack the nearest foe', () => act.attack(), { class: 'main' }).node, slots.map((s) => s.node)),
       el('div', { class: 'row' }, potions.map((p) => p.node)));
@@ -92,10 +100,15 @@ export function createHud(root, art, maps, act) {
       write(count, locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
     }
     for (const p of belt.potions) {
+      if (POTIONS[p.base]) {
+        const left = hero.cooldowns[p.base] ?? 0;
+        write(p.count, left > 0 ? String(Math.ceil(left)) : '');
+        p.shade.style.transform = `scaleY(${left / POTIONS[p.base].cooldown})`;
+        continue;
+      }
       const n = hero.bag.find((i) => i.base === p.base)?.qty ?? 0;
       write(p.count, String(n));
       p.node.classList.toggle('dry', !n);
-      p.shade.style.transform = `scaleY(${p.base === 'recall' ? 0 : game.sip / 4})`;
     }
     const m = alive(game.target) && isVisible(game, game.target) ? game.target : null;
     foe.hidden = !m;
@@ -114,7 +127,7 @@ export function createHud(root, art, maps, act) {
     write(place, LEVELS[levelAt(game.me.to.x, game.me.to.y)].name);
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
-    const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
+    const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();
     if (status.dataset.sum !== sum) {

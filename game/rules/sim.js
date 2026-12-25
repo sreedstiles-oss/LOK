@@ -2,9 +2,9 @@
 
 import { CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, QUESTS, SPAWNS, START, TEMPLE, isSafe, isTown, levelAt } from './places.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
-import { info, itemName, make } from './items.js';
+import { POTIONS, info, itemName, make } from './items.js';
 import { addToBag, classOf, takeFromBag, xpFor } from './hero.js';
-import { NEEDS_TARGET, alive, heal, heroStrike, hurt, hurtHero, kindOf, monsterStrike, reward, useAbility, wake } from './combat.js';
+import { NEEDS_TARGET, alive, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
@@ -18,7 +18,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
   const game = {
     world, hero, rng: random,
     me: mover(classOf(hero).sprites[hero.body], at[0], at[1]),
-    time: 0, calm: 10, swing: 0, sip: 0, pushing: 0,
+    time: 0, calm: 10, swing: 0, pushing: 0,
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
     doors: new Map(), // cell key -> seconds until it closes
@@ -32,7 +32,6 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
   };
   game.occupied = (x, y) => game.monsters.find((m) => alive(m) && m.to.x === x && m.to.y === y);
   game.reveal = (range) => reveal(game, range);
-  game.seek = () => seek(game);
   game.onKill = (kind) => countKill(game, kind);
   if (populate) fill(game);
   look(game);
@@ -201,20 +200,31 @@ export function useItem(game, item) {
     recall(game);
     return;
   }
-  if (game.sip > 0) { tell(game, 'You need a moment before the next one.', 'dim'); return; }
-  if (kind === 'heal' && hero.hp >= hero.maxHp) { tell(game, 'You aren’t hurt.', 'dim'); return; }
-  if (kind === 'mana' && hero.mp >= hero.maxMp) { tell(game, 'Your mana is full.', 'dim'); return; }
   if (kind === 'cure' && !hero.status.poison) { tell(game, 'You aren’t poisoned.', 'dim'); return; }
   takeFromBag(hero, item);
-  game.sip = 4;
-  if (kind === 'heal') heal(game, hero.maxHp * 0.45);
-  if (kind === 'mana') { hero.mp = Math.min(hero.maxMp, hero.mp + hero.maxMp * 0.5); sound(game, 'heal'); }
   if (kind === 'cure') { delete hero.status.poison; sound(game, 'heal'); }
 }
 export function quaff(game, base) {
+  if (POTIONS[base]) { drink(game, base); return; }
   const item = game.hero.bag.find((i) => i.base === base);
   if (item) useItem(game, item);
   else tell(game, `You have no ${info(make(base)).name.toLowerCase()} left.`, 'dim');
+}
+
+function drink(game, id) {
+  const { hero } = game;
+  const potion = POTIONS[id];
+  if (game.over || hero.cooldowns[id] > 0) return;
+  const hurt = hero.hp < hero.maxHp;
+  if (id === 'balm' ? !hurt : !hurt && hero.mp >= hero.maxMp && hero.st >= hero.maxSt) { tell(game, 'You don’t need it now.', 'dim'); return; }
+  hero.cooldowns[id] = potion.cooldown;
+  if (id === 'balm') {
+    hero.status.balm = potion.time;
+    sound(game, 'heal');
+  } else {
+    Object.assign(hero, { mp: hero.maxMp, st: hero.maxSt });
+    heal(game, hero.maxHp);
+  }
 }
 
 function recall(game) {
@@ -313,9 +323,9 @@ function clocks(game, dt) {
   const { hero } = game;
   const tick = (o, k) => { o[k] = Math.max(0, o[k] - dt); };
   tick(game, 'swing');
-  tick(game, 'sip');
   for (const k of Object.keys(hero.cooldowns)) tick(hero.cooldowns, k);
   const poisoned = hero.status.poison > 0;
+  if (hero.status.balm) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * POTIONS.balm.share * Math.min(dt, hero.status.balm));
   for (const k of Object.keys(hero.status)) {
     hero.status[k] -= dt;
     if (hero.status[k] <= 0) {
@@ -481,19 +491,6 @@ function reveal(game, range) {
   return n;
 }
 
-// The bounty's quarry on this level if there is any, or else whoever is nearest.
-const WAYS = ['east', 'south-east', 'south', 'south-west', 'west', 'north-west', 'north', 'north-east'];
-function seek(game) {
-  const { x, y } = game.me.to;
-  const level = levelAt(x, y), q = game.quest.taken ? currentQuest(game) : null;
-  const here = game.monsters.filter((m) => alive(m) && levelAt(m.to.x, m.to.y) === level)
-    .sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to));
-  const m = (q && here.find((n) => countsAs(n.kind, q.kind))) ?? here[0];
-  if (!m) return null;
-  const turn = Math.round(Math.atan2(m.to.y - y, m.to.x - x) / (Math.PI / 4));
-  return { name: kindOf(m).name.replace(/^./, (c) => c.toUpperCase()), far: distance(m.to, game.me.to), way: WAYS[(turn + 8) % 8] };
-}
-
 // What the hero can see from here, and the map they have built up.
 export function look(game) {
   const { world, me: { to }, hero } = game;
@@ -520,11 +517,15 @@ function heroFights(game) {
   const out = m && !inReach(game, m, hero.weapon.range);
   if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && inReach(game, n, 1)) ?? m;
   if (!m || (hero.status.hidden && order?.type !== 'attack')) return;
-  if (hero.weapon.range > 1 && order?.type !== 'attack' && m.state !== 'hunt') return;
-  if (!isVisible(game, m) || !inReach(game, m, hero.weapon.range)) return;
+  // Out of reach of the main hand, but not of what the other one throws.
+  const thrown = hero.thrown && !inReach(game, m, hero.weapon.range);
+  const w = thrown ? hero.thrown : hero.weapon;
+  if (w.range > 1 && order?.type !== 'attack' && m.state !== 'hunt') return;
+  if (!isVisible(game, m) || !inReach(game, m, w.range)) return;
   if (!out) game.target = m;
-  game.swing = hero.weapon.interval / (hero.status.speed ? 1.35 : 1);
-  heroStrike(game, m);
+  game.swing = w.interval / (hero.status.speed ? 1.35 : 1);
+  if (thrown) heroThrow(game, m);
+  else heroStrike(game, m);
 }
 
 // ---- creatures ----
@@ -697,6 +698,8 @@ function shots(game, dt) {
     s.at.y += (dy / left) * step;
     return true;
   });
+  game.back?.();
+  game.back = null;
 }
 
 function zones(game, dt) {
