@@ -1,0 +1,176 @@
+// The map as the rules see it: what blocks, what hides, what leads elsewhere.
+// Nothing here touches the page, so it runs under Node as well.
+
+import { LINKS } from './places.js';
+
+export const DIRS = [
+  [0, -1], [1, 0], [0, 1], [-1, 0],
+  [1, -1], [1, 1], [-1, 1], [-1, -1],
+];
+const WATER = /^(Water|Clear fresh water|Dark and cloudy water)/;
+const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil/; // blocks the way but not the view
+
+export const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+
+export function createWorld(area, links = LINKS) {
+  const { width, height } = area;
+  const key = (x, y) => y * width + x;
+  const traits = area.stacks.map((ids) => {
+    const tiles = ids.map((id) => area.tiles[id]);
+    const some = (test) => tiles.some(test);
+    const blockers = tiles.filter((t) => t.solid && !WATER.test(t.name));
+    return {
+      solid: blockers.length > 0,
+      opaque: blockers.some((t) => !LOW.test(t.name)),
+      water: !blockers.length && some((t) => WATER.test(t.name)),
+      door: some((t) => t.opensTo),
+      trees: some((t) => /Tree$/.test(t.name)),
+      fire: some((t) => t.name === 'Fire'),
+      secret: some((t) => t.foundAs),
+    };
+  });
+  const outside = { solid: true, opaque: true };
+  const opened = { solid: false, opaque: false };
+
+  const found = new Set(); // secret doors the hero has opened
+  const at = (x, y) => {
+    if (x < 0 || y < 0 || x >= width || y >= height) return outside;
+    const t = traits[area.cells[y][x]];
+    return t.secret && found.has(key(x, y)) ? opened : t;
+  };
+  const open = (x, y) => !at(x, y).solid;
+
+  // A diagonal step needs both neighbours clear, so nobody slips through the
+  // corner where two walls meet.
+  const canStep = (x, y, dx, dy) =>
+    open(x + dx, y + dy) && (!dx || !dy || (open(x + dx, y) && open(x, y + dy)));
+
+  const stairs = new Map();
+  for (const [a, b] of links) {
+    stairs.set(key(...a), { x: b[0], y: b[1] });
+    stairs.set(key(...b), { x: a[0], y: a[1] });
+  }
+
+  // How much a route avoids a cell. Stairs, fire and water are only used on purpose.
+  const cost = (x, y) => {
+    const t = at(x, y);
+    return stairs.has(key(x, y)) ? 60 : t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
+  };
+
+  // A straight look from one cell to another. `doors` are the ones standing open.
+  function sees(ax, ay, bx, by, doors) {
+    const steps = Math.max(Math.abs(bx - ax), Math.abs(by - ay));
+    for (let i = 1; i < steps; i++) {
+      const x = Math.round(ax + ((bx - ax) * i) / steps), y = Math.round(ay + ((by - ay) * i) / steps);
+      const t = at(x, y);
+      if (t.opaque || (t.door && !doors?.has(key(x, y)))) return false;
+    }
+    return true;
+  }
+
+  function view(x0, y0, radius, doors) {
+    const seen = new Set([key(x0, y0)]);
+    const clear = [[x0, y0]];
+    for (let y = y0 - radius; y <= y0 + radius; y++)
+      for (let x = x0 - radius; x <= x0 + radius; x++) {
+        if (x < 0 || y < 0 || x >= width || y >= height) continue;
+        if ((x - x0) ** 2 + (y - y0) ** 2 > (radius + 0.5) ** 2 || !sees(x0, y0, x, y, doors)) continue;
+        seen.add(key(x, y));
+        const t = at(x, y);
+        if (!t.opaque && !(t.door && !doors?.has(key(x, y)))) clear.push([x, y]);
+      }
+    // Walls beside a cell in view are in view too.
+    for (const [x, y] of clear)
+      for (const [dx, dy] of DIRS)
+        if (at(x + dx, y + dy).opaque && x + dx >= 0 && y + dy >= 0 && x + dx < width && y + dy < height) seen.add(key(x + dx, y + dy));
+    return seen;
+  }
+
+  // Steps from every nearby cell to (x0, y0), for creatures closing in.
+  function field(x0, y0, radius, allowed) {
+    const steps = new Map([[key(x0, y0), 0]]);
+    let edge = [[x0, y0]];
+    for (let n = 1; edge.length && n <= radius * 2; n++) {
+      const next = [];
+      for (const [x, y] of edge)
+        for (const [dx, dy] of DIRS) {
+          const nx = x + dx, ny = y + dy, k = key(nx, ny);
+          if (steps.has(k) || Math.abs(nx - x0) > radius || Math.abs(ny - y0) > radius) continue;
+          if (!canStep(x, y, dx, dy) || !allowed(nx, ny)) continue;
+          steps.set(k, n);
+          next.push([nx, ny]);
+        }
+      edge = next;
+    }
+    return steps;
+  }
+
+  return { width, height, at, open, canStep, key, stairs, cost, sees, view, field, found };
+}
+
+// A* over the eight directions. If the goal can't be reached, the path leads to
+// the reachable cell nearest to it. `extra` adds cost to cells, for example
+// where someone is standing.
+export function findPath(world, from, goal, extra = () => 0, limit = 5000) {
+  const guess = (x, y) => {
+    const dx = Math.abs(x - goal.x), dy = Math.abs(y - goal.y);
+    return Math.max(dx, dy) + (Math.SQRT2 - 1) * Math.min(dx, dy);
+  };
+  const start = { x: from.x, y: from.y, g: 0, h: guess(from.x, from.y), prev: null };
+  start.f = start.h;
+  const best = new Map([[world.key(from.x, from.y), start]]);
+  const done = new Set();
+  const heap = [start];
+  let nearest = start;
+
+  while (heap.length && done.size < limit) {
+    const node = pop(heap);
+    const key = world.key(node.x, node.y);
+    if (done.has(key)) continue;
+    done.add(key);
+    if (node.h < nearest.h || (node.h === nearest.h && node.g < nearest.g)) nearest = node;
+    if (node.h === 0) break;
+    for (const [dx, dy] of DIRS) {
+      if (!world.canStep(node.x, node.y, dx, dy)) continue;
+      const x = node.x + dx, y = node.y + dy, k = world.key(x, y);
+      const g = node.g + (dx && dy ? Math.SQRT2 : 1) * (world.cost(x, y) + extra(x, y));
+      if (done.has(k) || g >= (best.get(k)?.g ?? Infinity)) continue;
+      const h = guess(x, y);
+      const next = { x, y, g, h, f: g + h, prev: node };
+      best.set(k, next);
+      push(heap, next);
+    }
+  }
+
+  const path = [];
+  for (let n = nearest; n.prev; n = n.prev) path.push({ x: n.x, y: n.y });
+  return path.reverse();
+}
+
+function push(heap, node) {
+  let i = heap.push(node) - 1;
+  while (i) {
+    const up = (i - 1) >> 1;
+    if (heap[up].f <= node.f) break;
+    heap[i] = heap[up];
+    i = up;
+  }
+  heap[i] = node;
+}
+
+function pop(heap) {
+  const top = heap[0], last = heap.pop();
+  if (heap.length) {
+    let i = 0;
+    for (;;) {
+      let child = 2 * i + 1;
+      if (child >= heap.length) break;
+      if (child + 1 < heap.length && heap[child + 1].f < heap[child].f) child++;
+      if (heap[child].f >= last.f) break;
+      heap[i] = heap[child];
+      i = child;
+    }
+    heap[i] = last;
+  }
+  return top;
+}

@@ -1,0 +1,89 @@
+// Turning a game into plain data and back, and keeping it. The browser holds one
+// save. On claude.ai the page also keeps a copy with the person's account.
+
+import { CLASSES } from './rules/classes.js';
+import { refresh } from './rules/hero.js';
+import { BASES } from './rules/items.js';
+import { isSafe, START } from './rules/places.js';
+import { createGame, look } from './rules/sim.js';
+import { createWorld } from './rules/world.js';
+
+const KEY = 'kesmai-save';
+const VERSION = 1;
+
+const pack = (bytes) => {
+  const bits = new Uint8Array(Math.ceil(bytes.length / 8));
+  bytes.forEach((b, i) => { if (b) bits[i >> 3] |= 1 << (i & 7); });
+  return btoa(String.fromCharCode(...bits));
+};
+const unpack = (text, into) => {
+  const bits = atob(text);
+  for (let i = 0; i < into.length; i++) into[i] = (bits.charCodeAt(i >> 3) >> (i & 7)) & 1;
+};
+
+export function toSave(game) {
+  const { hero } = game;
+  return {
+    version: VERSION, at: Date.now(),
+    hero: structuredClone(hero),
+    // Coming back in the middle of a fight would be unkind only to the hero.
+    pos: { ...game.me.to }, time: Math.round(game.time), mark: game.mark,
+    quest: { ...game.quest }, won: game.won, slain: [...game.slain],
+    portals: [...game.portals], found: [...game.world.found], explored: pack(game.explored),
+  };
+}
+
+export function readable(save) {
+  return !!save && save.version === VERSION && !!CLASSES[save.hero?.cls]
+    && [...save.hero.bag, ...Object.values(save.hero.gear)].every((i) => BASES[i.base]);
+}
+
+export function fromSave(area, save) {
+  const world = createWorld(area);
+  for (const k of save.found) world.found.add(k);
+  const hero = structuredClone(save.hero);
+  hero.cooldowns = {};
+  refresh(hero);
+  if (hero.hp <= 0) hero.hp = hero.maxHp;
+  const { x, y } = save.pos;
+  const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START });
+  Object.assign(game, { time: save.time, mark: save.mark, quest: { ...save.quest }, won: save.won, slain: new Set(save.slain), portals: new Set(save.portals) });
+  unpack(save.explored, game.explored);
+  if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => m.home && Math.hypot(m.to.x - x, m.to.y - y) > 7);
+  look(game);
+  return game;
+}
+
+export function readLocal(key = KEY) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+export function writeLocal(value, key = KEY) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+
+// The account copy. Resolves to null wherever that isn't on offer.
+export async function openCloud() {
+  try {
+    const use = window.claude?.use;
+    if (!use) return null;
+    const [db, user] = await Promise.all([use('db'), use('user')]);
+    const id = await user?.id();
+    if (!db || !id) return null;
+    const doc = db.doc(`data/users/${id}/hero`);
+    let busy = false;
+    return {
+      async read() {
+        const snap = await doc.get();
+        return snap.exists ? JSON.parse(snap.data().save) : null;
+      },
+      async write(save) {
+        if (busy) return;
+        busy = true;
+        try { await doc.set({ save: JSON.stringify(save), at: save.at }); } catch (e) { console.warn('The account copy was not saved', e); } finally { busy = false; }
+      },
+    };
+  } catch (e) {
+    console.warn('No account copy', e);
+    return null;
+  }
+}

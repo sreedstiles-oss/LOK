@@ -6,3 +6,6 @@
 tiles.png
 critters.png
 __pycache__/
+
+# Packed from the original data by tools/build_area.py.
+/game/area/

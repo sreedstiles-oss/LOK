@@ -1,0 +1,392 @@
+// Draws the game. It reads the rules' state and never changes it. Effects such
+// as damage numbers live here, fed by the rules' events.
+
+import { alive, kindOf } from './rules/combat.js';
+import { currentQuest, questReady } from './rules/sim.js';
+import { info, rarity } from './rules/items.js';
+import { isMoving, position } from './rules/movement.js';
+import { LEVELS, PORTALS, levelAt } from './rules/places.js';
+import { ICONS } from './ui/icons.js';
+
+const LOOKS = {
+  fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
+  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'],
+};
+const TONES = {
+  hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a',
+};
+export const RARITY = { plain: '#e9edee', fine: '#7ec8ff', rare: '#ffd84d', legend: '#ff9a5c' };
+
+export function createRenderer(canvas, area, atlas) {
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const T = area.tileSize;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const shapes = new Map();
+  const shape = (icon) => {
+    if (!shapes.has(icon)) shapes.set(icon, new Path2D(ICONS[icon]));
+    return shapes.get(icon);
+  };
+
+  // Split each kind of cell into floor and the things standing on it, for
+  // closed doors, open doors and secret doors that have been found.
+  const looks = area.stacks.map((ids) => {
+    const shut = ids.map((id) => area.tiles[id]);
+    const split = (tiles) => {
+      const sorted = [...tiles].sort((a, b) => a.order - b.order);
+      return { floor: sorted.filter((t) => !t.order), things: sorted.filter((t) => t.order) };
+    };
+    const ajar = shut.filter((t) => !t.knob).map((t) => (t.opensTo ? area.tiles[t.opensTo] : t));
+    const found = shut.map((t) => (t.foundAs ? area.tiles[t.foundAs] : t));
+    return { shut: split(shut), ajar: split(ajar), found: split(found) };
+  });
+
+  let effects = [];
+  let shake = 0;
+  let view = { scale: 1, left: 0, top: 0 };
+
+  const blit = ([sx, sy, w, h, ox, oy], x, y) => ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+  const centre = (p) => [(p.x + 0.5) * T, (p.y + 0.5) * T];
+
+  function handle(e) {
+    const add = (life, more) => effects.push({ ...e, age: 0, life, ...more });
+    if (e.type === 'float') {
+      const stacked = effects.filter((f) => f.type === 'float' && f.age < 0.25 && Math.abs(f.x - e.x) < 0.6 && Math.abs(f.y - e.y) < 0.6).length;
+      add(0.9, { lift: stacked * 14 });
+    } else if (e.type === 'corpse') add(5);
+    else if (e.type === 'burst') add(0.45);
+    else if (e.type === 'streak') add(0.25);
+    else if (e.type === 'blast') add(0.4);
+    else if (e.type === 'swing' && !e.ranged) add(0.16);
+    else if (e.type === 'swing') add(0.2, { type: 'streak', look: 'arrow' });
+    else if (e.type === 'hurt' && e.share > 0.12) shake = Math.min(1, 0.3 + e.share);
+    else if (e.type === 'travel') effects = [];
+  }
+
+  function draw(game, scale, dt, hover) {
+    const w = canvas.width / scale, h = canvas.height / scale;
+    const { world, me } = game;
+    const hero = position(me);
+    const level = LEVELS[levelAt(me.to.x, me.to.y)];
+    const dark = !!level.dark;
+    const snap = (v) => Math.round(v * scale) / scale;
+    // The view stays inside the level when the level is larger than the screen.
+    const camera = (at, size, first, last) => {
+      const lo = first * T, hi = (last + 1) * T;
+      if (hi - lo <= size) return (lo + hi - size) / 2;
+      return Math.max(lo, Math.min(hi - size, (at + 0.5) * T - size / 2));
+    };
+    shake = Math.max(0, shake - dt * 4);
+    const jolt = calm.matches ? 0 : shake * 6;
+    const left = snap(camera(hero.x, w, level.x0, level.x1) + (Math.random() - 0.5) * jolt);
+    const top = snap(camera(hero.y, h, level.y0, level.y1) + (Math.random() - 0.5) * jolt);
+    view = { scale, left, top };
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+
+    // One extra cell right and below, because walls and trees lean up and left.
+    const x0 = Math.max(level.x0, Math.floor(left / T)), y0 = Math.max(level.y0, Math.floor(top / T));
+    const x1 = Math.min(level.x1, Math.floor((left + w) / T) + 1), y1 = Math.min(level.y1, Math.floor((top + h) / T) + 1);
+    const known = (x, y) => !dark || game.explored[world.key(x, y)];
+    const seen = (x, y) => !dark || game.visible.has(world.key(x, y));
+    const look = (x, y) => {
+      const l = looks[area.cells[y][x]], k = world.key(x, y);
+      return world.found.has(k) ? l.found : game.doors.has(k) ? l.ajar : l.shut;
+    };
+
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++)
+        if (known(x, y)) for (const t of look(x, y).floor) blit(t.sprite, x * T, y * T);
+
+    for (const p of PORTALS) if (seen(...p.at) && (p.id !== 'town' || game.portals.size > 1)) drawPortal(game, p);
+    drawZones(game);
+    for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
+      ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
+      ctx.save();
+      const [cx, cy] = centre(e);
+      ctx.translate(cx, cy + 8);
+      ctx.scale(1, 0.55);
+      blit(area.sprites[e.sprite], -T / 2, -T / 2);
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    for (const l of game.loot) if (seen(l.x, l.y)) drawLoot(game, l);
+    if (hover && known(hover.x, hover.y)) {
+      ctx.strokeStyle = 'rgba(255,255,255,.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(hover.x * T + 2.5, hover.y * T + 2.5, T - 5, T - 5);
+    }
+    if (alive(game.target) && seen(game.target.to.x, game.target.to.y)) ring(position(game.target), '#ff5b45');
+
+    // Whoever is between two cells is drawn with the one nearer the viewer.
+    const people = new Map();
+    for (const m of [...game.folk, ...game.monsters, me]) {
+      if (m !== me && !seen(m.to.x, m.to.y)) continue;
+      const p = position(m), key = world.key(Math.ceil(p.x), Math.ceil(p.y));
+      if (!people.has(key)) people.set(key, []);
+      people.get(key).push(m);
+    }
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (known(x, y)) for (const t of look(x, y).things) blit(t.sprite, x * T, y * T);
+        for (const m of people.get(world.key(x, y)) ?? []) drawMover(game, m);
+      }
+
+    // Show the hero faintly through whatever is in front.
+    if (!game.over) drawMover(game, me, 0.45);
+
+    if (dark) {
+      ctx.fillStyle = 'rgba(0,0,0,.6)';
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) if (known(x, y) && !seen(x, y)) ctx.fillRect(x * T, y * T, T, T);
+      const [cx, cy] = centre(hero);
+      const reach = (game.hero.status.light ? 12 : 8) * T;
+      const glow = ctx.createRadialGradient(cx, cy, reach * 0.3, cx, cy, reach);
+      glow.addColorStop(0, 'rgba(0,0,0,0)');
+      glow.addColorStop(1, 'rgba(0,0,0,.62)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(left, top, w, h);
+    }
+
+    for (const s of game.shots) drawShot(s);
+    for (const e of effects) drawEffect(e);
+    for (const m of game.monsters) if (seen(m.to.x, m.to.y) && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
+    for (const f of game.folk) if (f.npc) drawFolkMark(game, f);
+
+    const goal = game.path.at(-1);
+    if (goal && !game.order) {
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(goal.x * T + 6, goal.y * T + 6, T - 12, T - 12);
+    }
+    for (const e of effects) e.age += dt;
+    effects = effects.filter((e) => e.age < e.life);
+  }
+
+  function ring(p, colour) {
+    const [x, y] = centre(p);
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x + 3, y + 12, 24, 13, 0, 0, 7);
+    ctx.stroke();
+  }
+
+  function drawMover(game, m, alpha = 1) {
+    const p = position(m);
+    const mine = m === game.me;
+    let x = p.x * T, y = p.y * T;
+    if (isMoving(m) && !calm.matches) y -= Math.sin(m.t * Math.PI) * 3;
+    if (m.lunge > 0) {
+      const push = Math.sin((m.lunge / 0.18) * Math.PI) * 9;
+      const d = Math.hypot(game.me.to.x - p.x, game.me.to.y - p.y) || 1;
+      x += ((game.me.to.x - p.x) / d) * push;
+      y += ((game.me.to.y - p.y) / d) * push;
+    }
+    if (mine && game.over) return;
+    if (mine && game.hero.status.hidden) alpha *= 0.45;
+    if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
+    ctx.globalAlpha = alpha;
+    const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
+    const at = game.world.at(m.to.x, m.to.y);
+    if (at.water && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
+      // Up to the waist in it.
+      const part = Math.round(h * 0.6);
+      ctx.drawImage(atlas, sx, sy, w, part, x - ox, y - oy + 12, w, part);
+      ctx.fillStyle = 'rgba(200,230,255,.5)';
+      ctx.fillRect(x + 10, y - oy + 12 + part, w - 24, 2);
+    } else {
+      ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.flash > 0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.8 * alpha;
+        ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (mine && game.hero.status.shield && alpha === 1) {
+      const [cx, cy] = centre(p);
+      ctx.strokeStyle = 'rgba(176,123,255,.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
+      ctx.stroke();
+    }
+  }
+
+  function drawPortal(game, p) {
+    const [x, y] = centre({ x: p.at[0], y: p.at[1] });
+    const awake = game.portals.has(p.id);
+    for (let i = 0; i < 3; i++) {
+      const t = calm.matches ? i / 3 : (game.time * 0.5 + i / 3) % 1;
+      ctx.strokeStyle = awake ? `rgba(120,220,255,${1 - t})` : `rgba(220,220,220,${(1 - t) * 0.5})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);
+      ctx.stroke();
+    }
+  }
+
+  function drawZones(game) {
+    for (const z of game.zones) {
+      const [, colour] = LOOKS[z.look] ?? LOOKS.steel;
+      const t = 1 - z.left / z.total;
+      for (const c of z.cells) {
+        ctx.fillStyle = colour;
+        ctx.globalAlpha = 0.25;
+        ctx.fillRect(c.x * T + 1, c.y * T + 1, T - 2, T - 2);
+        ctx.globalAlpha = 0.55;
+        const s = (T - 2) * t;
+        ctx.fillRect(c.x * T + (T - s) / 2, c.y * T + (T - s) / 2, s, s);
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawLoot(game, l) {
+    const [x, y] = centre(l);
+    const hover = calm.matches ? 0 : Math.sin(game.time * 3 + l.x) * 2;
+    const colour = l.gold ? '#ffd84d' : RARITY[rarity(l.item)];
+    ctx.fillStyle = 'rgba(0,0,0,.4)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 13, 12, 5, 0, 0, 7);
+    ctx.fill();
+    ctx.save();
+    ctx.translate(x - 13, y - 14 + hover);
+    ctx.scale(26 / 512, 26 / 512);
+    const path = shape(l.gold ? 'gold' : info(l.item).icon);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 60;
+    ctx.lineJoin = 'round';
+    ctx.stroke(path);
+    ctx.fillStyle = colour;
+    ctx.fill(path);
+    ctx.restore();
+  }
+
+  function drawShot(s) {
+    const [x, y] = centre(s.at);
+    const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
+    if (s.look === 'arrow') {
+      const goal = position(s.target), a = Math.atan2(goal.y - s.at.y, goal.x - s.at.x);
+      ctx.strokeStyle = bright;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - Math.cos(a) * 12, y - Math.sin(a) * 12);
+      ctx.lineTo(x + Math.cos(a) * 12, y + Math.sin(a) * 12);
+      ctx.stroke();
+      return;
+    }
+    const g = ctx.createRadialGradient(x, y, 1, x, y, 15);
+    g.addColorStop(0, bright);
+    g.addColorStop(0.45, deep);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, 15, 0, 7);
+    ctx.fill();
+  }
+
+  function drawEffect(e) {
+    const t = e.age / e.life;
+    if (e.type === 'float') {
+      const [x, y] = centre(e);
+      const size = e.tone === 'big' ? 24 : e.tone === 'miss' ? 14 : 18;
+      ctx.globalAlpha = Math.min(1, 2.5 * (1 - t));
+      ctx.font = `700 ${size}px "Alegreya Sans", system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#000';
+      const up = y - 20 - e.lift - (calm.matches ? 0 : t * 26);
+      ctx.strokeText(e.text, x, up);
+      ctx.fillStyle = TONES[e.tone] ?? '#fff';
+      ctx.fillText(e.text, x, up);
+    } else if (e.type === 'burst') {
+      const [x, y] = centre(e);
+      const [bright, deep] = LOOKS[e.look] ?? LOOKS.steel;
+      const r = e.radius * T * (0.4 + 0.6 * t);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, bright);
+      g.addColorStop(0.6, deep);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = (1 - t) * 0.65;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 7);
+      ctx.fill();
+    } else if (e.type === 'blast') {
+      const [bright, deep] = LOOKS[e.look] ?? LOOKS.steel;
+      ctx.globalAlpha = (1 - t) * 0.8;
+      ctx.fillStyle = t < 0.3 ? bright : deep;
+      for (const c of e.cells) ctx.fillRect(c.x * T, c.y * T, T, T);
+    } else if (e.type === 'streak') {
+      const [ax, ay] = centre(e.from), [bx, by] = centre(e.to);
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = (LOOKS[e.look] ?? LOOKS.steel)[0];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ax + (bx - ax) * t, ay + (by - ay) * t);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    } else if (e.type === 'swing') {
+      const [ax, ay] = centre(e.from), [bx, by] = centre(e.to);
+      const a = Math.atan2(by - ay, bx - ax);
+      ctx.globalAlpha = 1 - t * 0.6;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4 * (1 - t) + 1;
+      ctx.beginPath();
+      ctx.arc(ax, ay, 40, a - 0.8 + t * 1.2, a - 0.2 + t * 1.2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawHealth(m, chosen) {
+    const p = position(m), { boss } = kindOf(m);
+    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = p.y * T - 12;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x - 1, y - 1, w + 2, 6);
+    ctx.fillStyle = chosen ? '#ff5b45' : '#c23a2b';
+    ctx.fillRect(x, y, (w * m.hp) / m.maxHp, 4);
+  }
+
+  function drawFolkMark(game, f) {
+    if (f.npc.role !== 'bounties') return;
+    const q = currentQuest(game);
+    if (!q || (game.quest.taken && !questReady(game))) return;
+    const [x, y] = centre(position(f));
+    ctx.font = '700 30px "Alegreya Sans", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#000';
+    const mark = questReady(game) ? '?' : '!';
+    const up = y - 28 + (calm.matches ? 0 : Math.sin(game.time * 4) * 2);
+    ctx.strokeText(mark, x, up);
+    ctx.fillStyle = '#ffe14d';
+    ctx.fillText(mark, x, up);
+  }
+
+  // Canvas pixels to a map cell, as last drawn. Pointing at a creature's body,
+  // which stands up out of its cell, counts as pointing at the creature.
+  const cellAt = (px, py) => ({
+    x: Math.floor((px / view.scale + view.left) / T),
+    y: Math.floor((py / view.scale + view.top) / T),
+  });
+  function creatureAt(game, px, py) {
+    const x = (px / view.scale + view.left) / T, y = (py / view.scale + view.top) / T;
+    let best = null, near = 0.62;
+    for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
+      const p = position(m), d = Math.hypot(p.x + 0.5 - x, p.y + 0.42 - y);
+      if (d < near && (m.npc || (alive(m) && game.visible.has(game.world.key(m.to.x, m.to.y))))) { best = m; near = d; }
+    }
+    return best;
+  }
+
+  return { draw, handle, cellAt, creatureAt };
+}
