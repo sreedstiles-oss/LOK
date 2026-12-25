@@ -9,9 +9,8 @@
 // drains (its blows take stamina and mana), sniffs (finds a hidden hero).
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
-// `size` is how much larger than its picture it is drawn. `reach` is how far off
-// the hero can be when it does its special, 6 if it isn't given.
-// `tint` colours its picture anew. `rage` is said when the fight turns.
+// `size` is how much larger than its picture it is drawn. `tint` colours its
+// picture anew. What bosses do besides their plain blows is in bosses.js.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -193,31 +192,36 @@ export const MONSTERS = {
   // Called up in the middle of a fight, like the king's spectres.
   cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
+  // Shadows and young, there for a moment.
+  shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
+  spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
+  carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.3, dmg: 0.45, speed: 4.2, tint: ['#5a5a5a', '#5a6cff'] }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
 
   // 'choice' is one of a list. What they drop follows the original's lists.
-  trog: M(57, 'Trog', 7, { boss: true, hp: 3, dmg: 1, xp: 5000, special: 'slam', opens: true, loot: [
+  trog: M(57, 'Trog', 7, { boss: true, hp: 6, dmg: 1, xp: 5000, opens: true, loot: [
     { base: 'ytrill', qty: 1 },
     { choice: [{ base: 'ring', mods: { dex: 1, ac: 1 } }, { base: 'ring', mods: { str: 1, hp: 6 } }, { base: 'steelshield' }, { base: 'crocboots', plus: 1 }] },
   ] }),
-  smokey: M(24, 'Smokey', 9, { proper: true, boss: true, hp: 3.4, dmg: 1.2, special: 'slam', speed: 3, loot: [] }),
-  ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 3.6, dmg: 1, magic: 'curse', ranged: 7, special: 'storm', opens: true, loot: [
+  smokey: M(24, 'Smokey', 9, { proper: true, boss: true, hp: 6.5, dmg: 1.2, speed: 3, loot: [] }),
+  ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 6, dmg: 1, magic: 'curse', ranged: 7, opens: true, loot: [
     { base: 'returnhammer', plus: 2 },
     { base: 'magerobe', plus: 3, name: 'Star robe', mods: { mp: 20, magic: 2 } },
   ] }),
   // He is a weak fighter who knocks people down, and has a shield ring.
-  ratking: M(208, 'Rat King', 9, { boss: true, hp: 2.2, dmg: 0.8, special: 'slam', loot: [
+  ratking: M(208, 'Rat King', 9, { boss: true, hp: 4, dmg: 0.8,
+    calls: { kind: 'rat', count: 3, at: [0.6, 0.3], guarded: 1, says: 'The Rat King squeals, and rats come out of the walls.' }, loot: [
     { base: 'ring', name: 'Shield ring', mods: { ac: 3 } },
   ] }),
   // From the original: where she lies, and an ice storm for anyone she sees.
   // Her hoard is new.
-  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 9.5, dmg: 1.75, magic: 'ice', iceproof: true, special: 'breath', speed: 3.2, sight: 9, loot: [
+  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 9.5, dmg: 1.75, magic: 'ice', iceproof: true, speed: 3.2, sight: 9, loot: [
     { base: 'amulet', name: 'Ankh of Osiris', mods: { con: 3, hp: 30, regen: 2 } },
     { base: 'greatbow', plus: 3, name: 'Poacher’s bow' },
     { choice: [{ base: 'archrobe', plus: 3 }, { base: 'crystalgloves', plus: 2 }, { base: 'steelboots', plus: 4 }, { base: 'winghelm', plus: 4 }] },
   ] }),
-  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, special: 'breath', speed: 3.4, sight: 9, loot: [
+  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, speed: 3.4, sight: 9, loot: [
     { base: 'agate', qty: 1 },
     { base: 'dragonscale' },
     { base: 'silversword', plus: 4 },
@@ -228,79 +232,81 @@ export const MONSTERS = {
 // The lords of the other lands. From the original: where each lies, how it
 // fights, what weapon it takes, and most of what it carries.
 Object.assign(MONSTERS, {
-  bridgetroll: M(21, 'bridge troll', 13, { boss: true, hp: 3, dmg: 1.15, special: 'slam', loot: [{ choice: [{ base: 'greatsword', plus: 4 }, { base: 'flail', plus: 3 }, { base: 'platedshield', plus: 4 }] }] }),
-  sandserpent: M(58, 'sand serpent', 14, { boss: true, ...venom, hp: 5, dmg: 1.25, needs: 'glow', special: 'slam', stuns: 1.2, speed: 3, loot: [
+  bridgetroll: M(21, 'bridge troll', 13, { boss: true, hp: 6, dmg: 1.15, loot: [{ choice: [{ base: 'greatsword', plus: 4 }, { base: 'flail', plus: 3 }, { base: 'platedshield', plus: 4 }] }] }),
+  sandserpent: M(58, 'sand serpent', 14, { boss: true, ...venom, hp: 8, dmg: 1.25, needs: 'glow', stuns: 1.2, speed: 3, loot: [
     { base: 'ring', name: 'Shield ring', mods: { ac: 4 } }, { base: 'silverdagger', plus: 3 },
   ] }),
-  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 5, dmg: 1.1, charges: true, opens: true, speed: 4.2, interval: 1.1, special: 'slam', loot: [
+  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 6.5, dmg: 1.1, opens: true, speed: 4.2, interval: 1.1,
+    calls: { kind: 'shidoshade', count: 2, at: [0.5], guarded: 1, says: 'Shidosha’s shadow stands up, twice.' }, loot: [
     { base: 'buddha', qty: 1 }, { base: 'robe', plus: 5, name: 'Kimono', mods: { dex: 2, ac: 5 } }, { choice: [{ base: 'yasgloves' }, { base: 'featherboots', plus: 5 }, { base: 'winghelm', plus: 4 }] },
   ] }),
-  kosh: M(28, 'Kosh', 17, { proper: true, boss: true, hp: 10, dmg: 1.75, needs: 'glow', fireproof: true, swims: true, special: 'breath', speed: 4, sight: 10, loot: [
+  kosh: M(28, 'Kosh', 17, { proper: true, boss: true, hp: 10, dmg: 1.75, needs: 'glow', fireproof: true, swims: true, speed: 4, sight: 10, loot: [
     { base: 'featherboots', plus: 6 }, { base: 'ring', name: 'Death’s own ring', mods: { con: 3, hp: 40 } }, { base: 'yashelm', plus: 2, name: 'Night helm' }, { choice: [{ base: 'drakescale' }, { base: 'yasplate', plus: 3 }, { base: 'yasrobe', plus: 3 }] },
   ] }),
-  lengdrake: M(87, 'Leng drake', 18, { boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.5, sight: 9, loot: [
+  lengdrake: M(87, 'Leng drake', 18, { boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.5, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale' }, { base: 'ring', name: 'Storm ring', mods: { str: 2, dex: 2, fire: 20 } },
   ] }),
-  vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, special: 'storm', opens: true, speed: 3.6, loot: [
+  vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, opens: true, speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the Autocrat', mods: { str: 2, wis: 2, int: 2, hp: 30, regen: 2 } }, { choice: [{ base: 'yasshield', plus: 3 }, { base: 'yasblade', plus: 3 }, { base: 'yasdagger', plus: 3 }, { base: 'yasstaff', plus: 3 }] },
   ] }),
 });
 
 Object.assign(MONSTERS, {
-  doomorc: M(89, 'DoomOrc', 16, { proper: true, boss: true, hp: 5, dmg: 1.15, ranged: 8, special: 'slam', stuns: 1.2, opens: true, sight: 9, loot: [
+  doomorc: M(89, 'DoomOrc', 16, { proper: true, boss: true, hp: 5, dmg: 1.15, ranged: 8, stuns: 1.2, opens: true, sight: 9, loot: [
     { base: 'doomcrossbow', plus: 2 }, { choice: [{ base: 'yashelm', plus: 2 }, { base: 'yasgloves', plus: 1 }, { base: 'yasboots', plus: 2 }] },
   ] }),
-  cecil: M(58, 'Cecil', 18, { proper: true, boss: true, hp: 7, dmg: 1.6, needs: 'glow', ...venom, swims: true, special: 'slam', stuns: 1.4, speed: 3.6, sight: 9, loot: [
+  cecil: M(58, 'Cecil', 18, { proper: true, boss: true, hp: 7, dmg: 1.6, needs: 'glow', ...venom, swims: true, stuns: 1.4, speed: 3.6, sight: 9, loot: [
     { base: 'ring', name: 'Serpent ring', mods: { con: 3, dex: 2, hp: 30 } }, { choice: [{ base: 'yasplate', plus: 4 }, { base: 'yasrobe', plus: 4 }, { base: 'drakescale', plus: 1 }] },
   ] }),
-  pesclanor: M(175, 'Pesclanor', 18, { proper: true, boss: true, hp: 3, dmg: 0.95, ranged: 8, swims: true, magic: 'ice', special: 'storm', speed: 3.4, loot: [
+  pesclanor: M(175, 'Pesclanor', 18, { proper: true, boss: true, hp: 6.5, dmg: 0.95, ranged: 8, swims: true, magic: 'ice', speed: 3.4, loot: [
     { base: 'amulet', name: 'Tear of the sea', mods: { int: 3, wis: 3, mp: 40 } },
   ] }),
-  driizalu: M(187, 'Driizalu', 18, { proper: true, boss: true, hp: 3.2, dmg: 0.95, ranged: 7, speed: 3.6, opens: true, loot: [
+  driizalu: M(187, 'Driizalu', 18, { proper: true, boss: true, hp: 6.5, dmg: 0.95, ranged: 7, speed: 3.6, opens: true, loot: [
     { choice: [{ base: 'yasbow', plus: 3 }, { base: 'yasgloves', plus: 3 }, { base: 'featherboots', plus: 6 }] },
   ] }),
-  glamuzu: M(197, 'Glamuzu', 19, { proper: true, boss: true, hp: 8, dmg: 1.65, special: 'slam', stuns: 1, opens: true, loot: [
+  glamuzu: M(197, 'Glamuzu', 19, { proper: true, boss: true, hp: 8, dmg: 1.65, stuns: 1, opens: true, loot: [
     { base: 'ring', name: 'The other sheriff’s ring', mods: { str: 3, ac: 4, hp: 20 } }, { choice: [{ base: 'dragonmace' }, { base: 'dragonstaff' }, { base: 'dragonshield' }] },
   ] }),
-  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 5.5, dmg: 1.4, needs: 'glow', def: 1, special: 'slam', speed: 3.2, ...undead, loot: [
+  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 8, dmg: 1.4, needs: 'glow', def: 1, speed: 3.2, ...undead, loot: [
     { choice: [{ base: 'dragonhelm', plus: 1 }, { base: 'dragongloves', plus: 1 }, { base: 'dragonboots', plus: 1 }] },
   ] }),
-  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 5, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, special: 'storm', like: 'larry', ...undead, loot: [
+  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 7.5, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, like: 'larry', ...undead, loot: [
     { choice: [{ base: 'dragonblade', plus: 1 }, { base: 'dragondagger', plus: 1 }, { base: 'dragonbow', plus: 1 }, { base: 'dragonstaff', plus: 1 }] },
   ] }),
-  pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 3.6, dmg: 1.4, def: 1, needs: 'silver', special: 'slam', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
-  wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.2, speed: 4, sight: 9, loot: [
+  pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 5, dmg: 1.4, def: 1, needs: 'silver', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
+  wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakescale', plus: 5, name: 'Whirlwind scale armour', mods: { con: 3, hp: 40 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Whirlwind ring', mods: { dex: 4, str: 3, hp: 30 } },
   ] }),
 });
 
 Object.assign(MONSTERS, {
-  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 5, dmg: 1.4, needs: 'silver', speed: 4.6, special: 'slam', sight: 9, loot: [
+  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 5, dmg: 1.4, needs: 'silver', speed: 4.6, sight: 9,
+    calls: { kind: 'snowwolf', count: 2, at: [0.5], guarded: 1, says: 'Two wolves come out of the snow at his call.' }, loot: [
     { base: 'obsidianegg', qty: 1 }, { choice: [{ base: 'dragonboots', plus: 1 }, { base: 'furboots', plus: 5 }] },
   ] }),
-  giant: M(54, 'giant', 21, { boss: true, rams: true, hp: 9.5, dmg: 1.75, special: 'slam', stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
+  giant: M(54, 'giant', 21, { boss: true, rams: true, hp: 9.5, dmg: 1.75, stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
     { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'returnhammer', plus: 5, name: 'Hammer of the law', mods: { str: 2 } }, { choice: [{ base: 'dragonmace', plus: 2 }, { base: 'dragonblade', plus: 2 }, { base: 'dragonplate', plus: 1 }] },
   ] }),
-  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, special: 'breath', stuns: 1.6, speed: 3.4, sight: 9, loot: [
+  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 5 }, { choice: [{ base: 'dragongloves', plus: 3 }, { base: 'dragondagger', plus: 3 }, { base: 'dragonbow', plus: 3 }, { base: 'dragonstaff', plus: 3 }] },
   ] }),
   // Reed's idea. Poraph, father of giants, is the original's: he took the castle
   // from the demon who built it. That he never left it, and all else here, is new.
-  cursedking: M(93, 'Poraph the cursed king', 24, { proper: true, boss: true, haunted: true, hp: 13, dmg: 2.2, def: 1, magic: 'fire', turns: ['fire', 'ice'], ranged: 8, special: 'curse',
+  cursedking: M(93, 'Poraph the cursed king', 24, { proper: true, boss: true, haunted: true, hp: 13, dmg: 2.2, def: 1, magic: 'fire', turns: ['fire', 'ice'], ranged: 8,
     calls: { kind: 'throneshade', count: 3, at: [0.8, 0.55, 0.3], guarded: 0.4, says: 'Spectres rise around the throne. While they stand, your blows hardly touch the king.' }, sight: 9, speed: 2.6, ...undead, loot: [
       { base: 'dragonhelm', plus: 6, name: 'Crown of the cursed king', mods: { str: 3, int: 3, wis: 3, con: 3, hp: 60, fire: 30 } },
       { base: 'drakepotion', qty: 1 },
       { choice: [{ base: 'dragonplate', plus: 5 }, { base: 'dragonrobe', plus: 5 }, { base: 'dragonshield', plus: 5 }, { base: 'dragonblade', plus: 5 }, { base: 'dragonmace', plus: 5 }, { base: 'dragonstaff', plus: 5 }, { base: 'dragondagger', plus: 5 }, { base: 'dragongloves', plus: 5 }] },
     ] }),
-  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
+  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
     { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Heart of the glacier', mods: { str: 3, con: 3, fire: 40, hp: 40 } },
   ] }),
-  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 10, loot: [
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
     { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8 } }, { base: 'ring', name: 'Winter’s own ring', mods: { str: 4, dex: 4, int: 4, wis: 4, fire: 40 } },
   ] }),
   // Reed's idea too. In the original he built the castle and was banished. That he
   // sits below the Caverns of Doom, and how he fights, is new.
-  asmodeus: M(27, 'Asmodeus', 25, { proper: true, boss: true, size: 1.7, rams: true, shoves: true, hp: 15, dmg: 2.3, def: 1, magic: 'fire', fireproof: true, ranged: 9, special: 'inferno', rage: 'Asmodeus burns white-hot.', reach: 10, opens: true, sight: 10, speed: 3, loot: [
+  asmodeus: M(27, 'Asmodeus', 25, { proper: true, boss: true, size: 1.7, rams: true, shoves: true, hp: 15, dmg: 2.3, def: 1, magic: 'fire', fireproof: true, ranged: 9, opens: true, sight: 10, speed: 3, loot: [
     { base: 'dragongloves', plus: 7, name: 'Claws of Asmodeus', mods: { flame: 25, str: 4, dex: 4, int: 4, wis: 4, hp: 60 } },
     { base: 'drakepotion', qty: 2 },
     { choice: [{ base: 'dragonplate', plus: 6 }, { base: 'dragonrobe', plus: 6 }, { base: 'dragonshield', plus: 6 }, { base: 'dragonblade', plus: 6 }, { base: 'dragonmace', plus: 6 }, { base: 'dragonstaff', plus: 6 }, { base: 'dragondagger', plus: 6 }] },
@@ -312,25 +318,27 @@ Object.assign(MONSTERS, {
 // a glowing blade does too, or no fighter could finish.
 const deepset = (kinds, plus) => ({ choice: kinds.map((k) => ({ base: k, plus })) });
 Object.assign(MONSTERS, {
-  rover: M(87, 'Rover', 27, { proper: true, boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'fire', fireproof: true, swims: true, special: 'breath', speed: 5, sight: 9, loot: [
+  rover: M(87, 'Rover', 27, { proper: true, boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'fire', fireproof: true, swims: true, speed: 5, sight: 9, loot: [
     { base: 'amulet', name: 'Jade pendant', mods: { hp: 60, fire: 20, con: 3, dex: 3 } }, { base: 'wyvernmail', plus: 2, name: 'Drake vest', mods: { fire: 25 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 14, dmg: 1.7, def: 1, needs: 'glow', special: 'slam', stuns: 1, opens: true, speed: 3, sight: 9, loot: [
+  trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 14, dmg: 1.7, def: 1, needs: 'glow', stuns: 1, opens: true, speed: 3, sight: 9, loot: [
     { base: 'hummingbirdamulet' }, deepset(['koboldplate', 'koboldrobe', 'wyvernmail'], 3), deepset(['koboldblade', 'koboldmace', 'koboldstaff', 'kobolddagger'], 3),
   ] }),
-  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 7, dmg: 1.2, special: 'slam', speed: 4, sight: 9, loot: [
+  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 7, dmg: 1.2, speed: 4, sight: 9,
+    calls: { kind: 'spiderling', count: 4, at: [0.6, 0.3], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [
     deepset(['koboldboots', 'koboldgloves', 'koboldleggings'], 2),
   ] }),
-  carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 9, dmg: 1.1, interval: 0.9, needs: 'glow', charges: true, opens: true, speed: 4.2, sight: 9, loot: [
+  carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 9, dmg: 1.1, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
+    calls: { kind: 'carfelshade', count: 2, at: [0.5], guarded: 1, says: 'Two more of Carfel come out of the dark. One hit tells them from the real one.' }, loot: [
     { base: 'carfeldagger', plus: 5 }, { base: 'carfeldagger', plus: 5 }, { base: 'ring', name: 'Carfel’s ring', mods: { str: 6, dex: 6, hp: 40 } }, { base: 'koboldbracer', plus: 4, name: 'Carfel’s bracer', mods: { dex: 4 } },
   ] }),
-  swordmaster: M(200, 'Swordmaster', 30, { boss: true, size: 1.2, hp: 11, dmg: 1.4, def: 2, interval: 1.1, needs: 'glow', drains: true, special: 'slam', speed: 3.8, opens: true, sight: 9, ...undead, loot: [
+  swordmaster: M(200, 'Swordmaster', 30, { boss: true, size: 1.2, hp: 11, dmg: 1.4, def: 2, interval: 1.1, needs: 'glow', drains: true, speed: 3.8, opens: true, sight: 9, ...undead, loot: [
     { base: 'blackrapier', plus: 4 }, deepset(['koboldhelm', 'koboldshield', 'koboldgloves', 'koboldboots'], 5),
   ] }),
-  kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', special: 'slam', reach: 2, speed: 3.6, loot: [
+  kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Ring of the blood pool', mods: { con: 5, hp: 60, regen: 3 } },
   ] }),
-  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 17, dmg: 1.75, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, special: 'inferno', rage: 'The Overlord’s shape comes apart, and the cold grows.', reach: 10, opens: true, sight: 10, speed: 2.8,
+  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 17, dmg: 1.75, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
     calls: { kind: 'councilshade', count: 2, at: [0.6, 0.25], guarded: 0.5, says: 'The Overlord calls his council. While they stand, half of every blow goes through him.' }, ...undead, loot: [
       { base: 'overlordstaff', plus: 5 }, { base: 'bowl', qty: 1 }, { base: 'drakepotion', qty: 2 },
       { base: 'koboldrobe', plus: 6, name: 'Purple robe of the Overlord', mods: { int: 5, wis: 5, regen: 4, hp: 60 } },
@@ -344,23 +352,23 @@ Object.assign(MONSTERS, {
 // its end, and Lucy with her four spirits. Pazuzu had a shrine there. That he
 // is at home in it is new.
 Object.assign(MONSTERS, {
-  pazuzu: M(81, 'Pazuzu', 31, { proper: true, boss: true, size: 1.4, hp: 11, dmg: 1.45, magic: 'curse', turns: ['curse', 'fire'], ranged: 7, special: 'curse', speed: 3.6, opens: true, sight: 9, loot: [
+  pazuzu: M(81, 'Pazuzu', 31, { proper: true, boss: true, size: 1.4, hp: 11, dmg: 1.45, magic: 'curse', turns: ['curse', 'fire'], ranged: 7, speed: 3.6, opens: true, sight: 9, loot: [
     { base: 'ring', name: 'Ring of the west wind', mods: { dex: 6, str: 4, hp: 50 } }, deepset(['cloudboots', 'cloudgloves', 'cloudbracer', 'cloudleggings'], 2),
   ] }),
-  riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 14, dmg: 1.8, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
+  riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 14, dmg: 1.8, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
     { base: 'cloudscale', plus: 3, name: 'Ice dragon scales', mods: { fire: 40, hp: 40 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  titan: M(54, 'Titan', 33, { boss: true, size: 1.8, rams: true, shoves: true, hp: 18, dmg: 2.1, needs: 'glow', special: 'slam', stuns: 1.2, interval: 2.2, speed: 2.8, opens: true, sight: 9, loot: [
+  titan: M(54, 'Titan', 33, { boss: true, size: 1.8, rams: true, shoves: true, hp: 18, dmg: 2.1, needs: 'glow', stuns: 1.2, interval: 2.2, speed: 2.8, opens: true, sight: 9, loot: [
     { base: 'titanmaul', plus: 5 }, { base: 'titanheart', qty: 1 }, deepset(['cloudplate', 'cloudrobe', 'cloudscale'], 3),
   ] }),
-  riftdrake: M(87, 'rift drake', 33, { boss: true, hp: 13, dmg: 1.8, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.2, speed: 4, sight: 9, loot: [
+  riftdrake: M(87, 'rift drake', 33, { boss: true, hp: 13, dmg: 1.8, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the rift', mods: { str: 6, dex: 6, int: 6, wis: 6, hp: 80 } }, deepset(['cloudhelm', 'cloudshield', 'cloudgloves'], 4),
   ] }),
-  apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, special: 'storm', speed: 3.2, ...undead,
+  apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, speed: 3.2, ...undead,
     calls: { kind: 'cryptguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'Two wights step out of the walls. While they stand, half of every blow goes through the apparition.' }, loot: [
       { choice: [{ base: 'thorhammer', plus: 6 }, { base: 'nighthelm', plus: 6 }] }, deepset(['cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow'], 4),
     ] }),
-  lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, special: 'tempest', rage: 'Lucy draws the whole sky in and holds it.', stuns: 0.8, reach: 10, speed: 3.6, sight: 11,
+  lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,
     calls: { kind: 'lucyspirit', count: 4, at: [0.7, 0.35], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
       { base: 'cloudscale', plus: 8, name: 'Cloud dragon scales', mods: { con: 8, hp: 120, fire: 40 } }, { base: 'ring', name: 'Ring of the open sky', mods: { str: 9, dex: 9, int: 9, wis: 9, hp: 80 } }, { base: 'drakepotion', qty: 3 },
       deepset(['cloudplate', 'cloudrobe', 'cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow', 'cloudshield'], 8),

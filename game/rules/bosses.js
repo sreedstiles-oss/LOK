@@ -1,0 +1,564 @@
+// How the bosses fight. Each has moves of its own, made in the same order every
+// time, so that a fight can be learned. Every move that hurts shows where it
+// will land first. As a boss's health falls the fight changes: a new act, with
+// other moves or a shorter pause between them.
+//
+// The idea is Reed's, after Asmodeus. All of it is new, not the original's, and
+// every number here is an ESTIMATE, tuned with bots (test/duel.mjs).
+
+import { FIREBALL, kindOf, shove } from './combat.js';
+import { base, called } from './monsters.js';
+import { advance, isMoving, place, position } from './movement.js';
+import { isSafe } from './places.js';
+import { DIRS, distance } from './world.js';
+
+const TURN = Math.PI * 2;
+const tell = (game, text) => game.events.push({ type: 'log', text, tone: 'bad' });
+const sound = (game, name) => game.events.push({ type: 'sound', name });
+const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
+const round = ({ x, y }, r) => {
+  const out = [];
+  for (let cy = y - r; cy <= y + r; cy++) for (let cx = x - r; cx <= x + r; cx++) out.push({ x: cx, y: cy });
+  return out;
+};
+
+// `every` is the pause before the next move, in seconds, and `reach` how far off
+// the hero can be: 6 squares, or as far as the boss shoots, if it isn't given. The acts follow each other as the health falls to `at`.
+// A move is its name, or its name with whatever sets it apart from the usual.
+export const FIGHTS = {
+  // Kesmai. For new heroes: long warnings, and one or two things to learn each.
+  trog: { every: [4, 5.5], acts: [
+    { moves: [['stamp', { delay: 1.4, power: 1.6 }]] },
+    { at: 0.5, says: 'The Trog tears rocks out of the wall.', moves: [['rain', { n: 3, delay: 1.5, power: 1.1 }], ['stamp', { delay: 1.4, power: 1.6 }]] },
+  ] },
+  ratking: { every: [4, 5.5], acts: [
+    { moves: [['charge', { squares: 5, delay: 1.2, power: 1.2 }], ['stamp', { r: 1, delay: 1.2, power: 1.3 }]] },
+  ] },
+  smokey: { every: [4, 5.5], acts: [
+    { moves: [['charge', { squares: 6, delay: 1.2, power: 1.4, dazed: 2.5 }], ['stamp', { delay: 1.4, power: 1.5 }]] },
+    { at: 0.4, says: 'Smokey is furious now.', every: [3.5, 4.5], moves: [['charge', { squares: 6, power: 1.3, delay: 1, dazed: 2.5, times: 2 }], ['stamp', { delay: 1.3, power: 1.5 }]] },
+  ] },
+  ydnac: { every: [3.5, 5], acts: [
+    { moves: [['rain', { n: 2, delay: 1.3 }], ['blink'], ['hunt', { n: 3, r: 0, gap: 0.6, delay: 1.1, power: 1.1 }]] },
+    { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
+  ] },
+  dragon: { every: [4.5, 6], acts: [
+    { moves: [['breath'], ['breath', { len: 5, stays: 3 }]] },
+    { at: 0.66, says: 'Daisy takes to the air.', moves: [['pounce', { delay: 1.1, power: 1.5 }], ['breath']] },
+    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], moves: [['sweep', { delay: 1.2, power: 1.6 }], ['pounce', { delay: 1, power: 1.5 }], ['breath', { stays: 3 }]] },
+  ] },
+  icedragon: { every: [4.5, 6], acts: [
+    { moves: [['breath'], ['rain', { n: 3, delay: 1.4, power: 1.4 }]] },
+    { at: 0.5, says: 'Frost creeps out from under the ice dragon.', every: [3.5, 5], moves: [['sweep', { delay: 1.2, power: 1.6 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }], ['breath']] },
+  ] },
+
+  // Leng.
+  bridgetroll: { every: [4, 5.5], acts: [
+    { moves: [['quake', { rings: 3, delay: 1.2 }], ['stamp']] },
+    { at: 0.5, says: 'The bridge troll puts its head down.', every: [3.5, 4.5], moves: [['charge', { squares: 6, delay: 1, dazed: 2 }], ['quake', { rings: 3, delay: 1.1 }]] },
+  ] },
+  sandserpent: { every: [4, 5.5], acts: [
+    { moves: [['burrow', { times: 2 }], ['stamp', { r: 1, delay: 1 }]] },
+    { at: 0.5, says: 'The sand itself begins to turn.', moves: [['pull', { r: 1 }], ['burrow', { times: 3 }]] },
+  ] },
+  shidosha: { every: [4, 5.5], acts: [
+    { moves: [['blink'], ['cleave'], ['pounce', { delay: 0.9 }]] },
+    { at: 0.5, says: 'There are three of Shidosha now, or there seem to be.', every: [3.5, 4.5], moves: [['pounce', { delay: 0.8, times: 2 }], ['blink'], ['cleave', { back: true }]] },
+  ] },
+  kosh: { every: [4.5, 6], acts: [
+    { moves: [['breath'], ['pounce', { delay: 1 }]] },
+    { at: 0.6, says: 'Kosh climbs, and the ledge begins to burn.', moves: [['sweep'], ['rain', { n: 5, stays: 3 }], ['pounce', { times: 2 }]] },
+    { at: 0.25, says: 'Kosh throws himself about in rage.', every: [4, 5.5], moves: [['pounce', { times: 3, delay: 0.8 }], ['sweep']] },
+  ] },
+  lengdrake: { every: [4.5, 6], acts: [
+    { moves: [['breath'], ['stripes']] },
+    { at: 0.5, says: 'The Leng drake crackles from nose to tail.', every: [3.5, 5], moves: [['hunt', { n: 5 }], ['stripes', { times: 3 }], ['breath']] },
+  ] },
+  vlad: { every: [4, 5.5], acts: [
+    { moves: [['blink'], ['rain', { n: 3 }], ['hunt', { n: 4 }]] },
+    { at: 0.6, says: 'Vlad comes apart into mist, and is behind you.', moves: [['blink'], ['fan', { shots: 5 }], ['blink'], ['cross']] },
+    { at: 0.25, says: 'Vlad is starving.', every: [3.5, 5], moves: [['blink'], ['rings', { rings: 3 }], ['blink'], ['hunt', { n: 5 }]] },
+  ] },
+
+  // Oakvael.
+  doomorc: { every: [4, 5.5], reach: 8, acts: [
+    { moves: [['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }], ['stamp', { r: 1 }]] },
+    { at: 0.5, says: 'DoomOrc drops the act and comes for you.', moves: [['charge', { squares: 7 }], ['fan', { shots: 7, times: 3, look: 'arrow', speed: 6 }], ['stamp']] },
+  ] },
+  cecil: { every: [4.5, 6], acts: [
+    { moves: [['pull', { r: 1 }], ['rain', { n: 3, look: 'curse', stays: 4 }]] },
+    { at: 0.5, says: 'Cecil thrashes, and the ground shakes with it.', every: [3.5, 5], moves: [['quake', { rings: 4 }], ['pull', { r: 2, delay: 1.4 }], ['rain', { n: 4, look: 'curse', stays: 4 }]] },
+  ] },
+  pesclanor: { every: [4, 5.5], reach: 8, acts: [
+    { moves: [['rain', { n: 2 }], ['wave']] },
+    { at: 0.5, says: 'The sea rises behind Pesclanor.', every: [3.5, 4.5], moves: [['wave', { times: 2 }], ['rings', { rings: 2 }], ['rain', { n: 4 }]] },
+  ] },
+  glamuzu: { every: [4.5, 6], acts: [
+    { moves: [['cleave', { back: true }], ['charge', { dazed: 2 }]] },
+    { at: 0.5, says: 'Glamuzu beats his chest until the roof answers.', every: [3.5, 5], moves: [['quake', { rings: 4 }], ['rain', { n: 5, look: 'steel' }], ['charge', { times: 2, dazed: 2 }]] },
+  ] },
+  driizalu: { every: [3.5, 5], reach: 8, acts: [
+    { moves: [['fan', { shots: 5, look: 'arrow', speed: 6 }], ['blink'], ['hunt', { n: 3, look: 'steel' }]] },
+    { at: 0.5, says: 'Driizalu stops playing.', moves: [['blink'], ['fan', { shots: 5, times: 3, look: 'arrow', speed: 6 }], ['pounce', { times: 2, look: 'steel' }]] },
+  ] },
+  larry: { every: [4, 5.5], acts: [
+    { moves: [['cleave'], ['charge', { squares: 6 }]] },
+    { at: 0.5, says: 'Larry’s iron bones glow at the joints.', every: [3.5, 4.5], moves: [['charge', { times: 2 }], ['cleave', { back: true }], ['quake', { rings: 3 }]] },
+  ] },
+  harvey: { every: [3.5, 5], acts: [
+    { moves: [['rain', { n: 3 }], ['rings', { rings: 2, count: 8 }]] },
+    { at: 0.5, says: 'Harvey reads faster.', every: [3, 4.5], moves: [['wheel', { arms: 2, n: 18 }], ['hunt', { n: 4 }], ['rain', { n: 4 }]] },
+  ] },
+  pitwyrm: { every: [4.5, 6], acts: [
+    { moves: [['stamp'], ['burrow', { times: 2, look: 'steel' }]] },
+  ] },
+  wendy: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['breath'], ['pull', { r: 1 }], ['hunt', { n: 4 }]] },
+    { at: 0.66, says: 'The wind goes round and round, and Wendy with it.', moves: [['wheel', { arms: 3 }], ['breath'], ['stripes']] },
+    { at: 0.3, says: 'Wendy is the storm now.', every: [4, 5.5], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['stripes', { times: 3 }], ['breath']] },
+  ] },
+
+  // Axe Glacier.
+  kingwolf: { every: [4.5, 6], acts: [
+    { moves: [['pounce', { times: 2, delay: 0.9, look: 'steel' }], ['charge', { squares: 7 }]] },
+    { at: 0.5, says: 'King Wolf howls, and is answered.', every: [4, 5.5], moves: [['pounce', { times: 3, delay: 0.75, look: 'steel' }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2 }]] },
+  ] },
+  giant: { every: [5, 6.5], acts: [
+    { moves: [['stamp'], ['rain', { n: 5, look: 'steel' }]] },
+    { at: 0.5, says: 'The giant shakes the mountain.', every: [4, 5.5], moves: [['quake', { rings: 5, power: 1.6 }], ['rain', { n: 7, look: 'steel' }], ['stamp']] },
+  ] },
+  sparky: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['breath'], ['stripes']] },
+    { at: 0.6, says: 'Sparks run along the walls.', moves: [['breath'], ['hunt', { n: 5 }], ['fan', { shots: 7, times: 2 }]] },
+    { at: 0.3, says: 'Sparky can hardly hold it in.', every: [4, 5.5], moves: [['stripes', { times: 4 }], ['breath'], ['wheel', { arms: 3 }]] },
+  ] },
+  // Poraph and Asmodeus are as Reed asked for them and liked them.
+  cursedking: { every: [4.5, 6], reach: 6, acts: [
+    { moves: [['lines'], ['icefall']] },
+    { at: 0.3, every: [3, 4.5], moves: [['lines'], ['icefall']] },
+  ] },
+  yoric: { every: [5, 6.5], acts: [
+    { moves: [['breath'], ['pounce', { delay: 1 }]] },
+    { at: 0.6, says: 'Yoric brings the snow down.', moves: [['wave'], ['rain', { n: 5 }], ['pounce', { times: 2 }]] },
+    { at: 0.3, says: 'Yoric pounds the ice until it cracks.', every: [4, 5.5], moves: [['quake', { rings: 5 }], ['wave', { times: 2 }], ['breath']] },
+  ] },
+  mama: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['breath'], ['pounce', { delay: 1 }]] },
+    { at: 0.66, says: 'Mama has stopped being patient.', moves: [['sweep'], ['rings', { rings: 3 }], ['pounce', { times: 2 }]] },
+    { at: 0.33, says: 'Winter itself leans on you.', every: [4, 5.5], moves: [['wave', { times: 2 }], ['sweep', { twice: true }], ['pounce', { times: 3 }], ['rings', { rings: 4 }]] },
+  ] },
+  asmodeus: { every: [5, 6], reach: 10, acts: [
+    { moves: [['rings', { stamp: true }], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
+    { at: 0.4, says: 'Asmodeus burns white-hot.', every: [3, 4], moves: [['rings', { rings: 5, stamp: true }], ['wheel', { arms: 4 }], ['firestorm', { n: 10, times: 3 }]] },
+  ] },
+
+  // The UnderKingdom.
+  rover: { every: [5, 7], reach: 8, acts: [
+    { moves: [['charge', { squares: 8, times: 2, look: 'fire' }], ['breath']] },
+    { at: 0.5, says: 'Rover wants to play rough.', every: [4, 5.5], moves: [['charge', { squares: 8, times: 3, delay: 0.8, look: 'fire', stays: 3 }], ['sweep'], ['pounce', { times: 2 }]] },
+  ] },
+  trollking: { every: [6, 7.5], acts: [
+    { moves: [['quake', { rings: 4 }], ['cleave', { back: true }]] },
+    { at: 0.6, says: 'The Troll King tears down his own hall.', moves: [['rain', { n: 7, look: 'steel' }], ['charge', { times: 2, dazed: 2 }], ['quake', { rings: 5 }]] },
+    { at: 0.25, says: 'The Troll King has nothing left to lose.', every: [4, 5.5], moves: [['quake', { rings: 5, power: 1.7 }], ['charge', { times: 3, dazed: 2 }], ['cleave', { back: true }]] },
+  ] },
+  shelob: { every: [5, 7], acts: [
+    { moves: [['webs'], ['pounce', { look: 'curse' }]] },
+    { at: 0.6, says: 'Something small is running all over the walls.', moves: [['webs', { n: 5 }], ['burrow', { times: 2, look: 'curse', up: true }], ['stamp', { look: 'curse', stays: 3 }]] },
+  ] },
+  carfel: { every: [4.5, 6], acts: [
+    { moves: [['blink'], ['cleave', { delay: 0.9 }], ['fan', { shots: 5, look: 'steel', speed: 6 }]] },
+    { at: 0.5, says: 'Carfel’s pupils step out of his shadow.', every: [3.5, 5], moves: [['blink'], ['fan', { shots: 7, times: 2, look: 'steel', speed: 6 }], ['blink'], ['cleave', { delay: 0.9, back: true }], ['hunt', { n: 4, look: 'steel' }]] },
+  ] },
+  swordmaster: { every: [5, 6.5], acts: [
+    { moves: [['cleave', { back: true }], ['cross'], ['charge', { delay: 0.8 }]] },
+    { at: 0.5, says: 'The Swordmaster takes up the second sword.', every: [4, 5.5], moves: [['cross', { times: 3 }], ['cleave', { back: true, delay: 0.9 }], ['charge', { delay: 0.75, times: 3 }]] },
+  ] },
+  kinglurker: { every: [4.5, 6], reach: 7, acts: [
+    { moves: [['pull', { r: 1, delay: 1.6 }], ['rain', { n: 3, look: 'curse', delay: 1.8 }]] },
+    { at: 0.5, says: 'The pool begins to boil.', every: [3.5, 5], moves: [['wave', { look: 'curse', delay: 2 }], ['pull', { r: 1, delay: 1.6 }], ['rain', { n: 5, look: 'curse', delay: 1.8, stays: 3 }]] },
+  ] },
+  overlord: { every: [4.5, 5.5], reach: 10, acts: [
+    { moves: [['rings', { stamp: true }], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
+    { at: 0.7, says: 'The Overlord closes his hand, and the room leans towards him.', moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 3 }], ['cross', { times: 2 }], ['firestorm', { n: 6 }]] },
+    { at: 0.4, says: 'The Overlord’s shape comes apart, and the cold grows.', every: [3.5, 4.5], moves: [['rings', { rings: 5, stamp: true }], ['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['stripes', { times: 3 }], ['firestorm', { n: 10, times: 3 }]] },
+  ] },
+
+  // Rift Glacier.
+  pazuzu: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['pull', { r: 1 }], ['hunt', { n: 4 }], ['wave', { look: 'curse' }]] },
+    { at: 0.5, says: 'The west wind gets up.', every: [4, 5.5], moves: [['wheel', { arms: 3 }], ['blink'], ['wave', { look: 'fire', times: 2 }], ['pull', { r: 2, delay: 1.4 }]] },
+  ] },
+  riftdragon: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['breath', { stays: 3 }], ['stripes']] },
+    { at: 0.6, says: 'The ice dragon spreads its wings.', moves: [['pounce', { times: 2 }], ['breath', { stays: 3 }], ['rain', { n: 6 }]] },
+    { at: 0.3, says: 'The ice dragon’s breath doesn’t stop.', every: [4, 5.5], moves: [['sweep', { twice: true }], ['stripes', { times: 3 }], ['pounce', { times: 3 }]] },
+  ] },
+  titan: { every: [5.5, 7], reach: 8, acts: [
+    { moves: [['quake', { rings: 5, power: 1.6 }], ['cleave', { len: 4 }]] },
+    { at: 0.6, says: 'The Titan pulls up a boulder in each hand.', moves: [['rain', { n: 8, look: 'steel' }], ['charge', { squares: 8, dazed: 2.5 }], ['quake', { rings: 5, power: 1.6 }]] },
+    { at: 0.3, says: 'The Titan jumps, and the whole glacier with him.', every: [4.5, 6], moves: [['pounce', { r: 2, delay: 1.2, look: 'steel', times: 2 }], ['quake', { rings: 6, power: 1.6 }], ['rain', { n: 10, look: 'steel' }]] },
+  ] },
+  riftdrake: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['hunt', { n: 5 }], ['breath']] },
+    { at: 0.6, says: 'The rift drake throws lightning at everything.', moves: [['stripes', { times: 3 }], ['charge', { squares: 8, look: 'lightning' }], ['breath']] },
+    { at: 0.3, says: 'The air around the rift drake turns white.', every: [4, 5.5], moves: [['wheel', { arms: 4 }], ['stripes', { times: 4 }], ['hunt', { n: 6 }]] },
+  ] },
+  apparition: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['blink'], ['rings', { rings: 2 }], ['rain', { n: 3 }]] },
+    { at: 0.5, says: 'The walls of the hall begin to whisper.', every: [4, 5.5], moves: [['cross', { times: 2 }], ['blink'], ['rings', { rings: 4 }], ['hunt', { n: 5 }]] },
+  ] },
+  lucy: { every: [4.5, 6], reach: 10, acts: [
+    { moves: [['breath'], ['rings', { stamp: true }], ['breath'], ['wheel', { arms: 3 }], ['breath'], ['firestorm', { n: 6 }]] },
+    { at: 0.7, says: 'Lucy lets go of the ground.', moves: [['pounce', { times: 2, r: 2, delay: 1.1 }], ['stripes', { times: 3 }], ['breath'], ['wheel', { arms: 3 }]] },
+    { at: 0.4, says: 'Lucy draws the whole sky in and holds it.', every: [3.5, 5], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['sweep', { twice: true }], ['firestorm', { n: 10, times: 3 }], ['pounce', { times: 3 }], ['rings', { rings: 5, stamp: true }]] },
+  ] },
+};
+
+// ---- the moves ----
+
+// Each gets the tools below and what sets it apart, and puts its steps in the plan.
+const MOVES = {
+  // The ground all round. Step away.
+  stamp({ about, m, mark, root, stuns }, { r = 2, delay = 1.2, power = 1.8, look = 'steel', push, stays }) {
+    mark(about(m.to, r), delay, power, look, { stuns, stays, ...(push && { shoves: { ...m.to } }) });
+    root(delay);
+  },
+  // Rings that run outward one after another. Step in behind one, or keep ahead.
+  quake({ about, m, mark, root }, { rings = 4, delay = 1.1, gap = 0.4, power = 1.5, look = 'steel' }) {
+    for (let n = 1; n <= rings; n++) mark(about(m.to, n).filter((c) => distance(c, m.to) === n), delay + (n - 1) * gap, power, look, { slows: false });
+    root(delay + rings * gap);
+  },
+  // A run along a marked line. One that ends at a wall, or at water it can't
+  // cross, leaves the boss dazed there.
+  charge(f, { squares = 7, times = 1, delay = 0.95, power = 1.5, dazed = 1.5, look = 'steel', stays }) {
+    const { game, m, later, mark, root } = f, { me, world } = game;
+    for (let n = 0; n < times; n++) later(n * (delay + 0.75), () => {
+      const from = { ...m.to }, far = Math.hypot(me.to.x - from.x, me.to.y - from.y) || 1;
+      const way = { x: (me.to.x - from.x) / far, y: (me.to.y - from.y) / far };
+      const lane = [];
+      let wall = false;
+      for (let s = 1; s <= squares; s++) {
+        const c = { x: Math.round(from.x + way.x * s), y: Math.round(from.y + way.y * s) };
+        const t = world.at(c.x, c.y);
+        if ((t.solid && !t.lava) || !world.sees(from.x, from.y, c.x, c.y)) { wall = true; break; }
+        if (!t.solid && t.water && !kindOf(m).swims) { wall = true; break; }
+        if (t.solid || !f.mayStand(c, true)) break;
+        lane.push(c);
+      }
+      if (!lane.length) return;
+      const cells = round(from, squares + 1).filter((c) => {
+        const x = c.x - from.x, y = c.y - from.y, along = x * way.x + y * way.y;
+        return along > 0 && along <= distance(lane.at(-1), from) * 1.45 && Math.abs(x * way.y - y * way.x) <= 0.75 && lane.some((l) => distance(l, c) <= 1) && world.sees(from.x, from.y, c.x, c.y);
+      });
+      mark(cells, delay + 0.12, power, look, { stuns: 0.5, slows: false, shoves: from, stays });
+      later(delay, () => {
+        const end = lane.findLast((c) => f.mayStand(c));
+        if (!end) return;
+        sound(game, 'roar');
+        f.fly(end, 17, () => {
+          if (!wall || n < times - 1) return;
+          m.stun = Math.max(m.stun, dazed);
+          game.events.push({ type: 'burst', ...position(m), radius: 1, look: 'steel' });
+          sound(game, 'thud');
+          game.events.push({ type: 'log', text: `${Called(m)} runs too far and reels.`, tone: 'good' });
+        });
+      });
+    });
+    root(times * (delay + 0.75) - 0.2);
+  },
+  // A jump to where the hero stands, or stood. Get out from under it.
+  pounce(f, { times = 1, r = 1, delay = 0.9, power = 1.4, look }) {
+    const { about, game: { me }, m, later, mark, root } = f, beat = delay + 0.5;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const at = { ...me.to };
+      if (!f.landing(at)) return;
+      mark(about(at, r), delay + 0.25, power, look, { stuns: 0, slows: false });
+      later(delay, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
+    });
+    root(times * beat);
+  },
+  // Out of sight, under the ground or up in the dark, and back beneath the hero.
+  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up }) {
+    const { about, game, m, later, mark, root } = f, { me } = game, beat = delay + 0.35;
+    game.events.push({ type: 'burst', ...position(m), radius: 1.1, look });
+    m.under = up ? 'up' : 'down';
+    let last = null;
+    for (let n = 0; n < times; n++) later(0.5 + n * beat, () => { last = { ...me.to }; mark(about(last, r), delay, power, look, { stuns: 0, slows: false }); });
+    later(0.5 + (times - 1) * beat + delay - 0.02, () => {
+      const to = last && f.landing(last);
+      if (to) place(m, to);
+      m.under = null;
+    });
+    root(0.7 + times * beat);
+  },
+  // Gone, and somewhere else, with a cut at whoever stays where they were.
+  blink(f, { delay = 0.95, power = 1.3, look }) {
+    const { about, game, m, later, mark, root } = f, { me, rng, world } = game;
+    later(0.35, () => {
+      const spots = round(me.to, 3).filter((c) => distance(c, me.to) >= 2 && f.mayStand(c) && world.sees(me.to.x, me.to.y, c.x, c.y) && distance(c, m.to) > 1);
+      const to = spots[Math.floor(rng() * spots.length)];
+      if (to) {
+        const from = position(m);
+        game.events.push({ type: 'burst', ...from, radius: 0.9, look: look ?? 'curse' }, { type: 'streak', from, to, look: look ?? 'curse' }, { type: 'burst', ...to, radius: 0.9, look: look ?? 'curse' });
+        sound(game, 'force');
+        place(m, to);
+      }
+      mark(about(me.to, 1), delay, power, look, { stuns: 0, slows: false });
+    });
+    root(0.9);
+  },
+  // Half the ground around, and then the other half.
+  cleave(f, { len = 3, delay = 1, power = 1.6, back, look = 'steel' }) {
+    const { game: { me, world }, m, later, mark, root } = f;
+    const x = me.to.x - m.to.x, y = me.to.y - m.to.y, far = Math.hypot(x, y) || 1;
+    const half = (side) => round(m.to, len).filter((c) => {
+      const cx = c.x - m.to.x, cy = c.y - m.to.y, along = ((cx * x + cy * y) / far) * side;
+      return (cx || cy) && Math.hypot(cx, cy) <= len + 0.5 && (side > 0 ? along > 0.3 : along >= -0.3) && world.sees(m.to.x, m.to.y, c.x, c.y);
+    });
+    const front = half(1);
+    mark(front, delay, power, look, { slows: false });
+    const rest = back && half(-1).filter((c) => !front.some((h) => h.x === c.x && h.y === c.y));
+    if (back) later(delay, () => mark(rest, 0.85, power, look, { slows: false }));
+    root(delay + (back ? 0.85 : 0));
+  },
+  // A cone towards the hero, wider further off.
+  breath(f, { len = 7, delay = 1.3, power = 2.1, look, stays }) {
+    f.mark(cone(f, len), delay, power, look ?? f.look, { stuns: f.stuns, stays });
+    f.root(delay + 0.1);
+  },
+  // The same, swung from one side to the other. Cross behind it once it has passed.
+  sweep(f, { delay = 1.15, gap = 0.3, power = 1.7, twice, look }) {
+    const { game: { me, rng }, m, later, mark, root } = f, parts = 6;
+    const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x), side = rng() < 0.5 ? 1 : -1;
+    const slice = (n) => round(m.to, 7).filter((c) => {
+      const x = c.x - m.to.x, y = c.y - m.to.y;
+      if (!(x || y) || Math.hypot(x, y) > 7.3 || !f.game.world.sees(m.to.x, m.to.y, c.x, c.y)) return false;
+      let off = (Math.atan2(y, x) - aim) * side;
+      off = ((off + Math.PI * 3) % TURN) - Math.PI;
+      return Math.floor((off / (Math.PI * 1.1) + 0.5) * parts) === n;
+    });
+    for (let n = 0; n < parts; n++) mark(slice(n), delay + n * gap, power, look, { stuns: 0, slows: false });
+    if (twice) for (let n = 0; n < parts; n++) later(delay + parts * gap, () => mark(slice(parts - 1 - n), (2 + n) * gap + 0.2, power, look, { stuns: 0, slows: false }));
+    root(delay + (twice ? 2 * parts + 2 : parts) * gap);
+  },
+  // From above: one where the hero stands, and others about.
+  rain(f, { n = 4, delay = 1.2, power = 1.5, wide = 4, look, stays }) {
+    const { about, game: { me, rng }, mark, root } = f;
+    mark(about(me.to, 1), delay, power, look, { stuns: 0, stays });
+    for (let i = 0; i < n; i++) mark(about({ x: me.to.x + Math.round((rng() * 2 - 1) * wide), y: me.to.y + Math.round((rng() * 2 - 1) * wide) }, 1), delay + 0.3 + i * 0.1, power, look, { stuns: 0, stays });
+    root(0.8);
+  },
+  // One mark after another, each where the hero is just then. Keep moving. The boss doesn't wait.
+  hunt({ about, game: { me }, mark, later, root }, { n = 4, r = 1, delay = 0.95, gap = 0.55, power = 1.2, look }) {
+    for (let i = 0; i < n; i++) later(i * gap, () => mark(about(me.to, r), delay, power, look, { stuns: 0, slows: false }));
+    root(0.4);
+  },
+  // Every other strip of ground, then the strips between.
+  stripes(f, { times = 2, delay = 1.25, gap = 0.95, power = 1.5, look }) {
+    const { game: { me, rng, world }, m, later, mark, root } = f;
+    const across = rng() < 0.5, near = round(m.to, 8).filter((c) => world.sees(m.to.x, m.to.y, c.x, c.y));
+    const strip = (c) => Math.floor((across ? c.y : c.x) / 2) & 1, first = strip(me.to);
+    // Each half is marked only when the one before it has struck, so that there is always somewhere to go.
+    for (let n = 0; n < times; n++) later(n && delay + (n - 1) * gap, () => mark(near.filter((c) => (strip(c) === first) === !(n & 1)), n ? gap : delay, power, look, { stuns: 0, slows: false }));
+    root(delay + (times - 1) * gap);
+  },
+  // A wall that rolls over everything, with one gap in it.
+  wave(f, { times = 1, delay = 1.5, gap = 0.14, power = 1.6, look }) {
+    const { game: { me, rng, world }, m, later, mark, root } = f, beat = delay + 0.9;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const dx = me.to.x - m.to.x, dy = me.to.y - m.to.y, flat = Math.abs(dx) >= Math.abs(dy);
+      const go = Math.sign(flat ? dx : dy) || 1, side = flat ? 'y' : 'x', along = flat ? 'x' : 'y';
+      const open = round(me.to, 3).filter((c) => c[along] === me.to[along] && c[side] !== me.to[side] && world.open(c.x, c.y) && world.sees(me.to.x, me.to.y, c.x, c.y));
+      const hole = (open.length ? open[Math.floor(rng() * open.length)] : me.to)[side];
+      const rows = new Map();
+      for (const c of round(m.to, 9)) {
+        const far = (c[along] - m.to[along]) * go;
+        if (far < 1 || Math.abs(c[side] - hole) <= 1 || !world.sees(m.to.x, m.to.y, c.x, c.y)) continue;
+        rows.set(far, [...(rows.get(far) ?? []), c]);
+      }
+      for (const [far, cells] of rows) mark(cells, delay + far * gap, power, look, { stuns: 0, slows: false });
+    });
+    root(times * beat);
+  },
+  // Four lines like a cross, then the four between.
+  cross(f, { times = 2, delay = 1.1, gap = 0.85, power = 1.6, look = 'steel' }) {
+    const { m, later, mark, root, game: { me } } = f;
+    const dx = me.to.x - m.to.x, dy = me.to.y - m.to.y, first = Math.abs(Math.abs(dx) - Math.abs(dy)) < Math.min(Math.abs(dx), Math.abs(dy)) ? 4 : 0;
+    for (let n = 0; n < times; n++) later(n && delay + (n - 1) * gap, () => mark(rays(f, DIRS.slice(...((first / 4 + n) % 2 ? [4, 8] : [0, 4])), 8), n ? gap : delay, power, look, { stuns: 0, slows: false }));
+    root(delay + (times - 1) * gap);
+  },
+  // Drags the hero close, then strikes there. Run as soon as it lets go.
+  pull(f, { r = 1, delay = 1.2, power = 1.7, look }) {
+    const { about, game, m, later, mark, root } = f, { me } = game;
+    game.events.push({ type: 'burst', ...position(m), radius: 2.2, look: look ?? f.look });
+    later(0.45, () => {
+      game.events.push({ type: 'streak', from: position(me), to: position(m), look: look ?? f.look });
+      const far = distance(me.to, m.to);
+      if (far > 2 && game.world.sees(m.to.x, m.to.y, me.to.x, me.to.y)) shove(game, { x: 2 * me.to.x - m.to.x, y: 2 * me.to.y - m.to.y }, Math.min(5, far - 1));
+      mark(about(m.to, r), delay, power, look, { stuns: 0 });
+    });
+    root(0.45 + delay);
+  },
+  // Webs on the floor. They hold whoever walks into one.
+  webs(f, { n = 4, delay = 1 }) {
+    const { about, game: { me, rng }, mark, root } = f;
+    mark(about(me.to, 1), delay, 0, 'net', { stays: 6, stuns: 0, slows: false, nets: true });
+    for (let i = 0; i < n; i++) mark(about({ x: me.to.x + Math.round(rng() * 8 - 4), y: me.to.y + Math.round(rng() * 8 - 4) }, rng() < 0.5 ? 1 : 0), delay + 0.2, 0, 'net', { stays: 6, stuns: 0, slows: false, nets: true });
+    root(0.8);
+  },
+
+  // Loose shots, that fly straight on at nobody and can be walked between.
+  // Each ring's gaps are where the last one had its fireballs.
+  rings(f, { rings = 3, count = 10, delay = 1.2, gap = 0.75, speed, stamp }) {
+    // The stamp drives the hero back, into the rings.
+    if (stamp) f.mark(f.about(f.m.to, 1), 1.1, 1.5, f.look, { stuns: f.stuns, shoves: { ...f.m.to } });
+    for (let ring = 0; ring < rings; ring++) for (let n = 0; n < count; n++) f.ball(delay + ring * gap, ((n + ring / 2) / count) * TURN, { speed });
+    f.root(delay + (rings - 1) * gap);
+  },
+  wheel(f, { arms = 3, n = 22 }) {
+    const { rng } = f.game, spin = rng() < 0.5 ? 1 : -1, start = rng() * TURN;
+    for (let i = 0; i < n; i++) for (let arm = 0; arm < arms; arm++) f.ball(0.7 + i * 0.16, start + (arm / arms) * TURN + spin * i * 0.21);
+    f.root(0.7 + n * 0.16);
+  },
+  fan(f, { shots = 5, times = 1, delay = 0.7, gap = 0.65, spread = 0.32, look, speed = 5 }) {
+    const { game: { me }, m, later, root } = f;
+    for (let i = 0; i < times; i++) later(delay + i * gap, () => {
+      const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x);
+      // Every other fan leaves a gap where the hero stands.
+      const even = i & 1 ? 0.5 : 0;
+      for (let n = 0; n < shots; n++) f.ball(0, aim + (n - (shots - 1) / 2 + even) * spread, { look, speed });
+    });
+    root(delay + (times - 1) * gap + 0.1);
+  },
+  firestorm(f, { n = 6, times = 2 }) {
+    const { about, game: { me, rng }, m, mark } = f, aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x);
+    mark(about(me.to, 1), 1.2, 1.5, undefined, { stuns: 0 });
+    for (let i = 0; i < n; i++) mark(about({ x: me.to.x + Math.round(rng() * 10 - 5), y: me.to.y + Math.round(rng() * 10 - 5) }, 1), 1.4 + i * 0.12, 1.5, undefined, { stuns: 0 });
+    for (let i = 0; i < times; i++) for (let k = -2; k <= 2; k++) f.ball(0.8 + i * 0.75, aim + k * 0.35);
+    f.root(0.8 + (times - 1) * 0.75);
+  },
+  // Poraph's: fire along eight lines, or ice where the hero stands and all about.
+  lines(f) { f.mark(rays(f, DIRS, 8), 1.3, 2, 'fire'); f.root(1); },
+  icefall({ about, game: { me, rng }, mark, root }) {
+    mark(about(me.to, 1), 1.2, 1.6, 'ice');
+    for (let i = 0; i < 4; i++) mark(about({ x: me.to.x + Math.round(rng() * 8 - 4), y: me.to.y + Math.round(rng() * 8 - 4) }, 1), 1.5, 1.6, 'ice');
+    root(1);
+  },
+};
+
+function cone({ game: { world, me }, m }, len) {
+  const vx = me.to.x - m.to.x, vy = me.to.y - m.to.y, far = Math.hypot(vx, vy) || 1;
+  return round(m.to, len).filter((c) => {
+    const cx = c.x - m.to.x, cy = c.y - m.to.y;
+    const along = (cx * vx + cy * vy) / far, side = Math.abs(cx * vy - cy * vx) / far;
+    return along > 0 && along <= len && side <= 0.6 + along * 0.45 && world.sees(m.to.x, m.to.y, c.x, c.y);
+  });
+}
+function rays({ game: { world }, m }, ways, len) {
+  return ways.flatMap(([dx, dy]) => {
+    const line = [];
+    for (let n = 1; n <= len && world.open(m.to.x + dx * n, m.to.y + dy * n); n++) line.push({ x: m.to.x + dx * n, y: m.to.y + dy * n });
+    return line;
+  });
+}
+
+// ---- the fight itself ----
+
+// Some moves only reach so far, and are passed over while the hero is further off.
+const EXTENT = { stamp: ({ r = 2 }) => r, quake: ({ rings = 4 }) => rings, cleave: ({ len = 3 }) => len };
+function nextMove(m, act, d) {
+  for (let n = 0; n < act.moves.length; n++) {
+    const i = ((m.act === act.n ? m.next : 0) + n) % act.moves.length, [name, how = {}] = act.moves[i];
+    if (d <= (EXTENT[name]?.(how) ?? Infinity)) return i;
+  }
+  return -1;
+}
+const actOf = (m) => {
+  const { acts } = FIGHTS[m.kind], n = Math.max(0, acts.findLastIndex((a) => m.hp <= m.maxHp * (a.at ?? 1)));
+  return { ...acts[n], n };
+};
+
+// Whether the next move can begin.
+export const ready = (game, m, d) => FIGHTS[m.kind] && !m.plan && m.special <= 0 && d <= (FIGHTS[m.kind].reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+  // Nobody is struck while they can't step away.
+  && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
+
+// Begins the next move of the act. `move` asks for one by itself, for tests.
+export function begin(game, m, move) {
+  const { rng, world } = game;
+  const kind = kindOf(m), fight = FIGHTS[m.kind], act = actOf(m), { n } = act;
+  const i = nextMove(m, act, distance(m.to, game.me.to));
+  if (m.act !== n) {
+    // It can only be news when the health has fallen, not when the fight begins.
+    if (act.says && n > (m.act ?? 0)) {
+      tell(game, act.says);
+      game.events.push({ type: 'burst', ...position(m), radius: 2.5, look: kind.magic ?? 'steel' });
+    }
+    m.act = n;
+  }
+  const [name, how = {}] = move ?? act.moves[i];
+  m.next = i + 1;
+  const every = act.every ?? fight.every;
+  const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
+  const mayStand = (c, crowded) => {
+    const t = world.at(c.x, c.y);
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 12) return false;
+    if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
+    if (crowded) return true;
+    const who = game.occupied(c.x, c.y);
+    return (!who || who === m) && !(c.x === game.me.to.x && c.y === game.me.to.y);
+  };
+  const f = {
+    game, m, mayStand, about: (at, r) => round(at, r).filter((c) => world.sees(at.x, at.y, c.x, c.y)), stuns: kind.stuns, look: kind.magic ?? (kind.fireproof ? 'fire' : 'steel'),
+    root: (seconds) => { plan.until = Math.max(plan.until, seconds); },
+    later: (at, run) => {
+      const due = plan.time + at;
+      const i = plan.steps.findIndex((s) => s.at > due);
+      plan.steps.splice(i < 0 ? plan.steps.length : i, 0, { at: due, run });
+    },
+    mark(cells, delay, power, look = f.look, more) {
+      const open = cells.filter((c) => world.open(c.x, c.y) && !isSafe(c.x, c.y));
+      if (!open.length) return;
+      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...more });
+    },
+    ball(at, turn, { look = f.look, speed = FIREBALL.speed } = {}) {
+      const loose = () => {
+        // Of those let go at the same moment, only one can hit.
+        const from = position(m), volley = game.time;
+        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley });
+        plan.balls--;
+        if (plan.heard !== plan.time) { plan.heard = plan.time; sound(game, look === 'steel' ? 'arrow' : look); }
+      };
+      plan.balls++;
+      if (at) f.later(at, loose); else loose();
+    },
+    // The free place nearest to where it wants to come down.
+    landing: (at) => round(at, 2).filter((c) => mayStand(c) && world.sees(at.x, at.y, c.x, c.y)).sort((a, b) => Math.hypot(a.x - at.x, a.y - at.y) - Math.hypot(b.x - at.x, b.y - at.y))[0],
+    fly(to, speed, then, high) { Object.assign(m, { from: position(m), to: { ...to }, t: 0, flight: speed, high }); plan.then = then; },
+  };
+  sound(game, 'roar');
+  MOVES[name](f, how);
+  m.special = plan.until + every[0] + rng() * (every[1] - every[0]) - 1;
+}
+
+// Carries the plan on. Returns whether the boss is busy with it.
+export function carryOut(game, m, dt) {
+  const { plan } = m;
+  if (m.state !== 'hunt') { drop(m); return false; }
+  plan.time += dt;
+  advance(m, dt, m.flight || kindOf(m).speed, () => null);
+  if (m.flight && !isMoving(m)) {
+    m.flight = 0;
+    plan.then?.();
+  }
+  while (plan.steps.length && plan.steps[0].at <= plan.time) plan.steps.shift().run();
+  if (m.flight || plan.time < plan.until) return true;
+  if (!plan.steps.length) m.plan = null;
+  return false;
+}
+// Whatever ends a fight ends the move too.
+export function drop(m) {
+  Object.assign(m, { plan: null, under: null, act: undefined });
+  if (m.flight) { m.flight = 0; place(m, m.to); }
+}

@@ -1,10 +1,11 @@
 // The game, advanced by real time instead of rounds.
 
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
+import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { NEEDS_TARGET, NET, SHOVE, ailing, alive, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, throwNet, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, throwNet, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
@@ -173,7 +174,7 @@ export function actAt(game, cell) {
 }
 
 // Some creatures can't be made out until they are close.
-export const isVisible = (game, m) => game.visible.has(game.world.key(m.to.x, m.to.y))
+export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
 export function foes(game) {
@@ -309,7 +310,7 @@ export function travel(game, to) {
   game.shots = [];
   game.zones = [];
   game.me.shoved = null;
-  for (const m of game.monsters) if (m.state === 'hunt') { m.state = 'home'; m.volley = null; }
+  for (const m of game.monsters) if (m.state === 'hunt') { m.state = 'home'; drop(m); }
   // One stair ends in a closet with a secret door. From inside, it is plain to see.
   for (const [dx, dy] of DIRS.slice(0, 4)) {
     const t = game.world.at(to.x + dx, to.y + dy);
@@ -715,7 +716,7 @@ function monsterTurn(game, m, dt) {
   }
   if (kind.calls) court(game, m);
   if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
-  if (m.volley && spew(game, m, dt)) return;
+  if (m.plan && carryOut(game, m, dt)) return;
 
   const d = distance(m.to, me.to);
   const seesHero = d <= 12 && (!hero.status.hidden || kind.sniffs) && !isSafe(me.to.x, me.to.y)
@@ -769,7 +770,8 @@ function monsterTurn(game, m, dt) {
       m.net = NET.every[0] + rng() * (NET.every[1] - NET.every[0]);
       throwNet(game, m);
     }
-    if (seesHero && kind.special && m.special <= 0 && d <= (kind.reach ?? 6)) { special(game, m); return; }
+    if (seesHero && ready(game, m, d)) { begin(game, m); return; }
+    if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
     // One who can both throw and charge comes closer once the charge is ready.
     const stalks = kind.rams && kind.ranged && !wading && m.ram <= 0 && !!chase()?.closer;
     const far = kind.ranged && d > 1 && d <= kind.ranged && !stalks;
@@ -858,7 +860,7 @@ function stroll(game, f, dt) {
 function court(game, m) {
   const { calls } = kindOf(m);
   const standing = game.monsters.filter((s) => s.master === m && alive(s));
-  m.guarded = standing.length > 0;
+  m.guarded = standing.length > 0 && calls.guarded < 1;
   if (m.state !== 'hunt') {
     m.called = 0;
     if (standing.length) { game.monsters = game.monsters.filter((s) => s.master !== m); game.near = null; }
@@ -872,27 +874,9 @@ function court(game, m) {
     Object.assign(s, { master: m, state: 'hunt', swing: 1.2 });
     game.events.push({ type: 'burst', ...position(s), radius: 0.9, look: 'curse' });
   }
-  m.guarded = true;
+  m.guarded = calls.guarded < 1;
   sound(game, 'curse');
   tell(game, calls.says, 'bad');
-}
-
-// Asmodeus stands still while he throws fireballs all round, and so do those who
-// throw ice or lightning the same way. A volley is a list of moments and
-// directions, and the fireballs fly straight on, aimed at nobody.
-export const FIREBALL = { speed: 4, width: 0.45, range: 14, power: 0.75 };
-function spew(game, m, dt) {
-  const v = m.volley, kind = kindOf(m);
-  v.time += dt;
-  if (m.state !== 'hunt' || !v.balls.length) { m.volley = null; return false; }
-  let thrown = false;
-  while (v.balls.length && v.balls[0].at <= v.time) {
-    const { turn } = v.balls.shift(), from = position(m);
-    thrown = true;
-    game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look: kind.magic, speed: FIREBALL.speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind) });
-  }
-  if (thrown) sound(game, kind.magic);
-  return true;
 }
 
 // A giant covers up to three squares in a moment, and whoever it runs into is stunned.
@@ -906,78 +890,24 @@ function ram(game, m) {
   if (kindOf(m).shoves) shove(game, m.to, SHOVE.charge);
 }
 
-// The heavy hitters mark the ground before the blow lands, so the hero can step away.
+// The heavy hitters mark the ground before the blow lands, so the hero can step
+// away. Bosses have moves of their own, in bosses.js.
 function special(game, m) {
   const { me, rng, world } = game;
   const kind = kindOf(m);
   m.special = 8 + rng() * 4;
-  const warn = (cells, delay, power, look, more) => {
-    const open = cells.filter((c) => world.open(c.x, c.y));
-    game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), stuns: kind.stuns, slows: kind.magic === 'ice' || look === 'ice', ...more });
-  };
-  const square = (at, r) => {
-    const out = [];
-    for (let y = at.y - r; y <= at.y + r; y++) for (let x = at.x - r; x <= at.x + r; x++) out.push({ x, y });
-    return out;
+  const warn = (at, r, delay, power, look) => {
+    const cells = [];
+    for (let y = at.y - r; y <= at.y + r; y++) for (let x = at.x - r; x <= at.x + r; x++) if (world.open(x, y)) cells.push({ x, y });
+    game.zones.push({ cells, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), stuns: kind.stuns, slows: look === 'ice' });
   };
   sound(game, 'roar');
-  // Lucy breathes, then does as Asmodeus does, in turn.
-  let way = kind.special;
-  if (way === 'tempest') way = (m.breathes = !m.breathes) ? 'breath' : 'inferno';
-  if (way === 'slam') {
-    warn(square(m.to, 2), 1.2, 1.8, 'steel');
+  if (kind.special === 'slam') {
+    warn(m.to, 2, 1.2, 1.8, 'steel');
     m.stun = 1.2;
-  } else if (way === 'storm') {
-    warn(square(me.to, 1), 1.1, 1.6, kind.magic);
-    for (let i = 0; i < 2; i++) warn(square({ x: me.to.x + Math.round(rng() * 6 - 3), y: me.to.y + Math.round(rng() * 6 - 3) }, 1), 1.5, 1.6, kind.magic);
-  } else if (way === 'curse') {
-    // Fire along eight lines, or ice where the hero stands and all about. In turn.
-    m.spell = !m.spell;
-    if (m.spell) {
-      warn(DIRS.flatMap(([dx, dy]) => {
-        const line = [];
-        for (let n = 1; n <= 8 && world.open(m.to.x + dx * n, m.to.y + dy * n); n++) line.push({ x: m.to.x + dx * n, y: m.to.y + dy * n });
-        return line;
-      }), 1.3, 2, 'fire');
-    } else {
-      warn(square(me.to, 1), 1.2, 1.6, 'ice');
-      for (let i = 0; i < 4; i++) warn(square({ x: me.to.x + Math.round(rng() * 8 - 4), y: me.to.y + Math.round(rng() * 8 - 4) }, 1), 1.5, 1.6, 'ice');
-    }
-    m.stun = 1;
-    m.special = (m.hp < m.maxHp * 0.3 ? 3 : 4.5) + rng() * 1.5;
-  } else if (way === 'inferno') {
-    // Three acts in turn: rings, a turning wheel, and fire from above. All of
-    // them get worse once he is down to two fifths of his health.
-    const rage = m.hp < m.maxHp * 0.4;
-    if (rage && !m.raged) { m.raged = true; tell(game, kind.rage, 'bad'); }
-    m.act = ((m.act ?? -1) + 1) % 3;
-    const balls = [], turn = Math.PI * 2;
-    if (m.act === 0) {
-      // The stamp drives the hero back, into the rings. Each ring's gaps are where the last one had its fireballs.
-      warn(square(m.to, 1), 1.1, 1.5, kind.magic, { shoves: { ...m.to } });
-      for (let ring = 0; ring < (rage ? 5 : 3); ring++) for (let n = 0; n < 10; n++) balls.push({ at: 1.2 + ring * 0.75, turn: ((n + ring / 2) / 10) * turn });
-    } else if (m.act === 1) {
-      const arms = rage ? 4 : 3, spin = rng() < 0.5 ? 1 : -1, start = rng() * turn;
-      for (let n = 0; n < 22; n++) for (let arm = 0; arm < arms; arm++) balls.push({ at: 0.7 + n * 0.16, turn: start + (arm / arms) * turn + spin * n * 0.21 });
-    } else {
-      warn(square(me.to, 1), 1.2, 1.5, kind.magic);
-      for (let i = 0; i < (rage ? 10 : 6); i++) warn(square({ x: me.to.x + Math.round(rng() * 10 - 5), y: me.to.y + Math.round(rng() * 10 - 5) }, 1), 1.4 + i * 0.12, 1.5, kind.magic);
-      const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x);
-      for (const at of rage ? [0.8, 1.5, 2.2] : [0.8, 1.6]) for (let n = -2; n <= 2; n++) balls.push({ at, turn: aim + n * 0.35 });
-    }
-    m.volley = { time: 0, balls };
-    m.special = (rage ? 6 : 7.5) + rng();
-  } else if (way === 'breath') {
-    // A cone toward the hero, widening with distance.
-    const vx = me.to.x - m.to.x, vy = me.to.y - m.to.y, len = Math.hypot(vx, vy) || 1;
-    const cone = square(m.to, 7).filter((c) => {
-      const cx = c.x - m.to.x, cy = c.y - m.to.y;
-      const along = (cx * vx + cy * vy) / len, side = Math.abs(cx * vy - cy * vx) / len;
-      return along > 0 && along <= 7 && side <= 0.6 + along * 0.45 && world.sees(m.to.x, m.to.y, c.x, c.y);
-    });
-    warn(cone, 1.3, 2.1, kind.magic ?? 'fire');
-    m.stun = 1.4;
-    m.special = 6 + rng() * 3;
+  } else {
+    warn(me.to, 1, 1.1, 1.6, kind.magic);
+    for (let i = 0; i < 2; i++) warn({ x: me.to.x + Math.round(rng() * 6 - 3), y: me.to.y + Math.round(rng() * 6 - 3) }, 1, 1.5, 1.6, kind.magic);
   }
 }
 
@@ -1027,12 +957,17 @@ function shots(game, dt) {
   if (game.flames) { game.shots.push(...game.flames); game.flames = null; }
   const { world, me } = game;
   game.shots = game.shots.filter((s) => {
+    if (s.of && !alive(s.of)) return false;
     if (s.way) {
       s.at.x += s.way.x * s.speed * dt;
       s.at.y += s.way.y * s.speed * dt;
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
       const there = position(me);
-      if (Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) { hurtHero(game, s.damage, s.by, s.look); return burst(); }
+      if (Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
+        if (me.struck !== s.volley) hurtHero(game, s.damage, s.by, s.look);
+        me.struck = s.volley;
+        return burst();
+      }
       if (world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque) return burst();
       return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < FIREBALL.range;
     }
@@ -1050,18 +985,35 @@ function shots(game, dt) {
 function zones(game, dt) {
   const { me } = game;
   game.zones = game.zones.filter((z) => {
+    if (z.of && !alive(z.of)) return false; // a boss's marks go with it
+    const within = z.cells.some((c) => c.x === me.to.x && c.y === me.to.y);
+    if (z.burning) return smoulder(game, z, within, dt);
     z.left -= dt;
     if (z.left > 0) return true;
+    z.burning = !!z.stays;
+    if (z.nets) { sound(game, 'net'); return z.burning; }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
-    if (z.cells.some((c) => c.x === me.to.x && c.y === me.to.y)) {
+    if (within) {
       hurtHero(game, z.damage, z.by, z.look);
       if (z.slows && !game.over) { slowHero(game.hero, FROZEN); tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
       if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns * (1 - game.hero.deathproof / 100)); tell(game, 'It knocks the wits out of you.', 'bad'); }
     }
-    return false;
+    return z.burning;
   });
+}
+// Fire, venom or a web that stays on the ground for a while. ESTIMATE: how much it burns.
+const EMBERS = { every: 0.5, share: 0.18 };
+function smoulder(game, z, within, dt) {
+  z.stays -= dt;
+  z.tick = Math.max(0, (z.tick ?? EMBERS.every) - dt);
+  if (within && !game.me.shoved && !z.tick) {
+    z.tick = EMBERS.every;
+    if (z.nets) caught(game, called(kindOf(z.of)));
+    else hurtHero(game, z.damage * EMBERS.share, z.by, z.look);
+  }
+  return z.stays > 0;
 }
 
 function doors(game, dt, active) {

@@ -1,0 +1,153 @@
+// One boss, one hero of a fitting level, in the boss's own lair, many times over.
+// It says how often the hero wins, how long it takes, and how much health is
+// left. Needs the packed area. Run: node test/duel.mjs [class] [bosses] [rounds]
+// LEVEL sets the hero's level. Otherwise it is the boss's own, or 23 for the
+// lords of Axe Glacier, or `over` levels more with OVER.
+
+import { readFileSync } from 'node:fs';
+import { CLASSES } from '../game/rules/classes.js';
+import { alive, known, purse } from '../game/rules/combat.js';
+import { addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
+import { make, makeRing } from '../game/rules/items.js';
+import { MONSTERS } from '../game/rules/monsters.js';
+import { BOSSES } from '../game/rules/places.js';
+import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
+import { AREA, rngFrom } from './bot.mjs';
+
+const REACTS = 0.3; // seconds before the hero sees that the ground is marked
+
+// Gear a hero has at about that level.
+const KITS = [
+  [1, 1, 'chain', 'steelshield', 'helm', 'gloves', 'boots'],
+  [9, 2, 'plate', 'steelshield', 'winghelm', 'steelgloves', 'crocboots'],
+  [16, 2, 'yasplate', 'yasshield', 'yashelm', 'yasgloves', 'yasboots'],
+  [20, 3, 'dragonplate', 'dragonshield', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer'],
+  [27, 3, 'koboldplate', 'koboldshield', 'koboldhelm', 'koboldgloves', 'koboldboots', 'koboldleggings', 'koboldbracer', 'koboldbracer'],
+  [32, 3, 'cloudplate', 'cloudshield', 'cloudhelm', 'cloudgloves', 'cloudboots', 'cloudleggings', 'cloudbracer', 'cloudbracer'],
+];
+const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe' };
+const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff'] };
+
+export function dressed(cls, level, needs) {
+  const rng = rngFrom(level);
+  const hero = createHero({ name: 'Duel', cls: cls === 'knight' ? 'fighter' : cls, stats: rollStats(cls === 'knight' ? 'fighter' : cls, rng) });
+  while (hero.level < level) gainXp(hero, xpFor(hero.level));
+  if (cls === 'knight') hero.cls = 'knight';
+  const caster = !!CLASSES[hero.cls].magicStat, skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
+  for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
+  const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
+  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : ARMS[skill][tier];
+  for (const base of [arm, ...kit]) {
+    if (caster && /shield/.test(base)) continue;
+    addToBag(hero, { ...make(caster ? CLOTH[base] ?? base : base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+  }
+  if (level >= 20) {
+    for (const base of [caster ? 'intring' : 'deathring', 'strring', 'dexring', 'wisring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); }
+    hero.drakes = 5;
+  }
+  refresh(hero);
+  Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
+  return hero;
+}
+
+// Someone who sees marked ground a moment after it is marked, and leaves it by the
+// shortest way. Call it at every step.
+export function dodger(game) {
+  const { world } = game;
+  const seen = new Map(); // marks, by when they were first there
+  const hot = (x, y) => world.at(x, y).lava
+    || game.zones.some((z) => game.time - (seen.get(z) ?? game.time) >= REACTS && z.cells.some((c) => c.x === x && c.y === y))
+    || game.shots.some((s) => s.way && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(s.at.x + s.way.x * s.speed * t - x, s.at.y + s.way.y * s.speed * t - y) < 0.6));
+  // The first step of the shortest way to quiet ground.
+  return () => {
+    const { to } = game.me;
+    for (const z of game.zones) if (!seen.has(z)) seen.set(z, game.time);
+    if (!hot(to.x, to.y)) return null;
+    const known = new Set([world.key(to.x, to.y)]);
+    let edge = [{ ...to, first: null }];
+    for (let n = 0; n < 7 && edge.length; n++) {
+      const next = [];
+      for (const c of edge) for (const [dx, dy] of DIRS) {
+        const x = c.x + dx, y = c.y + dy, k = world.key(x, y);
+        if (known.has(k) || !world.canStep(c.x, c.y, dx, dy) || world.at(x, y).air || world.at(x, y).fire || game.occupied(x, y)) continue;
+        known.add(k);
+        const first = c.first ?? { dx, dy };
+        if (!hot(x, y)) return first;
+        next.push({ x, y, first });
+      }
+      edge = next;
+    }
+    return null;
+  };
+}
+
+let area = null;
+export const areaNow = () => (area ??= furnish(JSON.parse(readFileSync(AREA))));
+// The two of them, a few steps apart.
+export function meet(cls, kind, seed, level = MONSTERS[kind].level) {
+  const world = createWorld(areaNow()), rng = rngFrom(seed), hero = dressed(cls, level, MONSTERS[kind].needs);
+  const game = createGame(world, hero, { random: rng, populate: false });
+  const { at: [hx, hy], guards } = BOSSES.find((b) => b.kind === kind), home = { x: hx, y: hy };
+  const boss = spawn(game, kind, home, { special: 1 });
+  for (let n = 0; n < (guards?.[2] ? 0 : guards?.[1] ?? 0); n++) {
+    const side = DIRS.map(([dx, dy]) => ({ x: hx + dx, y: hy + dy })).find((c) => world.open(c.x, c.y) && !game.occupied(c.x, c.y));
+    if (side) spawn(game, guards[0], side);
+  }
+  // The hero comes in from a few steps off, on ground that is not next to a wall if there is any.
+  const near = [];
+  for (let y = home.y - 5; y <= home.y + 5; y++) for (let x = home.x - 5; x <= home.x + 5; x++) {
+    const t = world.at(x, y), d = distance({ x, y }, home);
+    if (!t.solid && !t.air && !t.fire && !t.door && d >= 2 && d <= 5 && world.sees(home.x, home.y, x, y) && !game.occupied(x, y)) near.push({ x, y, roomy: DIRS.filter(([dx, dy]) => world.open(x + dx, y + dy)).length - (t.water ? 5 : 0) });
+  }
+  near.sort((a, b) => b.roomy - a.roomy);
+  travel(game, near[Math.floor(rng() * Math.min(6, near.length))]);
+  return { game, boss };
+}
+export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
+  const about = MONSTERS[kind], { game, boss } = meet(cls, kind, seed, level), { hero } = game;
+  const away = dodger(game), start = game.time;
+  let input = { dx: 0, dy: 0 }, moves = 0, plan = null;
+  while (alive(boss) && !game.over && game.time - start < 400) {
+    const step = away();
+    if (Math.round(game.time * 20) % 3 === 0) {
+      const share = hero.hp / hero.maxHp;
+      const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
+      if (cure && share < (cure.ward ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
+      else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
+      else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
+      const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
+      const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
+      if (isVisible(game, m)) {
+        for (const a of known(hero).slice().reverse()) {
+          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide') continue;
+          if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
+          game.target = m;
+          use(game, a);
+          break;
+        }
+        if (game.order?.type !== 'attack' || game.target !== m) { const then = game.order?.then; attack(game, m); if (then) game.order.then = then; }
+      }
+      else if (!boss.under && !step) walkTo(game, boss.to);
+      input = step ?? { dx: 0, dy: 0 };
+    }
+    update(game, 1 / 20, input);
+    if (boss.plan && boss.plan !== plan) moves++;
+    plan = boss.plan;
+    spy(game, boss);
+    game.events.length = 0;
+  }
+  return { won: !alive(boss) && !game.over, time: game.time - start, left: game.over ? 0 : hero.hp / hero.maxHp, foe: boss.hp / boss.maxHp, by: game.over?.by, moves };
+}
+
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+  const [cls = 'fighter', list = 'all', rounds = 6] = process.argv.slice(2);
+  const kinds = list === 'all' ? [...new Set(BOSSES.map((b) => b.kind))] : list.split(',');
+  for (const kind of kinds) {
+    const level = Number(process.env.LEVEL ?? 0) || MONSTERS[kind].level + Number(process.env.OVER ?? 0);
+    const all = Array.from({ length: Number(rounds) }, (_, i) => duel(cls, kind, i + 1, { level }));
+    const mean = (key, of = all) => of.reduce((n, r) => n + r[key], 0) / (of.length || 1);
+    const won = all.filter((r) => r.won);
+    console.log(kind.padEnd(12), `level ${level}`.padEnd(9), `won ${won.length}/${all.length}`.padEnd(10), `${mean('time').toFixed(0)} s`.padEnd(6), `${mean('moves').toFixed(1)} moves`.padEnd(11), `left ${(mean('left', won) * 100).toFixed(0)}%`.padEnd(10), won.length < all.length ? `foe had ${(mean('foe', all.filter((r) => !r.won)) * 100).toFixed(0)}%` : '');
+  }
+}

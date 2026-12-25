@@ -373,6 +373,10 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   }
 }
 
+// Loose shots, that fly straight on, aimed at nobody: speed, how near is a hit,
+// how far they get, and how hard they hit. ESTIMATE.
+export const FIREBALL = { speed: 4, width: 0.45, range: 14, power: 0.75 };
+
 // Pushes the hero away from `from`, a few squares at most. If one of the three
 // ways that lead away ends in lava, it is that one. ESTIMATE: all the numbers.
 export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
@@ -407,20 +411,25 @@ export function shove(game, from, squares) {
 export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
 export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
 export function throwNet(game, m) {
-  const { hero, me, rng } = game;
+  const { me } = game;
   sound(game, 'net');
   game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
-    // A pack can't hold anyone for good: whoever gets loose stays loose for a moment.
-    if (game.over || hero.status.net || game.time < (me.loose ?? 0)) return;
-    if (rng() < netResist(hero)) {
-      float(game, me, 'resisted', 'heal');
-      return;
-    }
-    hero.status.net = NET.hold;
-    me.loose = game.time + NET.hold + NET.grace;
-    float(game, me, 'netted', 'hurt');
-    say(game, `${called(kindOf(m)).replace(/^t/, 'T')} nets you.`, 'bad');
+    caught(game, called(kindOf(m)));
   } });
+}
+export function caught(game, by) {
+  const { hero, me, rng } = game;
+  // A pack can't hold anyone for good: whoever gets loose stays loose for a moment.
+  if (game.over || hero.status.net || game.time < (me.loose ?? 0)) return;
+  if (rng() < netResist(hero)) {
+    float(game, me, 'resisted', 'heal');
+    me.loose = game.time + 0.5;
+    return;
+  }
+  hero.status.net = NET.hold;
+  me.loose = game.time + NET.hold + NET.grace;
+  float(game, me, 'netted', 'hurt');
+  say(game, `${by.replace(/^t/, 'T')} nets you.`, 'bad');
 }
 
 export const slowHero = (hero, seconds) => { hero.status.slow = Math.max(hero.status.slow ?? 0, seconds); };

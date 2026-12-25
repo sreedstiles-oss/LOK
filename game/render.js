@@ -196,7 +196,7 @@ export function createRenderer(canvas, area, atlas) {
 
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
-    for (const m of game.monsters) if (seen(m.to.x, m.to.y) && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
+    for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
     for (const f of game.folk) if (f.npc && seen(f.to.x, f.to.y)) drawFolkMark(game, f);
 
     const goal = game.path.at(-1);
@@ -218,11 +218,25 @@ export function createRenderer(canvas, area, atlas) {
     ctx.stroke();
   }
 
+  // Where something moves under the ground, or its shadow while it is overhead.
+  function drawUnder(game, m) {
+    const [x, y] = centre(position(m)), size = kindOf(m).size ?? 1;
+    ctx.fillStyle = m.under === 'up' ? 'rgba(0,0,0,.55)' : 'rgba(60,40,20,.75)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 10, (22 + (calm.matches ? 0 : Math.sin(game.time * 16) * 3)) * size, 11 * size, 0, 0, 7);
+    ctx.fill();
+  }
+
   function drawMover(game, m, alpha = 1) {
+    if (m.under) { drawUnder(game, m); return; }
     const p = position(m);
     const mine = m === game.me;
     let x = p.x * T, y = p.y * T;
-    if (isMoving(m) && !calm.matches) y -= Math.sin(m.t * Math.PI) * 3;
+    if (isMoving(m) && !calm.matches) y -= Math.sin(m.t * Math.PI) * (m.flight ? 0 : 3);
+    if (m.flight && m.high) {
+      drawUnder(game, m);
+      y -= Math.sin(m.t * Math.PI) * 60;
+    }
     if (m.lunge > 0) {
       const push = Math.sin((m.lunge / 0.18) * Math.PI) * 9;
       const d = Math.hypot(game.me.to.x - p.x, game.me.to.y - p.y) || 1;
@@ -241,7 +255,7 @@ export function createRenderer(canvas, area, atlas) {
       ctx.translate(x + T / 2, y + T);
       ctx.scale(size, size);
       ctx.translate(-x - T / 2, -y - T);
-      if (m.volley) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3, kindOf(m).magic); }
+      if (m.plan?.balls > 0) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3, kindOf(m).magic); }
     }
     const at = game.world.at(m.to.x, m.to.y);
     if ((at.water || at.lava) && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
@@ -365,9 +379,25 @@ export function createRenderer(canvas, area, atlas) {
     ctx.globalAlpha = 1;
   }
 
+  // The outer edge of marked ground, so that it shows on snow and sand as well.
+  const edges = new WeakMap();
+  function edgeOf(z) {
+    if (!edges.has(z)) {
+      const path = new Path2D(), all = new Set(z.cells.map((c) => `${c.x},${c.y}`));
+      for (const { x, y } of z.cells) for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]]) {
+        if (all.has(`${x + dx},${y + dy}`)) continue;
+        path.moveTo((x + ax) * T - dx, (y + ay) * T - dy);
+        path.lineTo((x + bx) * T - dx, (y + by) * T - dy);
+      }
+      edges.set(z, path);
+    }
+    return edges.get(z);
+  }
+
   function drawZones(game) {
     for (const z of game.zones) {
-      const [, colour] = LOOKS[z.look] ?? LOOKS.steel;
+      const colour = z.look === 'steel' ? '#e0654a' : (LOOKS[z.look] ?? LOOKS.steel)[1]; // grey is lost on snow and on stone
+      if (z.burning) { drawEmbers(game, z); continue; }
       const t = 1 - z.left / z.total;
       for (const c of z.cells) {
         ctx.fillStyle = colour;
@@ -377,8 +407,39 @@ export function createRenderer(canvas, area, atlas) {
         const s = (T - 2) * t;
         ctx.fillRect(c.x * T + (T - s) / 2, c.y * T + (T - s) / 2, s, s);
       }
+      ctx.lineCap = 'square';
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 5;
+      ctx.stroke(edgeOf(z));
       ctx.globalAlpha = 1;
+      ctx.strokeStyle = '#ff4a33';
+      ctx.lineWidth = 2.5;
+      ctx.stroke(edgeOf(z));
+      ctx.lineCap = 'butt';
     }
+  }
+
+  // What a blow leaves on the ground: webs, or flames that sink as they go out.
+  function drawEmbers(game, z) {
+    const [bright, deep] = LOOKS[z.look] ?? LOOKS.steel, fade = Math.min(1, z.stays);
+    for (const c of z.cells) {
+      const [x, y] = centre(c);
+      ctx.globalAlpha = fade;
+      if (z.nets) { drawNet(x, y, 25, (c.x * 7 + c.y * 3) % 5); continue; }
+      ctx.globalAlpha = 0.4 * fade;
+      ctx.fillStyle = deep;
+      ctx.fillRect(c.x * T + 1, c.y * T + 1, T - 2, T - 2);
+      ctx.fillStyle = bright;
+      for (let i = 0; i < 3; i++) {
+        const beat = calm.matches ? 0.6 : (game.time * 1.4 + i / 3 + ((c.x * 5 + c.y * 3) % 7) / 7) % 1;
+        ctx.globalAlpha = 0.75 * fade * (1 - beat);
+        ctx.beginPath();
+        ctx.arc(x + (i - 1) * 14, y + 12 - beat * 22, 5 * (1 - beat) + 1.5, 0, 7);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   function drawLoot(game, l) {
@@ -421,7 +482,7 @@ export function createRenderer(canvas, area, atlas) {
       return;
     }
     if (s.look === 'arrow') {
-      const goal = position(s.target), a = Math.atan2(goal.y - s.at.y, goal.x - s.at.x);
+      const goal = s.way ? null : position(s.target), a = s.way ? Math.atan2(s.way.y, s.way.x) : Math.atan2(goal.y - s.at.y, goal.x - s.at.x);
       ctx.strokeStyle = bright;
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -432,7 +493,7 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (s.look === 'net') { drawNet(x, y, 14, calm.matches ? 0 : Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2); return; }
     const g = ctx.createRadialGradient(x, y, 1, x, y, size);
-    g.addColorStop(0, s.way ? '#fff3c4' : bright);
+    g.addColorStop(0, s.way && s.look === 'fire' ? '#fff3c4' : bright);
     if (s.way) g.addColorStop(0.25, bright);
     g.addColorStop(0.45, deep);
     g.addColorStop(1, 'rgba(0,0,0,0)');
