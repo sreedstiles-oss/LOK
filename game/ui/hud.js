@@ -85,6 +85,19 @@ export function createHud(root, art, maps, act) {
     belt.stair = stair;
   }
 
+  // How far the controls reach in from each side of the screen, in CSS pixels.
+  const covered = { top: 0, right: 0, bottom: 0, left: 0 };
+  function measure() {
+    const { innerWidth: w, innerHeight: h } = window;
+    const box = corner.getBoundingClientRect();
+    // The map in the corner counts for the side where it costs less. A target's
+    // panel counts even while there is none, or the view would jump.
+    const high = box.bottom / h < (w - box.left) / w;
+    covered.top = Math.max(plate.getBoundingClientRect().bottom, parseFloat(getComputedStyle(foe).top) + 54, high ? box.bottom : 0) + 6;
+    covered.right = high ? 0 : w - box.left + 6;
+    covered.bottom = h - Math.min(...[...belt.querySelectorAll('.slot')].map((s) => s.getBoundingClientRect().top)) + 6;
+  }
+
   let slow = 0;
   function update(dt) {
     const { hero } = game;
@@ -131,6 +144,7 @@ export function createHud(root, art, maps, act) {
     slow -= dt;
     if (slow > 0) return;
     slow = 0.2;
+    measure();
     write(name, hero.name);
     write(rank, `Level ${hero.level} ${classOf(hero).name.toLowerCase()}`);
     write(place, LEVELS[levelAt(game.me.to.x, game.me.to.y)].name);
@@ -154,7 +168,6 @@ export function createHud(root, art, maps, act) {
     const line = el('p', { class: tone }, text);
     log.append(line);
     while (log.children.length > 30) log.firstChild.remove();
-    log.scrollTop = log.scrollHeight;
     setTimeout(() => line.classList.add('old'), 7000);
   }
   function toast(text, big = '') {
@@ -168,5 +181,5 @@ export function createHud(root, art, maps, act) {
     hint.hidden = !text;
     if (text) write(hint, text);
   }
-  return { begin, update, say, toast, guide };
+  return { begin, update, say, toast, guide, covered };
 }

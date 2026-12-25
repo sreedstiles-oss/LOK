@@ -62,23 +62,26 @@ export function createRenderer(canvas, area, atlas) {
     else if (e.type === 'travel') effects = [];
   }
 
-  function draw(game, scale, dt, hover) {
+  // `covered` is how much the controls hide at each side of the screen, in canvas pixels.
+  function draw(game, scale, dt, hover, covered = { top: 0, right: 0, bottom: 0, left: 0 }) {
     const w = canvas.width / scale, h = canvas.height / scale;
     const { world, me } = game;
     const hero = position(me);
     const level = LEVELS[levelAt(me.to.x, me.to.y)];
     const dark = !!level.dark;
     const snap = (v) => Math.round(v * scale) / scale;
-    // The view stays inside the level when the level is larger than the screen.
-    const camera = (at, size, first, last) => {
-      const lo = first * T, hi = (last + 1) * T;
+    // The view stays inside the level when the level is larger than the screen,
+    // but goes past its edge by as much as the controls cover there, so the
+    // hero never ends up under them.
+    const camera = (at, size, first, last, before, after) => {
+      const lo = first * T - before / scale, hi = (last + 1) * T + after / scale;
       if (hi - lo <= size) return (lo + hi - size) / 2;
       return Math.max(lo, Math.min(hi - size, (at + 0.5) * T - size / 2));
     };
     shake = Math.max(0, shake - dt * 4);
     const jolt = calm.matches ? 0 : shake * 6;
-    const left = snap(camera(hero.x, w, level.x0, level.x1) + (Math.random() - 0.5) * jolt);
-    const top = snap(camera(hero.y, h, level.y0, level.y1) + (Math.random() - 0.5) * jolt);
+    const left = snap(camera(hero.x, w, level.x0, level.x1, covered.left, covered.right) + (Math.random() - 0.5) * jolt);
+    const top = snap(camera(hero.y, h, level.y0, level.y1, covered.top, covered.bottom) + (Math.random() - 0.5) * jolt);
     view = { scale, left, top };
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -92,7 +95,7 @@ export function createRenderer(canvas, area, atlas) {
     const x0 = Math.max(level.x0, Math.floor(left / T)), y0 = Math.max(level.y0, Math.floor(top / T));
     const x1 = Math.min(level.x1, Math.floor((left + w) / T) + 1), y1 = Math.min(level.y1, Math.floor((top + h) / T) + 1);
     const known = (x, y) => !dark || game.explored[world.key(x, y)];
-    const seen = (x, y) => !dark || game.visible.has(world.key(x, y));
+    const seen = (x, y) => x >= level.x0 && x <= level.x1 && y >= level.y0 && y <= level.y1 && (!dark || game.visible.has(world.key(x, y)));
     const look = (x, y) => {
       const l = looks[area.cells[y][x]], k = world.key(x, y);
       return world.found.has(k) ? l.found : game.doors.has(k) ? l.ajar : l.shut;
@@ -157,7 +160,7 @@ export function createRenderer(canvas, area, atlas) {
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
-    for (const f of game.folk) if (f.npc) drawFolkMark(game, f);
+    for (const f of game.folk) if (f.npc && seen(f.to.x, f.to.y)) drawFolkMark(game, f);
 
     const goal = game.path.at(-1);
     if (goal && !game.order) {

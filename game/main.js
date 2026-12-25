@@ -243,7 +243,8 @@ function start(art, revived) {
     // Small steps keep fast fights fair on slow machines.
     for (let left = dt; left > 0; left -= 0.034) update(scene, Math.min(left, 0.034), { dx: Math.sign(dx), dy: Math.sign(dy), run });
     for (const e of scene.events.splice(0)) report(e);
-    renderer.draw(scene, settings.zoom, waiting ? 0 : real, hover && playing() ? renderer.cellAt(hover.x, hover.y) : null);
+    const covered = game && Object.fromEntries(Object.entries(hud.covered).map(([side, px]) => [side, px * dpr()]));
+    renderer.draw(scene, settings.zoom, waiting ? 0 : real, hover && playing() ? renderer.cellAt(hover.x, hover.y) : null, covered || undefined);
     if (game) { hud.update(real); teach(); }
   };
   requestAnimationFrame(frame);
@@ -257,7 +258,7 @@ function start(art, revived) {
     const copy = await c.read().catch(() => null);
     if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(current(copy));
   });
-  if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings };
+  if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings, renderer };
 }
 
 // The town with no hero in it, for the first screen.
