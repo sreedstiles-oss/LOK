@@ -7,7 +7,7 @@
 
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
-import { BASES } from './rules/items.js';
+import { BASES, POTIONS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
 import { isSafe, START } from './rules/places.js';
 import { createGame, look } from './rules/sim.js';
@@ -71,6 +71,7 @@ export function fromSave(area, saved) {
   for (const k of save.found) world.found.add(k);
   const hero = structuredClone(save.hero);
   hero.cooldowns ??= {};
+  for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
   delete hero.status?.enchant; // a knight's spell, once
   for (const place of ['bag', 'locker']) hero[place] = (hero[place] ?? []).filter((i) => {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);

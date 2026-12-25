@@ -3,7 +3,7 @@
 import { alive, kindOf, purse } from '../rules/combat.js';
 import { classOf, gateOf, xpFor } from '../rules/hero.js';
 import { POTIONS } from '../rules/items.js';
-import { currentQuest, isVisible, questReady } from '../rules/sim.js';
+import { currentQuest, isVisible, questReady, stairHere } from '../rules/sim.js';
 import { LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
@@ -76,10 +76,13 @@ export function createHud(root, art, maps, act) {
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
+    // Holds its place while hidden, so nothing moves when it comes and goes.
+    const stair = slot('E', 'stairs', 'Take the stair', () => act.climb(), { class: 'stair' });
     belt.replaceChildren(
       el('div', { class: 'row' }, slot('Space', 'attack', 'Attack the nearest foe', () => act.attack(), { class: 'main' }).node, slots.map((s) => s.node)),
-      el('div', { class: 'row' }, potions.map((p) => p.node)));
+      el('div', { class: 'row' }, stair.node, potions.map((p) => p.node)));
     belt.potions = potions;
+    belt.stair = stair;
   }
 
   let slow = 0;
@@ -109,6 +112,12 @@ export function createHud(root, art, maps, act) {
       const n = hero.bag.find((i) => i.base === p.base)?.qty ?? 0;
       write(p.count, String(n));
       p.node.classList.toggle('dry', !n);
+    }
+    const stair = stairHere(game);
+    belt.stair.node.classList.toggle('away', !stair);
+    if (stair) {
+      write(belt.stair.count, stair.way === 'up' ? 'Go up' : 'Go down');
+      belt.stair.node.setAttribute('aria-label', `${belt.stair.count.textContent} to ${LEVELS[levelAt(stair.x, stair.y)].name.toLowerCase()}`);
     }
     const m = alive(game.target) && isVisible(game, game.target) ? game.target : null;
     foe.hidden = !m;

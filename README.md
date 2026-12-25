@@ -56,6 +56,9 @@ graveyard. Its creatures, its places and the ice dragon in its far corner are
 from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its map
 (`game/rules/underworld.js`), levels, health and treasure are new.
 
+Stairs, ropes and pits are taken with a button that shows while the hero stands
+on one, or the E key. Walking over them does nothing.
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
 the original's five spells. The returning hammer and the returning axe can be

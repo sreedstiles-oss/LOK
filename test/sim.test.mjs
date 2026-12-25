@@ -8,7 +8,7 @@ import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
-import { attack, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
@@ -255,15 +255,22 @@ test('the vow heals three quarters, cures poison and soaks up a tenth, then has 
   assert.equal(hero.hp, 5);
 });
 
-test('balm heals a fifth a second for five seconds, the elixir fills everything, and both make you wait', () => {
+test('balm heals a fifth five times, three quarters of a second apart, the elixir fills everything, and both make you wait', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   Object.assign(hero, { hp: 1, mp: 0 });
   game.calm = 0;
   quaff(game, 'balm');
-  run(game, 2);
-  assert.ok(Math.abs(hero.hp - (1 + hero.maxHp * 0.4)) < 2, `${hero.hp}`);
-  run(game, 3.2);
+  let ticks = 0;
+  for (let t = 0; t < 5; t += 0.05) {
+    const { hp } = hero;
+    run(game, 0.05);
+    if (hero.hp - hp > hero.maxHp * 0.15) ticks++;
+    if (Math.abs(t - 0.65) < 0.01) assert.equal(ticks, 0);
+    if (Math.abs(t - 0.8) < 0.01) assert.equal(ticks, 1);
+  }
+  assert.equal(ticks, 5);
   assert.equal(hero.hp, hero.maxHp);
+  assert.ok(hero.cooldowns.balm > 6.8 && hero.cooldowns.balm < 7.2);
   hero.hp = 1;
   quaff(game, 'balm');
   assert.ok(!hero.status.balm);
@@ -435,9 +442,36 @@ test('the Trog has a stair and a rope, and each works both ways', real, () => {
     assert.equal(ways.length, 2);
     for (const cell of ways.flat()) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
     assert.ok(reach(world).has(world.key(...at)), `by ${only[1]}`);
-    assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1] });
-    assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1] });
+    assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1], way: 'down' });
+    assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1], way: 'up' });
   }
+});
+
+test('stairs are walked over, and taken only when asked', real, () => {
+  // The one in the passage by the third level's garden, which has no way round.
+  const world = createWorld(load());
+  const game = createGame(world, createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  const [x, y] = [95, 71];
+  travel(game, { x: x + 2, y });
+  walkTo(game, { x: x - 2, y });
+  run(game, 3);
+  assert.deepEqual(game.me.to, { x: x - 2, y });
+  climb(game);
+  assert.deepEqual(game.me.to, { x: x - 2, y });
+  walkTo(game, { x, y });
+  run(game, 2);
+  assert.deepEqual(game.me.to, { x, y });
+  climb(game);
+  const below = { ...game.me.to };
+  assert.notDeepEqual(below, { x, y });
+  climb(game); // too soon after the first
+  assert.deepEqual(game.me.to, below);
+  run(game, 1);
+  // Something came to stand at the other end meanwhile.
+  const m = spawn(game, 'orc', { x, y });
+  climb(game);
+  assert.deepEqual(game.me.to, { x, y });
+  assert.ok(m.to.x !== x || m.to.y !== y);
 });
 
 test('the ring in the square opens on a first visit', real, () => {

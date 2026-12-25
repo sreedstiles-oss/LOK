@@ -73,6 +73,10 @@ button { cursor: pointer; }
 .slot.elixir { background: #1d3f73; border-color: var(--fine); }
 .slot.elixir:active { background: #3673d9; }
 .slot.small.dry { color: #5d6a6d; }
+.slot.stair { padding: 3px 11px 17px; background: var(--plaster); border-color: #fff; color: #1c1408; }
+.slot.stair:hover, .slot.stair:active { background: #fff; }
+.slot.stair.away { visibility: hidden; }
+.slot.stair .count { left: 0; right: 0; text-align: center; text-shadow: none; font-size: 14px; }
 .doors { justify-self: end; display: flex; gap: 5px; }
 .doors button { position: relative; width: 48px; height: 48px; padding: 9px; background: var(--slate); border: 2px solid var(--edge); }
 .doors button:hover { border-color: var(--plaster); }
@@ -180,7 +184,7 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .hint { bottom: 240px; }
 }
 @media (pointer: coarse) {
-  .slot.potion { width: 72px; height: 72px; padding: 10px; }
+  .slot.potion, .slot.stair { width: 68px; height: 68px; }
 }
 @media (max-width: 700px) {
   body { font-size: 16px; }
@@ -192,7 +196,7 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .foe { top: 172px; left: 10px; translate: none; width: 200px; }
   .status { top: calc(100% + 4px); }
   .bottom { inset: auto 6px max(20px, env(safe-area-inset-bottom)); gap: 6px; grid-template-columns: 1fr; }
-  .log { max-height: 62px; margin-right: 164px; font-size: 15px; }
+  .log { max-height: 62px; margin-right: 154px; font-size: 15px; }
   .belt { position: relative; justify-items: stretch; }
   .row { gap: 4px; }
   .row .slot { flex: 1; width: auto; max-width: 56px; height: 48px; padding: 6px 4px; }
@@ -201,8 +205,10 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .doors button { width: 37px; height: 48px; padding: 6px 4px; }
   .row .slot.small { flex: none; width: 46px; }
   /* Alone above the rest, under the right thumb. */
-  .row .slot.potion { position: absolute; right: 0; bottom: calc(100% + 10px); width: 80px; max-width: none; height: 80px; padding: 10px; }
-  .row .slot.elixir { right: 90px; width: 64px; height: 64px; }
+  .row .slot.potion, .row .slot.stair { position: absolute; right: 0; bottom: calc(100% + 10px); width: 68px; max-width: none; height: 68px; }
+  .row .slot.potion { padding: 9px; }
+  .row .slot.stair { right: 156px; padding: 4px 14px 20px; }
+  .row .slot.elixir { right: 78px; }
   .slot.potion .count { font-size: 19px; right: 6px; bottom: 3px; }
   .hint { bottom: 226px; }
   .toasts { top: 30%; }

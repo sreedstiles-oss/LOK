@@ -65,14 +65,14 @@ export function createWorld(area, links = LINKS) {
 
   const stairs = new Map();
   for (const [a, b] of links) {
-    stairs.set(key(...a), { x: b[0], y: b[1] });
-    stairs.set(key(...b), { x: a[0], y: a[1] });
+    stairs.set(key(...a), { x: b[0], y: b[1], way: 'down' });
+    stairs.set(key(...b), { x: a[0], y: a[1], way: 'up' });
   }
 
-  // How much a route avoids a cell. Stairs, fire and water are only used on purpose.
+  // How much a route avoids a cell. Fire and water are only used on purpose.
   const cost = (x, y) => {
     const t = at(x, y);
-    return stairs.has(key(x, y)) ? 60 : t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
+    return t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
   };
 
   // A straight look from one cell to another. `doors` are the ones standing open.

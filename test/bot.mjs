@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
-import { createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
+import { climb, createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
@@ -136,6 +136,8 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const { x, y } = game.me.to;
       let n = steps.get(world.key(x, y));
       if (n === undefined || stuck > 6) { steps = flow(goal, true); n = steps.get(world.key(x, y)); stuck = 0; if (n === undefined) return false; }
+      const link = world.stairs.get(world.key(x, y));
+      if (link && steps.get(world.key(link.x, link.y)) === n - 1) { climb(game); if (!tick(11)) return false; continue; }
       let at = { x, y }, next = null, first = null;
       // Look a few cells ahead so walking is smooth.
       for (let i = 0; i < 6; i++) {
@@ -149,16 +151,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         next = found; at = found; first ??= found; n--;
         if (world.stairs.has(world.key(at.x, at.y)) || world.at(at.x, at.y).solid) break;
       }
-      if (!next) { // standing on the stair that has to be taken: step off and on again
-        const link = world.stairs.get(world.key(x, y));
-        if (!link) { stuck = 99; tick(10); continue; }
-        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => world.canStep(x, y, a, b)) ?? [0, 0];
-        walkTo(game, { x: x + dx, y: y + dy });
-        if (!tick(8)) return false;
-        walkTo(game, { x, y });
-        if (!tick(8)) return false;
-        continue;
-      }
+      if (!next) { stuck = 99; tick(10); continue; }
       walkTo(game, next);
       // Routes shy away from water. Where the way leads through it, steer.
       const swim = game.path.length > 8;

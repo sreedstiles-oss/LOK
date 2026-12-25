@@ -5,7 +5,7 @@ import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
-import { actAt, attack, attackNearest, createGame, nextTarget, quaff, rise, talkTo, update, use } from './rules/sim.js';
+import { actAt, attack, attackNearest, climb, createGame, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
 import { PORTALS } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
@@ -62,6 +62,7 @@ function start(art, revived) {
     ability: (i) => cast(i),
     attack: () => attackNearest(game),
     quaff: (base) => quaff(game, base),
+    climb: () => { if (playing()) climb(game); },
   });
   const panels = createPanels($('panels'), art, maps, {
     settings, maxZoom,
@@ -154,6 +155,7 @@ function start(art, revived) {
   addEventListener('pointerdown', wakeAudio);
 
   function greet() {
+    if (stairHere(game)) { climb(game); return; }
     const ring = PORTALS.find((p) => p.at[0] === game.me.to.x && p.at[1] === game.me.to.y);
     if (ring) { release(); panels.show('portal', ring); return; }
     const far = (f) => Math.hypot(f.npc.front[0] - game.me.to.x, f.npc.front[1] - game.me.to.y);

@@ -72,8 +72,8 @@ export const BASES = {
 // The two potions every hero has. They never run out, but each needs time to
 // fill again. How they work is as a player remembers the original's. ESTIMATE: the waits.
 export const POTIONS = {
-  balm: { name: 'Balm', icon: 'balm', cooldown: 30, time: 5, share: 0.2, text: 'Heals 20% of your health every second for 5 seconds. Ready again after 30 seconds.' },
-  elixir: { name: 'Elixir', icon: 'manapotion', cooldown: 180, text: 'Fills your health, mana and stamina at once. Ready again after 3 minutes.' },
+  balm: { name: 'Balm', icon: 'balm', cooldown: 12, time: 3.75, every: 0.75, share: 0.2, text: 'Heals 20% of your health every ¾ second, five times. Ready again after 12 seconds.' },
+  elixir: { name: 'Elixir', icon: 'manapotion', cooldown: 20, text: 'Fills your health, mana and stamina at once. Ready again after 20 seconds.' },
 };
 
 export const MOD_NAMES = {

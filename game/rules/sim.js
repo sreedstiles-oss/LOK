@@ -18,7 +18,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
   const game = {
     world, hero, rng: random,
     me: mover(classOf(hero).sprites[hero.body], at[0], at[1]),
-    time: 0, calm: 10, swing: 0, pushing: 0,
+    time: 0, calm: 10, swing: 0, pushing: 0, landed: -1,
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
     doors: new Map(), // cell key -> seconds until it closes
@@ -240,7 +240,17 @@ function recall(game) {
   sound(game, 'portal');
 }
 
+// Whoever stands where the hero is about to arrive steps aside.
+function makeRoom(game, to) {
+  const m = game.occupied(to.x, to.y);
+  if (!m) return;
+  const free = passable(game, m);
+  const spot = DIRS.map(([dx, dy]) => ({ x: to.x + dx, y: to.y + dy, dx, dy })).find((c) => game.world.canStep(to.x, to.y, c.dx, c.dy) && free(c.x, c.y));
+  place(m, spot ?? m.home);
+}
+
 export function travel(game, to) {
+  makeRoom(game, to);
   place(game.me, to);
   game.path = [];
   game.order = null;
@@ -325,7 +335,11 @@ function clocks(game, dt) {
   tick(game, 'swing');
   for (const k of Object.keys(hero.cooldowns)) tick(hero.cooldowns, k);
   const poisoned = hero.status.poison > 0;
-  if (hero.status.balm) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * POTIONS.balm.share * Math.min(dt, hero.status.balm));
+  if (hero.status.balm) {
+    const { every, share } = POTIONS.balm;
+    const due = (left) => Math.ceil(Math.max(0, left) / every);
+    for (let n = due(hero.status.balm) - due(hero.status.balm - dt); n > 0; n--) heal(game, hero.maxHp * share);
+  }
   for (const k of Object.keys(hero.status)) {
     hero.status[k] -= dt;
     if (hero.status[k] <= 0) {
@@ -434,14 +448,20 @@ function inReach(game, m, range) {
   return world.canStep(me.to.x, me.to.y, m.to.x - me.to.x, m.to.y - me.to.y);
 }
 
+// The stair, rope or pit under the hero's feet. Walking over one does nothing:
+// it is taken with `climb`.
+export const stairHere = ({ world, me }) => world.stairs.get(world.key(me.to.x, me.to.y));
+export function climb(game) {
+  const stair = stairHere(game);
+  // The other end is a stair too. A hasty second tap must not lead straight back.
+  if (!stair || game.over || game.time < game.landed + 0.5) return;
+  sound(game, 'stairs');
+  travel(game, stair);
+  game.landed = game.time;
+}
+
 function arrive(game, { x, y }) {
   const { world, hero, rng } = game;
-  const link = world.stairs.get(world.key(x, y));
-  if (link) {
-    sound(game, 'stairs');
-    travel(game, link);
-    return true;
-  }
   look(game);
   collect(game, { x, y });
   for (const [dx, dy] of DIRS) {
@@ -450,7 +470,6 @@ function arrive(game, { x, y }) {
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
   if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
-  return false;
 }
 
 function collect(game, at) {
@@ -616,7 +635,7 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !isSafe(x, y)
-      && !world.stairs.has(world.key(x, y)) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y);
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y);
   };
 }
 

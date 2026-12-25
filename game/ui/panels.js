@@ -359,7 +359,7 @@ export function createPanels(root, art, maps, hooks) {
     };
     const asked = sure;
     sure = false;
-    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
+    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Take a stair, or talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
         el('p', { class: 'dim' }, 'The game waits while a panel is open, and saves by itself.'),

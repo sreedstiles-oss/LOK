@@ -7,7 +7,8 @@ export const TEMPLE = [31, 9];
 
 // The original files don't say where stairs lead, but the levels line up: each
 // stair down from the island has its twin 43 rows below, and each stair down
-// inside the dungeon has its twin 35 columns to the right.
+// inside the dungeon has its twin 35 columns to the right. Each pair is the
+// upper end, then the lower.
 export const LINKS = [
   [[25, 7], [25, 50]], [[42, 32], [42, 75]], [[7, 35], [7, 78]],
   [[15, 46], [50, 46]], [[28, 64], [63, 64]], [[7, 82], [42, 82]],
@@ -15,7 +16,7 @@ export const LINKS = [
   [[66, 74], [101, 74]], [[60, 71], [95, 71]],
   [[81, 60], [116, 60]], [[102, 60], [137, 60]], [[104, 82], [139, 82]],
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
-  [[25, 19], [125, 71]], // up to the locker room over the bank
+  [[125, 71], [25, 19]], // up to the locker room over the bank
   [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
   [[16, 79], [52, 79]], // the rope on the other side of the shrine, up to the Trog
   // New, not in the original: a plain stair from the second level to the Trog.
