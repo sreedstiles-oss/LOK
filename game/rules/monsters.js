@@ -1,6 +1,6 @@
 // Every creature is a level plus multipliers, so the whole game can be retuned
 // from `base`. Flags: undead, silver (only silver or blunt bites fully), poison,
-// ranged, magic, fast, swims, charges, unseen (until it is close), fireproof.
+// ranged, magic, fast, swims, charges, unseen (until it is close), fireproof, iceproof.
 // `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -45,6 +45,17 @@ export const MONSTERS = {
   trollveteran: M(197, 'troll veteran', 11, { hp: 1.25, dmg: 1.05, def: 1, opens: true, like: 'troll' }),
   spectre: M(13, 'spectre', 11, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, ...undead }),
 
+  // The underworld's own. The kinds are the original's.
+  rat: M(75, 'rat', 8, { hp: 0.6, dmg: 0.7, speed: 3.8 }),
+  spirit: M(14, 'spirit', 9, { hp: 0.8, magic: 'curse', ranged: 5, dmg: 0.8, ...undead }),
+  cobra: M(8, 'cobra', 9, { hp: 0.8, dmg: 0.8, poison: true, speed: 3.6 }),
+  blackcroc: M(15, 'river crocodile', 10, { hp: 1.2, swims: true, speed: 2.8, like: 'crocodile' }),
+  deadtiger: M(16, 'grey tiger', 10, { hp: 0.9, speed: 4.2, like: 'tiger' }),
+  hippo: M(91, 'hippo', 11, { hp: 1.5, dmg: 1.3, swims: 'only', speed: 2.4, interval: 2 }),
+  mummy: M(195, 'mummy', 11, { hp: 1.3, speed: 2, ...undead }),
+  sandwyrm: M(79, 'sandwyrm', 11, { hp: 1.3, def: 1, charges: true }),
+  demon: M(27, 'demon', 12, { hp: 1.2, def: 1, magic: 'fire', ranged: 5, dmg: 0.9, fireproof: true }),
+
   // 'choice' is one of a list. What they drop follows the original's lists.
   trog: M(57, 'Trog', 7, { boss: true, hp: 3, dmg: 1, xp: 5000, special: 'slam', opens: true, loot: [
     { base: 'ytrill', qty: 1 },
@@ -54,6 +65,17 @@ export const MONSTERS = {
   ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 3.6, dmg: 1, magic: 'curse', ranged: 7, special: 'storm', opens: true, loot: [
     { base: 'returnhammer', plus: 2 },
     { base: 'magerobe', plus: 3, name: 'Star robe', mods: { mp: 20, magic: 2 } },
+  ] }),
+  // He is a weak fighter who knocks people down, and has a shield ring.
+  ratking: M(208, 'Rat King', 9, { boss: true, hp: 2.2, dmg: 0.8, special: 'slam', loot: [
+    { base: 'ring', name: 'Shield ring', mods: { ac: 3 } },
+  ] }),
+  // From the original: where she lies, and an ice storm for anyone she sees.
+  // Her hoard is new.
+  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 9.5, dmg: 1.75, magic: 'ice', iceproof: true, special: 'breath', speed: 3.2, sight: 9, loot: [
+    { base: 'amulet', name: 'Ankh of Osiris', mods: { con: 3, hp: 30, regen: 2 } },
+    { base: 'greatbow', plus: 3, name: 'Poacher’s bow' },
+    { choice: [{ base: 'archrobe', plus: 3 }, { base: 'crystalgloves', plus: 2 }, { base: 'steelboots', plus: 4 }, { base: 'winghelm', plus: 4 }] },
   ] }),
   dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, special: 'breath', speed: 3.4, sight: 9, loot: [
     { base: 'agate', qty: 1 },

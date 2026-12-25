@@ -221,7 +221,7 @@ const EFFECTS = {
           sound(game, 'boom');
         }
         for (const foe of hit) {
-          if (a.look === 'fire' && kindOf(foe).fireproof) { float(game, foe, 'fireproof', 'miss'); wake(game, foe); }
+          if (kindOf(foe)[`${a.look}proof`]) { float(game, foe, `${a.look}proof`, 'miss'); wake(game, foe); }
           else hurt(game, foe, foe === m ? damage : damage * 0.7, 'spell');
         }
       } });

@@ -19,7 +19,7 @@ export function createPanels(root, art, maps, hooks) {
   const veil = el('div', { class: 'veil', hidden: true, onpointerdown: (e) => { if (e.target === veil && !open?.stay) close(); } }, box);
   root.append(veil);
 
-  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, advice, locker, forge: smithy, knighthood, agate, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -179,6 +179,16 @@ export function createPanels(root, art, maps, hooks) {
     const { hero } = game;
     return service(npc, hero.level < 5 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.', 'Heal me', healPrice(hero));
   }
+  function osiris(npc) {
+    return service(npc, game.slain.has('icedragon')
+      ? 'The ice dragon is dead, and the dead sleep better for it. She will be back. Here, everything comes back.'
+      : 'You are not dead, so this is a visit. Good. We ask nothing of visitors now. Rest here when you need to, and leave by the ring.', 'Be made whole', 0);
+  }
+  function anubis(npc) {
+    return { title: npc.name, body: [
+      el('p', { class: 'speech' }, 'I show the way. Take the road east and the second bridge south, by the pyramid. Beyond the tiger woods, in the far corner, lies the ice dragon. Ice does nothing to her, and when the ground turns pale, move.'),
+      el('p', { class: 'speech' }, 'Stay out of the river, for the hippos’ sake. And the rats north of the road have a king. He hides behind a wall that isn’t one.')] };
+  }
   function rest(npc) {
     return service(npc, 'There’s ale, there’s talk, and there’s a bed upstairs if you want it.', 'Sleep until you’re whole', bedPrice(game.hero));
   }
@@ -190,6 +200,7 @@ export function createPanels(root, art, maps, hooks) {
       'The ring in the square goes to every other ring, down to the fourth level. It doesn’t ask if you’re ready.',
       'Skeletons don’t mind daggers or arrows much. They mind a mace.',
       'The ring that brings you home will take you back again, if you use a second one here.',
+      'There’s a graveyard in the east of the island, past the marsh. Stand in the middle and you can go below, and come back. Bring a strong arm: the ice dragon is down there.',
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
       'Wights and wraiths would rather curse you from across the room. Don’t give them the room.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
@@ -265,14 +276,26 @@ export function createPanels(root, art, maps, hooks) {
   function portal(here) {
     const about = ({ id, at: [x, y] }) => {
       if (id === 'town') return 'Safe';
+      if (id === 'under') return 'The underworld. Safe in the temple, monsters of level 8 to 12 outside it';
+      if (id === 'grave') return 'Kesmai, in the wild east of the island';
       const near = SPAWNS.filter(({ box: [x0, y0, x1, y1], water }) => !water && x >= x0 && x <= x1 && y >= y0 && y <= y1);
       const levels = near.flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level));
       return `${LEVELS[levelAt(x, y)].name}. Monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
     };
     const go = (p) => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
+    if (here.only) {
+      const below = PORTALS.find((p) => p.id === here.only);
+      return { title: here.name, body: [
+        el('p', { class: 'speech' }, 'Someone cut words into the stone between the graves: urruku ya zi xul.'),
+        el('p', {}, `They lead to the underworld. You go in alive, with all you carry, and you can leave whenever you like. The creatures there are level 8 to 12, and their ruler is worse. You are level ${game.hero.level}.`),
+        el('div', { class: 'actions' }, button('Say the words', () => go(below), { class: 'action main' }))] };
+    }
+    const shut = (p) => p.id === 'under' && !game.explored[game.world.key(...p.at)];
+    const ways = PORTALS.filter((p) => p.id !== here.id && !shut(p) && (!p.only || p.only === here.id));
     return { title: here.name, body: [
       el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
-      el('div', { class: 'rows' }, PORTALS.filter((p) => p.id !== here.id).map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))] };
+      el('div', { class: 'rows' }, ways.map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p))))),
+      PORTALS.some(shut) && el('p', { class: 'dim' }, 'One ring is missing: the underworld’s. The way there is the graveyard, in the east of the island. After a first visit it is listed here.')] };
   }
 
   // ---- the hero ----

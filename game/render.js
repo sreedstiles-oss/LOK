@@ -152,6 +152,8 @@ export function createRenderer(canvas, area, atlas) {
       ctx.fillRect(left, top, w, h);
     }
 
+    if (level.tint) { ctx.fillStyle = level.tint; ctx.fillRect(left, top, w, h); }
+
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
@@ -223,7 +225,7 @@ export function createRenderer(canvas, area, atlas) {
     const [x, y] = centre({ x: p.at[0], y: p.at[1] });
     for (let i = 0; i < 3; i++) {
       const t = calm.matches ? i / 3 : (game.time * 0.5 + i / 3) % 1;
-      ctx.strokeStyle = `rgba(120,220,255,${1 - t})`;
+      ctx.strokeStyle = `rgba(${p.only ? '205,150,255' : '120,220,255'},${1 - t})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);

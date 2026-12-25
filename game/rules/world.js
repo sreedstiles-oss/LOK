@@ -2,6 +2,7 @@
 // Nothing here touches the page, so it runs under Node as well.
 
 import { ADDED, GAPS, LINKS } from './places.js';
+import { LEGEND, ROWS, TOP } from './underworld.js';
 
 export const DIRS = [
   [0, -1], [1, 0], [0, 1], [-1, 0],
@@ -12,15 +13,19 @@ const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil/; // blo
 
 export const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-// The original map with the game's own additions laid on top.
+// The original map with the game's own additions: tiles laid over it, and the
+// underworld in new rows below it.
 export function furnish(area) {
   const stacks = [...area.stacks], cells = area.cells.map((row) => [...row]);
-  for (const { at: [x, y], tile } of ADDED) {
-    const id = Object.keys(area.tiles).find((i) => area.tiles[i].name === tile);
-    if (!id) throw new Error(`The area has no tile called ${tile}`);
-    cells[y][x] = stacks.push([...stacks[cells[y][x]], Number(id)]) - 1;
-  }
-  return { ...area, stacks, cells };
+  const tile = (name) => {
+    const id = Object.keys(area.tiles).find((i) => area.tiles[i].name === name);
+    if (!id) throw new Error(`The area has no tile called ${name}`);
+    return Number(id);
+  };
+  for (const { at: [x, y], tile: name } of ADDED) cells[y][x] = stacks.push([...stacks[cells[y][x]], tile(name)]) - 1;
+  const stackOf = Object.fromEntries(Object.entries(LEGEND).map(([sign, names]) => [sign, stacks.push(names.map(tile)) - 1]));
+  ROWS.forEach((row, i) => { cells[TOP + i] = Array.from({ length: area.width }, (_, x) => stackOf[row[x] ?? '#']); });
+  return { ...area, height: cells.length, stacks, cells };
 }
 
 export function createWorld(area, links = LINKS) {

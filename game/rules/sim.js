@@ -82,7 +82,7 @@ function fill(game) {
 }
 const b2 = ([x, y]) => ({ x, y });
 
-// Every cell the hero can get to, by foot, stair or swimming, with secret doors open.
+// Every cell the hero can get to, by foot, stair, portal or swimming, with secret doors open.
 export function reach(world, { secrets = true, swim = true } = {}) {
   const pass = (x, y) => { const t = world.at(x, y); return (!t.solid || (secrets && t.secret)) && (swim || !t.water); };
   const seen = new Set([world.key(...START)]);
@@ -93,6 +93,7 @@ export function reach(world, { secrets = true, swim = true } = {}) {
       .map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
     const link = world.stairs.get(world.key(x, y));
     if (link) next.push(link);
+    if (PORTALS.some((p) => p.at[0] === x && p.at[1] === y)) next.push(...PORTALS.map((p) => b2(p.at)));
     for (const c of next) {
       const k = world.key(c.x, c.y);
       if (!seen.has(k)) { seen.add(k); todo.push(c); }
@@ -679,7 +680,7 @@ function special(game, m) {
       const along = (cx * vx + cy * vy) / len, side = Math.abs(cx * vy - cy * vx) / len;
       return along > 0 && along <= 7 && side <= 0.6 + along * 0.45 && world.sees(m.to.x, m.to.y, c.x, c.y);
     });
-    warn(cone, 1.3, 2.1, 'fire');
+    warn(cone, 1.3, 2.1, kind.magic ?? 'fire');
     m.stun = 1.4;
     m.special = 6 + rng() * 3;
   }

@@ -48,6 +48,14 @@ teleporter in the town square. The original's portals led to other lands. Here
 they join up with the one in town. The tiles for both are laid over the map by
 `furnish` in `game/rules/world.js`.
 
+The underworld is a place to visit, not a punishment. In the original, heroes
+who died too often were sent there to win back their bodies by long quests.
+Here, falling costs a tenth of the hero's gold and a little experience, and the
+priest calls them back. The way down is the original's, the middle of the
+graveyard. Its creatures, its places and the ice dragon in its far corner are
+from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its map
+(`game/rules/underworld.js`), levels, health and treasure are new.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
 moves that cost stamina other than kicks, the knight's Shield bash, and most of
 level 4's ordinary monsters are new.

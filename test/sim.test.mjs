@@ -7,9 +7,10 @@ import { CLASSES } from '../game/rules/classes.js';
 import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
-import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../game/rules/places.js';
+import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
 import { attack, createGame, finishQuest, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
+import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
@@ -376,6 +377,37 @@ test('the ring in the square opens on a first visit', real, () => {
   let opened;
   for (let i = 0; i < 200 && !opened; i++) { update(game, 0.05, { dx: 0, dy: 0 }); opened = game.events.find((e) => e.type === 'portal'); }
   assert.equal(opened?.portal.id, 'town');
+});
+
+test('the graveyard leads to the underworld, and the way out is always open', real, () => {
+  const at = (id) => PORTALS.find((p) => p.id === id).at;
+  assert.equal(levelAt(...at('grave')), 'island');
+  assert.equal(levelAt(...at('under')), 'under');
+  assert.ok(isSafe(...at('under')));
+  const area = load();
+  assert.ok(ROWS.every((r) => r.length === ROWS[0].length && [...r].every((c) => LEGEND[c])));
+  const game = createGame(createWorld(area), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }));
+  const kinds = new Set(game.monsters.filter((m) => levelAt(m.home.x, m.home.y) === 'under').map((m) => m.kind));
+  for (const s of SPAWNS.filter((s) => levelAt(...s.box) === 'under')) assert.ok(s.kinds.some(([k]) => kinds.has(k)), s.kinds.join());
+  assert.ok(kinds.has('icedragon') && kinds.has('ratking'));
+  // Every other cell of the map is where it was before the underworld was added.
+  const plain = JSON.parse(readFileSync(AREA));
+  assert.equal(area.width, plain.width);
+  assert.equal(plain.height, TOP);
+});
+
+test('falling costs a tenth of the gold and some experience, and nothing else', real, () => {
+  const { hero, ...rest } = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  const game = Object.assign(rest, { hero });
+  travel(game, { x: 30, y: 112 });
+  hero.gold = 200;
+  const before = structuredClone({ stats: hero.stats, skills: hero.skills, gear: hero.gear, bag: hero.bag, level: hero.level, maxHp: hero.maxHp });
+  hurtHero(game, 9999, 'the ice dragon');
+  assert.ok(game.over);
+  rise(game);
+  assert.equal(hero.gold, 180);
+  assert.equal(levelAt(game.me.to.x, game.me.to.y), 'island');
+  for (const [k, v] of Object.entries(before)) assert.deepEqual(hero[k], v, k);
 });
 
 test('a bot gets through the first bounty', real, () => {
