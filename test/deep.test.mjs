@@ -1,0 +1,167 @@
+// The UnderKingdom and Rift Glacier: what is new in them, and that neither
+// changes anything for a hero who stays above.
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { FAVOURS, MAX_LEVEL, addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
+import { armourShare, heroStrike } from '../game/rules/combat.js';
+import { BASES, info, make } from '../game/rules/items.js';
+import { MONSTERS } from '../game/rules/monsters.js';
+import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt } from '../game/rules/places.js';
+import { MINE, armed, createGame, free, sightOf, spawn, travel, update, useItem } from '../game/rules/sim.js';
+import { isDone, stock, trade } from '../game/rules/town.js';
+import { createWorld, furnish } from '../game/rules/world.js';
+import { fromSave, toSave } from '../game/save.js';
+import { AREA, hasArea, rngFrom } from './bot.mjs';
+
+const real = { skip: hasArea() ? false : 'needs game/area, see README' };
+const load = () => furnish(JSON.parse(readFileSync(AREA)));
+const who = (id) => NPCS.find((n) => n.id === id);
+function setup({ cls = 'fighter', seed = 2, level = 3 } = {}) {
+  const rng = rngFrom(seed);
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls, stats: rollStats(cls, rng) }), { populate: false, random: rng });
+  while (game.hero.level < level) gainXp(game.hero, xpFor(game.hero.level));
+  game.hero.hp = game.hero.maxHp;
+  return game;
+}
+const has = (game, base) => game.hero.bag.some((i) => i.base === base);
+
+test('heroes grow to level 35 and no further', () => {
+  const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(1)) });
+  for (let n = 0; n < 60; n++) gainXp(hero, xpFor(hero.level));
+  assert.equal(MAX_LEVEL, 35);
+  assert.equal(hero.level, 35);
+});
+
+test('armour above level 25 always helps, and never turns everything aside', () => {
+  const at = (ac, level) => armourShare({ ac, status: {}, level }, level);
+  for (const level of [26, 30, 35]) {
+    let last = -1;
+    for (let ac = 0; ac <= 300; ac += 20) { const now = at(ac, level); assert.ok(now > last && now < 0.75); last = now; }
+  }
+  assert.equal(at(100, 20), 0.62); // as before
+});
+
+test('every shop has goods for a hero of any level, and the strongest gear is sold only in the two deep lands', real, () => {
+  const setups = {};
+  for (const level of [3, 12, 24, 25, 26, 30, 35]) for (const n of NPCS.filter((s) => s.role === 'shop' && s.stock !== 'potions')) {
+    const game = setups[level] ??= setup({ level });
+    const deep = stock(game, n).filter((i) => info(i).deep);
+    if (n.deep) { if (n.stock !== 'jewels') assert.ok(deep.length, `${n.name} sells nothing deep`); }
+    else assert.deepEqual(deep.map((i) => i.base), [], n.name);
+  }
+  for (const s of SPAWNS) for (const [kind] of s.kinds) if (!['underkingdom', 'rift'].includes(landAt(s.box[0], s.box[1]))) assert.ok(MONSTERS[kind].level <= 25, kind);
+});
+
+test('the purple portal in Harper Woods leads to Kobold City, and the Overlord’s ring to the rift', real, () => {
+  for (const [from, to] of [['purple', 'koboldcity'], ['uklair', 'rifttown']]) {
+    const p = PORTALS.find((r) => r.id === from);
+    assert.equal(p.to, to);
+    assert.ok(p.hidden && PORTALS.some((r) => r.id === to && r.town));
+  }
+});
+
+test('the princess’s cell opens only with the key, and Googog sells it for 20,000', real, () => {
+  const game = setup({ level: 28 }), princess = who('princess'), googog = who('googog');
+  assert.equal(free(game, princess), princess.locked);
+  assert.ok(!game.slain.has('princess'));
+  game.hero.gold = 19999;
+  assert.ok(trade(game, googog));
+  game.hero.gold = 20000;
+  assert.equal(trade(game, googog), null);
+  assert.ok(game.hero.gold === 0 && has(game, 'cellkey'));
+  assert.equal(free(game, princess), null);
+  assert.ok(game.slain.has('princess') && !has(game, 'cellkey'));
+});
+
+test('King Kookoo’s potion works once, and a save remembers it', real, () => {
+  const game = setup({ cls: 'wizard', level: 28 }), { hero } = game, was = [hero.maxHp, hero.maxMp];
+  for (let n = 0; n < 2; n++) { addToBag(hero, make('kookoopotion')); useItem(game, hero.bag.find((i) => i.base === 'kookoopotion')); }
+  const after = [was[0] + FAVOURS.kookoo.hp, was[1] + FAVOURS.kookoo.mp];
+  assert.deepEqual([hero.maxHp, hero.maxMp], after);
+  assert.ok(has(game, 'kookoopotion'), 'the second is not wasted');
+  const { hero: back } = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.deepEqual([back.maxHp, back.maxMp], after);
+});
+
+test('Hummingbird is given once, only to whoever has the amulet, who keeps it', real, () => {
+  const game = setup({ level: 29 }), ghost = who('swordghost');
+  addToBag(game.hero, { base: 'amulet', mods: { hp: 5 } });
+  assert.ok(trade(game, ghost), 'any other amulet won’t do');
+  addToBag(game.hero, make('hummingbirdamulet'));
+  equip(game.hero, game.hero.bag.find((i) => i.base === 'hummingbirdamulet'));
+  assert.equal(trade(game, ghost), null);
+  assert.ok(has(game, 'hummingbird') && game.hero.gear.amulet.base === 'hummingbirdamulet');
+  assert.ok(isDone(game.hero, ghost) && trade(game, ghost));
+});
+
+test('Difrod teaches knights once, for the Titan’s heart, and Ulfang mends his spear', real, () => {
+  const game = setup({ level: 33 }), { hero } = game, difrod = who('difrod');
+  addToBag(hero, make('titanheart'));
+  assert.equal(trade(game, difrod), difrod.trade.refuse);
+  hero.cls = 'knight';
+  refresh(hero);
+  const was = hero.maxHp;
+  assert.equal(trade(game, difrod), null);
+  assert.equal(hero.maxHp, was + FAVOURS.difrod.hp);
+  addToBag(hero, make('crystalshaft'));
+  assert.ok(trade(game, who('ulfang')));
+  addToBag(hero, make('spearhead'));
+  assert.equal(trade(game, who('ulfang')), null);
+  assert.ok(has(game, 'ulfangspear') && !has(game, 'spearhead') && !has(game, 'crystalshaft'));
+});
+
+test('Ulfang’s spear bites Lucy half as deep again', real, () => {
+  const total = (bane) => {
+    const game = setup({ level: 35, seed: 9 }), m = spawn(game, 'lucy', { x: 0, y: 0 });
+    m.hp = m.maxHp = 1e9;
+    addToBag(game.hero, make('ulfangspear'));
+    equip(game.hero, game.hero.bag.at(-1));
+    for (let n = 0; n < 400; n++) heroStrike(game, m, 1, { ...game.hero.weapon, bane });
+    return 1e9 - m.hp;
+  };
+  const ratio = total('lucy') / total(undefined);
+  assert.ok(Math.abs(ratio - 1.5) < 0.1, String(ratio));
+});
+
+test('a mine goes off a moment after it is trodden on, and can be outrun', real, () => {
+  const walk = (run) => {
+    const game = setup({ level: 31 }), [x, y] = MINES[0], key = game.world.key(x, y);
+    travel(game, { x: x - 1, y });
+    for (let t = 0; t < 40 && armed(game, key); t++) update(game, 1 / 20, { dx: 1, dy: 0 });
+    assert.ok(!armed(game, key), 'never went off');
+    const hp = game.hero.hp;
+    for (let t = 0; t < (MINE.delay + 0.4) * 20; t++) update(game, 1 / 20, run ? { dx: 1, dy: 0 } : { dx: 0, dy: 0 });
+    return { game, key, lost: hp - game.hero.hp };
+  };
+  const { game, key, lost } = walk(false);
+  assert.ok(lost > game.hero.maxHp * 0.1, String(lost));
+  game.time += MINE.again;
+  assert.ok(armed(game, key));
+  assert.ok(walk(true).lost <= 0);
+});
+
+test('the Overlord’s corridor is darker than any other place, and a light helps', real, () => {
+  const crypt = LEVELS.ukcrypt, plain = LEVELS.ukcourt, bare = { status: {} }, lit = { status: { light: 5 } };
+  assert.ok(sightOf(bare, crypt) < sightOf(lit, crypt) && sightOf(lit, crypt) <= sightOf(bare, plain));
+  assert.equal(sightOf({ status: {}, night: true }, plain), sightOf(lit, plain));
+});
+
+test('Lucy smells a hidden hero, and calls four spirits who shield her', real, () => {
+  const game = setup({ level: 35 }), { x0, y0 } = LEVELS.riftclouds;
+  travel(game, { x: x0 + 17, y: y0 + 44 });
+  const m = spawn(game, 'lucy', { x: x0 + 17, y: y0 + 39 });
+  Object.assign(game.hero, { maxHp: 1e6, hp: 1e6 });
+  game.hero.status.hidden = 5;
+  for (let t = 0; t < 20; t++) update(game, 1 / 20, { dx: 0, dy: 0 });
+  assert.equal(m.state, 'hunt');
+  m.hp = m.maxHp * 0.6;
+  for (let t = 0; t < 20 && !m.guarded; t++) update(game, 1 / 20, { dx: 0, dy: 0 });
+  assert.equal(game.monsters.filter((n) => n.kind === 'lucyspirit').length, 4);
+  assert.ok(m.guarded);
+});
+
+test('what the bosses of the deep carry exists', () => {
+  for (const [id, m] of Object.entries(MONSTERS)) for (const l of m.loot ?? []) for (const i of l.choice ?? [l]) assert.ok(BASES[i.base], `${id}: ${i.base}`);
+});

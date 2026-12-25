@@ -4,6 +4,7 @@
 // added to these lists at the end.
 
 import { LANDS, parts } from './lands/index.js';
+import { pay } from './monsters.js';
 
 export const START = [32, 18];
 export const TEMPLE = [31, 9];
@@ -238,10 +239,10 @@ export const BOUNTIES = {
   },
   ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, list: parts.quests[land.id] }])),
 };
-// ESTIMATE: half a level's experience for a hero of the bounty's level.
+// ESTIMATE: half a level's experience for a hero of the bounty's level, a quarter above level 25.
 for (const { list } of Object.values(BOUNTIES)) for (const q of list) {
   q.gold ??= 2000 + 100 * Math.round(0.04 * q.level ** 2) * 5;
-  q.xp ??= 800 * 2 ** (q.level - 3);
+  q.xp ??= 800 * 2 ** (q.level - 3) * pay(q.level);
 }
 
 LINKS.push(...parts.links);
@@ -251,3 +252,5 @@ CRITTERS.push(...parts.critters);
 SPAWNS.push(...parts.spawns);
 BOSSES.push(...parts.bosses);
 PORTALS.push(...parts.portals);
+// Cells that go off underfoot.
+export const MINES = parts.mines;

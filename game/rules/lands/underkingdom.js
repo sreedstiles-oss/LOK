@@ -1,0 +1,350 @@
+// The UnderKingdom: a kobold city under strange skies, and under that the Troll
+// King's palace on one side and the Yasnaki on the other, down to the Overlord.
+//
+// From players' descriptions: every place and how they join up, who lives where,
+// what the trolls and hobgoblins cast, Googog and his key, the princess in the
+// south-west cell, the hummingbird sword in its ring of fire, the pool of
+// blood, the mines in the dark corridor, and what the lairs hold. New: every
+// map, the bounties, the chamberlain, the townsfolk's names but for Chap,
+// Kookoo and Elvis, and the ring that leads on to Rift Glacier. Left out: that
+// only a thief can reach Carfel.
+
+import { plan } from './draw.js';
+
+const mid = ([a, b, c, d]) => [(a + c) >> 1, (b + d) >> 1];
+// Rooms, and passages between the pairs of them.
+function rooms(p, list, pairs, ground, width = 2) {
+  for (const [a, b] of pairs) p.road([mid(list[a]), mid(list[b])], width, ground);
+  for (const r of list) p.box(...r, ground);
+  return p;
+}
+
+// ---- the city above, and the plains of the wyverns ----
+
+const plains = plan(98, 60, 61, 'alfalfa');
+{
+  const p = plains;
+  p.blob(66, 48, 12, 6, 'moss').blob(84, 26, 8, 6, 'moss').blob(24, 48, 14, 7, 'moss').blob(74, 24, 12, 8, 'lake', 0.12);
+  p.sow('weird', 0.05, 'alfalfa').sow('weird', 0.12, 'moss').sow('deadweird', 0.02, 'moss').sow('stones', 0.02, 'alfalfa').sow('bones', 0.01, 'alfalfa');
+  // The way from the gate round the lake, and to the thief in the corner.
+  p.road([[53, 20], [60, 34], [76, 40], [88, 54]], 2, 'path', 0.08).road([[60, 20], [70, 8], [85, 9]], 2, 'path', 0.08);
+  p.house(12, 4, 52, 36, 'granite', 'stonecobble', { gaps: [[52, 19], [52, 20], [52, 21]] }).put('stone', [54, 18], [54, 22]);
+  // The plaza: the ring in the north, the pool in the middle.
+  p.blob(32, 21, 5, 3, 'lake', 0.06).put('stone', [30, 8], [34, 8], [30, 12], [34, 12]).box(22, 7, 23, 34, 'yellowbrick').box(41, 7, 42, 34, 'yellowbrick').box(22, 15, 42, 16, 'yellowbrick').box(22, 26, 42, 27, 'yellowbrick').box(43, 19, 53, 21, 'yellowbrick');
+  p.house(14, 6, 20, 12, 'granite', 'planks', { doors: [[20, 9]] }).put('rug', [16, 9]).put('shelf', [15, 7], [16, 7]);
+  p.house(14, 14, 20, 20, 'granite', 'planks', { doors: [[20, 17]] }).put('ring', [16, 16], [16, 18]);
+  p.house(14, 22, 20, 27, 'granite', 'planks', { doors: [[20, 24]] }).box(16, 23, 16, 26, 'vcounter');
+  p.house(14, 29, 20, 34, 'granite', 'planks', { doors: [[20, 31]] }).box(17, 30, 17, 33, 'vcounter');
+  p.house(44, 6, 50, 12, 'granite', 'planks', { doors: [[44, 9]] }).put('table', [47, 7], [47, 11]).put('cask', [49, 7], [49, 11]);
+  p.house(44, 13, 50, 17, 'granite', 'planks', { doors: [[44, 15]] }).put('barrel', [49, 14]);
+  p.house(44, 23, 50, 28, 'granite', 'planks', { doors: [[44, 25]] }).box(47, 24, 47, 27, 'vcounter');
+  p.house(44, 30, 50, 35, 'granite', 'planks', { doors: [[44, 32]] }).box(47, 31, 47, 34, 'vcounter').put('anvil', [49, 31]);
+  p.house(27, 29, 36, 35, 'granite', 'planks', { doors: [[31, 29]] }).box(29, 32, 34, 32, 'counter').box(31, 27, 31, 28, 'yellowbrick');
+  p.sow('yellowflowers', 0.03, 'stonecobble').put('weird', [26, 9], [38, 9], [26, 24], [38, 24]);
+  // Holes in the ground, in the north-east. The thief's den, in the south-east.
+  p.box(84, 4, 91, 15, 'moss').put('clear', [86, 5], [86, 9], [86, 13]).put('air', [87, 5], [87, 9], [87, 13]);
+  p.box(86, 52, 94, 57, 'moss').put('campfire', [92, 54]);
+  p.edge('greyrock');
+}
+
+// ---- the city below: a warren, and the caverns past its east door ----
+
+const warren = plan(68, 48, 62, 'cave', 'brownrock');
+{
+  const p = warren;
+  const r = [[24, 3, 40, 14], [5, 4, 17, 14], [4, 20, 16, 29], [24, 19, 39, 30], [6, 35, 18, 43], [26, 36, 38, 43]];
+  rooms(p, r, [[0, 3], [1, 0], [1, 2], [2, 3], [2, 4], [4, 5], [5, 3]], 'slate');
+  p.box(31, 6, 32, 14, 'carpet').put('throne', [32, 4]).put('pillar', [27, 6], [37, 6], [27, 11], [37, 11]);
+  p.box(5, 4, 17, 14, 'blue').put('bluealtar', [11, 5]).put('pillar', [7, 7], [15, 7]).box(11, 7, 11, 14, 'rug');
+  p.box(5, 24, 5, 28, 'vcounter').box(9, 21, 13, 21, 'counter').put('stores', [6, 36], [7, 36], [8, 36]).put('barrel', [17, 42], [17, 41]);
+  p.put('table', [28, 39], [34, 39]).put('campfire', [31, 41]).put('fountain', [27, 22]);
+  p.caves([46, 3, 65, 45], 'cave', 0.38).road([[39, 25], [50, 25], [58, 38]], 2, 'cave').box(56, 36, 60, 40, 'cave').box(46, 23, 52, 27, 'cave');
+  p.sow('bones', 0.05, 'cave').sow('rubble', 0.04, 'cave').sow('stalagmite', 0.03, 'cave', [46, 3, 65, 22]).edge('brownrock');
+}
+
+// ---- the two jungles where the king drills his troops ----
+
+function jungle(seed, w, h, solid, roads, clearings) {
+  const p = plan(w, h, seed, 'moss', 'bigtree');
+  p.caves([2, 2, w - 3, h - 3], 'forest', solid);
+  for (const r of roads) p.road(r, 3, 'forest', 0.12);
+  p.sow('weird', 0.12, 'forest').sow('bush', 0.05, 'forest').sow('tallgrass', 0.08, 'forest').sow('redflowers', 0.03, 'forest');
+  for (const c of clearings) p.box(...c, 'moss');
+  return p.edge('bigtree');
+}
+const goblins = jungle(63, 74, 52, 0.4, [[[8, 8], [36, 24], [64, 44]], [[36, 24], [60, 10]], [[36, 24], [12, 42]]], [[5, 5, 11, 11], [30, 19, 43, 30], [61, 41, 67, 47]]);
+goblins.put('campfire', [41, 21]).put('air', [38, 23], [38, 27], [34, 27]);
+const googogs = jungle(64, 64, 48, 0.42, [[[12, 10], [30, 24], [44, 38]], [[30, 24], [52, 10]], [[30, 24], [10, 38]]], [[9, 7, 15, 13], [42, 34, 60, 45]]);
+googogs.house(48, 36, 58, 44, 'thicket', 'dirt', { doors: [[48, 40]] }).put('campfire', [53, 42]).put('stores', [55, 37], [56, 37]).put('cask', [57, 43]);
+
+// ---- the Troll King's courtyard, his palace, and what is under it ----
+
+const court = plan(92, 56, 65, 'floor', 'rock');
+{
+  const p = court;
+  p.caves([56, 3, 89, 52], 'cave', 0.4).road([[82, 8], [70, 22], [52, 28]], 3, 'cave').road([[70, 22], [82, 46]], 2, 'cave').box(79, 5, 85, 11, 'cave').box(79, 43, 85, 49, 'cave').sow('bones', 0.05, 'cave').sow('stalagmite', 0.03, 'cave').sow('rubble', 0.03, 'cave');
+  p.box(3, 3, 53, 52, 'slabs').blob(43, 12, 6, 4, 'pool', 0.1).sow('rubble', 0.02, 'slabs').sow('stain', 0.01, 'slabs').put('stone', [42, 26], [42, 31]);
+  for (let x = 7; x < 38; x += 6) p.put('pillar', [x, 8], [x, 48]);
+  p.put('fire', [38, 24], [38, 33], [10, 14], [30, 14]);
+  p.house(6, 18, 36, 40, 'sandstone', 'tiles', { gaps: [[36, 28], [36, 29]] }).box(12, 28, 41, 29, 'carpet').put('pillar', [14, 23], [20, 23], [26, 23], [32, 23], [14, 35], [20, 35], [26, 35], [32, 35]);
+  p.edge('rock');
+}
+
+const palace = plan(58, 58, 66, 'marble', 'greyrock');
+{
+  const p = palace;
+  p.house(2, 2, 55, 55, 'sandstone', 'marble').wall('sandstone', [3, 14, 54, 14], [3, 38, 54, 38], [18, 15, 18, 37], [38, 15, 38, 37], [40, 39, 40, 54])
+    .doors('sandstone', [28, 14], [28, 38], [18, 26], [38, 26], [40, 47]);
+  p.box(28, 6, 29, 13, 'carpet').put('clear', [29, 14], [29, 38]).box(28, 14, 29, 14, 'carpet').box(28, 15, 29, 50, 'carpet').put('pillar', [24, 18], [33, 18], [24, 26], [33, 26], [24, 34], [33, 34], [22, 43], [35, 43], [22, 50], [35, 50]);
+  p.put('ironthrone', [28, 51]).put('fire', [25, 52], [32, 52], [6, 6], [51, 6]).put('table', [44, 20], [48, 20], [44, 32], [48, 32], [8, 20]).put('cask', [53, 16], [52, 16], [53, 17]).put('cot', [5, 34], [9, 34], [13, 34]).put('bones', [46, 25], [50, 30], [30, 48], [24, 46]);
+  // The sword stands in a ring of fire, open on one side.
+  for (let y = 44; y <= 50; y++) for (let x = 45; x <= 51; x++) if (Math.max(Math.abs(x - 48), Math.abs(y - 47)) === 2 && x > 46) p.put('fire', [x, y]);
+}
+
+const jail = plan(64, 44, 67, 'floor', 'rock');
+{
+  const p = jail;
+  p.box(27, 4, 33, 9, 'floor').road([[30, 8], [30, 19]], 2, 'floor').box(4, 18, 59, 20, 'floor');
+  for (let n = 0; n < 7; n++) {
+    const x = 4 + n * 8;
+    p.house(x, 21, x + 6, 28, 'dungeon', 'floor', { doors: [[x + 3, 21]] }).put('cot', [x + 1, 26]).box(x + 3, 20, x + 3, 20, 'floor');
+  }
+  p.sow('bones', 0.06, 'floor').sow('stain', 0.03, 'floor').put('rug', [6, 25], [7, 25], [6, 24], [7, 24]);
+  // The library. The trolls keep their ale in it.
+  p.house(40, 4, 59, 15, 'dungeon', 'planks', { doors: [[44, 15]] }).box(44, 16, 45, 18, 'floor');
+  for (const y of [6, 9, 12]) for (let x = 47; x < 58; x++) p.put('shelf', [x, y]);
+  p.put('cask', [41, 5], [42, 5]).put('table', [42, 9]).box(4, 31, 24, 40, 'floor').road([[4, 19], [2, 19], [2, 35], [6, 35]], 1, 'floor');
+  p.put('fire', [6, 32], [22, 32]).put('table', [14, 35]).put('barrel', [23, 39], [22, 39]).edge('rock');
+}
+
+// ---- west: the caverns of lightning, and the Yasnaki ----
+
+const lightning = plan(70, 54, 68, 'cave', 'rock');
+{
+  const p = lightning;
+  p.caves([2, 2, 67, 24], 'cave', 0.38).caves([2, 29, 67, 51], 'cave', 0.38).blob(24, 13, 4, 2.6, 'lake').blob(40, 41, 5, 3, 'lake');
+  p.road([[8, 8], [30, 8], [54, 14], [54, 38]], 3, 'cave').road([[54, 38], [28, 36], [12, 42]], 2, 'cave').road([[54, 38], [62, 46]], 3, 'cave').box(5, 5, 11, 11, 'cave').box(59, 43, 65, 49, 'cave');
+  p.sow('rubble', 0.05, 'cave').sow('bones', 0.05, 'cave').put('campfire', [32, 10], [14, 40]).edge('rock');
+}
+
+const complex = plan(78, 56, 69, 'floor', 'greyrock');
+{
+  const p = complex;
+  const r = [[4, 4, 14, 12], [24, 4, 38, 14], [48, 4, 60, 12], [66, 5, 73, 12], [4, 20, 16, 30], [26, 20, 44, 32], [54, 19, 72, 31], [24, 40, 38, 51], [48, 38, 72, 51]];
+  rooms(p, r, [[0, 1], [1, 2], [2, 3], [1, 5], [0, 4], [4, 5], [5, 6], [2, 6], [5, 7], [6, 8], [7, 8]], 'burnt');
+  p.put('ring', [30, 24], [31, 24], [30, 25], [31, 25], [38, 27], [39, 27]).put('pillar', [27, 7], [35, 7], [27, 11], [35, 11], [57, 22], [69, 22], [57, 28], [69, 28], [52, 41], [68, 41], [52, 48], [68, 48]).put('skullaltar', [63, 20]).put('fire', [60, 20], [66, 20]).put('table', [52, 7], [56, 7]).put('shelf', [26, 41], [27, 41], [28, 41]);
+  // Shelob's webs, and her master's door behind them.
+  p.box(4, 20, 16, 30, 'moss').sow('web', 0.3, 'moss').sow('bones', 0.1, 'moss');
+  p.house(3, 36, 18, 52, 'skull', 'dirty', { doors: [[10, 36]] }).box(10, 31, 11, 35, 'moss').put('carpet', [10, 38], [10, 39], [10, 40], [10, 41]).put('pillar', [6, 41], [15, 41], [6, 47], [15, 47]).put('fire', [5, 38], [16, 38]).put('table', [10, 49]).put('rug', [9, 45], [10, 45], [11, 45]);
+  p.sow('stain', 0.03, 'burnt').edge('greyrock');
+}
+
+// ---- those who gave up their bodies ----
+
+const undead = plan(78, 56, 70, 'slate', 'rock');
+{
+  const p = undead;
+  const r = [[3, 4, 15, 12], [26, 3, 50, 11], [60, 4, 73, 14], [3, 22, 13, 34], [64, 22, 74, 34], [4, 43, 18, 52], [28, 45, 48, 52], [60, 42, 74, 52]];
+  p.blob(38, 28, 19, 13, 'slate', 0.08);
+  rooms(p, r, [[0, 1], [1, 2], [0, 3], [2, 4], [3, 5], [5, 6], [6, 7], [4, 7]], 'slate');
+  p.road([[38, 9], [38, 28], [38, 47]], 3, 'slate').road([[8, 28], [70, 28]], 2, 'slate').blob(38, 28, 11, 7, 'blood', 0.05).blob(38, 28, 7.5, 4.5, 'pool', 0.05);
+  p.sow('bones', 0.06, 'slate').sow('skulls', 0.05, 'slate').put('opencoffin', [5, 45], [9, 45], [13, 45], [66, 6], [70, 6]).put('pillar', [30, 5], [46, 5], [24, 20], [52, 20], [24, 36], [52, 36]).put('fire', [27, 4], [49, 4]).edge('rock');
+}
+
+const crypt = plan(88, 48, 71, 'floor', 'rock');
+{
+  const p = crypt;
+  const r = [[3, 4, 15, 14], [20, 3, 32, 14], [3, 20, 15, 30], [20, 20, 32, 31], [8, 36, 28, 44]];
+  rooms(p, r, [[0, 1], [0, 2], [1, 3], [2, 3], [2, 4], [3, 4]], 'dirty');
+  p.put('coffin', [5, 6], [9, 6], [22, 5], [26, 5], [30, 5], [5, 22], [22, 22], [30, 22], [12, 38], [18, 38], [24, 38]).put('opencoffin', [13, 6], [13, 22], [26, 22]);
+  // The corridor, with the cells of the high council open on both sides.
+  p.box(33, 25, 62, 27, 'floor');
+  for (const x of [38, 46, 54]) p.house(x, 17, x + 6, 24, 'dungeon', 'floor', { gaps: [[x + 3, 24]] }).house(x, 28, x + 6, 35, 'dungeon', 'floor', { gaps: [[x + 3, 28]] }).put('cot', [x + 1, 19], [x + 1, 33]);
+  // The Overlord's hall. The pillars stop his ice.
+  p.box(63, 12, 84, 40, 'skulls').put('bonethrone', [80, 26]).put('pillar', [68, 18], [76, 18], [68, 34], [76, 34], [72, 22], [72, 30]).put('fire', [83, 13], [83, 39], [64, 13], [64, 39]);
+  p.sow('bones', 0.05, 'floor').sow('stain', 0.03, 'dirty').edge('rock');
+}
+
+export default {
+  id: 'underkingdom', name: 'The UnderKingdom', rose: 'Compass Rose (Underkingdom)', home: ['ukplains', 32, 14], giver: 'chamberlain', call: 'the king’s chamberlain',
+  find: 'The king’s chamberlain, by the portal in Kobold City, has work for you.',
+  over: 'His Majesty has declared a holiday, and he has never done that before, so nobody knows how it goes. There’s a ring behind the Overlord’s throne. It leads to a glacier, and it’s colder than any of us care to look into.',
+  levels: {
+    ukplains: {
+      name: 'Kobold City and the wyvern plains', plan: plains, safe: [[13, 5, 52, 35]],
+      portals: [{ id: 'koboldcity', name: 'Kobold City', at: [32, 10], town: true }],
+      npcs: [
+        { id: 'chamberlain', name: 'The king’s chamberlain', sprite: 190, at: [35, 13], front: [35, 14], role: 'bounties' },
+        { id: 'ukjeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [29, 10], front: [30, 10], role: 'jeweler' },
+        { id: 'ukwizard', name: 'The city’s wizard', sprite: 190, at: [17, 9], front: [18, 9], role: 'train', skills: ['magic'], only: ['wizard'], says: 'We built this whole world out of magic. I can spare you an hour of it.', refuse: 'You’ve no more magic in you than a turnip. Mind the shelf on your way out.' },
+        { id: 'ukgym', name: 'The gym master', sprite: 188, at: [17, 17], front: [18, 17], role: 'train', skills: ['hand', 'sword', 'dagger', 'mace', 'staff', 'bow'], says: 'You’re tall. That’s a weakness. I’ll show you why.' },
+        { id: 'uklockers', name: 'Your locker', sprite: 190, at: [15, 24], front: [17, 24], role: 'locker' },
+        { id: 'uktanner', name: 'The tanner', sprite: 188, at: [15, 31], front: [18, 31], role: 'shop', stock: 'hides', deep: 25 },
+        { id: 'chap', name: 'Chap', sprite: 190, at: [48, 9], front: [47, 9], role: 'rest', words: 'Chap’s Bar and Grill. The bar is that. The grill is out of order, on account of wyverns. Beds are short, so bend your knees.' },
+        { id: 'ukthief', name: 'The guildmaster', sprite: 209, at: [47, 15], front: [46, 15], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'Nobody looks down. Remember that, and you’ll never be caught.', refuse: 'This is a broom cupboard. We’re all brooms.' },
+        { id: 'ukpawn', name: 'The pawnbroker', sprite: 188, at: [49, 25], front: [46, 25], role: 'shop', stock: 'jewels', deep: 26 },
+        { id: 'uksmith', name: 'The smith', sprite: 1, at: [49, 33], front: [46, 33], role: 'shop', stock: 'armoury', deep: 25 },
+        { id: 'ukbows', name: 'The bowyer and weaver', sprite: 188, at: [31, 33], front: [31, 31], role: 'shop', stock: 'bows', deep: 25 },
+        { id: 'ukbalm', name: 'The vendor by the pool', sprite: 188, at: [38, 20], front: [38, 21], role: 'shop', stock: 'potions' },
+        { id: 'elvis', name: 'Elvis', sprite: 190, at: [26, 21], front: [25, 21], role: 'favour',
+          trade: { needs: ['bowl'], gives: { base: 'ring', name: 'Immortal sapphire ring', mods: { ac: 12, death: 20, hp: 70 } }, label: 'Give the bowl', done: 'The immortal sapphire ring is yours.',
+            lacking: 'The Overlord took my bowl. Peanut butter and bananas, friend, and I hadn’t had but the one bite. You bring it on home, and there’s a ring in it for you.',
+            words: 'Well, bless my soul. Is it still warm? It’s still warm. Here, you take this ring. I never did play guitar with it on.' } },
+        { id: 'uksage', name: 'The old kobold', sprite: 190, at: [29, 14], front: [30, 14], role: 'advice', tips: [
+          'The stair by the pool goes to the lower city. From there it’s east to the jungles and the Troll King, and west to the caverns of lightning and the Yasnaki.',
+          'Wyverns come in colours. The red ones laugh at fire, the white ones at ice, the blue ones at lightning. The green ones are just angry.',
+          'Three holes in the north-east of the plains drop you a long way down. Bring feather fall, or a cushion.',
+          'Rover is a drake, and he’s quick. Nothing bites him but what glows, or is +3 or better.',
+          'Googog has the key to the princess’s cell. He’s at the bottom of the second jungle, in the far south-east, and he wants 20,000 for it. He’s a kobold’s friend, but he’s a thief first.',
+          'The Troll King runs at you and knocks you flat. When he raises the sword, step back two paces.',
+          'They say the Troll King hid a sword in a ring of fire, off his throne room. It answers only to someone who wears his hummingbird amulet.',
+          'You can’t see Carfel until he’s next to you. Stand with a pillar at your back and let him come.',
+          'In the last corridor the floor is mined. The mines glow a little, violet. If you tread on one, keep walking, and fast.',
+          'The Overlord’s ice flies straight. A pillar stops it. When he calls his council, see to them before you see to him.',
+          'Our smith sells kobold steel to nobody but those who come here. The best of it, though, is on the ones who stole it.',
+        ] },
+        { id: 'venomthief', name: 'The thief of the plains', sprite: 114, at: [91, 55], front: [90, 55], role: 'train', skills: ['magic', 'dagger'], only: ['thief'], says: 'I left the city because it was crowded. Sit. We’ll talk about venom.', refuse: 'I came out here so that nobody would talk to me. Look how that’s going.' },
+      ],
+      critters: [[190, 26, 16, 5], [188, 36, 26, 5], [1, 40, 14, 4], [7, 33, 22, 1]],
+      falls: [{ at: [87, 5], to: ['ukgoogog', 13, 12], floors: 2 }, { at: [87, 9], to: ['ukjungle', 32, 21], floors: 1 }, { at: [87, 13], to: ['ukcourt', 43, 12], floors: 3 }],
+      spawns: [
+        { box: [54, 2, 96, 58], packs: 20, kinds: [['greenwyvern', 3, 1, 3], ['redwyvern', 2, 1, 2], ['whitewyvern', 2, 1, 2], ['bluewyvern', 1, 1, 2]] },
+        { box: [2, 38, 53, 58], packs: 12, kinds: [['greenwyvern', 3, 1, 3], ['redwyvern', 1, 1, 2], ['whitewyvern', 1, 1, 2]] },
+        { box: [58, 12, 90, 36], packs: 6, water: true, kinds: [['lurker', 1, 1, 1]] },
+      ],
+      bosses: [{ kind: 'rover', at: [76, 46] }],
+    },
+    ukcity: {
+      name: 'The lower city', plan: warren, safe: [[2, 2, 41, 45]],
+      npcs: [
+        { id: 'kookoo', name: 'King Kookoo', sprite: 191, at: [32, 5], front: [32, 7], role: 'advice', tips: ['You’re the tall one. My chamberlain tells me everything, usually twice.', 'My daughter is in that troll’s jail. He wants a ransom. I sent him a rude letter, and now I lie awake.', 'My people were here before yours could make fire. We don’t hold it against you. Much.', 'Seven days we fought your people on the plain of Myvanyn. On the eighth morning we were gone. This is where we went.'] },
+        { id: 'ukpriest', name: 'The priestess', sprite: 188, at: [12, 7], front: [12, 8], role: 'heal' },
+        { id: 'ukthaum', name: 'The keeper of the temple', sprite: 190, at: [9, 7], front: [9, 8], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We pray quietly here. It carries further.', refuse: 'The temple teaches only those who pray for a living.' },
+        { id: 'ukstores', name: 'The storekeeper', sprite: 1, at: [4, 26], front: [6, 26], role: 'shop', stock: 'weapons', deep: 25 },
+      ],
+      critters: [[190, 31, 25, 5], [188, 12, 25, 5], [188, 32, 40, 4], [1, 12, 39, 4]],
+      spawns: [{ box: [44, 3, 65, 45], packs: 7, kinds: [['sentryorc', 2, 1, 2], ['sentrygoblin', 2, 2, 3]] }],
+    },
+    ukjungle: {
+      name: 'The goblin jungle', tint: 'rgba(20, 60, 30, .16)', plan: goblins,
+      portals: [{ id: 'ukjungle', name: 'The goblin jungle', at: [33, 24], hidden: true }],
+      falls: [{ at: [38, 23], to: ['ukcourt', 41, 11], floors: 2 }, { at: [38, 27], to: ['ukcourt', 45, 13], floors: 2 }, { at: [34, 27], to: ['ukcourt', 42, 13], floors: 2 }],
+      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }],
+    },
+    ukgoogog: {
+      name: 'Googog’s jungle', tint: 'rgba(20, 60, 30, .22)', plan: googogs, safe: [[48, 36, 58, 44]],
+      npcs: [
+        { id: 'googog', name: 'Googog', sprite: 209, at: [53, 39], front: [52, 39], role: 'favour',
+          trade: { gold: 20000, gives: { base: 'cellkey' }, label: 'Buy the key', done: 'The key is in your bag. The princess’s cell is in the south-west corner of the jail.',
+            words: 'Psst. I took this off the Troll King’s own belt. It opens the cell with the princess in it. I’d go myself, but I’ve a bad knee, and I’m a coward. Twenty thousand, and that’s with the discount.' } },
+      ],
+      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }],
+    },
+    ukcourt: {
+      name: 'The Troll King’s courtyard', dark: true, plan: court,
+      portals: [{ id: 'ukcourt', name: 'The Troll King’s courtyard', at: [46, 29], hidden: true }],
+      spawns: [
+        { box: [3, 3, 53, 52], packs: 15, kinds: [['trollsentry', 3, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
+        { box: [55, 3, 89, 52], packs: 9, kinds: [['trollsentry', 2, 1, 2], ['sentryorc', 1, 2, 3], ['quickhob', 2, 1, 2]] },
+      ],
+    },
+    ukpalace: {
+      name: 'The Troll King’s palace', plan: palace,
+      npcs: [
+        { id: 'swordghost', name: 'The voice in the fire', sprite: 14, at: [48, 47], front: [47, 47], role: 'favour',
+          trade: { needs: ['hummingbirdamulet'], keeps: ['hummingbirdamulet'], once: true, gives: { base: 'hummingbird', plus: 5 }, label: 'Take the sword', done: 'Hummingbird is yours.', after: 'It’s gone, and so is the wind that kept it. I can rest now.',
+            lacking: 'Vulcan made this sword, and thieves brought it here. It stays in the fire until someone comes with the hummingbird amulet. The Troll King wears it.',
+            words: 'You have the amulet. Then the whirlwinds won’t touch you. Take it, quickly. It weighs nothing at all.' } },
+      ],
+      spawns: [
+        { box: [4, 4, 53, 13], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [4, 15, 53, 37], packs: 10, kinds: [['eliteguard', 3, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [4, 39, 38, 44], packs: 2, kinds: [['eliteguard', 1, 1, 1]] },
+      ],
+      bosses: [{ kind: 'trollking', at: [28, 49], guards: ['eliteguard', 1] }],
+    },
+    ukjail: {
+      name: 'The jail and the library', dark: true, plan: jail,
+      npcs: [
+        { id: 'princess', name: 'The kobold princess', sprite: 189, at: [6, 24], front: [7, 24], role: 'captive', key: 'cellkey', label: 'Open the cell',
+          locked: 'Did my father send you? The door is good troll iron, and I’ve tried my teeth on it. A goblin called Googog stole the key. He’s in the second jungle, below the first.',
+          words: 'You have the key! I’ve counted every stone in here, and there are four hundred and twelve. I know the way home. It’s the lock I was stuck on.', thanks: 'She was past the guards before you had put the key away.' },
+        { id: 'ukbooks', name: 'A prisoner with a book', sprite: 192, at: [23, 25], front: [23, 24], role: 'advice', tips: ['They gave me a book to keep me quiet. It has ale on it. Most of the library has ale on it.', 'It says here that the trolls were in this land first. They were never clever. The Yasnaki put a crown on the strongest and told him he ruled the universe.', 'The Yasnaki wanted to live for ever. Some of them became ghouls, some became mummies by mistake, and one became the Overlord.', 'I’m not locked in. I just want to finish the chapter.'] },
+      ],
+      spawns: [
+        { box: [4, 18, 59, 20], packs: 6, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [28, 21, 59, 28], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [41, 5, 58, 14], packs: 3, kinds: [['eliteguard', 2, 1, 1], ['trollsentry', 1, 1, 2]] },
+        { box: [4, 31, 24, 40], packs: 2, kinds: [['trollsentry', 1, 2, 3]] },
+      ],
+    },
+    uklightning: {
+      name: 'The caverns of lightning', dark: true, plan: lightning,
+      spawns: [
+        { box: [2, 2, 67, 25], packs: 14, kinds: [['lightninghob', 3, 1, 3], ['lightningtroll', 2, 1, 2], ['hammertroll', 1, 1, 2]] },
+        { box: [2, 27, 67, 51], packs: 13, kinds: [['quickhob', 3, 1, 3], ['hammertroll', 2, 1, 2], ['lightninghob', 1, 1, 2]] },
+      ],
+    },
+    ukyasnaki: {
+      name: 'The Yasnaki complex', dark: true, plan: complex,
+      spawns: [
+        { box: [18, 3, 74, 52], packs: 21, kinds: [['darkknight', 4, 1, 2], ['deepwizard', 2, 1, 2], ['deepassassin', 2, 1, 1]] },
+        { box: [4, 4, 14, 12], packs: 1, kinds: [['darkknight', 1, 1, 1]] },
+      ],
+      bosses: [{ kind: 'shelob', at: [10, 26] }, { kind: 'carfel', at: [10, 46] }],
+    },
+    ukundead: {
+      name: 'The pool of blood', dark: true, tint: 'rgba(90, 0, 10, .14)', plan: undead,
+      portals: [{ id: 'ukundead', name: 'The pool of blood', at: [12, 8], hidden: true }],
+      spawns: [{ packs: 23, kinds: [['deepghoul', 3, 1, 2], ['deepskeleton', 3, 1, 3], ['deepbanshee', 2, 1, 2]] }],
+      bosses: [{ kind: 'swordmaster', at: [38, 17], guards: ['deepskeleton', 1] }, { kind: 'kinglurker', at: [38, 28] }],
+    },
+    ukcrypt: {
+      name: 'The Overlord’s lair', dark: true, gloom: true, plan: crypt,
+      portals: [{ id: 'uklair', name: 'The Overlord’s ring', at: [82, 26], hidden: true, to: 'rifttown' }],
+      mines: [[36, 26], [40, 25], [43, 27], [46, 26], [49, 25], [51, 27], [54, 26], [57, 25], [59, 27], [61, 26]],
+      spawns: [
+        { box: [3, 3, 32, 44], packs: 11, kinds: [['councilmummy', 1, 1, 1]] },
+        { box: [38, 17, 61, 23], packs: 2, kinds: [['deepbanshee', 1, 1, 1]] }, { box: [38, 29, 61, 35], packs: 2, kinds: [['councilmummy', 1, 1, 1]] },
+      ],
+      bosses: [{ kind: 'overlord', at: [77, 26] }],
+    },
+  },
+  links: [
+    { from: ['ukplains', 32, 25], to: ['ukcity', 31, 27] },
+    { from: ['ukcity', 58, 38], to: ['ukjungle', 8, 8] },
+    { from: ['ukcity', 8, 40], to: ['uklightning', 8, 8] },
+    { from: ['ukjungle', 40, 28], to: ['ukgoogog', 12, 10], by: 'rope' },
+    { from: ['ukjungle', 64, 44], to: ['ukcourt', 82, 8] },
+    { from: ['ukpalace', 28, 6], to: ['ukcourt', 14, 28] },
+    { from: ['ukpalace', 8, 28], to: ['ukjail', 30, 6] },
+    { from: ['ukcourt', 82, 46], to: ['ukyasnaki', 69, 8] },
+    { from: ['uklightning', 62, 46], to: ['ukyasnaki', 8, 8] },
+    { from: ['ukyasnaki', 66, 45], to: ['ukundead', 7, 7] },
+    { from: ['ukundead', 68, 47], to: ['ukcrypt', 7, 10] },
+  ],
+  quests: [
+    { kind: 'wyvern', count: 6, level: 25, title: 'Over the wall', where: 'The plains outside the city gate', at: ['ukplains', 60, 34],
+      ask: 'You came, and in one piece! His Majesty sends his thanks and a list. First, the wyverns. The Yasnaki breed them, and they’ve learned to look over the wall at the children. Six, please. The gate is in the east.', done: 'The children are out in the plaza again. It’s dreadfully loud. Thank you.' },
+    { kind: 'lightninghob', count: 5, level: 26, title: 'The caverns of lightning', where: 'West and down from the lower city', at: ['ukcity', 8, 40], lair: ['uklightning', 30, 12],
+      ask: 'Under the west side of the city, somebody taught hobgoblins to throw lightning. They fell asleep in the lesson about when not to. Take the stair by the pool, go through the lower city to its south-west corner, and down. Five of the ones who throw.', done: 'My hair has lain flat all morning. You’ve done it.' },
+    { kind: 'rover', count: 1, level: 27, title: 'Rover', where: 'The plains south of the lake', at: ['ukplains', 76, 46],
+      ask: 'The Yasnaki tried to call a dragon. They got Rover. He’s a drake, he’s faster than your horse, if you have a horse, and he thinks the whole plain is his. You’ll need something that glows.', done: 'We should never have given him a name. It makes it harder.' },
+    { kind: 'goblinfist', count: 3, level: 27, title: 'Goblins with a method', where: 'The goblin jungle, through the east caverns under the lower city', at: ['ukcity', 58, 38], lair: ['ukjungle', 36, 24],
+      ask: 'The Troll King drills his army in a jungle, east and down from the lower city. Most of them only shoot. But there are goblins there who fight with bare hands, one at a time, and nobody I sent has come back to tell me how. Three.', done: 'So it can be done. I’ll tell the guard. They’ll pretend they knew.' },
+    { kind: 'princess', count: 1, level: 28, title: 'The king’s daughter', where: 'The south-west cell of the jail, below the palace. Googog, at the bottom of the second jungle, has the key', at: ['ukpalace', 8, 28], lair: ['ukjail', 7, 24], item: { base: 'kookoopotion', qty: 1 },
+      ask: 'Now the thing we really called you for. The Troll King has the princess, in a cell under his palace. A goblin named Googog stole the key. A rope leads down from the first jungle to his. He’ll ask 20,000 for it, and I’m told he doesn’t haggle. The palace is past the jungle, across the courtyard, and the jail stair is in its west wing.', done: 'She walked in an hour ago, told the king to stand up straight, and went to bed. He’s been crying ever since. He made this potion himself. There’s only the one.' },
+    { kind: 'trollking', count: 1, level: 29, title: 'Ruler of the universe', where: 'The south end of the palace', at: ['ukcourt', 14, 28], lair: ['ukpalace', 28, 49],
+      ask: 'He calls himself King of the Trolls and Ruler of the Universe. The Yasnaki thought of the title. He sits at the south end of his palace, and he’s neither slow nor kind. End it, please, and we can open the east gate again.', done: 'His Majesty asks whether the universe is vacant. I believe he was joking. One can never be sure.' },
+    { kind: 'darkknight', count: 6, level: 29, title: 'The brotherhood again', where: 'The Yasnaki complex, below the caverns of lightning', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 35, 26],
+      ask: 'Trolls we understand. The Yasnaki are another matter. The stair in the south-east corner of the lightning caverns leads to their barracks. Dark knights, wizards, and some you won’t see at all. Six of any of them.', done: 'In our books it says we threw them out once. We should have locked the door after.' },
+    { kind: 'carfel', count: 1, level: 30, title: 'The master assassin', where: 'Behind Shelob, on the west side of the complex', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 10, 46],
+      ask: 'Their captain is Carfel, and you won’t see him coming, because nobody has. He keeps a spider named Shelob in front of his door, on the west side of the complex. She’s the friendly one.', done: 'I looked behind every curtain this morning, from habit. Now I can stop.' },
+    { kind: 'swordmaster', count: 1, level: 30, title: 'The Swordmaster', where: 'North of the pool of blood', at: ['ukyasnaki', 66, 45], lair: ['ukundead', 38, 17],
+      ask: 'Below that are the ones who gave up their bodies. The Swordmaster keeps them in line, by a pool I’d rather not describe. His blade is so thin that you see the cut before the sword. Don’t go wading. Something else lives in there.', done: 'Then the dead have nobody to salute. Good.' },
+    { kind: 'councilmummy', count: 4, level: 31, title: 'The high council', where: 'The crypt below the pool of blood', at: ['ukundead', 68, 47], lair: ['ukcrypt', 18, 40],
+      ask: 'The council of the brotherhood got the words wrong, and became mummies. They guard the way to the Overlord. Their touch takes the strength out of you, so don’t let them hold on. Four.', done: 'And you’re no older than when you left. I checked your ears. It shows there first.' },
+    { kind: 'overlord', count: 1, level: 31, title: 'The Overlord', where: 'At the end of the dark corridor', at: ['ukundead', 68, 47], lair: ['ukcrypt', 77, 26], item: { base: 'drakepotion', qty: 2 },
+      ask: 'You know who’s left. There’s a corridor east of the crypt that no lamp will light, and the floor of it is mined. At the end sits the Overlord. He’s hardly there at all any more, and that’s what makes him hard to hit. Come back. That’s from me, not the king.', done: 'I ran all the way down to tell him, and all the way up to tell you what he said, and I’ve forgotten it. It was very moving.' },
+  ],
+};

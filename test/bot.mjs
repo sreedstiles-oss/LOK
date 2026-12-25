@@ -9,10 +9,10 @@ import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attac
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
-import { info, make, price } from '../game/rules/items.js';
+import { info, make, makeRing, price } from '../game/rules/items.js';
 import { BOUNTIES, NPCS, PORTALS, homeOf, landAt } from '../game/rules/places.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
-import { JEWELERS, gamble, buy, knight, learn, sell, stock } from '../game/rules/town.js';
+import { JEWELERS, gamble, buy, knight, learn, sell, stock, trade } from '../game/rules/town.js';
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -291,7 +291,14 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       if (landAt(game.me.to.x, game.me.to.y) !== land) { const [x, y] = homeOf(land); goTo({ x, y }); continue; }
       if (questReady(game) || ++trips % 9 === 0) { errands(); continue; }
       const prisoner = NPCS.find((n) => n.id === q.kind);
-      if (prisoner) { if (goTo({ x: prisoner.front[0], y: prisoner.front[1] })) free(game, prisoner); continue; }
+      if (prisoner) {
+        // Some cells need a key, and whoever has it wants money.
+        const seller = prisoner.key && !hero.bag.some((i) => i.base === prisoner.key) && NPCS.find((n) => n.trade?.gives?.base === prisoner.key);
+        if (seller && hero.gold < seller.trade.gold) { hunt(); continue; }
+        const who = seller || prisoner;
+        if (goTo({ x: who.front[0], y: who.front[1] })) { if (seller) trade(game, seller); else free(game, prisoner); }
+        continue;
+      }
       const kind = MONSTERS[q.kind];
       if (hero.level < kind.level - 1) { hunt(); continue; }
       arm(kind.needs);
@@ -304,15 +311,22 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     }
   };
   if (made) {
-    // About what the bot has when it kills Daisy. `made` can be a higher level.
+    // About what the bot has when it kills Daisy. `made` can be a higher level, and from
+    // 22 on the gear is what Axe Glacier leaves a hero with. MADE sets it from outside.
     while (hero.level < Math.max(12, Number(made))) gainXp(hero, xpFor(hero.level));
+    const late = hero.level >= 22;
     const skill = { wizard: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
     for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = hero.level + 1;
-    for (const base of [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', cls === 'wizard' || cls === 'martial' ? null : 'steelshield'].filter(Boolean)) {
-      addToBag(hero, { ...make(base), plus: 2 });
+    const kit = late
+      ? [{ sword: 'dragonblade', mace: 'dragonmace', dagger: 'dragondagger', staff: 'dragonstaff' }[skill], { wizard: 'dragonrobe', thaum: 'dragonrobe', fighter: 'dragonplate' }[cls] ?? 'wyrmhide', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer', cls === 'wizard' || cls === 'martial' ? null : 'dragonshield']
+      : [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', cls === 'wizard' || cls === 'martial' ? null : 'steelshield'];
+    for (const base of kit.filter(Boolean)) {
+      addToBag(hero, { ...make(base), plus: late ? 3 : 2 });
       equip(hero, hero.bag.at(-1));
     }
-    hero.gold = 6000;
+    hero.gold = late ? 30000 : 6000;
+    // Rings, and what the drakes of Axe Glacier leave behind.
+    if (late) { for (const base of [hero.cls === 'wizard' ? 'intring' : 'wisring', 'strring', 'dexring', 'deathring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); } hero.drakes = 5; }
     if (cls === 'fighter') knight(game);
     refresh(hero);
     hero.hp = hero.maxHp;
@@ -349,7 +363,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [cls = 'fighter', seed = 1, list = ''] = process.argv.slice(2);
-  const lands = list.split(',').filter(Boolean), made = lands[0] === 'only';
+  const lands = list.split(',').filter(Boolean), made = lands[0] === 'only' && Number(process.env.MADE ?? 12);
   const r = play(cls, Number(seed), { log: console.log, lands: made ? lands.slice(1) : lands, made });
   console.log(cls, 'won', r.won, 'after', r.minutes, 'minutes, level', r.level, 'deaths', r.deaths);
   console.log('levels', r.levels.map(([l, t]) => `${l}@${t}`).join(' '));

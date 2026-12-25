@@ -64,6 +64,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
     damage *= GLANCES;
     if (!(m.told > game.time)) { m.told = game.time + 8; say(game, `Your ${w.name.toLowerCase()} barely bites. ${NEEDS[kind.needs]}`, 'bad'); }
   }
+  if (w.bane === m.kind) damage *= 1.5;
   const big = rng() < 0.06;
   if (big) damage *= 1.8;
   if (hero.status.venom) m.poison = { dps: 1 + hero.level * 0.8, left: 6 };
@@ -325,7 +326,14 @@ export function heal(game, amount) {
 // ---- creatures strike ----
 
 const POISONED = 8; // seconds
-export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.8) * 0.03, -0.12, 0.62);
+const DRAIN = 0.12;
+const armourOf = (hero) => hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0);
+// How often armour turns a blow aside. ESTIMATE. Past level 25, where good gear
+// had reached the limit, more armour always helps a little, and never that much.
+export function armourShare(hero, level) {
+  const ac = armourOf(hero);
+  return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
+}
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
@@ -350,6 +358,11 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     hurtHero(game, damage, called(kind), far ? magic : null);
+    if (kind.drains && !game.over) {
+      // From the original: their touch takes the vigour out of a hero. ESTIMATE: how much.
+      hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);
+      hero.mp = Math.max(0, hero.mp - hero.maxMp * DRAIN);
+    }
     if (kind.poison && rng() < 0.3 && !game.over) {
       if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
       hero.status.poison = POISONED;

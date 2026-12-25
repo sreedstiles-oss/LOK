@@ -6,8 +6,8 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 
 A single-player game for the browser, in real time instead of rounds: the
 original's six professions, its townsfolk and monsters where it had them, four
-dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie three more
-lands: Leng, Oakvael and Axe Glacier. The world waits while a panel is open, and the game saves by itself.
+dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie five more
+lands: Leng, Oakvael, Axe Glacier, the UnderKingdom and Rift Glacier. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
 
@@ -68,6 +68,8 @@ from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its m
 | Leng | 9 to 19 | the queen | Vlad |
 | Oakvael | 14 to 22 | the sheriff in the trees | Wendy |
 | Axe Glacier | 16 to 25 | Mother Phyliss | Mama, then Asmodeus |
+| The UnderKingdom | 25 to 31 | the king's chamberlain | the Overlord |
+| Rift Glacier | 29 to 35 | the warden | Lucy |
 
 The original files hold no map of these lands, so every map is new, drawn with
 the original's tiles after what the wiki and the guides say about each place.
@@ -103,10 +105,24 @@ A hero wears two bracers, leggings and four rings. The original had rings and
 bracelets that gave strength or dexterity, and guarded against death magic; how
 many could be worn is a choice made here. The golden jewelers, one in the square
 of each town, are new. They sell a ring unseen, for 5,000 gold in Kesmai, 10,000 in
-Leng, 15,000 in Oakvael and 20,000 in Axe Glacier. `ODDS` and `POINTS` in
+Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom and 30,000 in Rift Glacier. `ODDS` and `POINTS` in
 `game/rules/items.js` say how likely each grade is and what it gives. The price
 of a +6 strength ring is the original's, and the others follow from it. The odds,
-the strengths and the prices in Oakvael and Axe Glacier are estimates.
+the strengths and the prices from Oakvael on are estimates.
+
+The UnderKingdom and Rift Glacier are for heroes who have finished the others, and
+take them from level 25 to the cap of 35. From the sources: the kobold city and
+its king, the jungles, the princess and Googog's key, the Troll King, Carfel,
+Shelob, the Swordmaster, the mined corridor and the Overlord; the well and the
+haunted house, the Titan, the ice dragon, the drake, the apparition, Lucy behind
+one of three doors, Ulfang's spear and Difrod's lesson. New: the maps, every
+number, the bounties, the warden, the two gear sets (kobold steel and
+cloudsteel), Pazuzu as a foe, and the ring behind the Overlord's throne that
+leads to the rift. Changed: glowing weapons hurt the Overlord, where it used to
+take magic, and anyone can reach Carfel. Each header in `lands/` says more.
+Above level 25 experience comes half as fast (`pay` in `monsters.js`), and armour
+follows another curve (`armourShare` in `combat.js`), or good gear would have
+stopped nearly everything.
 
 Some fights have a twist of their own, all new. A giant charges up to three
 squares and stuns whoever it runs into for half a second, every five seconds.
@@ -145,6 +161,8 @@ converts them.
 `game/area` is built. `node test/bot.mjs wizard 1` plays the whole game by
 itself, to check that it can be finished after a change in balance, and
 `node test/bot.mjs wizard 1 only,leng,oakvael,axe` plays the other lands.
+For the last two, `MADE=24 node test/bot.mjs fighter 1 only,underkingdom,rift` starts
+with a hero of that level.
 
 Icons are from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and
 others, under CC BY 3.0. `tools/build_icons.mjs` packs them.
