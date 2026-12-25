@@ -62,6 +62,7 @@ export function refresh(hero) {
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
   hero.regen = total.regen;
   hero.fireproof = Math.min(75, total.fire);
+  hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
   hero.st = Math.min(hero.st ?? hero.maxSt, hero.maxSt);

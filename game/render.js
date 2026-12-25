@@ -106,6 +106,7 @@ export function createRenderer(canvas, area, atlas) {
         if (known(x, y)) for (const t of look(x, y).floor) blit(t.sprite, x * T, y * T);
 
     for (const p of PORTALS) if (seen(...p.at)) drawPortal(game, p);
+    for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -235,6 +236,17 @@ export function createRenderer(canvas, area, atlas) {
       ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);
       ctx.stroke();
     }
+  }
+
+  // Open air: a red edge that beats, so nobody takes it for a floor.
+  function drawDrop(game, [x, y]) {
+    ctx.strokeStyle = '#ff4a33';
+    ctx.globalAlpha = calm.matches ? 0.9 : 0.8 + 0.2 * Math.sin(game.time * 4);
+    ctx.lineWidth = 3;
+    ctx.setLineDash([9, 5]);
+    ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   function drawZones(game) {

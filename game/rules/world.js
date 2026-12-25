@@ -1,7 +1,7 @@
 // The map as the rules see it: what blocks, what hides, what leads elsewhere.
 // Nothing here touches the page, so it runs under Node as well.
 
-import { ADDED, GAPS, LINKS } from './places.js';
+import { ADDED, FALLS, GAPS, LINKS } from './places.js';
 import { LEGEND, ROWS, TOP } from './underworld.js';
 
 export const DIRS = [
@@ -47,10 +47,13 @@ export function createWorld(area, links = LINKS) {
   });
   const outside = { solid: true, opaque: true };
   const opened = { solid: false, opaque: false };
+  const air = { solid: false, opaque: false, air: true };
+  const falls = new Map(FALLS.map((f) => [key(...f.at), f]));
 
   const found = new Set(); // secret doors the hero has opened
   const at = (x, y) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return outside;
+    if (falls.has(key(x, y))) return air;
     const t = traits[area.cells[y][x]];
     return t.secret && found.has(key(x, y)) ? opened : t;
   };
@@ -64,8 +67,8 @@ export function createWorld(area, links = LINKS) {
     open(x + dx, y + dy) && (!dx || !dy || (open(x + dx, y) && open(x, y + dy)) || slips(x, y, dx, dy));
 
   const stairs = new Map();
-  for (const [a, b] of links) {
-    stairs.set(key(...a), { x: b[0], y: b[1], way: 'down' });
+  for (const [a, b, only] of links) {
+    if (only !== 'up') stairs.set(key(...a), { x: b[0], y: b[1], way: 'down' });
     stairs.set(key(...b), { x: a[0], y: a[1], way: 'up' });
   }
 
@@ -123,12 +126,12 @@ export function createWorld(area, links = LINKS) {
     return steps;
   }
 
-  return { width, height, at, open, canStep, slips, key, stairs, cost, sees, view, field, found };
+  return { width, height, at, open, canStep, slips, key, stairs, falls, cost, sees, view, field, found };
 }
 
 // A* over the eight directions. If the goal can't be reached, the path leads to
 // the reachable cell nearest to it. `extra` adds cost to cells, for example
-// where someone is standing.
+// where someone is standing. Nobody is led into open air, unless it is the goal.
 export function findPath(world, from, goal, extra = () => 0, limit = 5000) {
   const guess = (x, y) => {
     const dx = Math.abs(x - goal.x), dy = Math.abs(y - goal.y);
@@ -151,6 +154,7 @@ export function findPath(world, from, goal, extra = () => 0, limit = 5000) {
     for (const [dx, dy] of DIRS) {
       if (!world.canStep(node.x, node.y, dx, dy)) continue;
       const x = node.x + dx, y = node.y + dy, k = world.key(x, y);
+      if (world.at(x, y).air && !(x === goal.x && y === goal.y)) continue;
       const g = node.g + (dx && dy ? Math.SQRT2 : 1) * (world.cost(x, y) + extra(x, y));
       if (done.has(k) || g >= (best.get(k)?.g ?? Infinity)) continue;
       const h = guess(x, y);

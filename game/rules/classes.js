@@ -60,6 +60,7 @@ export const CLASSES = {
       A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison.' }),
       A('night', 'Night vision', 'night', 6, 8, 10, 'buff', { status: 'light', time: 400, text: 'You see further underground for nearly 7 minutes.' }),
       A('speed', 'Speed', 'speed', 8, 20, 30, 'buff', { status: 'speed', time: 20, text: 'You move and strike faster for 20 seconds.' }),
+      A('feather', 'Feather fall', 'feather', 9, 6, 10, 'buff', { status: 'feather', time: 300, text: 'For 5 minutes you drift down through open air instead of falling.' }),
       A('venom', 'Venom', 'venom', 11, 10, 20, 'buff', { status: 'venom', time: 30, text: 'Your blows poison for 30 seconds.' }),
     ],
   },

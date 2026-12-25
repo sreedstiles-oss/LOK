@@ -8,7 +8,7 @@ export const TEMPLE = [31, 9];
 // The original files don't say where stairs lead, but the levels line up: each
 // stair down from the island has its twin 43 rows below, and each stair down
 // inside the dungeon has its twin 35 columns to the right. Each pair is the
-// upper end, then the lower.
+// upper end, then the lower, and `up` where it leads up only.
 export const LINKS = [
   [[25, 7], [25, 50]], [[42, 32], [42, 75]], [[7, 35], [7, 78]],
   [[15, 46], [50, 46]], [[28, 64], [63, 64]], [[7, 82], [42, 82]],
@@ -18,11 +18,18 @@ export const LINKS = [
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
   [[125, 71], [25, 19]], // up to the locker room over the bank
   [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
-  [[16, 79], [52, 79]], // the rope on the other side of the shrine, up to the Trog
+  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to the Trog. The way down is the air beside it
   // New, not in the original: a plain stair from the second level to the Trog.
   // 35 columns over from [15, 82] is a one-wide passage that a stair would
   // block, so it comes out in the room next to it.
   [[15, 82], [47, 82]],
+];
+
+// Open air that can be stepped into, and where it drops the hero: the same place
+// one level down. The rest of the map's air is behind walls.
+export const FALLS = [
+  { at: [17, 79], to: [52, 79], floors: 1 }, // the Trog's cave, to the foot of the rope
+  { at: [130, 73], to: [30, 21], floors: 1 }, // off the ledge of the locker room, into the town
 ];
 
 // Tiles laid over the original map, for what the game adds to it. Each is a

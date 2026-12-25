@@ -17,7 +17,7 @@ const ACTIVE = 22; // creatures further away than this stand still
 export function createGame(world, hero, { at = START, random = Math.random, populate = true } = {}) {
   const game = {
     world, hero, rng: random,
-    me: mover(classOf(hero).sprites[hero.body], at[0], at[1]),
+    me: { ...mover(classOf(hero).sprites[hero.body], at[0], at[1]), stun: 0 },
     time: 0, calm: 10, swing: 0, pushing: 0, landed: -1,
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
@@ -53,7 +53,7 @@ function fill(game) {
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const t = world.at(x, y);
-        if (t.solid || t.door || t.fire || !!t.water !== !!s.water || !reachable.has(world.key(x, y)) || isSafe(x, y)) continue;
+        if (t.solid || t.door || t.fire || t.air || !!t.water !== !!s.water || !reachable.has(world.key(x, y)) || isSafe(x, y)) continue;
         if (BOSSES.some((b) => distance(b2(b.at), { x, y }) < 5)) continue;
         if ([...world.stairs.values()].some((c) => distance(c, { x, y }) < 5)) continue;
         cells.push({ x, y });
@@ -84,11 +84,13 @@ const b2 = ([x, y]) => ({ x, y });
 // Every cell the hero can get to, by foot, stair, portal or swimming, with secret doors open.
 export function reach(world, { secrets = true, swim = true } = {}) {
   const pass = (x, y) => { const t = world.at(x, y); return (!t.solid || (secrets && t.secret)) && (swim || !t.water); };
+  // Open air is a way out of a place, but not a way across it.
   const seen = new Set([world.key(...START)]);
   const todo = [b2(START)];
   while (todo.length) {
     const { x, y } = todo.pop();
-    const next = DIRS.filter(([dx, dy]) => pass(x + dx, y + dy) && (!dx || !dy || (pass(x + dx, y) && pass(x, y + dy)) || world.slips(x, y, dx, dy)))
+    const fall = world.falls.get(world.key(x, y));
+    const next = fall ? [b2(fall.to)] : DIRS.filter(([dx, dy]) => pass(x + dx, y + dy) && (!dx || !dy || (pass(x + dx, y) && pass(x, y + dy)) || world.slips(x, y, dx, dy)))
       .map(([dx, dy]) => ({ x: x + dx, y: y + dy }));
     const link = world.stairs.get(world.key(x, y));
     if (link) next.push(link);
@@ -117,7 +119,7 @@ function spawnBeside(game, kind, at, radius) {
   for (let y = at.y - radius; y <= at.y + radius; y++)
     for (let x = at.x - radius; x <= at.x + radius; x++) {
       const t = world.at(x, y);
-      if (!t.solid && !t.door && !t.water && !t.fire && !game.occupied(x, y) && world.sees(at.x, at.y, x, y)
+      if (!t.solid && !t.door && !t.water && !t.fire && !t.air && !game.occupied(x, y) && world.sees(at.x, at.y, x, y)
           && !(x === game.me.to.x && y === game.me.to.y)) cells.push({ x, y });
     }
   return cells.length ? spawn(game, kind, cells[Math.floor(rng() * cells.length)]) : null;
@@ -175,8 +177,10 @@ export function nextTarget(game) {
   if (list.length) game.target = list[(list.indexOf(game.target) + 1) % list.length];
 }
 
+const STUNNED = 'You’re stunned.';
 export function use(game, ability) {
   if (game.over) return;
+  if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   const targeted = NEEDS_TARGET.has(ability.kind);
   if (targeted && !(alive(game.target) && isVisible(game, game.target))) game.target = foes(game)[0] ?? null;
   const problem = useAbility(game, ability, game.target);
@@ -195,6 +199,7 @@ export function useItem(game, item) {
   const { hero } = game;
   const kind = info(item).use;
   if (!kind || game.over) return;
+  if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   if (kind === 'recall') {
     if (!takeFromBag(hero, item)) return;
     recall(game);
@@ -215,6 +220,7 @@ function drink(game, id) {
   const { hero } = game;
   const potion = POTIONS[id];
   if (game.over || hero.cooldowns[id] > 0) return;
+  if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   const hurt = hero.hp < hero.maxHp;
   if (id === 'balm' ? !hurt : !hurt && hero.mp >= hero.maxMp && hero.st >= hero.maxSt) { tell(game, 'You don’t need it now.', 'dim'); return; }
   hero.cooldowns[id] = potion.cooldown;
@@ -275,6 +281,7 @@ export function rise(game) {
   hero.xp -= xp;
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt, status: {} });
   game.over = null;
+  game.me.stun = 0;
   game.calm = 10;
   travel(game, b2(TEMPLE));
   tell(game, `The priest called you back. It cost ${gold} gold and ${xp} experience.`);
@@ -333,6 +340,7 @@ function clocks(game, dt) {
   const { hero } = game;
   const tick = (o, k) => { o[k] = Math.max(0, o[k] - dt); };
   tick(game, 'swing');
+  tick(game.me, 'stun');
   for (const k of Object.keys(hero.cooldowns)) tick(hero.cooldowns, k);
   const poisoned = hero.status.poison > 0;
   if (hero.status.balm) {
@@ -375,6 +383,7 @@ function clocks(game, dt) {
 
 function moveHero(game, dt, input) {
   const { world, me, hero } = game;
+  if (me.stun > 0) return;
   const { dx, dy } = input;
   if (dx || dy) { game.path = []; game.order = null; }
 
@@ -454,14 +463,33 @@ export const stairHere = ({ world, me }) => world.stairs.get(world.key(me.to.x, 
 export function climb(game) {
   const stair = stairHere(game);
   // The other end is a stair too. A hasty second tap must not lead straight back.
-  if (!stair || game.over || game.time < game.landed + 0.5) return;
+  if (!stair || game.over || game.me.stun > 0 || game.time < game.landed + 0.5) return;
   sound(game, 'stairs');
   travel(game, stair);
   game.landed = game.time;
 }
 
+// 50 damage for each floor, whatever the hero's level. ESTIMATE: the stun.
+export const FALL = { damage: 50, stun: 3 };
+function fall(game, { to, floors }) {
+  const { hero, me } = game;
+  const soft = hero.feather || hero.status.feather;
+  travel(game, b2(to));
+  if (soft) {
+    tell(game, 'You drift down, light as a feather.', 'good');
+    sound(game, 'miss');
+    return;
+  }
+  me.stun = FALL.stun;
+  tell(game, `You fall ${floors === 1 ? 'a whole floor' : `${floors} floors`} and lie there stunned.`, 'bad');
+  sound(game, 'boom');
+  hurtHero(game, FALL.damage * floors, 'a long fall');
+}
+
 function arrive(game, { x, y }) {
   const { world, hero, rng } = game;
+  const drop = world.falls.get(world.key(x, y));
+  if (drop) { fall(game, drop); return true; }
   look(game);
   collect(game, { x, y });
   for (const [dx, dy] of DIRS) {
@@ -520,6 +548,7 @@ export function look(game) {
 
 function heroFights(game) {
   const { hero, order } = game;
+  if (game.me.stun > 0) return;
   let m = game.target;
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
   if (order?.then && alive(m)) {
@@ -634,7 +663,7 @@ function passable(game, m) {
   return (x, y) => {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
-    return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !isSafe(x, y)
+    return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y);
   };
 }
@@ -649,7 +678,7 @@ function fieldFor(game, m) {
   return (game.fields[way] ??= world.field(me.to.x, me.to.y, 13, (x, y) => {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
-    return !t.fire && !(t.door && !kind.opens && !game.doors.has(world.key(x, y)));
+    return !t.fire && !t.air && !(t.door && !kind.opens && !game.doors.has(world.key(x, y)));
   }));
 }
 
@@ -668,7 +697,7 @@ function stroll(game, f, dt) {
   const { world } = game;
   f.wait -= dt;
   advance(f, dt, 1.6, () => (f.wait > 0 ? null : wander(game, f, f.home, f.roam,
-    (x, y) => !world.at(x, y).water && !game.folk.some((o) => o.to.x === x && o.to.y === y))));
+    (x, y) => !world.at(x, y).water && !world.at(x, y).air && !game.folk.some((o) => o.to.x === x && o.to.y === y))));
 }
 
 // The heavy hitters mark the ground before the blow lands, so the hero can step away.

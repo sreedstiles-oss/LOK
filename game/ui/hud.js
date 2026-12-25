@@ -9,7 +9,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', focus: 'Focus', hidden: 'Hidden',
-  venom: 'Venom', speed: 'Speed', shield: 'Shield',
+  venom: 'Venom', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
 };
 
 export function createHud(root, art, maps, act) {
@@ -151,6 +151,7 @@ export function createHud(root, art, maps, act) {
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
     const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
+    if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();
     if (status.dataset.sum !== sum) {

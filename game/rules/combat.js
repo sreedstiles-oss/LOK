@@ -210,7 +210,7 @@ const EFFECTS = {
   leap(game, a, m) {
     const { world, me } = game;
     const spots = DIRS.map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy, dx, dy }))
-      .filter((c) => world.canStep(m.to.x, m.to.y, c.dx, c.dy) && !world.stairs.has(world.key(c.x, c.y)) && !game.occupied(c.x, c.y))
+      .filter((c) => world.canStep(m.to.x, m.to.y, c.dx, c.dy) && !world.at(c.x, c.y).air && !world.stairs.has(world.key(c.x, c.y)) && !game.occupied(c.x, c.y))
       .sort((p, q) => distance(p, me.to) - distance(q, me.to));
     const spot = distance(me.to, m.to) <= 1 ? me.to : spots[0];
     if (!spot) return;

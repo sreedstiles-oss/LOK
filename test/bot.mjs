@@ -53,12 +53,19 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     return true;
   };
 
+  // Where the stairs that lead to a cell begin. One rope leads up only.
+  const ends = new Map();
+  for (const [k, to] of world.stairs) {
+    const end = world.key(to.x, to.y);
+    ends.set(end, [...(ends.get(end) ?? []), { x: k % world.width, y: Math.floor(k / world.width) }]);
+  }
+
   // Steps over the whole world, stairs included, from a goal back to the hero.
   const flow = (goal, dodge, all) => {
     const steps = new Map([[world.key(goal.x, goal.y), 0]]);
     let edge = [goal];
     const start = world.key(game.me.to.x, game.me.to.y);
-    const pass = (x, y) => { const t = world.at(x, y); return !t.solid || t.secret; };
+    const pass = (x, y) => { const t = world.at(x, y); return (!t.solid || t.secret) && !t.air; };
     for (let n = 1; edge.length && (all || !steps.has(start)); n++) {
       const next = [];
       const add = (x, y) => { const k = world.key(x, y); if (!steps.has(k)) { steps.set(k, n); next.push({ x, y }); } };
@@ -67,8 +74,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
           if ((dx || dy) && pass(x + dx, y + dy) && (!dx || !dy || (world.open(x + dx, y) && world.open(x, y + dy)) || world.slips(x, y, dx, dy)) && !world.at(x + dx, y + dy).fire
               && !(dodge && world.at(x + dx, y + dy).water && !world.at(x, y).water && rng() < 0.7)) add(x + dx, y + dy);
         }
-        const link = world.stairs.get(world.key(x, y));
-        if (link) add(link.x, link.y);
+        for (const from of ends.get(world.key(x, y)) ?? []) add(from.x, from.y);
       }
       edge = next;
     }
@@ -90,7 +96,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     if (!hot(x, y)) return null;
     let best = null;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      if ((!dx && !dy) || !world.canStep(x, y, dx, dy) || game.occupied(x + dx, y + dy)) continue;
+      if ((!dx && !dy) || !world.canStep(x, y, dx, dy) || world.at(x + dx, y + dy).air || game.occupied(x + dx, y + dy)) continue;
       let d = 1;
       while (d < 4 && hot(x + dx * d, y + dy * d)) d++;
       if (!best || d < best.d) best = { dx, dy, d };
@@ -105,7 +111,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'reveal', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;

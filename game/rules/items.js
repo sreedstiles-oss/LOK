@@ -58,6 +58,8 @@ export const BASES = {
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
+  // From the original, where a quest in another land gave them. Always at the tanner's here.
+  featherboots: wear('feet', 'Feather fall boots', 'boots', 1, 600, 5, { rare: true, stocked: true, feather: true, text: 'You drift down through open air instead of falling.' }),
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
 
@@ -148,7 +150,7 @@ export function stockFor(kind, level, rng) {
   const wanted = STOCK[kind];
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
   const plain = Object.entries(BASES)
-    .filter(([, b]) => b.slot && !b.rare && wanted(b) && b.level <= level + 2 && b.level >= level - 7)
+    .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))
     .map(([base]) => ({ base }));
   const special = Array.from({ length: 4 }, () => randomGear(rng, level + 1, { luck: 0.6, only: wanted }));
   return [...plain, ...special];

@@ -236,7 +236,7 @@ function start(art, revived) {
     if (playing()) {
       if (pointer) {
         const cell = renderer.cellAt(pointer.x, pointer.y);
-        if (cell.x !== aimed.x || cell.y !== aimed.y) { aimed = cell; if (actAt(game, cell) !== 'walk') release(); }
+        if (cell.x !== aimed.x || cell.y !== aimed.y) { aimed = cell; if (!game.world.at(cell.x, cell.y).air && actAt(game, cell) !== 'walk') release(); } // only a press of its own leads into open air
       }
       for (const code of held) { dx += KEYS[code][0]; dy += KEYS[code][1]; }
     }

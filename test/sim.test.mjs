@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, gainXp, rollStats, unequip } from '../game/rules/hero.js';
+import { addToBag, createHero, equip, gainXp, refresh, rollStats, unequip } from '../game/rules/hero.js';
 import { hurtHero, known } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
-import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
+import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
 import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
@@ -358,7 +358,7 @@ test('every bounty has quarry where the sheriff says', real, () => {
 
 test('no stair or portal leaves the hero shut in', real, () => {
   const area = load();
-  for (const to of [...LINKS.flat(), ...PORTALS.map((p) => p.at)]) {
+  for (const to of [...LINKS.flatMap(([a, b]) => [a, b]), ...FALLS.map((f) => f.to), ...PORTALS.map((p) => p.at)]) {
     const world = createWorld(area);
     const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
     const game = createGame(world, hero, { populate: false });
@@ -434,15 +434,16 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(toSave(done).version, 2);
 });
 
-test('the Trog has a stair and a rope, and each works both ways', real, () => {
+test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
     const ways = LINKS.filter(([a]) => a[0] >= 15 && a[0] <= 18 && a[1] >= 78);
     assert.equal(ways.length, 2);
-    for (const cell of ways.flat()) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
+    for (const cell of ways.flatMap(([a, b]) => [a, b])) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
     assert.ok(reach(world).has(world.key(...at)), `by ${only[1]}`);
-    assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1], way: 'down' });
+    if (only[0][1] === 79) assert.ok(!world.stairs.has(world.key(...only[0])));
+    else assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1], way: 'down' });
     assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1], way: 'up' });
   }
 });
@@ -472,6 +473,42 @@ test('stairs are walked over, and taken only when asked', real, () => {
   climb(game);
   assert.deepEqual(game.me.to, { x, y });
   assert.ok(m.to.x !== x || m.to.y !== y);
+});
+
+test('open air drops the hero, hurt and stunned, unless something breaks the fall', real, () => {
+  for (const { at: [x, y], to } of FALLS) for (const soft of [null, 'boots', 'spell']) {
+    const world = createWorld(load());
+    const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
+    gainXp(hero, 1e5);
+    refresh(hero);
+    hero.hp = hero.maxHp;
+    if (soft === 'boots') { hero.gear.feet = make('featherboots'); refresh(hero); }
+    if (soft === 'spell') hero.status.feather = 60;
+    const game = createGame(world, hero, { populate: false });
+    const [dx, dy] = DIRS.find(([a, b]) => world.canStep(x, y, a, b) && !world.at(x + a, y + b).air);
+    travel(game, { x: x + dx, y: y + dy });
+    walkTo(game, { x, y });
+    run(game, 0.6);
+    assert.deepEqual(game.me.to, { x: to[0], y: to[1] });
+    assert.equal(Math.round(hero.maxHp - hero.hp), soft ? 0 : 50);
+    run(game, 0.5, { dx: 0, dy: 1 });
+    run(game, 0.5, { dx: 1, dy: 0 });
+    if (!soft) {
+      assert.deepEqual(game.me.to, { x: to[0], y: to[1] });
+      quaff(game, 'elixir');
+      assert.ok(hero.hp < hero.maxHp);
+      run(game, 3);
+      quaff(game, 'elixir');
+      assert.equal(hero.hp, hero.maxHp);
+    }
+  }
+});
+
+test('routes lead around open air', real, () => {
+  const world = createWorld(load());
+  const path = findPath(world, { x: 17, y: 78 }, { x: 17, y: 80 });
+  assert.deepEqual({ ...path.at(-1) }, { x: 17, y: 80 });
+  assert.ok(path.every((c) => !world.at(c.x, c.y).air));
 });
 
 test('the ring in the square opens on a first visit', real, () => {

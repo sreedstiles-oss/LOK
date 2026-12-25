@@ -59,6 +59,12 @@ from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its m
 Stairs, ropes and pits are taken with a button that shows while the hero stands
 on one, or the E key. Walking over them does nothing.
 
+Open air drops whoever steps into it one level down, for 50 damage and a
+3-second stun. It has a red edge, routes lead around it, and only two of its
+squares can be reached: in the Trog's cave, over the rope, and at the ledge of
+the locker room, over the town. The thieves' Feather Fall and the feather fall
+boots, both the original's, make it a soft landing. The tanner sells the boots.
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
 the original's five spells. The returning hammer and the returning axe can be
