@@ -92,6 +92,24 @@ const doom = plan(50, 42, 55, 'burnt', 'rock');
   p.box(23, 20, 28, 24, 'lava').box(25, 16, 26, 28, 'burnt').put('fire', [19, 17], [32, 17], [19, 27], [32, 27]).put('skullaltar', [42, 5]).sow('bones', 0.07, 'burnt').sow('stain', 0.03, 'burnt').edge('rock');
 }
 
+// Below the caverns, as Reed wished: lava everywhere, and a demon who pushes the
+// hero into it. The pillars on his island stop fireballs.
+const abyss = plan(50, 42, 59, 'burnt', 'rock');
+{
+  const p = abyss;
+  for (const lake of [[3, 2, 16, 12], [20, 2, 36, 13], [36, 12, 47, 20], [37, 20, 47, 33], [3, 16, 38, 39]]) p.box(...lake, 'lava');
+  p.box(5, 4, 14, 10, 'burnt').box(22, 3, 34, 12, 'burnt').box(26, 6, 30, 8, 'lava').box(38, 13, 45, 19, 'burnt').blob(19, 28, 13, 9, 'burnt', 0.05).box(12, 23, 26, 33, 'burnt');
+  p.road([[14, 7], [22, 7]], 3, 'burnt').road([[34, 7], [42, 7], [42, 28], [31, 28]], 3, 'burnt').blob(19, 28, 5, 3.6, 'skulls', 0);
+  p.put('pillar', [13, 24], [25, 24], [13, 32], [25, 32], [19, 22], [19, 34]).put('bonethrone', [19, 24]).put('fire', [17, 22], [21, 22]);
+  // Pools of a single square, never two side by side, so there is always a way
+  // between them and always a way out.
+  for (let gy = 3; gy < 40; gy += 3) for (let gx = 3; gx < 48; gx += 3) {
+    const x = gx + (((gx * 5 + gy * 3) >> 1) % 2), y = gy + (((gx * 3 + gy * 7) >> 1) % 2), { ground, thing } = p.cells[y][x];
+    if (!thing && ground !== 'lava' && Math.hypot(x - 8, y - 6) > 2 && Math.hypot(x - 19, y - 27) > 1.5) p.put('lava', [x, y]);
+  }
+  p.sow('bones', 0.07, 'burnt').sow('stain', 0.03, 'burnt').edge('rock');
+}
+
 // ---- a hundred and eighty feet: woods, ruins and a town of thieves ----
 
 const heights = plan(78, 50, 56, 'snow');
@@ -174,6 +192,7 @@ export default {
           'When Sparky breathes in, get out of the line. Whoever lives through it can’t move for a while, and there’s a second breath.',
           'The King Wolf keeps to the caves south of Rose Pass. Only silver cuts him. He swallowed an obsidian egg, and Vulcan, on the mountain top, would dearly like it.',
           'The great hall of the castle isn’t empty. Poraph, the father of giants, still sits there, and death didn’t improve him. Fire from one hand, ice from the other. When he calls his spectres, deal with them first.',
+          'Under the Caverns of Doom sits Asmodeus himself. When he stamps, step back, then walk between the fireballs. They’re slower than you are, and a pillar stops them. Never stand with lava at your back, because he’ll push you into it.',
           'The giant’s stairs are in the west wing of the castle. He sits right above them.',
           'Rose Pass ends in a climb to the frozen river. Follow the ice north and there’s a rope to the top. The caves on either side lead to the woods and to Lockpick Town.',
           'Yoric the Yeti has a dagger that isn’t his. An old knight in Oakvael, Brych, has never got over it.',
@@ -222,6 +241,7 @@ export default {
     },
     axedoom: {
       name: 'The Caverns of Doom', dark: true, plan: doom,
+      portals: [{ id: 'axedoom', name: 'The Caverns of Doom', at: [25, 18], hidden: true }],
       spawns: [{ packs: 16, kinds: [['doomdemon', 3, 1, 1], ['doomknight', 3, 1, 2], ['icespectre', 1, 1, 2], ['rockworm', 1, 1, 2]] }],
     },
     axe180: {
@@ -265,6 +285,14 @@ export default {
       ],
       bosses: [{ kind: 'sparky', at: [24, 37], guards: ['icepresence', 1] }, { kind: 'yoric', at: [14, 8], guards: ['giantbear', 1] }, { kind: 'mama', at: [51, 11] }],
     },
+    axeabyss: {
+      name: 'The Pit of Asmodeus', tint: 'rgba(120, 24, 0, .16)', plan: abyss,
+      spawns: [
+        { box: [22, 3, 34, 12], packs: 2, kinds: [['doomdemon', 1, 1, 1]] },
+        { box: [38, 13, 45, 19], packs: 1, kinds: [['doomknight', 1, 2, 2]] },
+      ],
+      bosses: [{ kind: 'asmodeus', at: [19, 27] }],
+    },
   },
   links: [
     { from: ['axe60', 48, 44], to: ['axetown', 33, 9], by: 'rope' },
@@ -277,6 +305,7 @@ export default {
     { from: ['axetop', 6, 25], to: ['axe120', 36, 4], by: 'rope' },
     { from: ['axe120', 64, 40], to: ['axedoom', 8, 7] },
     { from: ['axetop', 36, 24], to: ['axelairs', 6, 42] },
+    { from: ['axedoom', 25, 22], to: ['axeabyss', 8, 6] },
   ],
   quests: [
     { kind: 'iceorc', count: 6, level: 17, title: 'Across Sun Lake', where: 'The caverns south-west of Sun Lake', at: ['axetown', 11, 41],
@@ -299,5 +328,7 @@ export default {
       ask: 'Past Sparky, turn west and climb. Yoric keeps a bear for company, and goblins for later. His breath is winter itself. He took a dagger off a good knight once. Look for it.', done: 'So that’s what a yeti smells like. Do burn those clothes.' },
     { kind: 'mama', count: 1, level: 25, title: 'Mama', where: 'East and up from Sparky’s lair', at: ['axetop', 36, 24], lair: ['axelairs', 51, 11], item: { base: 'drakepotion', qty: 2 },
       ask: 'One is left, and no one I sent to her ever came back, so I stopped sending. Mama. An ice dragon, the most feared thing in the known lands. Only silver opens her, or a very great spell. If you go, go rested. If you don’t, I will think no less of you.', done: 'I lit a candle for you when you left. Look, it’s still burning. Blow it out yourself.' },
+    { kind: 'asmodeus', count: 1, level: 25, title: 'The one who built the castle', where: 'Under the Caverns of Doom. The stair is between the two pools of lava', at: ['axe120', 64, 40], lair: ['axeabyss', 19, 27], item: { base: 'drakepotion', qty: 2 },
+      ask: 'I told you Mama was the last. I was hoping it was true. Asmodeus built the castle, was cast out, and got no further than the cellar. He’s under the Caverns of Doom, and his followers keep his seat warm in the temple upstairs. He throws fire in every direction at once, and he pushes. Mind what’s behind you.', done: 'I have crossed his name out of the prayer book. It took up a whole page. Now go home, child. There’s nobody left to send you after.' },
   ],
 };

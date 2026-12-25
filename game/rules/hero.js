@@ -47,7 +47,7 @@ export function gateOf(hero) {
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0 };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, flame: 0 };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;
@@ -67,6 +67,7 @@ export function refresh(hero) {
   hero.regen = total.regen;
   hero.fireproof = Math.min(75, total.fire);
   hero.deathproof = Math.min(75, total.death);
+  hero.flame = total.flame;
   hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);

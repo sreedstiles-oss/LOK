@@ -2,11 +2,14 @@
 // from `base`. Flags: undead, silver (only silver or blunt bites fully), poison,
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
 // iceproof, lightningproof, stuns (when its special lands), slows (its poison
-// weighs on the legs; ice storms and icy breath always do), nets (throws webs), rams (a short dash that stuns), needs ('silver' or
+// weighs on the legs; ice storms and icy breath always do), nets (throws webs), rams (a short dash that stuns),
+// shoves (pushes the hero back, into lava if there is any), needs ('silver' or
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
 // `turns` are the kinds of bolt it throws one after another, even up close.
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
+// `size` is how much larger than its picture it is drawn. `reach` is how far off
+// the hero can be when it does its special, 6 if it isn't given.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -244,6 +247,13 @@ Object.assign(MONSTERS, {
   ] }),
   mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 10, loot: [
     { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8 } }, { base: 'ring', name: 'Winter’s own ring', mods: { str: 4, dex: 4, int: 4, wis: 4, fire: 40 } },
+  ] }),
+  // Reed's idea too. In the original he built the castle and was banished. That he
+  // sits below the Caverns of Doom, and how he fights, is new.
+  asmodeus: M(27, 'Asmodeus', 25, { proper: true, boss: true, size: 1.7, rams: true, shoves: true, hp: 15, dmg: 2.3, def: 1, magic: 'fire', fireproof: true, ranged: 9, special: 'inferno', reach: 10, opens: true, sight: 10, speed: 3, loot: [
+    { base: 'dragongloves', plus: 7, name: 'Claws of Asmodeus', mods: { flame: 25, str: 4, dex: 4, int: 4, wis: 4, hp: 60 } },
+    { base: 'drakepotion', qty: 2 },
+    { choice: [{ base: 'dragonplate', plus: 6 }, { base: 'dragonrobe', plus: 6 }, { base: 'dragonshield', plus: 6 }, { base: 'dragonblade', plus: 6 }, { base: 'dragonmace', plus: 6 }, { base: 'dragonstaff', plus: 6 }, { base: 'dragondagger', plus: 6 }] },
   ] }),
 });
 

@@ -232,12 +232,21 @@ export function createRenderer(canvas, area, atlas) {
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
     const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
+    const size = (m.kind && kindOf(m).size) || 1;
+    if (size > 1) {
+      // Larger than life, with its feet where they would have been.
+      ctx.save();
+      ctx.translate(x + T / 2, y + T);
+      ctx.scale(size, size);
+      ctx.translate(-x - T / 2, -y - T);
+      if (m.volley) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3); }
+    }
     const at = game.world.at(m.to.x, m.to.y);
-    if (at.water && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
+    if ((at.water || at.lava) && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
       // Up to the waist in it.
       const part = Math.round(h * 0.6);
       ctx.drawImage(atlas, sx, sy, w, part, x - ox, y - oy + 12, w, part);
-      ctx.fillStyle = 'rgba(200,230,255,.5)';
+      ctx.fillStyle = at.lava ? '#ffe08a' : 'rgba(200,230,255,.5)';
       ctx.fillRect(x + 10, y - oy + 12 + part, w - 24, 2);
     } else if (m.npc?.gilded) {
       ctx.drawImage(tinted(m.sprite, '#8a8a8a', '#ffb400'), x - ox, y - oy);
@@ -261,6 +270,7 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
+    if (size > 1) ctx.restore();
     ctx.globalAlpha = 1;
     const { shield, ward, net } = mine ? game.hero.status : {};
     if (net) drawNet(...centre(p), 28);
@@ -375,6 +385,7 @@ export function createRenderer(canvas, area, atlas) {
 
   function drawShot(s) {
     const [x, y] = centre(s.at);
+    const size = s.way ? 21 : 15;
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
     if (s.icon) {
       ctx.save();
@@ -401,13 +412,14 @@ export function createRenderer(canvas, area, atlas) {
       return;
     }
     if (s.look === 'net') { drawNet(x, y, 14, calm.matches ? 0 : Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2); return; }
-    const g = ctx.createRadialGradient(x, y, 1, x, y, 15);
-    g.addColorStop(0, bright);
+    const g = ctx.createRadialGradient(x, y, 1, x, y, size);
+    g.addColorStop(0, s.way ? '#fff3c4' : bright);
+    if (s.way) g.addColorStop(0.25, bright);
     g.addColorStop(0.45, deep);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(x, y, 15, 0, 7);
+    ctx.arc(x, y, size, 0, 7);
     ctx.fill();
   }
 
@@ -466,9 +478,21 @@ export function createRenderer(canvas, area, atlas) {
     ctx.globalAlpha = 1;
   }
 
+  function drawGlow(x, y, r) {
+    const [bright, deep] = LOOKS.fire;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, bright);
+    g.addColorStop(0.5, deep);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 7);
+    ctx.fill();
+  }
+
   function drawHealth(m, chosen) {
-    const p = position(m), { boss } = kindOf(m);
-    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = p.y * T - 12;
+    const p = position(m), { boss, size = 1 } = kindOf(m);
+    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = (p.y + 1 - size) * T - 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(x - 1, y - 1, w + 2, 6);
     ctx.fillStyle = chosen ? '#ff5b45' : '#c23a2b';
@@ -499,9 +523,9 @@ export function createRenderer(canvas, area, atlas) {
   });
   function creatureAt(game, px, py) {
     const x = (px / view.scale + view.left) / T, y = (py / view.scale + view.top) / T;
-    let best = null, near = 0.62;
+    let best = null, near = 1;
     for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
-      const p = position(m), d = Math.hypot(p.x + 0.5 - x, p.y + 0.42 - y);
+      const p = position(m), size = (m.kind && kindOf(m).size) || 1, d = Math.hypot(p.x + 0.5 - x, p.y + 1 - 0.58 * size - y) / (0.62 * size);
       if (d < near && (m.npc || (alive(m) && isVisible(game, m)))) { best = m; near = d; }
     }
     return best;

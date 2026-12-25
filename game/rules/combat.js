@@ -70,6 +70,11 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
   sound(game, w.range > 1 && w !== hero.thrown ? 'arrow' : w.blunt ? 'thud' : 'hit');
   learn(game, w.skill, 1, kind.level);
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
+  if (hero.flame && alive(m) && !kind.fireproof && rng() * 100 < hero.flame) {
+    // ESTIMATE: as much as a good blow at the hero's level.
+    sound(game, 'fire');
+    game.flames = [...(game.flames ?? []), { from: position(game.me), at: position(game.me), target: m, look: 'fire', speed: 13, land: () => hurt(game, m, hero.level * between(rng, 2, 3), 'spell') }];
+  }
   return true;
 }
 
@@ -333,7 +338,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     game.shots.push({ from: position(m), at: position(m), target: me, look, speed: 10, land: () => land() });
   } else {
     m.lunge = 0.18;
-    land();
+    if (land() && kind.shoves && !(m.shove > 0) && !game.over) { m.shove = SHOVE.every; shove(game, m.to, SHOVE.blow); }
   }
   function land() {
     if (game.over) return;
@@ -351,7 +356,37 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       if (kind.slows) slowHero(hero, POISONED);
       hero.poison = 0.5 + kind.level * 0.28;
     }
+    return true;
   }
+}
+
+// Pushes the hero away from `from`, a few squares at most. If one of the three
+// ways that lead away ends in lava, it is that one. ESTIMATE: all the numbers.
+export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
+export function shove(game, from, squares) {
+  const { world, me } = game;
+  const at = me.to;
+  if (world.at(at.x, at.y).lava) return; // no deeper
+  const turn = Math.atan2(at.y - from.y, at.x - from.x);
+  const ways = [0, 1, -1].map((n) => {
+    const dx = Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy = Math.round(Math.sin(turn + (n * Math.PI) / 4));
+    const cells = [];
+    let { x, y } = at;
+    while (cells.length < squares) {
+      const t = world.at(x + dx, y + dy);
+      if (dx && dy && !(world.open(x + dx, y) && world.open(x, y + dy))) break;
+      if ((t.solid && !t.lava) || t.air || t.door || game.occupied(x + dx, y + dy)) break;
+      cells.push({ x: (x += dx), y: (y += dy) });
+      if (t.lava) return { cells, lava: true };
+    }
+    return { cells };
+  });
+  const { cells } = ways.filter((w) => w.lava).sort((a, b) => a.cells.length - b.cells.length)[0] ?? ways[0];
+  if (!cells.length) return;
+  me.shoved = [...cells];
+  me.ashore = cells.at(-2) ?? { ...at };
+  game.path = [];
+  if (game.order && game.order.type !== 'attack') game.order = null;
 }
 
 // A spider's net pins the hero for a second. They can still fight, drink and

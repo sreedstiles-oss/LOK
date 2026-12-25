@@ -54,6 +54,7 @@ export function createWorld(area, links = LINKS) {
       door: some((t) => t.opensTo),
       trees: some((t) => /Tree$/.test(t.name)),
       fire: some((t) => t.name === 'Fire'),
+      lava: some((t) => t.name === 'Lava'),
       ice: some((t) => t.name === 'Ice'),
       secret: some((t) => t.foundAs),
     };

@@ -48,8 +48,8 @@ Two things are new, not the original's: the stair between dungeon level 2 and
 the Trog's cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
 they join up with the ones in the towns, and still lead to those lands too. Leng
-and Oakvael have more rings further in, and Axe Glacier has one in Lockpick Town,
-all new. Each is listed as a way to go once the hero has seen it. The tiles for
+and Oakvael have more rings further in, and Axe Glacier has one in Lockpick Town
+and one in the Caverns of Doom, all new. Each is listed as a way to go once the hero has seen it. The tiles for
 the stair and the teleporter are laid over the map by
 `furnish` in `game/rules/world.js`.
 
@@ -67,7 +67,7 @@ from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its m
 | --- | --- | --- | --- |
 | Leng | 9 to 19 | the queen | Vlad |
 | Oakvael | 14 to 22 | the sheriff in the trees | Wendy |
-| Axe Glacier | 16 to 25 | Mother Phyliss | Mama |
+| Axe Glacier | 16 to 25 | Mother Phyliss | Mama, then Asmodeus |
 
 The original files hold no map of these lands, so every map is new, drawn with
 the original's tiles after what the wiki and the guides say about each place.
@@ -75,10 +75,11 @@ From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
 Vulcan), the ice that burns bare feet, and the holes in the woods of Oakvael.
-New: the thirty bounties, all levels and numbers, the two sets of gear named
+New: the thirty-one bounties, all levels and numbers, the two sets of gear named
 Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
 the castle of Axe Glacier (only that Poraph once took the castle is the
-original's). Made simpler: the
+original's), and the floor below the Caverns of Doom with Asmodeus on it (the
+original only says that he built the castle and was banished). Made simpler: the
 right weapon is never the only way (others do about a third of the damage), prisoners walk
 home by themselves, the Reptile Pit is open to everyone, and no forge or gate
 asks for a ring, an axe or the right hour. Left out: Oakvael's black fog.
@@ -114,6 +115,13 @@ breath, takes 70% off the hero's walking speed, though not off swimming. Spiders
 throw nets that hold for a second. Strength or dexterity may shake a net off, and
 whatever cures poison ends all of these but the stun. The numbers are `RAM` and
 `SLOW` in `sim.js` and `NET` in `combat.js`.
+
+Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
+on is pushed two or three squares, into lava if there is any that way. Nobody
+walks into lava, but whoever is pushed there burns until they step out. His
+fireballs fly straight in every direction, can be walked between, and stop at a
+pillar. The numbers are `FIREBALL` and `LAVA` in `sim.js` and `SHOVE` in
+`combat.js`.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of

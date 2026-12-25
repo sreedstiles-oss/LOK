@@ -8,9 +8,10 @@ import { heroStrike, hurt } from '../game/rules/combat.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, landAt, levelAt } from '../game/rules/places.js';
-import { createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS } from '../game/rules/lands/index.js';
+import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
@@ -287,4 +288,98 @@ test('the cursed king throws fire and ice, and hides behind his spectres', real,
   assert.ok(court().every((m) => m.hp === 0));
   assert.ok(game.loot.some((l) => l.item?.name === 'Crown of the cursed king'));
   assert.ok(!game.graves.some((g) => g.kind === 'throneshade'));
+});
+
+// The hero and Asmodeus alone on his floor. `act` runs before each step.
+function pit() {
+  const game = setup({ populate: true });
+  const demon = game.monsters.find((m) => m.kind === 'asmodeus');
+  game.monsters = [demon];
+  game.near = null;
+  const { hero } = game;
+  while (hero.level < 23) gainXp(hero, xpFor(hero.level));
+  const run = (seconds, act = () => {}) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      hero.hp = hero.maxHp;
+      act();
+      game.events.length = 0;
+      update(game, 0.05, { dx: 0, dy: 0 });
+      if (game.over) game.over = null;
+    }
+  };
+  return { game, demon, hero, run };
+}
+
+test('the floor below the Caverns of Doom is full of lava, and every open square of it can be reached', real, () => {
+  const world = createWorld(load()), L = LEVELS.axeabyss;
+  const way = [...world.stairs].find(([k, to]) => levelAt(to.x, to.y) === 'axeabyss');
+  assert.equal(levelAt(way[0] % world.width, Math.floor(way[0] / world.width)), 'axedoom');
+  const { x, y } = way[1], seen = new Set([world.key(x, y)]), todo = [[x, y]];
+  while (todo.length) {
+    const [cx, cy] = todo.pop();
+    for (const [dx, dy] of DIRS) if (world.canStep(cx, cy, dx, dy) && !seen.has(world.key(cx + dx, cy + dy))) { seen.add(world.key(cx + dx, cy + dy)); todo.push([cx + dx, cy + dy]); }
+  }
+  let lava = 0;
+  for (let cy = L.y0; cy <= L.y1; cy++) for (let cx = L.x0; cx <= L.x1; cx++) {
+    if (world.at(cx, cy).lava) lava++;
+    else if (world.open(cx, cy)) assert.ok(seen.has(world.key(cx, cy)), `${cx - L.x0},${cy - L.y0}`);
+  }
+  assert.ok(lava > 500, `${lava}`);
+});
+
+test('Asmodeus throws fireballs every way, and they fly straight until something stops them', real, () => {
+  const { game, demon, run } = pit();
+  travel(game, { x: demon.to.x + 6, y: demon.to.y });
+  const turns = new Set();
+  run(30, () => { for (const s of game.shots) if (s.way) { turns.add(Math.round(Math.atan2(s.way.y, s.way.x) * 4 / Math.PI)); assert.ok(!game.world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque); } });
+  assert.ok(turns.size >= 8, `${turns.size}`);
+});
+
+test('Asmodeus charges, stuns for half a second and pushes the hero into lava, from where there is a way out', real, () => {
+  const { game, demon, run } = pit();
+  const { world, me } = game;
+  travel(game, { x: demon.to.x + 6, y: demon.to.y });
+  let stunned = 0, baths = 0, inside = false;
+  run(60, () => {
+    stunned = Math.max(stunned, me.stun);
+    const now = !me.shoved && world.at(me.to.x, me.to.y).lava;
+    if (now && !inside) {
+      baths++;
+      assert.ok(DIRS.some(([dx, dy]) => world.canStep(me.to.x, me.to.y, dx, dy) && !game.occupied(me.to.x + dx, me.to.y + dy)));
+      // A save made in the lava puts the hero beside it.
+      const { pos } = toSave(game);
+      assert.ok(world.open(pos.x, pos.y) && levelAt(pos.x, pos.y) === 'axeabyss');
+    }
+    inside = now;
+    if (now && !me.stun) travel(game, { x: demon.to.x + 3, y: demon.to.y });
+  });
+  assert.ok(stunned > 0.4 && stunned <= RAM.stun, `${stunned}`);
+  assert.ok(baths >= 2, `${baths}`);
+});
+
+test('lava burns a share of the health every half second', real, () => {
+  const { game, hero } = pit();
+  game.monsters = [];
+  const L = LEVELS.axeabyss;
+  travel(game, { x: L.x0 + 8, y: L.y0 + 6 });
+  place(game.me, { x: L.x0 + 3, y: L.y0 + 3 });
+  hero.hp = hero.maxHp;
+  for (let t = 0; t < 25; t++) update(game, 0.05, { dx: 0, dy: 0 });
+  const lost = 1 - hero.hp / hero.maxHp, once = LAVA.share * (1 - hero.fireproof / 100);
+  assert.ok(Math.abs(lost - 3 * once) < 0.03, `${lost}`);
+});
+
+test('the Claws of Asmodeus throw fireballs with some of the blows', real, () => {
+  const { game, demon, hero } = pit();
+  const claws = MONSTERS.asmodeus.loot[0];
+  hero.gear.hands = structuredClone(claws);
+  refresh(hero);
+  assert.equal(hero.flame, claws.mods.flame);
+  const dummy = spawn(game, 'giantbear', { x: demon.to.x, y: demon.to.y + 2 }, { state: 'idle' });
+  dummy.hp = dummy.maxHp = 1e6;
+  travel(game, { x: dummy.to.x, y: dummy.to.y + 1 });
+  game.monsters = [dummy];
+  let fire = 0;
+  for (let n = 0; n < 300; n++) { heroStrike(game, dummy); fire += game.flames?.length ?? 0; update(game, 0.05, { dx: 0, dy: 0 }); hero.hp = hero.maxHp; }
+  assert.ok(fire > 5 && fire < 100, `${fire}`);
 });

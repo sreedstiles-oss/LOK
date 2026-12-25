@@ -32,7 +32,7 @@ export function toSave(game) {
     version: VERSION, at: Date.now(),
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
-    pos: { ...game.me.to }, time: Math.round(game.time), mark: game.mark,
+    pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
     quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain],
     found: [...game.world.found], explored: pack(game.explored),
   };
