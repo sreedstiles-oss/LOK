@@ -44,6 +44,36 @@ export function createRenderer(canvas, area, atlas) {
   let shake = 0;
   let view = { scale: 1, left: 0, top: 0 };
 
+  // Someone covered in gold: the same picture in shades of gold.
+  const gilt = new Map();
+  function gilded(sprite) {
+    if (!gilt.has(sprite)) {
+      const [sx, sy, w, h] = area.sprites[sprite];
+      const plate = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      const c = plate.getContext('2d');
+      const lay = (how, paint) => { c.globalCompositeOperation = how; if (paint) { c.fillStyle = paint; c.fillRect(0, 0, w, h); } else c.drawImage(atlas, sx, sy, w, h, 0, 0, w, h); };
+      lay('source-over');
+      lay('color-dodge', '#8a8a8a'); // the robe is dark
+      lay('color', '#ffb400');
+      lay('destination-in');
+      gilt.set(sprite, plate);
+    }
+    return gilt.get(sprite);
+  }
+  // Glints that come and go on the gold.
+  function drawGlints(game, m) {
+    const p = position(m);
+    [[0.42, 0.2], [0.62, 0.45], [0.35, 0.55], [0.75, 0.75], [0.55, 0.3]].forEach(([dx, dy], i) => {
+      const t = calm.matches ? 0.5 : (game.time * 0.7 + i * 0.37) % 1, s = 7 * Math.sin(Math.PI * t) ** 2;
+      const x = (p.x + dx) * T, y = (p.y + dy) * T;
+      ctx.fillStyle = '#fffbe0';
+      ctx.beginPath();
+      ctx.moveTo(x, y - s); ctx.lineTo(x + s / 5, y - s / 5); ctx.lineTo(x + s, y); ctx.lineTo(x + s / 5, y + s / 5);
+      ctx.lineTo(x, y + s); ctx.lineTo(x - s / 5, y + s / 5); ctx.lineTo(x - s, y); ctx.lineTo(x - s / 5, y - s / 5);
+      ctx.fill();
+    });
+  }
+
   const blit = ([sx, sy, w, h, ox, oy], x, y) => ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
   const centre = (p) => [(p.x + 0.5) * T, (p.y + 0.5) * T];
 
@@ -209,6 +239,9 @@ export function createRenderer(canvas, area, atlas) {
       ctx.drawImage(atlas, sx, sy, w, part, x - ox, y - oy + 12, w, part);
       ctx.fillStyle = 'rgba(200,230,255,.5)';
       ctx.fillRect(x + 10, y - oy + 12 + part, w - 24, 2);
+    } else if (m.npc?.gilded) {
+      ctx.drawImage(gilded(m.sprite), x - ox, y - oy);
+      drawGlints(game, m);
     } else {
       ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
       if (m.flash > 0) {

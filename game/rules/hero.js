@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, info, make, mods } from './items.js';
+import { BASES, DRAKE, info, make, mods, placesFor, price } from './items.js';
 
 export const BAG_SIZE = 24;
 export const PIT_HEALTH = 16; // the original's, for a knight who comes through the reptile pit
@@ -46,7 +46,7 @@ export function gateOf(hero) {
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0 };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0 };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;
@@ -65,6 +65,7 @@ export function refresh(hero) {
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
   hero.regen = total.regen;
   hero.fireproof = Math.min(75, total.fire);
+  hero.deathproof = Math.min(75, total.death);
   hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
@@ -134,9 +135,15 @@ export function takeFromBag(hero, item, qty = 1) {
   return true;
 }
 
+// Of the places an item can go, a free one, or else the one with the cheapest thing in it.
+export function placeFor(hero, item) {
+  const places = placesFor(item);
+  return places.find((slot) => !hero.gear[slot]) ?? places.reduce((a, b) => (price(hero.gear[b]) < price(hero.gear[a]) ? b : a));
+}
+
 // Returns why the item can't be worn, or null when it now is.
-export function equip(hero, item, slot = info(item).slot) {
-  if (slot !== info(item).slot ? !canHold(hero, item) : !canWear(hero, item)) return `A ${classOf(hero).name.toLowerCase()} can’t use that.`;
+export function equip(hero, item, slot = placeFor(hero, item)) {
+  if (!placesFor(item).includes(slot) ? !canHold(hero, item) : !canWear(hero, item)) return `A ${classOf(hero).name.toLowerCase()} can’t use that.`;
   const b = info(item);
   const off = [slot];
   if (b.twoHanded) off.push('shield');

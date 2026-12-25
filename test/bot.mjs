@@ -6,13 +6,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
-import { canWear, createHero, equip, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
+import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { info, make, price } from '../game/rules/items.js';
 import { BOUNTIES, NPCS, PORTALS, homeOf, landAt } from '../game/rules/places.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
-import { buy, knight, learn, sell, stock } from '../game/rules/town.js';
+import { JEWELERS, gamble, buy, knight, learn, sell, stock } from '../game/rules/town.js';
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -179,7 +179,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     const b = info(item), c = CLASSES[hero.cls];
     if (!canWear(hero, item)) return -1;
     let v = (b.ac ?? 0) * 3 + (item.plus ?? 0) * 3;
-    for (const [k, n] of Object.entries({ ...b.mods, ...item.mods })) v += n * (k === 'hp' || k === 'mp' ? 0.4 : k === 'magic' && c.magicStat ? 4 : k === c.main || k === 'con' ? 2.5 : 1);
+    for (const [k, n] of Object.entries({ ...b.mods, ...item.mods })) v += n * (k === 'hp' || k === 'mp' ? 0.4 : k === 'death' ? 0.1 : k === 'magic' && c.magicStat ? 4 : k === c.main || k === 'con' ? 2.5 : 1);
     if (b.slot === 'weapon') {
       if (cls === 'martial') return -1;
       const trial = { ...hero, gear: { ...hero.gear, weapon: item } };
@@ -198,7 +198,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const b = info(item);
       if (!b.slot) continue;
       if (b.slot === 'shield' && hero.gear.weapon && info(hero.gear.weapon).twoHanded) continue;
-      const now = hero.gear[b.slot];
+      const now = hero.gear[placeFor(hero, item)];
       if (worth(item) > (now ? worth(now) : 0)) equip(hero, item);
     }
   };
@@ -208,10 +208,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   const round = () => {
     const there = NPCS.filter((n) => landAt(...n.at) === land);
     const teaches = (n) => n.role === 'train' && (!n.only || n.only.includes(cls)) && n.skills.some((s) => (s === 'magic' ? !!CLASSES[hero.cls].magicStat : s === hero.weapon.skill)) && skillLevel(hero, n.skills[0]) >= (n.from ?? 0);
-    return [BOUNTIES[land].giver, ...there.filter((n) => n.role === 'shop').map((n) => n.id), ...there.filter(teaches).map((n) => n.id).slice(0, 2)];
+    return [BOUNTIES[land].giver, ...there.filter((n) => n.role === 'shop' || n.role === 'jeweler').map((n) => n.id), ...there.filter(teaches).map((n) => n.id).slice(0, 2)];
   };
   const errands = () => {
-    for (const id of land !== 'kesmai' ? round() : ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', ...teachers()]) {
+    for (const id of land !== 'kesmai' ? round() : ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', 'jeweler', ...teachers()]) {
       const npc = NPCS.find((n) => n.id === id);
       if (id !== BOUNTIES[land].giver && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
       while (!goTo({ x: npc.front[0], y: npc.front[1] })) if (game.time > hours * 3600) return;
@@ -232,12 +232,18 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         } else {
           for (let i = 0; i < 6; i++) {
             const best = stock(game, npc).filter((it) => price(it) <= hero.gold * 0.7)
-              .map((it) => ({ it, gain: worth(it) - (hero.gear[info(it).slot] ? worth(hero.gear[info(it).slot]) : 0) })).sort((a, b) => b.gain - a.gain)[0];
+              .map((it) => ({ it, gain: worth(it) - (hero.gear[placeFor(hero, it)] ? worth(hero.gear[placeFor(hero, it)]) : 0) })).sort((a, b) => b.gain - a.gain)[0];
             if (!best || best.gain < 1.5) break;
             buy(game, npc, best.it);
             dress();
           }
         }
+      }
+      if (npc.role === 'jeweler') for (let i = 0; i < 8 && hero.gold > 1.5 * JEWELERS[land].price; i++) {
+        const { ring } = gamble(game, land);
+        if (!ring) break;
+        dress();
+        if (hero.bag.includes(ring)) sell(game, ring);
       }
       if (npc.role === 'train') {
         for (const skill of npc.skills) if (skill === 'magic' || skill === hero.weapon.skill) while (lessonPrice(hero, skill) < hero.gold * 0.5 && !learn(game, npc, skill));

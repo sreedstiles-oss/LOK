@@ -214,6 +214,7 @@ export default {
         { id: 'graymir', name: 'Graymir', sprite: 104, at: [33, 18], front: [33, 19], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
           says: 'Leng folk are small, so we learned to be good.' },
         { id: 'lengpawn', name: 'The pawnbroker', sprite: 35, at: [39, 18], front: [39, 20], role: 'shop', stock: 'jewels' },
+        { id: 'lengjeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [31, 25], front: [30, 25], role: 'jeweler' },
         { id: 'lengherbs', name: 'The apothecary', sprite: 60, at: [33, 32], front: [33, 30], role: 'shop', stock: 'potions' },
         { id: 'lenginn', name: 'The innkeeper', sprite: 59, at: [39, 32], front: [39, 30], role: 'rest', words: 'We keep late hours in Leng. Nobody will wake you before dusk.' },
         { id: 'lengtanner', name: 'The tanner', sprite: 60, at: [8, 30], front: [9, 31], role: 'shop', stock: 'hides', sells: ['griffinvest'] },

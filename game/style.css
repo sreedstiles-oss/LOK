@@ -101,11 +101,25 @@ button { cursor: pointer; }
 .grid, .worn { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
 .tile { position: relative; width: 100%; aspect-ratio: 1; padding: 14%; background: #11171a; border: 2px solid var(--edge); color: var(--ink); }
 .tile.empty { padding: 0; display: grid; place-items: center; border-color: #2d373a; color: #82908f; }
+.worn { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 .tile small { font-size: 13px; }
 button.tile:hover { background: var(--stone); }
 .tile.fine { color: var(--fine); } .tile.rare { color: var(--rare); } .tile.legend { color: var(--legend); }
 .tile.chosen { border-color: var(--plaster); background: var(--stone); }
 .plus { position: absolute; left: 4px; top: 1px; font-size: 14px; font-weight: 700; }
+.power { position: absolute; left: 4px; top: 1px; font-size: 14px; line-height: 1.1; font-weight: 700; text-align: left; white-space: nowrap; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
+.tile.charged { padding: 34% 14% 0; }
+.worn .tile.charged { padding: 24px 6px 0; }
+.grade { margin: 0 0 4px; font-weight: 700; }
+.fine .grade { color: var(--fine); } .rare .grade { color: var(--rare); } .legend .grade { color: var(--legend); }
+.drawn { display: flex; gap: 16px; align-items: flex-start; background: #11171a; border: 2px solid var(--edge); padding: 14px; margin-bottom: 14px; animation: rise .25s; }
+.drawn > .icon { flex: none; width: 72px; height: 72px; }
+.drawn h3 { margin: 0 0 4px; color: var(--ink); } .drawn .facts { margin: 0; }
+.drawn.fine { border-color: var(--fine); } .drawn.rare { border-color: var(--rare); } .drawn.legend { border-color: var(--legend); }
+.drawn.fine > .icon { color: var(--fine); } .drawn.rare > .icon { color: var(--rare); } .drawn.legend > .icon { color: var(--legend); }
+.odds { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.odds th, .odds td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid #38444a; }
+.odds .fine th { color: var(--fine); } .odds .rare th { color: var(--rare); } .odds .legend th { color: var(--legend); }
 .priced { text-align: center; }
 .priced small { font-size: 14px; color: var(--rare); }
 .priced small.bad { color: var(--bad); }
@@ -217,8 +231,8 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .split, .split.even, .choice { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .panel .scroll { padding: 12px; }
   .grid, .worn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .worn { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .worn .tile { aspect-ratio: 1.4; padding: 4px; }
+  .worn { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .worn .tile { aspect-ratio: 1.2; padding: 4px; }
   .details { min-height: 0; }
   .sheet.long .atlas { width: 900px; max-height: none; }
   .board { padding: 0 14px 14px; }

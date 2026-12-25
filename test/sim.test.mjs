@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, gainXp, refresh, rollStats, unequip } from '../game/rules/hero.js';
+import { addToBag, createHero, equip, gainXp, placeFor, refresh, rollStats, unequip } from '../game/rules/hero.js';
 import { hurtHero, known } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
-import { make } from '../game/rules/items.js';
+import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
-import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
+import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
 import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
-import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
+import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
@@ -163,6 +163,67 @@ test('gear goes on, comes off, and a two-handed weapon frees the shield arm', ()
   assert.ok(hero.bag.includes(shield));
   assert.equal(unequip(hero, 'weapon'), null);
   assert.ok(hero.bag.includes(big));
+});
+
+test('two bracers and four rings go on together, and the fifth ring takes the place of the cheapest or the one named', () => {
+  const { hero } = setup(['.'], [0, 0]);
+  const before = hero.now.str, ac = hero.ac;
+  const wear = (item, slot) => { addToBag(hero, item); return equip(hero, hero.bag.at(-1), slot); };
+  for (const base of ['bracer', 'bracer', 'leggings']) assert.equal(wear(make(base)), null);
+  assert.equal(hero.ac, ac + 3);
+  for (const grade of ['rare', 'plain', 'fine', 'legend']) assert.equal(wear(makeRing('strring', grade, 1)), null);
+  const total = ['rare', 'plain', 'fine', 'legend'].reduce((n, g) => n + POINTS[g][1], 0);
+  assert.equal(hero.now.str, before + total);
+  assert.equal(placeFor(hero, makeRing('dexring', 'plain', 1)), 'ring2');
+  wear(makeRing('strring', 'fine', 1));
+  assert.equal(hero.now.str, before + total - POINTS.plain[1] + POINTS.fine[1]);
+  assert.ok(hero.bag.some((i) => i.grade === 'plain'));
+  wear(makeRing('dexring', 'plain', 1), 'ring4');
+  assert.ok(hero.bag.some((i) => i.grade === 'legend'));
+  assert.notEqual(equip(hero, hero.bag.at(-1), 'head'), null);
+  assert.equal(unequip(hero, 'ring3'), null);
+  assert.equal(hero.gear.ring3, undefined);
+});
+
+test('a death ring weakens curses, not blows, and never past three quarters', () => {
+  const { game, hero } = setup(['.'], [0, 0]);
+  hero.gear.ring = makeRing('deathring', 'legend', 1);
+  refresh(hero);
+  const lost = (look) => { hero.hp = hero.maxHp = 1000; hurtHero(game, 100, 'x', look); return 1000 - hero.hp; };
+  assert.equal(lost('curse'), 60);
+  assert.equal(lost(null), 100);
+  for (const slot of ['ring2', 'ring3']) hero.gear[slot] = makeRing('deathring', 'legend', 4);
+  refresh(hero);
+  assert.equal(hero.deathproof, 75);
+});
+
+test('a jeweler takes the price, gives any ring in any grade, and can’t be milked', () => {
+  const { game, hero } = setup(['.'], [0, 0]);
+  hero.gold = 4999;
+  assert.ok(gamble(game, 'kesmai').problem);
+  assert.equal(hero.gold, 4999);
+  hero.gold = 5000;
+  const { ring } = gamble(game, 'kesmai');
+  assert.ok(hero.bag.includes(ring));
+  assert.equal(hero.gold, 0);
+  hero.gold = 5000;
+  while (addToBag(hero, make('dagger')));
+  assert.ok(gamble(game, 'kesmai').problem);
+  assert.equal(hero.gold, 5000);
+
+  assert.ok(Math.abs(Object.values(ODDS).reduce((a, b) => a + b) - 1) < 1e-9);
+  for (const { price: cost, tier } of Object.values(JEWELERS)) {
+    const rng = rngFrom(7), seen = {}, kinds = new Set();
+    let back = 0;
+    for (let i = 0; i < 4000; i++) { const r = randomRing(rng, tier); seen[r.grade] = (seen[r.grade] ?? 0) + 1; kinds.add(r.base); back += sellPrice(r) / 4000; }
+    for (const g of Object.keys(GRADES)) assert.ok(Math.abs(seen[g] / 4000 - ODDS[g]) < 0.03, g);
+    assert.equal(kinds.size, 5);
+    assert.ok(back < cost / 2, `sells for ${back} on average`);
+  }
+  // The original's price.
+  assert.equal(price({ base: 'strring', mods: { str: 6 } }), 6000);
+  assert.equal(itemName(makeRing('deathring', 'plain', 1)), 'Death ring 10%');
+  assert.equal(BASES.strring.rare, true); // it never turns up without its strength
 });
 
 test('buying the same thing twice gives two things, and selling one keeps the other', () => {
@@ -334,6 +395,11 @@ test('a locker gives back what was put in it', () => {
 // ---- the real island. Skipped where the packed area hasn't been built. ----
 
 const real = { skip: hasArea() ? false : 'needs game/area (see the README)' };
+
+test('every land has one jeweler, in the safety of its town', real, () => {
+  const lands = NPCS.filter((n) => n.role === 'jeweler').map((n) => { assert.ok(isSafe(...n.front)); return landAt(...n.at); });
+  assert.deepEqual(lands.sort(), Object.keys(JEWELERS).sort());
+});
 const load = () => furnish(JSON.parse(readFileSync(AREA)));
 
 test('everyone and everything on the island can be reached', real, () => {

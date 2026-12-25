@@ -839,7 +839,7 @@ function zones(game, dt) {
     sound(game, 'boom');
     if (z.cells.some((c) => c.x === me.to.x && c.y === me.to.y)) {
       hurtHero(game, z.damage, z.by, z.look);
-      if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns); tell(game, 'It knocks the wits out of you.', 'bad'); }
+      if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns * (1 - game.hero.deathproof / 100)); tell(game, 'It knocks the wits out of you.', 'bad'); }
     }
     return false;
   });
