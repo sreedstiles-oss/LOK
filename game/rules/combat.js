@@ -147,7 +147,7 @@ function kill(game, m) {
     if (rng() < 0.03) drop({ item: make('recall') });
     if (level >= 7 && rng() < 0.03) drop({ item: make('ore') });
     if (kind.poison && rng() < 0.2) drop({ item: make('antidote') });
-    if (kind.treasure && rng() < 0.1) drop({ item: make(kind.treasure) });
+    if (kind.treasure && rng() < (kind.odds ?? 0.1)) drop({ item: make(kind.treasure) });
   }
   game.onKill?.(m.kind);
   if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });

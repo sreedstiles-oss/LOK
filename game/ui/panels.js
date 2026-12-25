@@ -301,8 +301,11 @@ export function createPanels(root, art, maps, hooks) {
   function groups(here, ways) {
     const made = ways.find((p) => p.id === here.to), out = made ? [['This ring was made for', [made]]] : [];
     const landOfRing = (p) => p.land ?? 'kesmai', own = landOfRing(here);
+    // From town to town first: on a phone the rest is a long way down.
+    const towns = ways.filter((p) => p !== made && landOfRing(p) !== own && (p.town || p.id === 'town'));
+    if (towns.length) out.push(['Other lands', towns]);
     for (const land of [own, ...Object.keys(BOUNTIES).filter((l) => l !== own)]) {
-      const list = ways.filter((p) => p !== made && landOfRing(p) === land);
+      const list = ways.filter((p) => p !== made && !towns.includes(p) && landOfRing(p) === land);
       if (list.length) out.push([BOUNTIES[land].name, list]);
     }
     return out;
@@ -332,7 +335,7 @@ export function createPanels(root, art, maps, hooks) {
     const ways = PORTALS.filter((p) => p.id !== here.id && !shut(p) && (!p.only || p.only === here.id));
     return { title: here.name, body: [
       el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
-      // Where this ring led in the original comes first, then its own land, then the rest.
+      // Where this ring led in the original comes first, then the other towns, its own land, and the rest.
       groups(here, ways).map(([title, list]) => [el('h3', {}, title), el('div', { class: 'rows' }, list.map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))]),
       PORTALS.some((p) => p.id === 'under' && shut(p)) && el('p', { class: 'dim' }, 'One ring is missing: the underworld’s. The way there is the graveyard, in the east of the island. After a first visit it is listed here.')] };
   }

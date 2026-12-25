@@ -293,10 +293,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     }
   };
   if (made) {
-    // About what the bot has when it kills Daisy.
-    while (hero.level < 12) gainXp(hero, xpFor(hero.level));
+    // About what the bot has when it kills Daisy. `made` can be a higher level.
+    while (hero.level < Math.max(12, Number(made))) gainXp(hero, xpFor(hero.level));
     const skill = { wizard: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
-    for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = 13;
+    for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = hero.level + 1;
     for (const base of [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', cls === 'wizard' || cls === 'martial' ? null : 'steelshield'].filter(Boolean)) {
       addToBag(hero, { ...make(base), plus: 2 });
       equip(hero, hero.bag.at(-1));

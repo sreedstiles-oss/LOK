@@ -73,14 +73,12 @@ test('what the lands name exists: monsters, goods, gifts and their pictures', re
 });
 
 test('whatever a trade asks for can be found somewhere', real, () => {
-  const drops = new Set(Object.values(MONSTERS).flatMap((m) => (m.loot ?? []).flatMap((l) => (l.choice ?? [l]).map((i) => i.base))));
+  const drops = new Set(Object.values(MONSTERS).flatMap((m) => (m.loot ?? []).flatMap((l) => (l.choice ?? [l]).map((i) => i.base)).concat(m.treasure ?? [])));
   const sold = new Set(NPCS.flatMap((n) => n.sells ?? []));
   const given = new Set([...NPCS.map((n) => n.trade?.gives?.base ?? n.gives?.base), ...Object.values(BOUNTIES).flatMap((b) => b.list.map((q) => q.item?.base))]);
   const missing = NPCS.flatMap((n) => (n.trade?.needs ?? []).filter((b) => !drops.has(b) && !sold.has(b) && !given.has(b)));
-  assert.deepEqual(missing.filter((b) => !SOON.has(b)), []);
+  assert.deepEqual(missing, []);
 });
-// Things that come from a land that is still to be built.
-const SOON = new Set(['yetidagger']);
 
 test('each land keeps its own bounties, and death brings the hero back to its town', real, () => {
   const game = setup();
@@ -175,7 +173,7 @@ test('sandstorms strike out on the plains, and never in town', real, () => {
 
 test('a bot goes to each land and brings home its first bounty', real, () => {
   for (const { id } of LANDS) {
-    const r = play('fighter', 4, { hours: 0.25, lands: [id], made: true });
+    const r = play('fighter', 4, { hours: 0.25, lands: [id], made: BOUNTIES[id].list[0].level + 1 });
     assert.ok(r.game.quests[id].index > 0, id);
   }
 });

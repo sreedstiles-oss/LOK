@@ -58,7 +58,7 @@ export const GAPS = [
 export const PORTALS = [
   { id: 'town', name: 'Town square', at: [30, 17] },
   { id: 'temple', name: 'The Leng portal room', at: [66, 78], to: 'amber' },
-  { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78] },
+  { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78], to: 'axetown' },
   { id: 'grove', name: 'The Oakvael portal room', at: [114, 54], to: 'oakstones' },
   { id: 'stones', name: 'Stonehenge', at: [128, 27] },
   // The way below, in the middle of the graveyard as in the original. It leads

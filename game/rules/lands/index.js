@@ -8,9 +8,10 @@
 import { tilesOf } from './draw.js';
 import leng from './leng.js';
 import oakvael from './oakvael.js';
+import axe from './axe.js';
 
 // Add new lands at the end: a land's place on the map depends on those before it.
-export const LANDS = [leng, oakvael];
+export const LANDS = [leng, oakvael, axe];
 
 export const WIDTH = 145;
 export const FIRST_ROW = 118; // right below the underworld

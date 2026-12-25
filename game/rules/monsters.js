@@ -3,7 +3,7 @@
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
 // iceproof, lightningproof, stuns (when its special lands), needs ('silver' or
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
-// `treasure` is what one in ten of them carries. `like` is the kind that a bounty counts it as. `proper` names take no "the".
+// `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
 // Trog's experience and damage, and what the named ones carry. ESTIMATE: all
@@ -110,6 +110,32 @@ export const MONSTERS = {
   pitbull: M(26, 'pit minotaur', 19, { hp: 1.3, dmg: 1.1, charges: true, special: 'slam', stuns: 0.8, opens: true, like: 'minotaur' }),
   pitserpent: M(183, 'pit serpent', 19, { hp: 1.1, poison: true, speed: 3.4 }),
 
+  // Axe Glacier. The kinds and where they live are the original's.
+  icegoblin: M(209, 'glacier goblin', 16, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
+  iceorc: M(9, 'glacier orc', 17, { hp: 1.05, opens: true, like: 'orc' }),
+  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  icewyvern: M(17, 'snow wyvern', 18, { def: 2, speed: 3.6, like: 'wyvern' }),
+  icewraith: M(11, 'frozen wraith', 18, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
+  snowwolf: M(5, 'snow wolf', 18, { hp: 0.75, dmg: 0.8, speed: 4.2, like: 'wolf' }),
+  icehob: M(20, 'glacier hobgoblin', 18, { opens: true, like: 'hobgoblin' }),
+  icelizard: M(70, 'ice lizard', 19, { hp: 1.1, dmg: 0.9, magic: 'ice', ranged: 5, iceproof: true }),
+  giantaxe: M(101, 'giant’s axeman', 19, { opens: true }),
+  gianthand: M(187, 'giant’s wrestler', 19, { hp: 0.9, dmg: 0.85, interval: 1.2, speed: 3.6, opens: true }),
+  giantmage: M(205, 'giant’s sorcerer', 19, { hp: 0.8, dmg: 0.9, magic: 'ice', ranged: 7, opens: true, like: 'sorcerer' }),
+  ogre: M(71, 'ogre', 20, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true }),
+  rockworm: M(77, 'rockworm', 20, { hp: 1.4, dmg: 1.05, def: 2, speed: 2.2, treasure: 'ore', odds: 0.4 }),
+  icespectre: M(13, 'frozen spectre', 20, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, like: 'spectre', ...undead }),
+  icegargoyle: M(18, 'ice gargoyle', 20, { def: 2, hp: 0.9, poison: true, speed: 4, like: 'gargoyle' }),
+  darkpriest: M(206, 'priest of Asmodeus', 20, { hp: 0.95, magic: 'curse', ranged: 6, dmg: 0.9, opens: true }),
+  stormhand: M(187, 'follower of lightning', 21, { hp: 0.9, dmg: 1.05, interval: 1.1, speed: 4.4, magic: 'lightning', lightningproof: true, opens: true }),
+  yaswarrior: M(204, 'Yasnaki warrior', 21, { hp: 1.1, opens: true, speed: 3 }),
+  yasmage: M(205, 'Yasnaki mage', 21, { hp: 0.85, dmg: 0.95, magic: 'fire', ranged: 7, opens: true, like: 'yaswarrior' }),
+  yasassassin: M(207, 'Yasnaki assassin', 22, { hp: 0.9, dmg: 1.15, unseen: true, speed: 3.8, opens: true, like: 'yaswarrior' }),
+  doomdemon: M(27, 'demon of Doom', 22, { hp: 1.3, def: 1, magic: 'fire', ranged: 5, dmg: 0.95, fireproof: true, like: 'demon' }),
+  doomknight: M(123, 'fallen knight', 22, { hp: 1.2, def: 2, opens: true }),
+  icepresence: M(66, 'presence of ice', 22, { hp: 1.4, needs: 'glow', magic: 'ice', ranged: 6, dmg: 0.95, iceproof: true, speed: 2 }),
+  giantbear: M(24, 'giant bear', 23, { hp: 1.8, dmg: 1.3, like: 'bear' }),
+
   // 'choice' is one of a list. What they drop follows the original's lists.
   trog: M(57, 'Trog', 7, { boss: true, hp: 3, dmg: 1, xp: 5000, special: 'slam', opens: true, loot: [
     { base: 'ytrill', qty: 1 },
@@ -185,6 +211,24 @@ Object.assign(MONSTERS, {
   pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 3.6, dmg: 1.4, def: 1, needs: 'silver', special: 'slam', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
   wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakescale', plus: 5, name: 'Whirlwind scale armour', mods: { con: 3, hp: 40 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Whirlwind ring', mods: { dex: 4, str: 3, hp: 30 } },
+  ] }),
+});
+
+Object.assign(MONSTERS, {
+  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 5, dmg: 1.4, needs: 'silver', speed: 4.6, special: 'slam', sight: 9, loot: [
+    { base: 'obsidianegg', qty: 1 }, { choice: [{ base: 'dragonboots', plus: 1 }, { base: 'furboots', plus: 5 }] },
+  ] }),
+  giant: M(54, 'giant', 21, { boss: true, hp: 9.5, dmg: 1.75, special: 'slam', stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
+    { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'returnhammer', plus: 5, name: 'Hammer of the law', mods: { str: 2 } }, { choice: [{ base: 'dragonmace', plus: 2 }, { base: 'dragonblade', plus: 2 }, { base: 'dragonplate', plus: 1 }] },
+  ] }),
+  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, special: 'breath', stuns: 1.6, speed: 3.4, sight: 9, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 5 }, { choice: [{ base: 'dragongloves', plus: 3 }, { base: 'dragondagger', plus: 3 }, { base: 'dragonbow', plus: 3 }, { base: 'dragonstaff', plus: 3 }] },
+  ] }),
+  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
+    { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Heart of the glacier', mods: { str: 3, con: 3, fire: 40, hp: 40 } },
+  ] }),
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 10, loot: [
+    { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8 } }, { base: 'ring', name: 'Winter’s own ring', mods: { str: 4, dex: 4, int: 4, wis: 4, fire: 40 } },
   ] }),
 });
 
