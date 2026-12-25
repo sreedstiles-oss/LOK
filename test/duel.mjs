@@ -13,7 +13,7 @@ import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { AREA, rngFrom, worthBracing } from './bot.mjs';
+import { AREA, lurker, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
 
@@ -27,6 +27,7 @@ const KITS = [
   [32, 3, 'cloudplate', 'cloudshield', 'cloudhelm', 'cloudgloves', 'cloudboots', 'cloudleggings', 'cloudbracer', 'cloudbracer'],
 ];
 const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe' };
+const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale' };
 const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff'] };
 
 export function dressed(cls, level, needs) {
@@ -34,13 +35,13 @@ export function dressed(cls, level, needs) {
   const hero = createHero({ name: 'Duel', cls: cls === 'knight' ? 'fighter' : cls, stats: rollStats(cls === 'knight' ? 'fighter' : cls, rng) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
   if (cls === 'knight') hero.cls = 'knight';
-  const caster = !!CLASSES[hero.cls].magicStat, skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
+  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
-  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : ARMS[skill][tier];
+  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
   for (const base of [arm, ...kit]) {
-    if (caster && /shield/.test(base)) continue;
-    addToBag(hero, { ...make(caster ? CLOTH[base] ?? base : base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+    if ((caster || cls === 'thief') && /shield/.test(base)) continue;
+    addToBag(hero, { ...make((caster ? CLOTH[base] : cls === 'thief' && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
   }
   if (level >= 20) {
     for (const base of [caster ? 'intring' : 'deathring', 'strring', 'dexring', 'wisring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); }
@@ -106,7 +107,7 @@ export function meet(cls, kind, seed, level = MONSTERS[kind].level) {
 }
 export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
   const about = MONSTERS[kind], { game, boss } = meet(cls, kind, seed, level), { hero } = game;
-  const away = dodger(game), start = game.time;
+  const away = dodger(game), lurk = lurker(game), start = game.time;
   let input = { dx: 0, dy: 0 }, moves = 0, plan = null;
   while (alive(boss) && !game.over && game.time - start < 400) {
     const step = away();
@@ -116,11 +117,13 @@ export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
       if (cure && share < (cure.ward ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
       else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
       else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
+      const out = lurk();
+      if (out) { input = step ?? out; update(game, 1 / 20, input); game.events.length = 0; continue; }
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
-          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide') continue;
+          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
           if (a.id === 'brace' && !worthBracing(game)) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;

@@ -12,6 +12,7 @@ import { advance, isMoving, mover, place, position } from './movement.js';
 const WALK = 5; // cells per second
 const RUN = 1.5;
 const SWIM = 0.5;
+const SHADOWS = 0.06; // share of all health that closes each second while hidden. ESTIMATE
 const SLOW = 0.3; // what is left of a slowed hero's walk
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
@@ -432,7 +433,7 @@ function clocks(game, dt) {
   }
   game.calm += dt;
   const resting = game.calm > 5;
-  hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((resting && !poisoned ? hero.maxHp * 0.035 : 0) + hero.regen));
+  hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((poisoned ? 0 : hero.maxHp * (hero.status.hidden ? SHADOWS : resting ? 0.035 : 0)) + hero.regen));
   // ESTIMATE: the original's spells were this cheap, but how fast mana returned is not on record.
   hero.mp = Math.min(hero.maxMp, hero.mp + dt * (0.8 + hero.maxMp * (resting ? 0.04 : 0.012)));
   if (poisoned) {
@@ -475,7 +476,7 @@ function moveHero(game, dt, input) {
   }
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
-  if (game.running) hero.st = Math.max(0, hero.st - 9 * dt);
+  if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
   const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : 1) * (hero.status.speed ? 1.5 : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
@@ -727,9 +728,11 @@ function monsterTurn(game, m, dt) {
   }
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
+    if (seesHero) m.seen = null;
     if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && distance(m.to, m.home) > 14)) {
       m.state = 'home';
       m.way = null;
+      m.seen = null;
     }
   }
 
@@ -748,6 +751,11 @@ function monsterTurn(game, m, dt) {
     ways.sort((a, b) => a.n - b.n || distance(a, me.to) - distance(b, me.to));
     return ways[0] ? { ...ways[0], closer: ways[0].n < here } : null;
   };
+  if (m.state === 'hunt' && hero.status.hidden && !kind.sniffs) {
+    m.dash = 0;
+    search(game, m, dt, speed, can);
+    return;
+  }
   if (m.state === 'hunt') {
     // Whoever pushed the hero into lava leaves the way out open.
     const wading = kind.shoves && world.at(me.to.x, me.to.y).lava;
@@ -846,6 +854,17 @@ function wander(game, m, home, roam, can) {
     return null;
   }
   return options[Math.floor(rng() * options.length)];
+}
+
+// Goes to where the hero was last seen, and pokes about there.
+function search(game, m, dt, speed, can) {
+  m.seen ??= { ...game.me.to };
+  m.wait = Math.max(0, Math.min(m.wait, 0.6) - dt);
+  advance(m, dt, speed * 0.6, () => {
+    if (distance(m.to, m.seen) <= 1) return m.wait > 0 ? null : wander(game, m, m.seen, 2, can);
+    const [step] = findPath(game.world, m.to, m.seen, (x, y) => (game.world.at(x, y).water && !kindOf(m).swims ? 500 : 0), 400);
+    return step && can(step.x, step.y) ? step : null;
+  });
 }
 
 function stroll(game, f, dt) {

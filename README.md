@@ -158,6 +158,16 @@ other creatures does, unless it is more than eight levels below the hero. One po
 weapon or a piece of armour +1 better, or raises one power of a ring or an amulet.
 A thing takes five. The numbers are in `game/rules/loot.js`.
 
+A thief goes unseen with Hide in shadows until they strike, as in the original,
+where it had no time limit. New here: it works anywhere, not only beside a wall, and
+hides them from those next to them too. Foes search where they last saw the thief, and
+after six seconds go home and heal. Meanwhile the thief's wounds close and running is
+free. The next blow does triple damage, and only then does the cooldown begin. Also new:
+a thief parries a quarter of the blows struck up close and answers each, and Riposte
+does so with everything aimed at them for three seconds. Marked ground hurts all the
+same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js` and the
+thief's entry in `classes.js`.
+
 Fighters and knights can brace (new): for one second they take 60% less damage
 and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
 

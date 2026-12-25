@@ -38,13 +38,20 @@ export const NEEDS = {
   silver: 'It takes silver, or magic.',
 };
 
+// Out of the shadows. Only now does the time begin until the hero can hide again.
+export function unhide(hero) {
+  delete hero.status.hidden;
+  const hide = classOf(hero).abilities.find((a) => a.status === 'hidden');
+  if (hide) hero.cooldowns[hide.id] = hide.cooldown;
+}
+
 // Damage from one weapon blow. `power` multiplies it.
 export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
   const { hero, rng } = game;
   const kind = kindOf(m);
   let sure = false;
   if (hero.status.hidden) {
-    delete hero.status.hidden;
+    unhide(hero);
     power *= 3;
     sure = true;
   }
@@ -189,6 +196,7 @@ export function useAbility(game, ability, target) {
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
   if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
   if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
 
@@ -198,9 +206,9 @@ export function useAbility(game, ability, target) {
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
   }
   hero[pool] -= ability.cost;
-  hero.cooldowns[ability.id] = ability.cooldown;
+  hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
-  if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') delete hero.status.hidden;
+  if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') unhide(hero);
   EFFECTS[ability.kind](game, ability, target);
   return null;
 }
@@ -293,7 +301,13 @@ const EFFECTS = {
     sound(game, 'holy');
     if (a.status === 'hidden') {
       game.target = null;
-      for (const m of game.monsters) if (m.state === 'hunt') m.lost = 99;
+      game.order = null;
+      for (const m of game.monsters) {
+        if (m.state !== 'hunt' || kindOf(m).sniffs) continue;
+        // They look for a while where they last saw the hero.
+        Object.assign(m, { lost: 0, seen: { ...game.me.to }, dash: 0, rush: 0 });
+        float(game, m, '?', 'miss');
+      }
     }
   },
   reveal(game, a) {
@@ -323,6 +337,21 @@ export function armourShare(hero, level) {
   return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
 }
 
+// Whether the hero turns a blow aside: a quarter of those struck up close, for a
+// thief, and all that are aimed at one who is set to riposte. Whoever is next to
+// the hero gets a blow back at once.
+function parries(game, m) {
+  const { hero, me, rng } = game;
+  const beside = distance(m.to, me.to) <= 1;
+  if (me.stun > 0) return false;
+  if (!hero.status.riposte && !(beside && hero.weapon.range <= 1 && rng() < (classOf(hero).parry ?? 0))) return false;
+  float(game, me, 'parried', 'heal');
+  sound(game, 'miss');
+  // A blow back would give away a hero who is hidden.
+  if (beside && alive(m) && !hero.status.hidden) heroStrike(game, m);
+  return true;
+}
+
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
   const kind = kindOf(m);
@@ -337,7 +366,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     if (land() && kind.shoves && !(m.shove > 0) && !game.over) { m.shove = SHOVE.every; shove(game, m.to, SHOVE.blow); }
   }
   function land() {
-    if (game.over) return;
+    if (game.over || (!sure && parries(game, m))) return;
     const dodge = kind.magic && far ? armourShare(hero, kind.level) * 0.5 : armourShare(hero, kind.level);
     if (!sure && rng() > 0.82 - dodge) {
       float(game, me, 'miss', 'miss');

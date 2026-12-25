@@ -831,3 +831,73 @@ test('a bot gets through the first bounty', real, () => {
   const r = play('thaum', 2, { hours: 0.15 });
   assert.ok(r.quests.length >= 1 && r.level >= 4, `level ${r.level}, ${r.quests.length} bounties`);
 });
+
+const OPEN = Array.from({ length: 15 }, () => '.'.repeat(30));
+const ability = (cls, id) => CLASSES[cls].abilities.find((a) => a.id === id);
+
+test('a hidden thief is looked for where they were, heals, and strikes once for three times as much', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  const m = spawn(game, 'orc', { x: 13, y: 7 });
+  m.state = 'hunt';
+  hero.hp = hero.maxHp * 0.5;
+  use(game, ability('thief', 'hide'));
+  run(game, 3, { dx: -1 });
+  assert.ok(hero.hp > hero.maxHp * 0.6);
+  assert.equal(m.state, 'hunt');
+  assert.ok(Math.abs(m.to.x - 10) <= 2, 'it searches where the hero was');
+  run(game, 4);
+  assert.notEqual(m.state, 'hunt', 'it gives up');
+
+  assert.ok(hero.status.hidden && !hero.cooldowns.hide);
+  const mana = hero.mp;
+  use(game, ability('thief', 'hide'));
+  assert.equal(hero.mp, mana, 'hiding twice costs nothing');
+  Object.assign(m, { hp: 9999, maxHp: 9999 });
+  attack(game, m);
+  for (let i = 0; i < 600 && hero.status.hidden; i++) run(game, 1 / 60);
+  assert.ok(!hero.status.hidden && m.hp < 9999);
+  assert.ok(hero.cooldowns.hide > 9, 'the wait begins when the thief is seen');
+});
+
+test('running unseen costs no stamina, and poison keeps wounds open', () => {
+  const { game, hero } = setup(OPEN, [2, 7], 'thief');
+  use(game, ability('thief', 'hide'));
+  run(game, 2, { dx: 1, run: true });
+  assert.equal(hero.st, hero.maxSt);
+  hero.hp = 10;
+  Object.assign(hero, { poison: 0 });
+  hero.status.poison = 0.9;
+  run(game, 0.5);
+  assert.ok(hero.hp <= 10);
+});
+
+test('riposte turns every blow and arrow aside and answers those who are near', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  const m = spawn(game, 'orc', { x: 11, y: 7 }), archer = spawn(game, 'orc', { x: 16, y: 7 });
+  Object.assign(m, { hp: 9999, maxHp: 9999 });
+  use(game, ability('thief', 'riposte'));
+  for (let i = 0; i < 40; i++) { monsterStrike(game, m); monsterStrike(game, archer); }
+  for (const s of game.shots) s.land();
+  assert.equal(hero.hp, hero.maxHp);
+  assert.ok(m.hp < 9999);
+  assert.equal(archer.hp, archer.maxHp);
+  game.me.stun = 1;
+  for (let i = 0; i < 40 && !game.over; i++) monsterStrike(game, m);
+  assert.ok(hero.hp < hero.maxHp, 'not while stunned');
+});
+
+test('a thief parries about a quarter of the blows struck up close, and nobody else does', () => {
+  for (const [cls, low, high] of [['thief', 0.2, 0.3], ['fighter', 0, 0]]) {
+    const { game, hero } = setup(OPEN, [10, 7], cls);
+    const m = spawn(game, 'orc', { x: 11, y: 7 });
+    let parried = 0;
+    for (let i = 0; i < 2000; i++) {
+      Object.assign(hero, { hp: hero.maxHp });
+      Object.assign(m, { hp: 9999, maxHp: 9999 });
+      game.events.length = 0;
+      monsterStrike(game, m);
+      if (game.events.some((e) => e.text === 'parried')) parried++;
+    }
+    assert.ok(parried / 2000 >= low && parried / 2000 <= high, `${cls} ${parried}`);
+  }
+});
