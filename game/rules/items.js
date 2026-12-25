@@ -1,4 +1,10 @@
 // Item types, random finds and shop stock. An item is { base, plus, mods, name, qty }.
+// Saves name the bases, so rename what the hero reads, never the key.
+//
+// From the original: the prices of chain, plate, crossbow, balm and recall
+// ring, what the hides do, and which body armour beats which (three points here
+// for each of its steps). ESTIMATE: every other price, and all weapon damage,
+// speeds and drop rates. No source gives them.
 
 const weapon = (name, icon, skill, min, max, interval, price, level, more) => ({ slot: 'weapon', name, icon, skill, min, max, interval, price, level, ...more });
 const wear = (slot, name, icon, ac, price, level, more) => ({ slot, name, icon, ac, price, level, ...more });
@@ -13,14 +19,17 @@ export const BASES = {
   greatsword: weapon('Greatsword', 'greatsword', 'sword', 5, 15, 1.4, 220, 5, { twoHanded: true }),
   katana: weapon('Katana', 'katana', 'sword', 5, 12, 1, 480, 8),
   broadsword: weapon('Broadsword', 'sword', 'sword', 8, 16, 1, 1400, 11),
-  blacksword: weapon('Black greatsword', 'greatsword', 'sword', 14, 30, 1.4, 3000, 14, { twoHanded: true }),
+  blacksword: weapon('Black broadsword', 'sword', 'sword', 12, 23, 1.05, 3000, 13, { rare: true }),
+  silversword: weapon('Silver longsword', 'sword', 'sword', 8, 16, 1, 2400, 11, { silver: true, rare: true }),
   mace: weapon('Mace', 'mace', 'mace', 2, 7, 1.1, 25, 1, { blunt: true }),
   hammer: weapon('War hammer', 'hammer', 'mace', 5, 12, 1.2, 260, 6, { blunt: true }),
+  returnhammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, rare: true }),
   flail: weapon('Spiked flail', 'mace', 'mace', 9, 18, 1.2, 1500, 11, { blunt: true }),
   staff: weapon('Wooden staff', 'staff', 'staff', 1, 7, 1.1, 15, 1, { blunt: true, twoHanded: true }),
   ramstaff: weapon('Ram staff', 'staff', 'staff', 4, 11, 1.1, 450, 6, { blunt: true, twoHanded: true, mods: { magic: 1 } }),
   ebonystaff: weapon('Ebony staff', 'staff', 'staff', 8, 17, 1.1, 2200, 12, { blunt: true, twoHanded: true, mods: { magic: 3 } }),
   shortbow: weapon('Short bow', 'bow', 'bow', 1, 6, 1.2, 30, 1, { range: 6, twoHanded: true }),
+  lightcrossbow: weapon('Crossbow', 'crossbow', 'bow', 3, 9, 1.8, 20, 3, { range: 6, twoHanded: true }),
   longbow: weapon('Longbow', 'bow', 'bow', 3, 10, 1.2, 240, 5, { range: 7, twoHanded: true }),
   crossbow: weapon('Heavy crossbow', 'crossbow', 'bow', 9, 20, 1.6, 1100, 10, { range: 7, twoHanded: true }),
   greatbow: weapon('Great bow', 'bow', 'bow', 11, 21, 1.2, 3000, 14, { range: 8, twoHanded: true }),
@@ -29,12 +38,12 @@ export const BASES = {
   magerobe: wear('body', 'Mage’s robe', 'robe', 3, 400, 6, { weight: 'light', mods: { mp: 12, magic: 1 } }),
   archrobe: wear('body', 'Archmage’s robe', 'robe', 6, 2200, 12, { weight: 'light', mods: { mp: 25, magic: 2 } }),
   leather: wear('body', 'Leather armour', 'leather', 2, 25, 1, { weight: 'light' }),
-  lizard: wear('body', 'Lizard scales', 'scales', 5, 380, 6, { weight: 'light' }),
-  trollvest: wear('body', 'Troll-hide vest', 'leather', 8, 1700, 11, { weight: 'light' }),
-  chain: wear('body', 'Chainmail', 'chain', 4, 120, 3, { weight: 'heavy' }),
-  plate: wear('body', 'Plate armour', 'plate', 7, 800, 8, { weight: 'heavy' }),
-  wyvernplate: wear('body', 'Wyvern-scale plate', 'scales', 10, 2600, 13, { weight: 'heavy' }),
-  dragonscale: wear('body', 'Dragon scales', 'scales', 14, 9000, 19, { weight: 'light', rare: true }),
+  chain: wear('body', 'Chainmail', 'chain', 5, 25, 3, { weight: 'heavy' }),
+  plate: wear('body', 'Plate armour', 'plate', 8, 100, 4, { weight: 'heavy' }),
+  trollvest: wear('body', 'Troll hide armour', 'leather', 5, 320, 6, { weight: 'light' }),
+  wyvernplate: wear('body', 'Wyvern scale armour', 'scales', 5, 320, 7, { weight: 'light' }),
+  lizard: wear('body', 'Salamander scale armour', 'scales', 5, 700, 8, { weight: 'light', mods: { fire: 30 } }),
+  dragonscale: wear('body', 'Dragon scale armour', 'scales', 11, 9000, 13, { weight: 'light', rare: true, mods: { fire: 50 } }),
   woodshield: wear('shield', 'Wooden shield', 'shield', 1, 25, 1),
   platedshield: wear('shield', 'Plated shield', 'shield', 2, 260, 5),
   steelshield: wear('shield', 'Steel shield', 'shield', 4, 1300, 11),
@@ -51,15 +60,19 @@ export const BASES = {
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
 
-  balm: { use: 'heal', name: 'Balm', icon: 'balm', price: 12, stack: true, text: 'Restores 45% of your health at once.' },
+  balm: { use: 'heal', name: 'Balm', icon: 'balm', price: 16, stack: true, text: 'Restores 45% of your health at once.' },
   mana: { use: 'mana', name: 'Mana potion', icon: 'manapotion', price: 16, stack: true, text: 'Restores half of your mana.' },
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison.' },
-  recall: { use: 'recall', name: 'Recall scroll', icon: 'scroll', price: 30, stack: true, text: 'Takes you to the town square. Read one in town to go back to where you left.' },
+  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
+
+  ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
+  ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
+  agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
 };
 
 export const MOD_NAMES = {
   str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intellect', wis: 'wisdom',
-  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing',
+  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice',
 };
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 export const SLOTS = { weapon: 'Weapon', shield: 'Shield', body: 'Body', head: 'Head', hands: 'Hands', feet: 'Feet', ring: 'Ring', amulet: 'Amulet' };
@@ -83,10 +96,11 @@ export function mods(item) {
 
 export function price(item) {
   const b = info(item);
-  const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' ? 12 : 70), 0);
+  const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : 70), 0);
   return Math.round((b.price + extra) * (1 + 0.6 * (item.plus ?? 0)));
 }
-export const sellPrice = (item) => Math.max(1, Math.round(price(item) * 0.3));
+// Dik was known for selling at three times what he paid, and here every shop does.
+export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const rarity = (item) => (item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
@@ -116,9 +130,10 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
 }
 
 const STOCK = {
-  weapons: (b) => ['sword', 'dagger', 'mace'].includes(b.skill),
+  armoury: (b) => ['sword', 'dagger', 'mace'].includes(b.skill) || ['chain', 'plate', 'shield', 'helm', 'winghelm', 'gauntlet', 'greaves'].includes(b.icon),
+  weapons: (b) => b.slot === 'weapon',
+  hides: (b) => ['leather', 'scales', 'hood', 'gloves', 'boots'].includes(b.icon),
   bows: (b) => b.skill === 'bow' || b.skill === 'staff' || b.icon === 'robe',
-  armour: (b) => ['body', 'shield', 'head', 'hands', 'feet'].includes(b.slot) && b.icon !== 'robe',
   jewels: (b) => b.needsMods,
 };
 

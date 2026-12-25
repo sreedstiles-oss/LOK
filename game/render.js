@@ -2,7 +2,7 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { alive, kindOf } from './rules/combat.js';
-import { currentQuest, questReady } from './rules/sim.js';
+import { currentQuest, isVisible, questReady } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { LEVELS, PORTALS, levelAt } from './rules/places.js';
@@ -102,7 +102,7 @@ export function createRenderer(canvas, area, atlas) {
       for (let x = x0; x <= x1; x++)
         if (known(x, y)) for (const t of look(x, y).floor) blit(t.sprite, x * T, y * T);
 
-    for (const p of PORTALS) if (seen(...p.at) && (p.id !== 'town' || game.portals.size > 1)) drawPortal(game, p);
+    for (const p of PORTALS) if (seen(...p.at)) drawPortal(game, p);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -221,10 +221,9 @@ export function createRenderer(canvas, area, atlas) {
 
   function drawPortal(game, p) {
     const [x, y] = centre({ x: p.at[0], y: p.at[1] });
-    const awake = game.portals.has(p.id);
     for (let i = 0; i < 3; i++) {
       const t = calm.matches ? i / 3 : (game.time * 0.5 + i / 3) % 1;
-      ctx.strokeStyle = awake ? `rgba(120,220,255,${1 - t})` : `rgba(220,220,220,${(1 - t) * 0.5})`;
+      ctx.strokeStyle = `rgba(120,220,255,${1 - t})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);
@@ -383,7 +382,7 @@ export function createRenderer(canvas, area, atlas) {
     let best = null, near = 0.62;
     for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
       const p = position(m), d = Math.hypot(p.x + 0.5 - x, p.y + 0.42 - y);
-      if (d < near && (m.npc || (alive(m) && game.visible.has(game.world.key(m.to.x, m.to.y))))) { best = m; near = d; }
+      if (d < near && (m.npc || (alive(m) && isVisible(game, m)))) { best = m; near = d; }
     }
     return best;
   }

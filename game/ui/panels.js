@@ -2,11 +2,12 @@
 
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS } from '../rules/classes.js';
-import { BAG_SIZE, MAX_LEVEL, attackRating, canWear, classOf, equip, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, unequip, weaponDamage, xpFor } from '../rules/hero.js';
+import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canWear, classOf, equip, gateOf, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequip, weaponDamage, xpFor } from '../rules/hero.js';
+import { MONSTERS } from '../rules/monsters.js';
 import { MOD_NAMES, SLOTS, info, itemName, mods, price, rarity, sellPrice } from '../rules/items.js';
-import { LEVELS, NPCS, PORTALS, levelAt } from '../rules/places.js';
+import { LEVELS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../rules/places.js';
 import { currentQuest, finishQuest, questReady, takeQuest, travel, useItem } from '../rules/sim.js';
-import { bedPrice, buy, healPrice, learn, restore, sell, stock } from '../rules/town.js';
+import { AGATE_HEALTH, FORGE_PRICE, KNIGHT_LEVEL, bedPrice, buy, takeOut, forge, giveAgate, healPrice, knight, learn, refusal, restore, sell, stock, stow } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -18,7 +19,7 @@ export function createPanels(root, art, maps, hooks) {
   const veil = el('div', { class: 'veil', hidden: true, onpointerdown: (e) => { if (e.target === veil && !open?.stay) close(); } }, box);
   root.append(veil);
 
-  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, advice, locker, forge: smithy, knighthood, agate, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -132,7 +133,7 @@ export function createPanels(root, art, maps, hooks) {
     const cost = chosen && (mine ? sellPrice(chosen) : price(chosen));
     const old = hero.bag.filter((i) => info(i).slot && rarity(i) === 'plain');
     const actions = !chosen ? [] : mine
-      ? [button(`Sell for ${number(cost)} gold`, () => attempt(() => { const c = chosen; sell(game, c); if (!hero.bag.includes(c)) chosen = null; }, 'coins'), { class: 'action main' })]
+      ? [button(`Sell for ${number(cost)} gold`, () => attempt(() => { const c = chosen, problem = sell(game, c); if (!hero.bag.includes(c)) chosen = null; return problem; }, 'coins'), { class: 'action main' })]
       : [
         button(`Buy for ${number(cost)} gold`, () => attempt(() => buy(game, npc, chosen), 'coins'), { class: 'action main', disabled: hero.gold < cost }),
         info(chosen).slot && canWear(hero, chosen) && button('Buy and put on', () => attempt(() => {
@@ -157,14 +158,16 @@ export function createPanels(root, art, maps, hooks) {
 
   function train(npc) {
     const { hero } = game;
-    const own = npc.skills.filter((s) => s !== 'magic' || classOf(hero).magicStat);
-    const words = own.length ? `Practice makes a fighter. I make it quicker. You have ${number(hero.gold)} gold, and I can take a skill up to ${skillCap(hero)} for now.` : 'I teach magic, and you have none to train. No offence.';
+    // Someone with a single skill to teach says so at once if there's nothing to be done.
+    const no = npc.only && !npc.only.includes(hero.cls) ? npc.refuse
+      : npc.skills.length === 1 && skillLevel(hero, npc.skills[0]) < skillCap(hero) ? refusal(hero, npc, npc.skills[0]) : null;
+    if (no) return { title: npc.name, body: [el('p', { class: 'speech' }, no)] };
     return { title: npc.name, body: [
-      el('p', { class: 'speech' }, words),
-      el('div', { class: 'rows' }, own.map((s) => {
-        const cost = lessonPrice(hero, s), full = skillLevel(hero, s) >= skillCap(hero);
+      el('p', { class: 'speech' }, `${npc.says} You have ${number(hero.gold)} gold, and I can take a skill up to ${Math.min(npc.upTo ?? 99, skillCap(hero))} for now.`),
+      el('div', { class: 'rows' }, npc.skills.map((s) => {
+        const cost = lessonPrice(hero, s), full = !!refusal(hero, npc, s);
         return el('div', { class: 'line' }, el('span', {}, el('strong', {}, SKILLS[s]), ` ${skillLevel(hero, s)}${hero.weapon.skill === s ? ', in use now' : ''}`),
-          button(full ? 'As far as you can go' : `Train for ${number(cost)}`, () => attempt(() => learn(game, s), 'skill'), { disabled: full || hero.gold < cost }));
+          button(full ? 'As far as you can go' : `Train for ${number(cost)}`, () => attempt(() => learn(game, npc, s), 'skill'), { disabled: full || hero.gold < cost }));
       }))] };
   }
   function service(npc, words, label, cost) {
@@ -174,19 +177,72 @@ export function createPanels(root, art, maps, hooks) {
   }
   function heal(npc) {
     const { hero } = game;
-    return service(npc, hero.level < 4 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.', 'Heal me', healPrice(hero));
+    return service(npc, hero.level < 5 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.', 'Heal me', healPrice(hero));
   }
   function rest(npc) {
+    return service(npc, 'There’s ale, there’s talk, and there’s a bed upstairs if you want it.', 'Sleep until you’re whole', bedPrice(game.hero));
+  }
+  function advice(npc) {
     const tips = [
       'The big ones wind up before they swing. When the floor lights up, be somewhere else.',
       'The halls are full of walls that aren’t walls. Lean on them.',
       'Swim with your wind up. The sea has sharks, and the sharks have time.',
-      'Stand on a portal ring and it wakes. After that, any ring takes you to any other.',
+      'The ring in the square goes to every other ring, down to the fourth level. It doesn’t ask if you’re ready.',
       'Skeletons don’t mind daggers or arrows much. They mind a mace.',
-      'The scroll that brings you home will take you back again, if you read a second one here.',
-      'Fire won’t trouble a salamander or a demon. Try ice.',
+      'The ring that brings you home will take you back again, if you use a second one here.',
+      'Fire won’t trouble a salamander, or Daisy. Try ice.',
+      'Wights and wraiths would rather curse you from across the room. Don’t give them the room.',
+      'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
+      'Ironbar, out east by the pit, can make something of ore and ytrill. The Trog hoards ytrill.',
+      'Two old knights live in a cave in the far north-east. Fighters come back from there changed.',
+      'The library on the first level is where the orcs learned to read. I blame the librarians.',
     ];
-    return service(npc, `“${tips[Math.floor(game.time / 60) % tips.length]}” There’s a bed if you want it.`, 'Sleep until you’re whole', bedPrice(game.hero));
+    const at = (open.turn ?? Math.floor(game.time / 60)) % tips.length;
+    return { title: npc.name, body: [el('p', { class: 'speech' }, tips[at]),
+      el('div', { class: 'actions' }, button('Ask again', () => { open.turn = at + 1; redo(); }, { class: 'action main' }))] };
+  }
+  function locker(npc) {
+    const { hero } = game;
+    const mine = hero.bag.includes(chosen);
+    const actions = chosen ? [button(mine ? 'Put it away' : 'Take it out', () => attempt(() => { const problem = mine ? stow(game, chosen) : takeOut(game, chosen); if (!problem) chosen = null; return problem; }, 'pick'), { class: 'action main' })] : [];
+    const grid = (items, empty) => el('div', { class: 'grid' }, items.length ? items.map((item) => tile(item, { onpick: (i) => { chosen = i; } })) : el('p', { class: 'dim' }, empty));
+    return { title: npc.name, wide: true, body: el('div', { class: 'split' },
+      el('div', {}, el('h3', {}, `Locker, ${hero.locker.length} of ${LOCKER_SIZE}`), grid(hero.locker, 'Empty. What you leave here is safe.'),
+        el('h3', {}, `Bag, ${hero.bag.length} of ${BAG_SIZE}`), grid(hero.bag, 'Nothing to put away.')),
+      details(actions, 'Pick something to move it.')) };
+  }
+
+  // The old masters: what they say, and what they can do for the hero.
+  const favour = (npc, words, label, work, toast) => ({ title: npc.name, body: [el('p', { class: 'speech' }, words),
+    label && el('div', { class: 'actions' }, button(label, () => {
+      const problem = work(game);
+      if (problem) { hooks.toast(problem); return; }
+      hooks.sound('level');
+      close();
+      hooks.changed();
+      hooks.toast(toast);
+    }, { class: 'action main' }))] });
+  function smithy(npc) {
+    const has = (base) => game.hero.bag.some((i) => i.base === base);
+    const missing = ['ore', 'ytrill'].filter((b) => !has(b));
+    return missing.length
+      ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. The Trog hoards ytrill, and the big ones deep down sometimes carry ore.`)
+      : favour(npc, 'That’s ore, and that’s ytrill. Stand back.', `Forge the sword for ${number(FORGE_PRICE)} gold`, forge, 'The black broadsword is yours.');
+  }
+  function knighthood(npc) {
+    const { hero } = game;
+    if (hero.cls === 'knight') return favour(npc, 'Well met. My sister Harriette has a use for the dragon’s gem, should you ever come by it.');
+    if (hero.cls !== 'fighter') return favour(npc, 'You came a long way to see an old knight. I make knights of fighters, and you’re no fighter.');
+    if (hero.level < KNIGHT_LEVEL) return favour(npc, `You got past the griffins, so you’ve something in you. Come back at level ${KNIGHT_LEVEL} and we’ll talk about knighthood.`);
+    return favour(npc, 'Kneel, if you want it. The ring holds five spells: strength, cure, light, enchant and locate. You’ll give up your war cry and the rest of the brawling, and there’s no going back.', 'Become a knight', knight, 'Rise. You are a knight, and the ring is yours.');
+  }
+  function agate(npc) {
+    const { hero } = game;
+    if (hero.cls !== 'knight') return favour(npc, 'I deal only with knights. Speak to my brother.');
+    if (hero.boon) return favour(npc, 'I have taught you what I know. Go well.');
+    return hero.bag.some((i) => i.base === 'agate')
+      ? favour(npc, 'So she’s dead, and you did it. Give me the stone, and I’ll teach you what I know.', `Give the agate gem for ${AGATE_HEALTH} health`, giveAgate, `Your health is ${AGATE_HEALTH} higher, for good.`)
+      : favour(npc, 'When a knight kills the dragon and brings me the agate gem she carries, I’ll have something to teach. Not before.');
   }
   function quest() {
     const { hero } = game;
@@ -198,30 +254,36 @@ export function createPanels(root, art, maps, hooks) {
     else if (!game.quest.taken) now = near
       ? [el('h3', {}, q.title), el('p', { class: 'speech' }, q.ask), el('p', { class: 'reward' }, `Pays ${number(q.gold)} gold and ${number(q.xp)} experience.`),
         el('div', { class: 'actions' }, button('I’ll do it', () => { takeQuest(game); hooks.sound('quest'); close(); hooks.toast(q.where, q.title); }, { class: 'action main' }))]
-      : [el('p', {}, 'Sheriff Hale has a bounty for you. The sheriff’s office is the house north-west of the town square, west of the pond.')];
+      : [el('p', {}, 'The sheriff has a bounty for you. The office is behind the gym, east of the town square. Its door is on the north side.')];
     else if (questReady(game)) now = near
       ? [el('h3', {}, q.title), el('p', { class: 'speech' }, q.done), el('div', { class: 'actions' }, button(`Take ${number(q.gold)} gold`, () => { finishQuest(game); redo(); }, { class: 'action main' }))]
-      : [el('h3', {}, q.title), el('p', {}, 'Done. Sheriff Hale has your reward.')];
+      : [el('h3', {}, q.title), el('p', {}, 'Done. The sheriff has your reward.')];
     else now = [el('h3', {}, q.title), el('p', { class: near ? 'speech' : '' }, q.ask), el('p', { class: 'reward' }, `${q.where}. ${q.count > 1 ? `${game.quest.count} of ${q.count} so far.` : ''}`)];
-    return { title: near ? 'Sheriff Hale' : 'Bounties', body: [now, past > 0 && el('p', { class: 'dim' }, `${past} of 9 bounties done. ${hero.name} is getting a name.`)] };
+    return { title: near ? 'The sheriff' : 'Bounties', body: [now, past > 0 && el('p', { class: 'dim' }, `${past} of ${QUESTS.length} bounties done. ${hero.name} is getting a name.`)] };
   }
 
   function portal(here) {
-    const known = PORTALS.filter((p) => game.portals.has(p.id) && p.id !== here.id);
+    const about = ({ id, at: [x, y] }) => {
+      if (id === 'town') return 'Safe';
+      const near = SPAWNS.filter(({ box: [x0, y0, x1, y1], water }) => !water && x >= x0 && x <= x1 && y >= y0 && y <= y1);
+      const levels = near.flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level));
+      return `${LEVELS[levelAt(x, y)].name}. Monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
+    };
+    const go = (p) => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
     return { title: here.name, body: [
-      el('p', {}, known.length ? 'The ring hums. Where to?' : 'The ring hums, but knows no other yet.'),
-      el('div', { class: 'rows' }, known.map((p) => button(p.name, () => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); })))] };
+      el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
+      el('div', { class: 'rows' }, PORTALS.filter((p) => p.id !== here.id).map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))] };
   }
 
   // ---- the hero ----
 
   function person() {
     const { hero } = game;
-    const c = classOf(hero), d = weaponDamage(hero);
+    const c = classOf(hero), d = weaponDamage(hero), gate = gateOf(hero);
     const cell = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
     return { title: hero.name, wide: true, body: el('div', { class: 'split even' },
       el('div', {},
-        el('div', { class: 'portrait' }, sprite(art, c.sprites[hero.body], 2), el('p', {}, `Level ${hero.level} ${c.name.toLowerCase()}`, el('br'), el('span', { class: 'dim' }, hero.level < MAX_LEVEL ? `${number(hero.xp)} of ${number(xpFor(hero.level))} experience` : 'As far as anyone has gone'))),
+        el('div', { class: 'portrait' }, sprite(art, c.sprites[hero.body], 2), el('p', {}, `Level ${hero.level} ${c.name.toLowerCase()}`, el('br'), el('span', { class: 'dim' }, hero.level < MAX_LEVEL ? `${number(totalXp(hero))} experience, ${number(xpFor(hero.level) - hero.xp)} to go` : 'As far as anyone has gone'))),
         el('dl', { class: 'stats' }, Object.entries(STATS).map(([k, label]) => cell(label, String(hero.now[k])))),
         el('dl', { class: 'stats' },
           cell('Damage', `${Math.round(d.min)} to ${Math.round(d.max)}`), cell('Blow every', `${hero.weapon.interval} s`),
@@ -235,8 +297,8 @@ export function createPanels(root, art, maps, hooks) {
         })),
         el('p', { class: 'dim' }, `Skills grow as you use them, up to ${skillCap(hero)} at your level.`),
         el('h3', {}, 'Abilities'),
-        el('div', { class: 'rows' }, c.abilities.map((a, i) => el('div', { class: `line ability ${a.level > hero.level ? 'locked' : ''}` }, icon(a.icon),
-          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > hero.level ? `Opens at level ${a.level}. ${a.text}` : `Key ${i + 1}. ${a.text} Costs ${a.cost} ${c.pool}.`))))))) };
+        el('div', { class: 'rows' }, c.abilities.map((a, i) => el('div', { class: `line ability ${a.level > gate.now ? 'locked' : ''}` }, icon(a.icon),
+          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${i + 1}. ${a.text} Costs ${a.cost} ${c.pool}.`))))))) };
   }
 
   let shown = null;
@@ -267,7 +329,7 @@ export function createPanels(root, art, maps, hooks) {
     };
     const asked = sure;
     sure = false;
-    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 6', 'Abilities'], ['Q, R, F, T', 'Balm, mana, mugwort, recall scroll'], ['E', 'Talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
+    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, mana, mugwort, recall ring'], ['E', 'Talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
         el('p', { class: 'dim' }, 'The game waits while a panel is open, and saves by itself.'),
@@ -283,15 +345,15 @@ export function createPanels(root, art, maps, hooks) {
 
   function fell({ by }) {
     return { title: 'You fell', body: [
-      el('p', {}, `${by === 'the water' ? 'The water took you' : by === 'poison' ? 'The poison finished you' : by === 'fire' ? 'You burned' : `The ${by} was too much`}. The priest can call you back to the temple, for a tenth of your gold and a little of what you’ve learned. You keep everything you carry.`),
+      el('p', {}, `${by === 'the water' ? 'The water took you' : by === 'poison' ? 'The poison finished you' : by === 'fire' ? 'You burned' : `${by.replace(/^t/, 'T')} was too much`}. The priest can call you back to the temple, for a tenth of your gold and a little of what you’ve learned. You keep everything you carry.`),
       el('div', { class: 'actions' }, button('Go back', () => { open.stay = false; close(); hooks.rise(); }, { class: 'action main' }))] };
   }
   function won() {
     const h = Math.floor(game.time / 3600), m = Math.round((game.time % 3600) / 60);
-    return { title: 'The dragon is dead', body: [
+    return { title: 'Daisy is dead', body: [
       el('div', { class: 'portrait' }, sprite(art, 28, 3)),
       el('p', {}, `${game.hero.name} came out of the great hall alive, ${h ? `${h} ${h === 1 ? 'hour' : 'hours'} and ` : ''}${m} minutes after setting out. No one else ever has.`),
-      el('p', {}, 'Her treasure is on the floor behind you. The island stays open for as long as you like.'),
+      el('p', {}, 'Her treasure is on the floor behind you, with an agate gem in it. Harriette, in the far north-east, will teach a knight something for that. The island stays open for as long as you like.'),
       el('div', { class: 'actions' }, button('Pick up the treasure', close, { class: 'action main' }))] };
   }
 
@@ -299,7 +361,7 @@ export function createPanels(root, art, maps, hooks) {
     show, close,
     begin(next) { game = next; if (open) { open.stay = false; close(); } },
     get open() { return open?.id ?? null; },
-    talk(npc) { show({ shop: 'shop', train: 'train', heal: 'heal', rest: 'rest', bounties: 'bounties' }[npc.role], npc); },
+    talk(npc) { show(npc.role, npc); },
     toggle(id) { if (open?.id === id) close(); else if (!open?.stay) show(id); },
     npcs: NPCS,
   };

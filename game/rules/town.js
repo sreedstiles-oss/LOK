@@ -1,6 +1,7 @@
-// Buying, selling, lessons, healing and beds.
+// Buying, selling, lessons, healing, beds, lockers, and the old masters' gifts.
 
-import { addToBag, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
+import { opened } from './combat.js';
+import { BAG_SIZE, LOCKER_SIZE, addToBag, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
 import { info, price, sellPrice, stockFor } from './items.js';
 
 // A shop keeps its goods until the hero gains a level or ten minutes pass.
@@ -25,23 +26,34 @@ export function buy(game, npc, item) {
   return null;
 }
 export function sell(game, item) {
+  if (info(item).keep) return 'That is worth more than any shop can pay.';
   const value = sellPrice(item);
   if (takeFromBag(game.hero, item)) game.hero.gold += value;
   return null;
 }
-export function learn(game, skill) {
+// Why this trainer won't teach a skill any further, or null.
+export function refusal(hero, npc, skill) {
+  if (npc.only && !npc.only.includes(hero.cls)) return npc.refuse;
+  const level = skillLevel(hero, skill);
+  if (npc.from && level < npc.from) return npc.early;
+  if (npc.upTo && level >= npc.upTo) return npc.beyond;
+  return level >= skillCap(hero) ? 'You need more experience first.' : null;
+}
+export function learn(game, npc, skill) {
   const { hero } = game;
+  const problem = refusal(hero, npc, skill);
+  if (problem) return problem;
   const cost = lessonPrice(hero, skill);
-  if (skillLevel(hero, skill) >= skillCap(hero)) return 'You need more experience first.';
   if (hero.gold < cost) return 'You can’t afford that.';
   hero.gold -= cost;
   const s = (hero.skills[skill] ??= { level: 0, xp: 0 });
   s.level++;
   s.xp = 0;
   refresh(hero);
+  opened(game, skill);
   return null;
 }
-export const healPrice = (hero) => (hero.level < 4 ? 0 : hero.level * 3);
+export const healPrice = (hero) => (hero.level < 5 ? 0 : hero.level * 3);
 export const bedPrice = (hero) => 2 + hero.level;
 export function restore(game, cost) {
   const { hero } = game;
@@ -49,5 +61,69 @@ export function restore(game, cost) {
   hero.gold -= cost;
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
   delete hero.status.poison;
+  return null;
+}
+
+// ---- the locker over the bank ----
+
+export function stow(game, item) {
+  const { hero } = game;
+  const same = info(item).stack && hero.locker.find((i) => i.base === item.base);
+  if (!same && hero.locker.length >= LOCKER_SIZE) return 'Your locker is full.';
+  if (!takeFromBag(hero, item, item.qty)) return null;
+  if (same) same.qty += item.qty;
+  else hero.locker.push(item);
+  return null;
+}
+export function takeOut(game, item) {
+  const { hero } = game;
+  if (!addToBag(hero, item)) return 'Your bag is full.';
+  hero.locker.splice(hero.locker.indexOf(item), 1);
+  return null;
+}
+
+// ---- quests of the original ----
+
+const carried = (hero, base) => hero.bag.find((i) => i.base === base);
+
+export const FORGE_PRICE = 500; // ESTIMATE
+export function forge(game) {
+  const { hero } = game;
+  const [ore, ytrill] = [carried(hero, 'ore'), carried(hero, 'ytrill')];
+  if (!ore || !ytrill) return 'Ironbar needs both ore and ytrill.';
+  if (hero.gold < FORGE_PRICE) return 'You can’t afford that.';
+  if (ore.qty > 1 && ytrill.qty > 1 && hero.bag.length >= BAG_SIZE) return 'Your bag is full.';
+  takeFromBag(hero, ore);
+  takeFromBag(hero, ytrill);
+  hero.gold -= FORGE_PRICE;
+  addToBag(hero, { base: 'blacksword', plus: 3 });
+  return null;
+}
+
+export const KNIGHT_LEVEL = 8;
+export function knight(game) {
+  const { hero } = game;
+  if (hero.cls !== 'fighter') return 'Hermann makes knights of fighters only.';
+  if (hero.level < KNIGHT_LEVEL) return `Hermann wants a fighter of level ${KNIGHT_LEVEL}.`;
+  hero.cls = 'knight';
+  hero.skills.magic ??= { level: 1, xp: 0 };
+  hero.cooldowns = {};
+  refresh(hero);
+  Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp });
+  game.me.sprite = classOf(hero).sprites[hero.body];
+  return null;
+}
+
+export const AGATE_HEALTH = 37;
+export function giveAgate(game) {
+  const { hero } = game;
+  if (hero.cls !== 'knight') return 'Harriette deals only with knights.';
+  if (hero.boon) return 'Harriette has taught you all she can.';
+  const gem = carried(hero, 'agate');
+  if (!gem) return 'You have no agate gem.';
+  takeFromBag(hero, gem);
+  hero.boon = AGATE_HEALTH;
+  refresh(hero);
+  hero.hp = hero.maxHp;
   return null;
 }

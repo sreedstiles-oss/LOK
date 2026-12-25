@@ -1,7 +1,7 @@
 // What stays on screen while playing.
 
 import { alive, kindOf, purse } from '../rules/combat.js';
-import { classOf, xpFor } from '../rules/hero.js';
+import { classOf, gateOf, xpFor } from '../rules/hero.js';
 import { currentQuest, isVisible, questReady } from '../rules/sim.js';
 import { LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
@@ -66,7 +66,7 @@ export function createHud(root, art, maps, act) {
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = classOf(hero).abilities.map((a, i) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       title: `${a.name}: ${a.text} Costs ${a.cost} ${classOf(hero).pool}.` }) }));
-    const potions = [['balm', 'Q', 'balm', 'Balm'], ...(hero.maxMp ? [['mana', 'R', 'manapotion', 'Mana potion']] : []), ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'scroll', 'Recall scroll, to town and back']]
+    const potions = [['balm', 'Q', 'balm', 'Balm'], ...(hero.maxMp ? [['mana', 'R', 'manapotion', 'Mana potion']] : []), ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: 'small' }) }));
     belt.replaceChildren(
       el('div', { class: 'row' }, slot('Space', 'attack', 'Attack the nearest foe', () => act.attack(), { class: 'main' }).node, slots.map((s) => s.node)),
@@ -83,13 +83,13 @@ export function createHud(root, art, maps, act) {
     set(xp, hero.xp, xpFor(hero.level), '');
     hp.node.classList.toggle('low', hero.hp < hero.maxHp * 0.3);
     pain.style.opacity = hero.hp < hero.maxHp * 0.3 && !game.over ? 0.75 : 0;
-    const pool = purse(hero);
+    const pool = purse(hero), gate = gateOf(hero);
     for (const { a, node, shade, count } of slots) {
-      const locked = hero.level < a.level, left = hero.cooldowns[a.id] ?? 0;
+      const locked = gate.now < a.level, left = hero.cooldowns[a.id] ?? 0;
       node.classList.toggle('locked', locked);
       node.classList.toggle('dry', !locked && hero[pool] < a.cost);
       shade.style.transform = `scaleY(${locked ? 0 : left / a.cooldown})`;
-      write(count, locked ? `Lv ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
+      write(count, locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
     }
     for (const p of belt.potions) {
       const n = hero.bag.find((i) => i.base === p.base)?.qty ?? 0;
@@ -124,7 +124,7 @@ export function createHud(root, art, maps, act) {
     const q = currentQuest(game);
     quest.hidden = !q;
     if (q) {
-      write(quest, !game.quest.taken ? 'See Sheriff Hale for a bounty' : questReady(game) ? `${q.title}: done. See the sheriff` : `${q.title}${q.count > 1 ? `: ${game.quest.count} of ${q.count}` : ''}. ${q.where}.`);
+      write(quest, !game.quest.taken ? 'See the sheriff for a bounty' : questReady(game) ? `${q.title}: done. See the sheriff` : `${q.title}${q.count > 1 ? `: ${game.quest.count} of ${q.count}` : ''}. ${q.where}.`);
     }
   }
 

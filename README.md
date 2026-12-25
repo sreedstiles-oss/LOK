@@ -4,9 +4,9 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 
 ## The game
 
-A single-player game for the browser, in real time instead of rounds: six
-professions, bounties from the sheriff, shops, loot, four dungeon levels and a
-dragon. The world waits while a panel is open, and the game saves by itself.
+A single-player game for the browser, in real time instead of rounds: the
+original's six professions, its townsfolk and monsters where it had them, four
+dungeon levels, the Trog, Ydnac and Daisy the dragon. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
 
@@ -22,9 +22,38 @@ the whole world.
 - `game/render.js` draws the world, `game/ui/` is everything over it, and
   `game/main.js` connects input, the clock and saving.
 
+### What is from the original, and what is not
+
 The original files don't say where stairs lead or where creatures live. The
-stairs were worked out from how the levels line up. Spawns, townsfolk, bounties
-and balance are new.
+stairs were worked out from how the levels line up. The rest comes from what
+players wrote down: the [Legends of Kesmai wiki](https://legendsofkesmai.wikidot.com/),
+the [Lands of Kes](https://landsofkes.com/archive/) archive of player guides,
+and, where those are silent, the [LoKFreedom](https://angelsofwrath.net/wiki/)
+remake's wiki, which may differ from the original.
+
+| From those sources | Estimated: no source has them |
+| --- | --- |
+| Which monsters live where, how many go together, which cast spells | How many packs there are, how common each kind is, how soon they return |
+| Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
+| Most of what the Trog, Ydnac and Daisy carry | How often ordinary monsters drop anything |
+| Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
+| Health and mana per level, the experience each level takes | How fast mana returns, a knight's mana |
+| The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
+| Prices of chain, plate, crossbow, balm and recall ring; which armour beats which | All other prices, all weapon figures |
+| Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
+
+Two things are new, not the original's: the stair between dungeon level 2 and
+the Trog's cave (the rope from the Shrine of Bones is still there), and the
+teleporter in the town square. The original's portals led to other lands. Here
+they join up with the one in town. The tiles for both are laid over the map by
+`furnish` in `game/rules/world.js`.
+
+The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
+moves that cost stamina other than kicks, the knight's Shield bash, and most of
+level 4's ordinary monsters are new.
+
+Saves from before the game followed the original still load: `game/save.js`
+converts them.
 
 `node --test` checks the rules. Tests that need the real map are skipped until
 `game/area` is built. `node test/bot.mjs wizard 1` plays the whole game by

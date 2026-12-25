@@ -14,49 +14,99 @@ export const LINKS = [
   [[66, 74], [101, 74]], [[60, 71], [95, 71]],
   [[81, 60], [116, 60]], [[102, 60], [137, 60]], [[104, 82], [139, 82]],
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
-  [[25, 19], [125, 71]], // up to the inn's only room
+  [[25, 19], [125, 71]], // up to the locker room over the bank
+  [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
+  [[16, 79], [52, 79]], // the rope on the other side of the shrine, up to the Trog
+  // New, not in the original: a plain stair from the second level to the Trog.
+  // 35 columns over from [15, 82] is a one-wide passage that a stair would
+  // block, so it comes out in the room next to it.
+  [[15, 82], [47, 82]],
 ];
 
+// Tiles laid over the original map, for what the game adds to it. Each is a
+// cell and the name of a tile that the map already has.
+export const ADDED = [
+  { at: [15, 82], tile: 'Down Stair (WE)' }, { at: [47, 82], tile: 'Up Stairs (NS)' },
+  { at: [30, 17], tile: 'Compass Rose (unaligned)' },
+  { at: [28, 17], tile: 'Portal Pillar' }, { at: [32, 17], tile: 'Portal Pillar' },
+];
+
+// Caves drawn on the slant, where one cell joins the next only by its corner.
+// Everywhere else nobody slips between two walls. Each is [x0, y0, x1, y1].
+export const GAPS = [
+  [15, 72, 25, 82], // the caves over the Shrine of Bones
+  [51, 69, 60, 79], // the Shrine of Bones
+  [125, 49, 126, 50], // behind Daisy's altar, to the crypt
+];
+
+// The portals in the dungeon and at Stonehenge are the original's, where they
+// led to other lands. The one in town is new. Each leads to all the others.
 export const PORTALS = [
-  { id: 'town', name: 'Town square', at: START },
-  { id: 'temple', name: 'The dark temple', at: [66, 78] },
-  { id: 'ice', name: 'The ice grove', at: [92, 78] },
-  { id: 'grove', name: 'The deep grove', at: [114, 54] },
-  { id: 'stones', name: 'The standing stones', at: [128, 27] },
+  { id: 'town', name: 'Town square', at: [30, 17] },
+  { id: 'temple', name: 'The Leng portal room', at: [66, 78] },
+  { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78] },
+  { id: 'grove', name: 'The Oakvael portal room', at: [114, 54] },
+  { id: 'stones', name: 'Stonehenge', at: [128, 27] },
 ];
 
 const box = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
-const inTown = box(21, 4, 46, 33);
-const inInn = box(123, 69, 131, 76);
+export const isTown = box(21, 4, 46, 33);
+const inLockers = box(123, 69, 131, 76);
+// Roofs outside town where nothing follows the hero in.
+const ROOFS = [
+  box(65, 35, 69, 38), box(77, 30, 80, 32), box(83, 33, 86, 36), // Rocky, Ironbar, Phong
+  box(123, 3, 129, 4), box(38, 70, 43, 72), // Hermann and Harriette, the lower guild
+];
 
 export const LEVELS = {
-  inn: { name: 'The inn', x0: 123, y0: 69, x1: 131, y1: 76 },
-  island: { name: 'The island', x0: 0, y0: 0, x1: 144, y1: 42 },
-  halls1: { name: 'The upper halls', dark: true, x0: 0, y0: 43, x1: 35, y1: 85 },
-  halls2: { name: 'The old halls', dark: true, x0: 36, y0: 43, x1: 71, y1: 85 },
-  halls3: { name: 'The sunken halls', dark: true, x0: 72, y0: 43, x1: 107, y1: 85 },
-  halls4: { name: 'The deep halls', dark: true, x0: 108, y0: 43, x1: 144, y1: 85 },
+  inn: { name: 'The locker room', x0: 123, y0: 69, x1: 131, y1: 76 },
+  island: { name: 'Kesmai', x0: 0, y0: 0, x1: 144, y1: 42 },
+  halls1: { name: 'Dungeon, level 1', dark: true, x0: 0, y0: 43, x1: 35, y1: 85 },
+  halls2: { name: 'Dungeon, level 2', dark: true, x0: 36, y0: 43, x1: 71, y1: 85 },
+  halls3: { name: 'Dungeon, level 3', dark: true, x0: 72, y0: 43, x1: 107, y1: 85 },
+  halls4: { name: 'Dungeon, level 4', dark: true, x0: 108, y0: 43, x1: 144, y1: 85 },
 };
 
 export function levelAt(x, y) {
-  if (inInn(x, y)) return 'inn';
+  if (inLockers(x, y)) return 'inn';
   if (y < 43) return 'island';
   return x < 36 ? 'halls1' : x < 72 ? 'halls2' : x < 108 ? 'halls3' : 'halls4';
 }
-export const isSafe = (x, y) => inTown(x, y) || inInn(x, y);
+export const isSafe = (x, y) => isTown(x, y) || inLockers(x, y) || ROOFS.some((roof) => roof(x, y));
 
-// Shopkeepers stand behind their counters, so the hero talks from two cells off.
+// The people of Kesmai, where the original had them. Those without a name had
+// none on record. Shopkeepers stand behind their counters, so the hero talks
+// from two cells off. The bowyer and the apothecary are guesses: their shops
+// are on the map, but nothing says who kept them.
 export const NPCS = [
-  { id: 'sheriff', name: 'Sheriff Hale', sprite: 41, at: [24, 14], front: [24, 16], role: 'bounties' },
-  { id: 'smith', name: 'Orla the smith', sprite: 85, at: [40, 23], front: [39, 23], role: 'shop', stock: 'weapons' },
-  { id: 'armourer', name: 'Tobin the armourer', sprite: 59, at: [34, 21], front: [34, 23], role: 'shop', stock: 'armour' },
-  { id: 'fletcher', name: 'Wren the fletcher', sprite: 60, at: [42, 16], front: [42, 18], role: 'shop', stock: 'bows' },
-  { id: 'alchemist', name: 'Mother Sedge', sprite: 60, at: [34, 28], front: [34, 30], role: 'shop', stock: 'potions' },
-  { id: 'jeweller', name: 'Pell the jeweller', sprite: 93, at: [25, 21], front: [25, 23], role: 'shop', stock: 'jewels' },
-  { id: 'trainer', name: 'Garrick the trainer', sprite: 33, at: [38, 14], front: [36, 15], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'] },
-  { id: 'tutor', name: 'Ismene the tutor', sprite: 38, at: [40, 32], front: [40, 30], role: 'train', skills: ['magic'] },
-  { id: 'priest', name: 'Brother Anselm', sprite: 39, at: [30, 8], front: [30, 9], role: 'heal' },
-  { id: 'innkeeper', name: 'Dagna the innkeeper', sprite: 94, at: [126, 73], front: [125, 72], role: 'rest' },
+  { id: 'sheriff', name: 'The sheriff', sprite: 41, at: [44, 14], front: [43, 14], role: 'bounties' },
+  { id: 'barkeep', name: 'The barkeep of the Blue Noose', sprite: 59, at: [24, 14], front: [24, 16], role: 'rest' },
+  { id: 'armourer', name: 'The armourer', sprite: 59, at: [34, 21], front: [34, 23], role: 'shop', stock: 'armoury' },
+  { id: 'tanner', name: 'The tanner', sprite: 60, at: [23, 20], front: [22, 19], role: 'shop', stock: 'hides' },
+  { id: 'bowyer', name: 'The bowyer', sprite: 60, at: [42, 16], front: [42, 18], role: 'shop', stock: 'bows' },
+  { id: 'alchemist', name: 'The apothecary', sprite: 60, at: [34, 28], front: [34, 30], role: 'shop', stock: 'potions' },
+  { id: 'pawnshop', name: 'Dik’s pawnshop', sprite: 35, at: [40, 32], front: [40, 30], role: 'shop', stock: 'jewels' },
+  { id: 'rocky', name: 'Rocky T. Orc', sprite: 9, at: [67, 35], front: [67, 37], role: 'shop', stock: 'weapons' },
+  { id: 'olaf', name: 'Olaf', sprite: 29, at: [38, 14], front: [36, 15], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
+    says: 'Swords, maces, staves, bows. I teach them all.' },
+  { id: 'neela', name: 'Neela', sprite: 34, at: [22, 22], front: [23, 23], role: 'train', skills: ['hand'], upTo: 7,
+    says: 'I train anyone as far as the blue belt.', beyond: 'I have no more to show you. Phong does. Find the hut far to the east, on the south shore, past Ironbar.' },
+  { id: 'phong', name: 'Phong', sprite: 33, at: [85, 35], front: [84, 34], role: 'train', skills: ['hand'], from: 7,
+    says: 'So Neela sent you. Then we can begin.', early: 'Neela trains to the blue belt, in town. Come back when you wear it.' },
+  { id: 'oskar', name: 'Oskar the town wizard', sprite: 37, at: [39, 8], front: [37, 8], role: 'train', skills: ['magic'], only: ['wizard'],
+    says: 'No fireballs in the square, and we will get on.', refuse: 'I teach wizards, and you are not one.' },
+  { id: 'sven', name: 'Sven', sprite: 39, at: [32, 8], front: [32, 9], role: 'train', skills: ['magic'], only: ['thaum'],
+    says: 'The temple teaches its own.', refuse: 'I teach thaumaturges. The priest beside me sees to everyone.' },
+  { id: 'lars', name: 'Lars', sprite: 110, at: [45, 29], front: [45, 31], role: 'train', skills: ['magic'], only: ['thief'],
+    says: 'You found the door, so you can stay.', refuse: 'Guild business. You didn’t see me.' },
+  { id: 'oswulf', name: 'Oswulf', sprite: 111, at: [41, 70], front: [41, 71], role: 'train', skills: ['dagger', 'sword', 'bow'], only: ['thief'],
+    says: 'Lars does the magic. I do the knives.', refuse: 'This floor belongs to the guild. Mind the stair on your way out.' },
+  { id: 'priest', name: 'The priest', sprite: 39, at: [30, 8], front: [30, 9], role: 'heal' },
+  { id: 'sage', name: 'The sage', sprite: 152, at: [40, 23], front: [39, 23], role: 'advice' },
+  { id: 'lockers', name: 'Your locker', sprite: 59, at: [126, 73], front: [125, 72], role: 'locker' },
+  { id: 'ironbar', name: 'Ironbar', sprite: 85, at: [78, 30], front: [78, 31], role: 'forge' },
+  { id: 'hermann', name: 'Hermann', sprite: 32, at: [126, 3], front: [125, 3], role: 'knighthood' },
+  { id: 'harriette', name: 'Harriette', sprite: 31, at: [128, 3], front: [127, 3], role: 'agate' },
 ];
 
 // Harmless company: [sprite, x, y, how far they roam].
@@ -67,54 +117,64 @@ export const CRITTERS = [
 
 // Random packs: `packs` groups are dropped on open cells inside the box.
 // Each entry in `kinds` is [monster, weight, fewest, most].
+// Which creatures live where, and how many go together, follows the original.
+// ESTIMATE: how many packs there are, and how common each kind is.
 export const SPAWNS = [
-  { box: [5, 5, 20, 38], packs: 14, kinds: [['rat', 2, 1, 2], ['snake', 2, 1, 1], ['boar', 3, 1, 1], ['wolf', 1, 1, 2]] },
-  { box: [47, 12, 63, 35], packs: 17, kinds: [['boar', 3, 1, 1], ['wolf', 3, 1, 2], ['goblin', 3, 1, 2], ['rat', 1, 1, 2]] },
-  { box: [64, 18, 78, 35], packs: 10, kinds: [['orc', 3, 1, 2], ['wolf', 2, 2, 3], ['archer', 1, 1, 1]] },
-  { box: [79, 19, 90, 34], packs: 9, kinds: [['skeleton', 4, 1, 2], ['wight', 1, 1, 1]] },
-  { box: [73, 5, 90, 13], packs: 6, kinds: [['griffin', 1, 1, 1]] },
-  { box: [91, 5, 117, 20], packs: 12, kinds: [['tiger', 2, 1, 1], ['centaur', 2, 1, 2]] },
-  { box: [91, 21, 120, 35], packs: 14, kinds: [['bear', 3, 1, 1], ['tiger', 1, 1, 2], ['hobgoblin', 2, 2, 3]] },
-  { box: [121, 5, 141, 34], packs: 12, kinds: [['wyvern', 2, 1, 1], ['griffin', 1, 1, 2], ['giant', 1, 1, 1]] },
-  { box: [47, 4, 125, 40], packs: 14, water: true, kinds: [['shark', 1, 1, 1]] },
-  { box: [3, 46, 33, 60], packs: 15, kinds: [['kobold', 5, 1, 3], ['rat', 3, 1, 3], ['snake', 1, 1, 1]] },
-  { box: [3, 61, 33, 82], packs: 15, kinds: [['kobold', 3, 2, 3], ['goblin', 4, 1, 3], ['orc', 1, 1, 1], ['spider', 1, 1, 1]] },
-  { box: [38, 46, 70, 66], packs: 17, kinds: [['orc', 3, 1, 3], ['archer', 1, 1, 1], ['skeleton', 3, 1, 2], ['spider', 2, 1, 2], ['hobgoblin', 2, 1, 3]] },
-  { box: [38, 67, 70, 82], packs: 12, kinds: [['hobgoblin', 3, 2, 3], ['ghoul', 3, 1, 2], ['wyvern', 1, 1, 1], ['skeleton', 2, 2, 3]] },
-  { box: [73, 46, 105, 66], packs: 17, kinds: [['ghoul', 2, 1, 2], ['gargoyle', 3, 1, 1], ['troll', 3, 1, 2], ['wight', 1, 1, 1], ['ogre', 1, 1, 1]] },
-  { box: [73, 57, 82, 82], packs: 7, water: true, kinds: [['crocodile', 2, 1, 1], ['lurker', 1, 1, 1]] },
-  { box: [73, 67, 105, 82], packs: 12, kinds: [['troll', 2, 1, 2], ['minotaur', 2, 1, 1], ['salamander', 2, 1, 1], ['wraith', 2, 1, 2], ['ogre', 1, 1, 1]] },
-  { box: [110, 46, 141, 63], packs: 14, kinds: [['trollguard', 3, 1, 2], ['spectre', 2, 1, 1], ['vampire', 1, 1, 1], ['wyrm', 1, 1, 1]] },
-  { box: [110, 64, 141, 82], packs: 15, kinds: [['vampire', 2, 1, 1], ['trollguard', 2, 1, 2], ['demon', 2, 1, 1], ['wyrm', 1, 1, 1], ['spectre', 1, 1, 2]] },
+  // The island: boars, bees and wolves by the town, worse further east.
+  { box: [5, 5, 20, 38], packs: 14, kinds: [['boar', 4, 1, 3], ['bee', 2, 2, 3], ['wolf', 1, 1, 1], ['bear', 0.5, 1, 1]] },
+  { box: [47, 12, 63, 35], packs: 16, kinds: [['boar', 4, 1, 3], ['bee', 2, 2, 3], ['wolf', 2, 1, 1], ['bear', 1, 1, 1]] },
+  { box: [64, 18, 78, 34], packs: 9, kinds: [['crocodile', 2, 1, 1], ['wolf', 2, 1, 3], ['spider', 2, 1, 1], ['bear', 1, 1, 1]] },
+  { box: [79, 19, 90, 34], packs: 6, kinds: [['wolf', 2, 1, 3], ['bear', 2, 1, 1], ['spider', 1, 1, 1]] },
+  { box: [73, 5, 90, 13], packs: 7, kinds: [['centaur', 1, 1, 2]] },
+  { box: [91, 5, 117, 20], packs: 12, kinds: [['centaur', 4, 1, 2], ['tiger', 1, 1, 1], ['bear', 2, 1, 1]] },
+  { box: [91, 21, 120, 35], packs: 14, kinds: [['centaur', 2, 1, 2], ['bear', 2, 1, 1], ['wolf', 2, 3, 3], ['tiger', 1, 1, 1]] },
+  { box: [121, 5, 141, 34], packs: 11, kinds: [['wyvern', 2, 1, 1], ['grizzly', 2, 1, 1], ['tiger', 1, 1, 1], ['wyvern', 0.5, 3, 3]] },
+  { box: [47, 4, 125, 40], packs: 14, water: true, kinds: [['shark', 2, 1, 1], ['piranha', 1, 3, 3]] },
+  // Level 1: skeletons and kobolds, now and then an orc or a troll, rarely a wight.
+  { box: [3, 46, 33, 60], packs: 16, kinds: [['kobold', 5, 2, 3], ['koboldthrower', 2, 1, 2], ['skeleton', 3, 1, 2]] },
+  { box: [3, 61, 33, 82], packs: 16, kinds: [['skeleton', 5, 1, 3], ['kobold', 3, 2, 4], ['goblin', 2, 1, 2], ['orc', 1, 1, 1], ['troll', 0.3, 1, 1], ['wight', 0.3, 1, 1]] },
+  // Level 2: goblins and orcs, some of them casters, and skeletons in threes.
+  { box: [38, 46, 70, 66], packs: 18, kinds: [['goblin', 3, 1, 4], ['goblinmage', 1, 1, 1], ['orc', 4, 1, 3], ['orcmage', 1, 1, 1], ['skeleton', 3, 3, 3], ['wight', 1.5, 1, 1], ['troll', 0.7, 1, 1]] },
+  { box: [38, 67, 70, 82], packs: 14, kinds: [['orc', 2, 2, 4], ['wight', 2, 1, 2], ['hobgoblin', 2, 1, 1], ['troll', 1, 1, 1], ['gargoyle', 1, 1, 1], ['wraith', 0.7, 1, 1], ['skeleton', 1, 3, 3]] },
+  // Level 3: the same again but tougher, with salamanders. Nothing swims in the lake.
+  { box: [75, 50, 77, 53], packs: 1, kinds: [['troll', 1, 1, 1], ['gargoyle', 1, 1, 1]] },
+  { box: [73, 46, 105, 66], packs: 17, kinds: [['orcveteran', 3, 1, 3], ['goblinveteran', 2, 2, 4], ['hobgoblin', 3, 1, 3], ['hobmage', 1, 1, 1], ['wight', 1, 1, 2], ['troll', 2, 1, 1], ['gargoyle', 2, 1, 1]] },
+  { box: [73, 67, 105, 82], packs: 13, kinds: [['hobgoblin', 2, 3, 3], ['hobmage', 1, 1, 1], ['troll', 2, 1, 2], ['salamander', 2, 1, 1], ['wraith', 2, 1, 1], ['gargoyle', 2, 1, 1], ['minotaur', 1, 1, 1]] },
+  // Level 4. ESTIMATE: only its ghouls and Daisy are on record. The rest are
+  // the strongest of the kinds that Kesmai is known to have had.
+  { box: [110, 46, 141, 63], packs: 14, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 3, 1, 1], ['spectre', 1.5, 1, 1], ['salamander', 1, 1, 1]] },
+  { box: [110, 64, 141, 82], packs: 15, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 2, 1, 2], ['spectre', 2, 1, 1], ['wraith', 2, 1, 2], ['salamander', 1, 1, 2]] },
 ];
 
-// Bosses keep to their rooms. Packs are not dropped within 4 cells of them.
+// The named ones keep to their lairs. Packs are not dropped within 4 cells of
+// them. `guards` is [kind, how many, where, unless beside them].
 export const BOSSES = [
-  { kind: 'koboldking', at: [4, 47], guards: ['kobold', 3] },
-  { kind: 'trollking', at: [41, 59], guards: ['hobgoblin', 2] },
-  { kind: 'giantspider', at: [76, 52], guards: ['spider', 3] },
-  { kind: 'lich', at: [66, 76], guards: ['skeleton', 3] },
-  { kind: 'demonlord', at: [126, 81], guards: ['demon', 1] },
-  { kind: 'dragon', at: [131, 48], guards: null },
+  { kind: 'trog', at: [17, 81], guards: null },
+  { kind: 'smokey', at: [122, 7], guards: ['griffin', 2] },
+  { kind: 'ydnac', at: [140, 5], guards: null },
+  { kind: 'dragon', at: [127, 48], guards: ['ghoul', 3, [122, 47]] },
 ];
 
+// No source mentions bounties in the original. These are new, and lead through its places in
+// the order a hero grows into them. `at` is where the map points, `lair` where
+// the quarry is if that is elsewhere. ESTIMATE: what they pay.
 export const QUESTS = [
-  { kind: 'wolf', count: 4, gold: 60, xp: 80, title: 'Wolves at the door', where: 'The woods east of town', at: [54, 24],
-    ask: 'Wolves have been taking the goats. Follow the road east into the woods and thin the pack. Four should teach them.', done: 'I can hear goats again. Good work.' },
-  { kind: 'kobold', count: 8, gold: 100, xp: 160, title: 'Kobolds in the halls', where: 'The upper halls, below the temple', at: [25, 50],
-    ask: 'There are old halls under the temple, and kobolds in them. Take the stairs in the temple’s west room and clear out eight.', done: 'Eight fewer. The priest will sleep better.' },
-  { kind: 'koboldking', count: 1, gold: 200, xp: 350, title: 'The Kobold King', where: 'The library in the upper halls', at: [4, 47],
-    ask: 'They have crowned themselves a king. He holds the old library, at the far north-west of the upper halls. Unseat him.', done: 'A king of kobolds! You can keep the crown.' },
-  { kind: 'skeleton', count: 6, gold: 260, xp: 600, title: 'The restless graves', where: 'The graveyard, far east of town', at: [82, 24],
-    ask: 'The dead are walking in the graveyard, a long way east through the woods. Put six back. Blunt weapons and silver do it best.', done: 'Rest to them, and thanks to you.' },
-  { kind: 'trollking', count: 1, gold: 500, xp: 1500, title: 'The Troll King', where: 'The old halls, west side', at: [41, 59],
-    ask: 'When the ground shakes at night, that is the Troll King. He keeps to the west side of the old halls, a level below the kobolds. When he raises his club, move.', done: 'The ground has been still all day. Well struck.' },
-  { kind: 'giantspider', count: 1, gold: 800, xp: 2800, title: 'The great spider', where: 'The island in the sunken halls', at: [76, 52],
-    ask: 'Something has webbed over the island in the sunken halls. You will have to swim to it. Carry antidotes.', done: 'As big as a cottage, you say? I will not be sleeping.' },
-  { kind: 'lich', count: 1, gold: 1200, xp: 4500, title: 'The dark temple', where: 'The dark temple, in the old halls’ south-east', at: [66, 76],
-    ask: 'The brotherhood who dug those halls left one of their own behind, and he has not stayed dead. His temple is in the south-east of the old halls.', done: 'Then the last of the brotherhood is gone.' },
-  { kind: 'demonlord', count: 1, gold: 2000, xp: 7500, title: 'The burning room', where: 'The deep halls, south', at: [126, 81],
-    ask: 'The brotherhood called up a demon to rid them of their dragon. It lost, and it has been in a mood ever since. Look for the burning room in the south of the deep halls. The way in is hidden, so push at the walls.', done: 'You smell of brimstone. I mean that kindly.' },
-  { kind: 'dragon', count: 1, gold: 5000, xp: 12000, title: 'The dragon of Kesmai', where: 'The great hall, north of the deep halls', at: [131, 48],
-    ask: 'Only one thing left down there. She sleeps on the brotherhood’s treasure, in the great hall at the north of the deep halls, across the water. No one has come back from it.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
+  { kind: 'kobold', count: 6, gold: 80, xp: 1000, title: 'Kobolds under the temple', where: 'Dungeon level 1, below the temple', at: [25, 50],
+    ask: 'The brotherhood dug their halls right under the temple, and the kobolds have moved in. The stairs are past the chapel, at the temple’s west end. Clear out six.', done: 'Six fewer. The priest will sleep better.' },
+  { kind: 'skeleton', count: 6, gold: 140, xp: 2400, title: 'The old library', where: 'Dungeon level 1, around the library in the north-west', at: [6, 50],
+    ask: 'There was a library on the first level, far in the north-west. The readers have died since, and it hasn’t slowed them down. Break up six skeletons. A mace does it best.', done: 'Rest to them, and thanks to you.' },
+  { kind: 'orc', count: 6, gold: 220, xp: 5000, title: 'Orcs that read', where: 'Dungeon level 2', at: [50, 47],
+    ask: 'Some of the orcs got at those books. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
+  { kind: 'wight', count: 4, gold: 320, xp: 10000, title: 'Curses on the second level', where: 'Dungeon level 2, towards the temple in the south-east', at: [62, 72],
+    ask: 'Wights. They stand off and curse you, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
+  { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'The Trog', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
+    ask: 'He was a fighter once. Now he’s part troll, part ogre, and lives over the Shrine of Bones. The easy way: go down at the western ruins, then down again in the far south. In the next room there’s a stair up to his cave. There’s a rope from the shrine too, if you can find your way in.', done: 'Poor devil. Whatever he had on him is yours.' },
+  { kind: 'centaur', count: 4, gold: 700, xp: 24000, title: 'The centaurs’ woods', where: 'The eastern woods, and the isle north of the graveyard', at: [96, 14],
+    ask: 'The centaurs hate anything on two legs, and they’ve been shooting at people within sight of town. They roam the eastern woods in ones and twos. Four, and they’ll keep their distance.', done: 'I don’t like it any more than you do.' },
+  { kind: 'smokey', count: 1, gold: 1000, xp: 70000, title: 'Smokey', where: 'The approach to Hermann’s cave, far north-east', at: [122, 7],
+    ask: 'Hermann and Harriette, two old knights, live in a cave in the far north-east. Two griffins watch the way, and a bear called Smokey. A bear, yes. Go and see.', done: 'You see what I mean about the bear.' },
+  { kind: 'ydnac', count: 1, gold: 1800, xp: 260000, title: 'The last of the brotherhood', where: 'The shrine in the far north-east corner', at: [140, 5],
+    ask: 'One of the Brotherhood of Yasnac is still alive. Ydnac keeps to the shrine in the farthest corner of the north-east, across the water, and knows every way there is to kill with a word.', done: 'Then that’s the end of the brotherhood. Keep the hammer.' },
+  { kind: 'dragon', count: 1, gold: 5000, xp: 800000, title: 'Daisy', where: 'The great hall, north of dungeon level 4', at: [127, 48],
+    ask: 'The brotherhood summoned a dragon, and she ate most of them. The town calls her Daisy. It helps, a little. She’s at the west end of the great hall, on the fourth level, by the altar they called her with.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
 ];

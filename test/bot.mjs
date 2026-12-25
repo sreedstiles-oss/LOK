@@ -2,15 +2,15 @@
 // each part takes. Needs the packed area. Run: node test/bot.mjs [class] [seed]
 
 import { existsSync, readFileSync } from 'node:fs';
-import { createWorld, distance } from '../game/rules/world.js';
+import { createWorld, distance, furnish } from '../game/rules/world.js';
 import { createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { info, price } from '../game/rules/items.js';
 import { NPCS } from '../game/rules/places.js';
-import { MONSTERS } from '../game/rules/monsters.js';
-import { buy, learn, sell, stock } from '../game/rules/town.js';
+import { MONSTERS, countsAs } from '../game/rules/monsters.js';
+import { buy, knight, learn, sell, stock } from '../game/rules/town.js';
 
 export function rngFrom(seed) {
   let a = seed >>> 0;
@@ -27,9 +27,9 @@ class OutOfTime extends Error {}
 export const AREA = new URL('../game/area/area.json', import.meta.url);
 export const hasArea = () => existsSync(AREA);
 
-export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {} } = {}) {
+export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy } = {}) {
   const rng = rngFrom(seed);
-  const area = JSON.parse(readFileSync(AREA));
+  const area = furnish(JSON.parse(readFileSync(AREA)));
   const world = createWorld(area);
   const hero = createHero({ name: 'Bot', cls, stats: rollStats(cls, rng) });
   const game = createGame(world, hero, { random: rng });
@@ -42,6 +42,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     if (game.time > hours * 3600) throw new OutOfTime();
     for (let i = 0; i < n; i++) {
       update(game, 1 / 20, input);
+      spy?.(game);
       for (const e of game.events) {
         if (e.type === 'level') { stats.levels.push([e.level, minutes()]); }
         if (e.type === 'fell') { stats.deaths++; log(`${minutes()} fell to ${e.by} at level ${hero.level}`); }
@@ -53,17 +54,17 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   };
 
   // Steps over the whole world, stairs included, from a goal back to the hero.
-  const flow = (goal, dodge) => {
+  const flow = (goal, dodge, all) => {
     const steps = new Map([[world.key(goal.x, goal.y), 0]]);
     let edge = [goal];
     const start = world.key(game.me.to.x, game.me.to.y);
     const pass = (x, y) => { const t = world.at(x, y); return !t.solid || t.secret; };
-    for (let n = 1; edge.length && !steps.has(start); n++) {
+    for (let n = 1; edge.length && (all || !steps.has(start)); n++) {
       const next = [];
       const add = (x, y) => { const k = world.key(x, y); if (!steps.has(k)) { steps.set(k, n); next.push({ x, y }); } };
       for (const { x, y } of edge) {
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-          if ((dx || dy) && pass(x + dx, y + dy) && (!dx || !dy || (world.open(x + dx, y) && world.open(x, y + dy))) && !world.at(x + dx, y + dy).fire
+          if ((dx || dy) && pass(x + dx, y + dy) && (!dx || !dy || (world.open(x + dx, y) && world.open(x, y + dy)) || world.slips(x, y, dx, dy)) && !world.at(x + dx, y + dy).fire
               && !(dodge && world.at(x + dx, y + dy).water && !world.at(x, y).water && rng() < 0.7)) add(x + dx, y + dy);
         }
         const link = world.stairs.get(world.key(x, y));
@@ -104,7 +105,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
       for (const a of known(hero).slice().reverse()) {
-        if (a.kind === 'heal' || a.kind === 'reveal' || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'reveal', 'cleanse', 'locate'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;
@@ -135,17 +136,17 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const { x, y } = game.me.to;
       let n = steps.get(world.key(x, y));
       if (n === undefined || stuck > 6) { steps = flow(goal, true); n = steps.get(world.key(x, y)); stuck = 0; if (n === undefined) return false; }
-      let at = { x, y }, next = null;
+      let at = { x, y }, next = null, first = null;
       // Look a few cells ahead so walking is smooth.
       for (let i = 0; i < 6; i++) {
         let found = null;
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
           const c = { x: at.x + dx, y: at.y + dy }, v = steps.get(world.key(c.x, c.y));
           const t = world.at(c.x, c.y);
-          if (v === n - 1 && (!dx || !dy || (world.open(at.x + dx, at.y) && world.open(at.x, at.y + dy))) && (!t.solid || t.secret)) found = c;
+          if (v === n - 1 && (!dx || !dy || (world.open(at.x + dx, at.y) && world.open(at.x, at.y + dy)) || world.slips(at.x, at.y, dx, dy)) && (!t.solid || t.secret)) found = c;
         }
         if (!found) break;
-        next = found; at = found; n--;
+        next = found; at = found; first ??= found; n--;
         if (world.stairs.has(world.key(at.x, at.y)) || world.at(at.x, at.y).solid) break;
       }
       if (!next) { // standing on the stair that has to be taken: step off and on again
@@ -159,14 +160,16 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         continue;
       }
       walkTo(game, next);
-      if (!tick(10)) return false;
+      // Routes shy away from water. Where the way leads through it, steer.
+      const swim = game.path.length > 8;
+      if (!tick(swim ? 5 : 10, swim ? { dx: first.x - x, dy: first.y - y } : undefined)) return false;
       if (game.me.to.x === x && game.me.to.y === y) stuck++; else stuck = 0;
     }
     return true;
   };
 
   const worth = (item) => {
-    const b = info(item), c = CLASSES[cls];
+    const b = info(item), c = CLASSES[hero.cls];
     if (!canWear(hero, item)) return -1;
     let v = (b.ac ?? 0) * 3 + (item.plus ?? 0) * 3;
     for (const [k, n] of Object.entries({ ...b.mods, ...item.mods })) v += n * (k === 'hp' || k === 'mp' ? 0.4 : k === 'magic' && c.magicStat ? 4 : k === c.main || k === 'con' ? 2.5 : 1);
@@ -192,10 +195,11 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       if (worth(item) > (now ? worth(now) : 0)) equip(hero, item);
     }
   };
+  const teachers = () => (cls === 'martial' ? [skillLevel(hero, 'hand') < 7 ? 'neela' : 'phong'] : ['olaf', { wizard: 'oskar', thaum: 'sven', thief: 'lars' }[cls]].filter(Boolean));
   const errands = () => {
-    for (const id of ['sheriff', 'smith', 'armourer', 'jeweller', 'fletcher', 'alchemist', 'trainer', 'tutor']) {
+    for (const id of ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', ...teachers()]) {
       const npc = NPCS.find((n) => n.id === id);
-      if (id !== 'sheriff' && hero.gold < 60 && !['smith', 'alchemist'].includes(id)) continue;
+      if (id !== 'sheriff' && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
       while (!goTo({ x: npc.front[0], y: npc.front[1] })) if (game.time > hours * 3600) return;
       if (id === 'sheriff') {
         const q = currentQuest(game);
@@ -204,10 +208,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       }
       dress();
       if (npc.role === 'shop') {
-        for (const item of [...hero.bag]) if (info(item).slot) sell(game, item);
+        for (const item of [...hero.bag]) if (info(item).slot && item.base !== 'blacksword') sell(game, item);
         if (npc.stock === 'potions') {
           const have = (b) => hero.bag.find((i) => i.base === b)?.qty ?? 0;
-          for (const [b, n] of [['balm', 6 + Math.floor(hero.level / 2)], ['mana', hero.maxMp ? 6 : 0], ['antidote', 2], ['recall', 2]]) {
+          for (const [b, n] of [['balm', 6 + Math.floor(hero.level / 2)], ['mana', hero.maxMp ? 6 : 0], ['antidote', 2], ['recall', hero.gold > 600 ? 1 : 0]]) {
             const good = stock(game, npc).find((i) => i.base === b);
             while (have(b) < n && !buy(game, npc, good));
           }
@@ -222,8 +226,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         }
       }
       if (npc.role === 'train') {
-        const skill = id === 'tutor' ? 'magic' : hero.weapon.skill;
-        if (skill !== 'magic' || hero.maxMp) while (lessonPrice(hero, skill) < hero.gold * 0.5 && !learn(game, skill));
+        for (const skill of npc.skills) if (skill === 'magic' || skill === hero.weapon.skill) while (lessonPrice(hero, skill) < hero.gold * 0.5 && !learn(game, npc, skill));
       }
     }
   };
@@ -231,7 +234,11 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   // Hunts whatever is worth it until strong enough for the bounty at hand.
   const hunt = () => {
     const prey = game.monsters.filter((m) => alive(m) && !MONSTERS[m.kind].boss && MONSTERS[m.kind].swims !== 'only'
-      && MONSTERS[m.kind].level <= hero.level + 1 && MONSTERS[m.kind].level >= hero.level - 3);
+      && MONSTERS[m.kind].level <= hero.level + 1 && MONSTERS[m.kind].level >= hero.level - 2);
+    // Someone who plays would not cross the island for each one: pick among the nearest.
+    const walk = flow(game.me.to, false, true);
+    const far = (n) => walk.get(world.key(n.to.x, n.to.y)) ?? 999;
+    prey.sort((a, b) => far(a) - far(b)).splice(8);
     const m = prey[Math.floor(rng() * prey.length)] ?? game.monsters.find((n) => MONSTERS[n.kind].level <= hero.level && MONSTERS[n.kind].swims !== 'only');
     goTo({ ...m.to }, () => !alive(m) || isVisible(game, m));
     for (let i = 0; i < 5 && fight() === true; i++);
@@ -243,9 +250,15 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   while (!game.won && game.time < hours * 3600) {
     const q = currentQuest(game);
     const ready = MONSTERS[q.kind].level + (MONSTERS[q.kind].boss ? 1 : -1);
+    // Past Smokey, a fighter goes on to Hermann and comes back a knight.
+    if (hero.cls === 'fighter' && hero.level >= 8 && game.quest.index >= 7) {
+      const [x, y] = NPCS.find((n) => n.id === 'hermann').front;
+      if (goTo({ x, y })) { knight(game); log(`${minutes()} knighted at level ${hero.level}`); }
+      continue;
+    }
     if (questReady(game) || ++trips % 9 === 0) { errands(); continue; }
     if (hero.level < ready) { hunt(); continue; }
-    const m = game.monsters.filter((n) => alive(n) && n.kind === q.kind).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+    const m = game.monsters.filter((n) => alive(n) && countsAs(n.kind, q.kind)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
     if (!m) { hunt(); continue; }
     if (hero.hp > hero.maxHp * 0.8) goTo({ ...m.to }, () => !alive(m) || isVisible(game, m));
     if (alive(m)) fight();

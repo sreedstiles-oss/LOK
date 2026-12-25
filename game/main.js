@@ -2,11 +2,12 @@
 
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
-import { fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
-import { classOf, createHero, rollStats } from './rules/hero.js';
+import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
+import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, createGame, nextTarget, quaff, rise, talkTo, update, use } from './rules/sim.js';
-import { createWorld, distance } from './rules/world.js';
+import { PORTALS } from './rules/places.js';
+import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
 import { createMaps } from './ui/map.js';
 import { createPanels } from './ui/panels.js';
@@ -38,7 +39,7 @@ async function load() {
       image.src = './area/atlas.png';
     }),
   ]);
-  return { area, atlas };
+  return { area: furnish(area), atlas };
 }
 
 function start(art, revived) {
@@ -70,6 +71,7 @@ function start(art, revived) {
       writeLocal(settings, 'kesmai-settings');
     },
     closed() { held.clear(); save(); },
+    changed() { hud.begin(game); save(true); }, // the hero took up another profession
     toast: (text, big) => hud.toast(text, big),
     sound: play,
     rise() { rise(game); save(true); },
@@ -88,7 +90,7 @@ function start(art, revived) {
     hud.begin(game);
     panels.begin(game);
     lesson = fresh ? 0 : null;
-    if (fresh) hud.toast('Sheriff Hale is looking for help.', `Welcome, ${game.hero.name}`);
+    if (fresh) hud.toast('The sheriff is looking for help.', `Welcome, ${game.hero.name}`);
     save(true);
   }
 
@@ -96,8 +98,8 @@ function start(art, revived) {
   const touch = matchMedia('(pointer: coarse)').matches;
   const LESSONS = [
     [touch ? 'Press where you want to go, and hold to steer.' : 'Hold WASD or the arrow keys to walk, or press a spot with the mouse.', () => distance(game.me.to, { x: 32, y: 18 }) > 2],
-    ['Find Sheriff Hale, in the house north-west of the square. Press the sheriff to talk.', () => game.quest.taken],
-    [touch ? 'Press a foe to fight it, or use the buttons below.' : 'Press a foe to fight it, or Space for the nearest. Number keys use your abilities.', () => game.hero.xp > 0 || game.hero.level > 1],
+    ['Find the sheriff, in the office behind the gym, east of the square and round to the north. Press the sheriff to talk.', () => game.quest.taken],
+    [touch ? 'Press a foe to fight it, or use the buttons below.' : 'Press a foe to fight it, or Space for the nearest. Number keys use your abilities.', () => game.hero.xp > 0 || game.hero.level > FIRST_LEVEL],
   ];
   function teach() {
     while (lesson !== null && lesson < LESSONS.length && LESSONS[lesson][1]()) lesson++;
@@ -136,7 +138,7 @@ function start(art, revived) {
       if (e.code === 'Escape' || (PANEL_KEYS[e.code] === panels.open && e.target.tagName !== 'INPUT')) { panels.close(); e.preventDefault(); }
       return;
     }
-    const digit = /^Digit([1-6])$/.exec(e.code);
+    const digit = /^Digit([1-8])$/.exec(e.code);
     if (KEYS[e.code]) held.add(e.code);
     else if (e.repeat) { if (digit) cast(digit[1] - 1); else if (e.code !== 'Space' && e.code !== 'Tab') return; }
     else if (digit) cast(digit[1] - 1);
@@ -152,7 +154,10 @@ function start(art, revived) {
   addEventListener('pointerdown', wakeAudio);
 
   function greet() {
-    const near = game.folk.filter((f) => f.npc).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+    const ring = PORTALS.find((p) => p.at[0] === game.me.to.x && p.at[1] === game.me.to.y);
+    if (ring) { release(); panels.show('portal', ring); return; }
+    const far = (f) => Math.hypot(f.npc.front[0] - game.me.to.x, f.npc.front[1] - game.me.to.y);
+    const near = game.folk.filter((f) => f.npc).sort((a, b) => far(a) - far(b))[0];
     if (near && distance(near.to, game.me.to) <= 6) talkTo(game, near);
     else hud.say('There’s no one near to talk to.', 'dim');
   }
@@ -243,12 +248,12 @@ function start(art, revived) {
 
   const local = readLocal();
   if (readable(revived?.save)) begin(fromSave(area, revived.save));
-  else title.show(readable(local) ? local : null);
+  else title.show(readable(local) ? current(local) : null);
   openCloud().then(async (c) => {
     cloud = c;
     if (!c) return;
     const copy = await c.read().catch(() => null);
-    if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(copy);
+    if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(current(copy));
   });
   if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings };
 }

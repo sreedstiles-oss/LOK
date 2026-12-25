@@ -1,7 +1,7 @@
 // The first screen: carry on with a hero, or make one.
 
-import { CLASSES, STATS } from '../rules/classes.js';
-import { rollStats } from '../rules/hero.js';
+import { CLASSES, SKILLS, STATS } from '../rules/classes.js';
+import { FIRST_LEVEL, rollStats } from '../rules/hero.js';
 import { el, icon, sprite } from './dom.js';
 
 export function createTitle(root, art, { onstart, oncontinue }) {
@@ -24,11 +24,11 @@ export function createTitle(root, art, { onstart, oncontinue }) {
     }
     const field = el('input', { id: 'hero-name', maxlength: '16', autocomplete: 'off', spellcheck: 'false', placeholder: 'Name your hero', value: name, oninput: (e) => { name = e.target.value; } });
     page.replaceChildren(el('form', { class: 'board', onsubmit: (e) => { e.preventDefault(); hide(); onstart({ name: name.trim() || 'Adventurer', cls, body, stats }); } }, heading,
-      el('div', { class: 'classes', role: 'group', 'aria-label': 'Profession' }, Object.entries(CLASSES).map(([id, k]) =>
+      el('div', { class: 'classes', role: 'group', 'aria-label': 'Profession' }, Object.entries(CLASSES).filter(([, k]) => !k.earned).map(([id, k]) =>
         el('button', { type: 'button', class: id === cls ? 'on' : '', 'aria-pressed': String(id === cls), onclick: () => { cls = id; draw(); } }, sprite(art, k.sprites[body], 1), k.name))),
       el('div', { class: 'choice' },
         el('div', {}, el('p', { class: 'about' }, c.text),
-          el('ul', { class: 'learns' }, c.abilities.map((a) => el('li', { title: a.text }, icon(a.icon), el('span', {}, a.name, el('small', {}, a.level === 1 ? 'from the start' : `level ${a.level}`)))))),
+          el('ul', { class: 'learns' }, c.abilities.map((a) => el('li', { title: a.text }, icon(a.icon), el('span', {}, a.name, el('small', {}, a.level <= (c.gate ? c.start[c.gate] : FIRST_LEVEL) ? 'from the start' : `${c.gate ? SKILLS[c.gate].toLowerCase() : 'level'} ${a.level}`)))))),
         el('div', {},
           el('dl', { class: 'stats' }, Object.entries(STATS).map(([k, label]) => el('div', { class: k === c.main ? 'main' : '' }, el('dt', {}, label), el('dd', {}, String(stats[k]))))),
           el('button', { type: 'button', class: 'action', onclick: () => { rolls[cls] = rollStats(cls); draw(); } }, 'Roll again'))),

@@ -16,6 +16,7 @@ const PICKS = {
   hide: 'hooded-figure', secrets: 'secret-door', venom: 'poison-bottle', speed: 'sprint', shadowstep: 'cloak-dagger',
   missile: 'missile-swarm', magicshield: 'magic-shield', fireball: 'fireball', icespear: 'ice-spear', firestorm: 'fire-zone',
   curse: 'evil-hand', stun: 'star-swirl', turn: 'holy-symbol', lightning: 'lightning-storm', death: 'death-skull',
+  icestorm: 'ice-bolt', concussion: 'mighty-force', night: 'night-vision', recall: 'engagement-ring', ore: 'ore', ytrill: 'crystal-cluster', agate: 'gems',
   bag: 'knapsack', person: 'character', map: 'treasure-map', quest: 'scroll-unfurled', menu: 'cog', attack: 'crossed-swords', run: 'run',
 };
 
