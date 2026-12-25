@@ -1,7 +1,8 @@
 // The map as the rules see it: what blocks, what hides, what leads elsewhere.
 // Nothing here touches the page, so it runs under Node as well.
 
-import { ADDED, GAPS, LINKS } from './places.js';
+import { ADDED, FALLS, GAPS, LINKS } from './places.js';
+import { LEGEND, ROWS, TOP } from './underworld.js';
 
 export const DIRS = [
   [0, -1], [1, 0], [0, 1], [-1, 0],
@@ -12,15 +13,19 @@ const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil/; // blo
 
 export const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
-// The original map with the game's own additions laid on top.
+// The original map with the game's own additions: tiles laid over it, and the
+// underworld in new rows below it.
 export function furnish(area) {
   const stacks = [...area.stacks], cells = area.cells.map((row) => [...row]);
-  for (const { at: [x, y], tile } of ADDED) {
-    const id = Object.keys(area.tiles).find((i) => area.tiles[i].name === tile);
-    if (!id) throw new Error(`The area has no tile called ${tile}`);
-    cells[y][x] = stacks.push([...stacks[cells[y][x]], Number(id)]) - 1;
-  }
-  return { ...area, stacks, cells };
+  const tile = (name) => {
+    const id = Object.keys(area.tiles).find((i) => area.tiles[i].name === name);
+    if (!id) throw new Error(`The area has no tile called ${name}`);
+    return Number(id);
+  };
+  for (const { at: [x, y], tile: name } of ADDED) cells[y][x] = stacks.push([...stacks[cells[y][x]], tile(name)]) - 1;
+  const stackOf = Object.fromEntries(Object.entries(LEGEND).map(([sign, names]) => [sign, stacks.push(names.map(tile)) - 1]));
+  ROWS.forEach((row, i) => { cells[TOP + i] = Array.from({ length: area.width }, (_, x) => stackOf[row[x] ?? '#']); });
+  return { ...area, height: cells.length, stacks, cells };
 }
 
 export function createWorld(area, links = LINKS) {
@@ -42,10 +47,13 @@ export function createWorld(area, links = LINKS) {
   });
   const outside = { solid: true, opaque: true };
   const opened = { solid: false, opaque: false };
+  const air = { solid: false, opaque: false, air: true };
+  const falls = new Map(FALLS.map((f) => [key(...f.at), f]));
 
   const found = new Set(); // secret doors the hero has opened
   const at = (x, y) => {
     if (x < 0 || y < 0 || x >= width || y >= height) return outside;
+    if (falls.has(key(x, y))) return air;
     const t = traits[area.cells[y][x]];
     return t.secret && found.has(key(x, y)) ? opened : t;
   };
@@ -59,15 +67,15 @@ export function createWorld(area, links = LINKS) {
     open(x + dx, y + dy) && (!dx || !dy || (open(x + dx, y) && open(x, y + dy)) || slips(x, y, dx, dy));
 
   const stairs = new Map();
-  for (const [a, b] of links) {
-    stairs.set(key(...a), { x: b[0], y: b[1] });
-    stairs.set(key(...b), { x: a[0], y: a[1] });
+  for (const [a, b, only] of links) {
+    if (only !== 'up') stairs.set(key(...a), { x: b[0], y: b[1], way: 'down' });
+    stairs.set(key(...b), { x: a[0], y: a[1], way: 'up' });
   }
 
-  // How much a route avoids a cell. Stairs, fire and water are only used on purpose.
+  // How much a route avoids a cell. Fire and water are only used on purpose.
   const cost = (x, y) => {
     const t = at(x, y);
-    return stairs.has(key(x, y)) ? 60 : t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
+    return t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
   };
 
   // A straight look from one cell to another. `doors` are the ones standing open.
@@ -118,12 +126,12 @@ export function createWorld(area, links = LINKS) {
     return steps;
   }
 
-  return { width, height, at, open, canStep, slips, key, stairs, cost, sees, view, field, found };
+  return { width, height, at, open, canStep, slips, key, stairs, falls, cost, sees, view, field, found };
 }
 
 // A* over the eight directions. If the goal can't be reached, the path leads to
 // the reachable cell nearest to it. `extra` adds cost to cells, for example
-// where someone is standing.
+// where someone is standing. Nobody is led into open air, unless it is the goal.
 export function findPath(world, from, goal, extra = () => 0, limit = 5000) {
   const guess = (x, y) => {
     const dx = Math.abs(x - goal.x), dy = Math.abs(y - goal.y);
@@ -146,6 +154,7 @@ export function findPath(world, from, goal, extra = () => 0, limit = 5000) {
     for (const [dx, dy] of DIRS) {
       if (!world.canStep(node.x, node.y, dx, dy)) continue;
       const x = node.x + dx, y = node.y + dy, k = world.key(x, y);
+      if (world.at(x, y).air && !(x === goal.x && y === goal.y)) continue;
       const g = node.g + (dx && dy ? Math.SQRT2 : 1) * (world.cost(x, y) + extra(x, y));
       if (done.has(k) || g >= (best.get(k)?.g ?? Infinity)) continue;
       const h = guess(x, y);

@@ -3,7 +3,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
-import { createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
+import { climb, createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
@@ -53,12 +53,19 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     return true;
   };
 
+  // Where the stairs that lead to a cell begin. One rope leads up only.
+  const ends = new Map();
+  for (const [k, to] of world.stairs) {
+    const end = world.key(to.x, to.y);
+    ends.set(end, [...(ends.get(end) ?? []), { x: k % world.width, y: Math.floor(k / world.width) }]);
+  }
+
   // Steps over the whole world, stairs included, from a goal back to the hero.
   const flow = (goal, dodge, all) => {
     const steps = new Map([[world.key(goal.x, goal.y), 0]]);
     let edge = [goal];
     const start = world.key(game.me.to.x, game.me.to.y);
-    const pass = (x, y) => { const t = world.at(x, y); return !t.solid || t.secret; };
+    const pass = (x, y) => { const t = world.at(x, y); return (!t.solid || t.secret) && !t.air; };
     for (let n = 1; edge.length && (all || !steps.has(start)); n++) {
       const next = [];
       const add = (x, y) => { const k = world.key(x, y); if (!steps.has(k)) { steps.set(k, n); next.push({ x, y }); } };
@@ -67,8 +74,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
           if ((dx || dy) && pass(x + dx, y + dy) && (!dx || !dy || (world.open(x + dx, y) && world.open(x, y + dy)) || world.slips(x, y, dx, dy)) && !world.at(x + dx, y + dy).fire
               && !(dodge && world.at(x + dx, y + dy).water && !world.at(x, y).water && rng() < 0.7)) add(x + dx, y + dy);
         }
-        const link = world.stairs.get(world.key(x, y));
-        if (link) add(link.x, link.y);
+        for (const from of ends.get(world.key(x, y)) ?? []) add(from.x, from.y);
       }
       edge = next;
     }
@@ -77,10 +83,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
   const care = () => {
     const share = hero.hp / hero.maxHp;
-    const cure = known(hero).find((a) => a.kind === 'heal');
-    if (share < 0.6 && cure && !(hero.cooldowns[cure.id] > 0) && hero[purse(hero)] >= cure.cost) use(game, cure);
-    else if (share < 0.45) quaff(game, 'balm');
-    else if (hero.maxMp && hero.mp / hero.maxMp < 0.2) quaff(game, 'mana');
+    const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
+    if (share < (cure?.ward ? 0.4 : 0.6) && cure && hero[purse(hero)] >= cure.cost) use(game, cure);
+    else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
+    else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
     if (hero.status.poison && share < 0.7) quaff(game, 'antidote');
     game.events.length = 0;
   };
@@ -90,7 +96,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     if (!hot(x, y)) return null;
     let best = null;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      if ((!dx && !dy) || !world.canStep(x, y, dx, dy) || game.occupied(x + dx, y + dy)) continue;
+      if ((!dx && !dy) || !world.canStep(x, y, dx, dy) || world.at(x + dx, y + dy).air || game.occupied(x + dx, y + dy)) continue;
       let d = 1;
       while (d < 4 && hot(x + dx * d, y + dy * d)) d++;
       if (!best || d < best.d) best = { dx, dy, d };
@@ -105,7 +111,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'reveal', 'cleanse', 'locate'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;
@@ -136,6 +142,8 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const { x, y } = game.me.to;
       let n = steps.get(world.key(x, y));
       if (n === undefined || stuck > 6) { steps = flow(goal, true); n = steps.get(world.key(x, y)); stuck = 0; if (n === undefined) return false; }
+      const link = world.stairs.get(world.key(x, y));
+      if (link && steps.get(world.key(link.x, link.y)) === n - 1) { climb(game); if (!tick(11)) return false; continue; }
       let at = { x, y }, next = null, first = null;
       // Look a few cells ahead so walking is smooth.
       for (let i = 0; i < 6; i++) {
@@ -149,16 +157,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         next = found; at = found; first ??= found; n--;
         if (world.stairs.has(world.key(at.x, at.y)) || world.at(at.x, at.y).solid) break;
       }
-      if (!next) { // standing on the stair that has to be taken: step off and on again
-        const link = world.stairs.get(world.key(x, y));
-        if (!link) { stuck = 99; tick(10); continue; }
-        const [dx, dy] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([a, b]) => world.canStep(x, y, a, b)) ?? [0, 0];
-        walkTo(game, { x: x + dx, y: y + dy });
-        if (!tick(8)) return false;
-        walkTo(game, { x, y });
-        if (!tick(8)) return false;
-        continue;
-      }
+      if (!next) { stuck = 99; tick(10); continue; }
       walkTo(game, next);
       // Routes shy away from water. Where the way leads through it, steer.
       const swim = game.path.length > 8;
@@ -211,7 +210,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         for (const item of [...hero.bag]) if (info(item).slot && item.base !== 'blacksword') sell(game, item);
         if (npc.stock === 'potions') {
           const have = (b) => hero.bag.find((i) => i.base === b)?.qty ?? 0;
-          for (const [b, n] of [['balm', 6 + Math.floor(hero.level / 2)], ['mana', hero.maxMp ? 6 : 0], ['antidote', 2], ['recall', hero.gold > 600 ? 1 : 0]]) {
+          for (const [b, n] of [['antidote', 2], ['recall', hero.gold > 600 ? 1 : 0]]) {
             const good = stock(game, npc).find((i) => i.base === b);
             while (have(b) < n && !buy(game, npc, good));
           }

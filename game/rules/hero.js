@@ -24,9 +24,8 @@ export function createHero({ name, cls, body = 0, stats }) {
     boon: 0, // health given by Harriette
     locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
-    gear: {}, bag: [make('balm', 3), make('recall', 1)], status: {}, cooldowns: {},
+    gear: {}, bag: [make('recall', 1)], status: {}, cooldowns: {},
   };
-  if (c.pool === 'mana') hero.bag.splice(1, 0, make('mana', 2));
   for (const base of c.gear) hero.gear[BASES[base].slot] = make(base);
   refresh(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
@@ -63,27 +62,37 @@ export function refresh(hero) {
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
   hero.regen = total.regen;
   hero.fireproof = Math.min(75, total.fire);
+  hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
   hero.st = Math.min(hero.st ?? hero.maxSt, hero.maxSt);
 
-  const item = hero.gear.weapon;
-  const w = item && info(item);
-  const fist = hero.gear.hands ? info(hero.gear.hands).fist ?? 0 : 0;
-  hero.weapon = w
-    ? { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, blunt: w.blunt }
-    : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hero.gear.hands?.plus ?? 0, blunt: true };
   // Bare hands are the martial artist's craft; others only flail.
-  hero.edge = !w && hero.cls !== 'martial' ? 0.6 : w && hero.cls === 'martial' ? 0.8 : c.edge;
+  const martial = hero.cls === 'martial';
+  const held = (item) => {
+    const w = info(item);
+    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, blunt: w.blunt, edge: martial ? 0.8 : c.edge };
+  };
+  const { weapon, shield, hands } = hero.gear;
+  const fist = hands ? info(hands).fist ?? 0 : 0;
+  hero.weapon = weapon ? held(weapon)
+    : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hands?.plus ?? 0, blunt: true, edge: martial ? c.edge : 0.6 };
+  // What the other hand can throw. It goes by whichever is better, its own
+  // skill or that of the weapon in the main hand. ESTIMATE: four fifths of its damage.
+  hero.thrown = shield && info(shield).slot === 'weapon' ? { ...held(shield), icon: info(shield).icon } : null;
+  if (hero.thrown) {
+    hero.thrown.edge *= 0.8;
+    if (skillLevel(hero, hero.weapon.skill) > skillLevel(hero, hero.thrown.skill)) hero.thrown.skill = hero.weapon.skill;
+  }
 }
 
-export function weaponDamage(hero) {
-  const { min, max, plus, interval, skill } = hero.weapon;
+export function weaponDamage(hero, weapon = hero.weapon) {
+  const { min, max, plus, interval, skill, edge } = weapon;
   const s = skill === 'bow' || skill === 'dagger' || skill === 'hand' ? Math.max(hero.now.str, hero.now.dex) : hero.now.str;
   const bonus = (1.15 * skillLevel(hero, skill) + Math.max(0, s - 11) * 0.5) * interval + plus * 1.5;
-  return { min: (min + bonus) * hero.edge, max: (max + bonus) * hero.edge };
+  return { min: (min + bonus) * edge, max: (max + bonus) * edge };
 }
-export const attackRating = (hero) => skillLevel(hero, hero.weapon.skill) + Math.max(0, hero.now.dex - 11) / 3 + hero.weapon.plus;
+export const attackRating = (hero, weapon = hero.weapon) => skillLevel(hero, weapon.skill) + Math.max(0, hero.now.dex - 11) / 3 + weapon.plus;
 
 export function canWear(hero, item) {
   const b = info(item), c = classOf(hero);
@@ -92,6 +101,9 @@ export function canWear(hero, item) {
   if (b.slot === 'shield' && !c.shield) return false;
   return true;
 }
+
+// Whether it can go in the other hand, where a shield would, to be thrown.
+export const canHold = (hero, item) => !!info(item).offhand && !!classOf(hero).offhand;
 
 export function addToBag(hero, item) {
   if (info(item).stack) {
@@ -111,17 +123,17 @@ export function takeFromBag(hero, item, qty = 1) {
 }
 
 // Returns why the item can't be worn, or null when it now is.
-export function equip(hero, item) {
-  if (!canWear(hero, item)) return `A ${classOf(hero).name.toLowerCase()} can’t use that.`;
+export function equip(hero, item, slot = info(item).slot) {
+  if (slot !== info(item).slot ? !canHold(hero, item) : !canWear(hero, item)) return `A ${classOf(hero).name.toLowerCase()} can’t use that.`;
   const b = info(item);
-  const off = [b.slot];
+  const off = [slot];
   if (b.twoHanded) off.push('shield');
-  if (b.slot === 'shield' && hero.gear.weapon && info(hero.gear.weapon).twoHanded) off.push('weapon');
+  if (slot === 'shield' && hero.gear.weapon && info(hero.gear.weapon).twoHanded) off.push('weapon');
   const removed = off.map((slot) => hero.gear[slot]).filter(Boolean);
   if (hero.bag.length - 1 + removed.length > BAG_SIZE) return 'Your bag is full.';
   hero.bag.splice(hero.bag.indexOf(item), 1, ...removed);
   for (const slot of off) delete hero.gear[slot];
-  hero.gear[b.slot] = item;
+  hero.gear[slot] = item;
   refresh(hero);
   return null;
 }

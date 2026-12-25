@@ -2,12 +2,12 @@
 
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS } from '../rules/classes.js';
-import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canWear, classOf, equip, gateOf, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequip, weaponDamage, xpFor } from '../rules/hero.js';
+import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, classOf, equip, gateOf, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequip, weaponDamage, xpFor } from '../rules/hero.js';
 import { MONSTERS } from '../rules/monsters.js';
 import { MOD_NAMES, SLOTS, info, itemName, mods, price, rarity, sellPrice } from '../rules/items.js';
 import { LEVELS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../rules/places.js';
 import { currentQuest, finishQuest, questReady, takeQuest, travel, useItem } from '../rules/sim.js';
-import { AGATE_HEALTH, FORGE_PRICE, KNIGHT_LEVEL, bedPrice, buy, takeOut, forge, giveAgate, healPrice, knight, learn, refusal, restore, sell, stock, stow } from '../rules/town.js';
+import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, KNIGHT_LEVEL, bedPrice, buy, buyAxe, takeOut, forge, giveAgate, healPrice, knight, learn, refusal, restore, sell, stock, stow } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -19,7 +19,7 @@ export function createPanels(root, art, maps, hooks) {
   const veil = el('div', { class: 'veil', hidden: true, onpointerdown: (e) => { if (e.target === veil && !open?.stay) close(); } }, box);
   root.append(veil);
 
-  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, advice, locker, forge: smithy, knighthood, agate, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, person, map, quest, menu, shop, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -69,6 +69,7 @@ export function createPanels(root, art, maps, hooks) {
       line(`Uses ${SKILLS[b.skill].toLowerCase()} (yours is ${skillLevel(game.hero, b.skill)})`);
       if (b.range) line(`Reaches ${b.range} squares`);
       if (b.twoHanded) line('Needs both hands');
+      if (canHold(game.hero, item)) line('Held in the offhand, you throw it at whoever your other weapon can’t reach');
       if (b.silver) line('Silver: hurts the undead more');
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
@@ -114,6 +115,7 @@ export function createPanels(root, art, maps, hooks) {
       ? [button('Take off', () => attempt(() => unequip(hero, worn), 'pick'))]
       : [
         info(chosen).slot && canWear(hero, chosen) && button('Put on', () => wear(chosen), { class: 'action main' }),
+        canHold(hero, chosen) && button('Hold in offhand', () => attempt(() => equip(hero, chosen, 'shield') ?? void (chosen = null), 'pick'), { class: 'action main' }),
         info(chosen).use && button('Use', () => { const item = chosen; if (info(item).use === 'recall') close(); useItem(game, item); if (open) { if (!hero.bag.includes(item)) chosen = null; redo(); } }, { class: 'action main' }),
         button('Throw away', () => { takeFromBag(hero, chosen, chosen.qty ?? 1); chosen = null; redo(); }),
       ];
@@ -179,6 +181,16 @@ export function createPanels(root, art, maps, hooks) {
     const { hero } = game;
     return service(npc, hero.level < 5 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.', 'Heal me', healPrice(hero));
   }
+  function osiris(npc) {
+    return service(npc, game.slain.has('icedragon')
+      ? 'The ice dragon is dead, and the dead sleep better for it. She will be back. Here, everything comes back.'
+      : 'You are not dead, so this is a visit. Good. We ask nothing of visitors now. Rest here when you need to, and leave by the ring.', 'Be made whole', 0);
+  }
+  function anubis(npc) {
+    return { title: npc.name, body: [
+      el('p', { class: 'speech' }, 'I show the way. Take the road east and the second bridge south, by the pyramid. Beyond the tiger woods, in the far corner, lies the ice dragon. Ice does nothing to her, and when the ground turns pale, move.'),
+      el('p', { class: 'speech' }, 'Stay out of the river, for the hippos’ sake. And the rats north of the road have a king. He hides behind a wall that isn’t one.')] };
+  }
   function rest(npc) {
     return service(npc, 'There’s ale, there’s talk, and there’s a bed upstairs if you want it.', 'Sleep until you’re whole', bedPrice(game.hero));
   }
@@ -190,6 +202,7 @@ export function createPanels(root, art, maps, hooks) {
       'The ring in the square goes to every other ring, down to the fourth level. It doesn’t ask if you’re ready.',
       'Skeletons don’t mind daggers or arrows much. They mind a mace.',
       'The ring that brings you home will take you back again, if you use a second one here.',
+      'There’s a graveyard in the east of the island, past the marsh. Stand in the middle and you can go below, and come back. Bring a strong arm: the ice dragon is down there.',
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
       'Wights and wraiths would rather curse you from across the room. Don’t give them the room.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
@@ -213,28 +226,32 @@ export function createPanels(root, art, maps, hooks) {
   }
 
   // The old masters: what they say, and what they can do for the hero.
-  const favour = (npc, words, label, work, toast) => ({ title: npc.name, body: [el('p', { class: 'speech' }, words),
-    label && el('div', { class: 'actions' }, button(label, () => {
+  const deal = (label, work, toast) => el('div', { class: 'actions' }, button(label, () => {
       const problem = work(game);
       if (problem) { hooks.toast(problem); return; }
       hooks.sound('level');
       close();
       hooks.changed();
       hooks.toast(toast);
-    }, { class: 'action main' }))] });
+    }, { class: 'action main' }));
+  const favour = (npc, words, label, work, toast) => ({ title: npc.name, body: [el('p', { class: 'speech' }, words), label && deal(label, work, toast)] });
   function smithy(npc) {
     const has = (base) => game.hero.bag.some((i) => i.base === base);
     const missing = ['ore', 'ytrill'].filter((b) => !has(b));
-    return missing.length
+    const view = missing.length
       ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. The Trog hoards ytrill, and the big ones deep down sometimes carry ore.`)
       : favour(npc, 'That’s ore, and that’s ytrill. Stand back.', `Forge the sword for ${number(FORGE_PRICE)} gold`, forge, 'The black broadsword is yours.');
+    view.body.push(
+      el('p', { class: 'speech' }, 'Or there’s this: an axe that comes back when you throw it. Hold it in your other hand, where a shield would go.'),
+      deal(`Buy a returning axe for ${number(AXE_PRICE)} gold`, buyAxe, 'The axe is in your bag. Choose Hold in offhand there.'));
+    return view;
   }
   function knighthood(npc) {
     const { hero } = game;
     if (hero.cls === 'knight') return favour(npc, 'Well met. My sister Harriette has a use for the dragon’s gem, should you ever come by it.');
     if (hero.cls !== 'fighter') return favour(npc, 'You came a long way to see an old knight. I make knights of fighters, and you’re no fighter.');
     if (hero.level < KNIGHT_LEVEL) return favour(npc, `You got past the griffins, so you’ve something in you. Come back at level ${KNIGHT_LEVEL} and we’ll talk about knighthood.`);
-    return favour(npc, 'Kneel, if you want it. The ring holds five spells: strength, cure, light, enchant and locate. You’ll give up your war cry and the rest of the brawling, and there’s no going back.', 'Become a knight', knight, 'Rise. You are a knight, and the ring is yours.');
+    return favour(npc, 'Kneel, if you want it. You keep all you know of fighting. The ring adds a vow: say it when you’re nearly done for, and you’ll be mended, cleansed and shielded.', 'Become a knight', knight, 'Rise. You are a knight, and the ring is yours.');
   }
   function agate(npc) {
     const { hero } = game;
@@ -265,21 +282,33 @@ export function createPanels(root, art, maps, hooks) {
   function portal(here) {
     const about = ({ id, at: [x, y] }) => {
       if (id === 'town') return 'Safe';
+      if (id === 'under') return 'The underworld. Safe in the temple, monsters of level 8 to 12 outside it';
+      if (id === 'grave') return 'Kesmai, in the wild east of the island';
       const near = SPAWNS.filter(({ box: [x0, y0, x1, y1], water }) => !water && x >= x0 && x <= x1 && y >= y0 && y <= y1);
       const levels = near.flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level));
       return `${LEVELS[levelAt(x, y)].name}. Monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
     };
     const go = (p) => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
+    if (here.only) {
+      const below = PORTALS.find((p) => p.id === here.only);
+      return { title: here.name, body: [
+        el('p', { class: 'speech' }, 'Someone cut words into the stone between the graves: urruku ya zi xul.'),
+        el('p', {}, `They lead to the underworld. You go in alive, with all you carry, and you can leave whenever you like. The creatures there are level 8 to 12, and their ruler is worse. You are level ${game.hero.level}.`),
+        el('div', { class: 'actions' }, button('Say the words', () => go(below), { class: 'action main' }))] };
+    }
+    const shut = (p) => p.id === 'under' && !game.explored[game.world.key(...p.at)];
+    const ways = PORTALS.filter((p) => p.id !== here.id && !shut(p) && (!p.only || p.only === here.id));
     return { title: here.name, body: [
       el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
-      el('div', { class: 'rows' }, PORTALS.filter((p) => p.id !== here.id).map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))] };
+      el('div', { class: 'rows' }, ways.map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p))))),
+      PORTALS.some(shut) && el('p', { class: 'dim' }, 'One ring is missing: the underworld’s. The way there is the graveyard, in the east of the island. After a first visit it is listed here.')] };
   }
 
   // ---- the hero ----
 
   function person() {
     const { hero } = game;
-    const c = classOf(hero), d = weaponDamage(hero), gate = gateOf(hero);
+    const c = classOf(hero), d = weaponDamage(hero), t = hero.thrown && weaponDamage(hero, hero.thrown), gate = gateOf(hero);
     const cell = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
     return { title: hero.name, wide: true, body: el('div', { class: 'split even' },
       el('div', {},
@@ -287,6 +316,7 @@ export function createPanels(root, art, maps, hooks) {
         el('dl', { class: 'stats' }, Object.entries(STATS).map(([k, label]) => cell(label, String(hero.now[k])))),
         el('dl', { class: 'stats' },
           cell('Damage', `${Math.round(d.min)} to ${Math.round(d.max)}`), cell('Blow every', `${hero.weapon.interval} s`),
+          t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
           c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
       el('div', {},
@@ -298,7 +328,7 @@ export function createPanels(root, art, maps, hooks) {
         el('p', { class: 'dim' }, `Skills grow as you use them, up to ${skillCap(hero)} at your level.`),
         el('h3', {}, 'Abilities'),
         el('div', { class: 'rows' }, c.abilities.map((a, i) => el('div', { class: `line ability ${a.level > gate.now ? 'locked' : ''}` }, icon(a.icon),
-          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${i + 1}. ${a.text} Costs ${a.cost} ${c.pool}.`))))))) };
+          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${i + 1}. ${a.text}${a.cost ? ` Costs ${a.cost} ${c.pool}.` : ''}`))))))) };
   }
 
   let shown = null;
@@ -329,7 +359,7 @@ export function createPanels(root, art, maps, hooks) {
     };
     const asked = sure;
     sure = false;
-    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, mana, mugwort, recall ring'], ['E', 'Talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
+    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Take a stair, or talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
         el('p', { class: 'dim' }, 'The game waits while a panel is open, and saves by itself.'),

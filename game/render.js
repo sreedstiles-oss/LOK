@@ -62,23 +62,26 @@ export function createRenderer(canvas, area, atlas) {
     else if (e.type === 'travel') effects = [];
   }
 
-  function draw(game, scale, dt, hover) {
+  // `covered` is how much the controls hide at each side of the screen, in canvas pixels.
+  function draw(game, scale, dt, hover, covered = { top: 0, right: 0, bottom: 0, left: 0 }) {
     const w = canvas.width / scale, h = canvas.height / scale;
     const { world, me } = game;
     const hero = position(me);
     const level = LEVELS[levelAt(me.to.x, me.to.y)];
     const dark = !!level.dark;
     const snap = (v) => Math.round(v * scale) / scale;
-    // The view stays inside the level when the level is larger than the screen.
-    const camera = (at, size, first, last) => {
-      const lo = first * T, hi = (last + 1) * T;
+    // The view stays inside the level when the level is larger than the screen,
+    // but goes past its edge by as much as the controls cover there, so the
+    // hero never ends up under them.
+    const camera = (at, size, first, last, before, after) => {
+      const lo = first * T - before / scale, hi = (last + 1) * T + after / scale;
       if (hi - lo <= size) return (lo + hi - size) / 2;
       return Math.max(lo, Math.min(hi - size, (at + 0.5) * T - size / 2));
     };
     shake = Math.max(0, shake - dt * 4);
     const jolt = calm.matches ? 0 : shake * 6;
-    const left = snap(camera(hero.x, w, level.x0, level.x1) + (Math.random() - 0.5) * jolt);
-    const top = snap(camera(hero.y, h, level.y0, level.y1) + (Math.random() - 0.5) * jolt);
+    const left = snap(camera(hero.x, w, level.x0, level.x1, covered.left, covered.right) + (Math.random() - 0.5) * jolt);
+    const top = snap(camera(hero.y, h, level.y0, level.y1, covered.top, covered.bottom) + (Math.random() - 0.5) * jolt);
     view = { scale, left, top };
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -92,7 +95,7 @@ export function createRenderer(canvas, area, atlas) {
     const x0 = Math.max(level.x0, Math.floor(left / T)), y0 = Math.max(level.y0, Math.floor(top / T));
     const x1 = Math.min(level.x1, Math.floor((left + w) / T) + 1), y1 = Math.min(level.y1, Math.floor((top + h) / T) + 1);
     const known = (x, y) => !dark || game.explored[world.key(x, y)];
-    const seen = (x, y) => !dark || game.visible.has(world.key(x, y));
+    const seen = (x, y) => x >= level.x0 && x <= level.x1 && y >= level.y0 && y <= level.y1 && (!dark || game.visible.has(world.key(x, y)));
     const look = (x, y) => {
       const l = looks[area.cells[y][x]], k = world.key(x, y);
       return world.found.has(k) ? l.found : game.doors.has(k) ? l.ajar : l.shut;
@@ -103,6 +106,7 @@ export function createRenderer(canvas, area, atlas) {
         if (known(x, y)) for (const t of look(x, y).floor) blit(t.sprite, x * T, y * T);
 
     for (const p of PORTALS) if (seen(...p.at)) drawPortal(game, p);
+    for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -152,10 +156,12 @@ export function createRenderer(canvas, area, atlas) {
       ctx.fillRect(left, top, w, h);
     }
 
+    if (level.tint) { ctx.fillStyle = level.tint; ctx.fillRect(left, top, w, h); }
+
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
-    for (const f of game.folk) if (f.npc) drawFolkMark(game, f);
+    for (const f of game.folk) if (f.npc && seen(f.to.x, f.to.y)) drawFolkMark(game, f);
 
     const goal = game.path.at(-1);
     if (goal && !game.order) {
@@ -209,9 +215,10 @@ export function createRenderer(canvas, area, atlas) {
       }
     }
     ctx.globalAlpha = 1;
-    if (mine && game.hero.status.shield && alpha === 1) {
+    const { shield, ward } = mine ? game.hero.status : {};
+    if ((shield || ward) && alpha === 1) {
       const [cx, cy] = centre(p);
-      ctx.strokeStyle = 'rgba(176,123,255,.7)';
+      ctx.strokeStyle = ward ? 'rgba(255,216,77,.8)' : 'rgba(176,123,255,.7)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
@@ -223,12 +230,23 @@ export function createRenderer(canvas, area, atlas) {
     const [x, y] = centre({ x: p.at[0], y: p.at[1] });
     for (let i = 0; i < 3; i++) {
       const t = calm.matches ? i / 3 : (game.time * 0.5 + i / 3) % 1;
-      ctx.strokeStyle = `rgba(120,220,255,${1 - t})`;
+      ctx.strokeStyle = `rgba(${p.only ? '205,150,255' : '120,220,255'},${1 - t})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(x, y + 6 - t * 18, 22 - t * 8, 11 - t * 4, 0, 0, 7);
       ctx.stroke();
     }
+  }
+
+  // Open air: a red edge that beats, so nobody takes it for a floor.
+  function drawDrop(game, [x, y]) {
+    ctx.strokeStyle = '#ff4a33';
+    ctx.globalAlpha = calm.matches ? 0.9 : 0.8 + 0.2 * Math.sin(game.time * 4);
+    ctx.lineWidth = 3;
+    ctx.setLineDash([9, 5]);
+    ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6);
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
   }
 
   function drawZones(game) {
@@ -271,6 +289,20 @@ export function createRenderer(canvas, area, atlas) {
   function drawShot(s) {
     const [x, y] = centre(s.at);
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
+    if (s.icon) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 3);
+      ctx.scale(30 / 512, 30 / 512);
+      ctx.translate(-256, -256);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 50;
+      ctx.stroke(shape(s.icon));
+      ctx.fillStyle = bright;
+      ctx.fill(shape(s.icon));
+      ctx.restore();
+      return;
+    }
     if (s.look === 'arrow') {
       const goal = position(s.target), a = Math.atan2(goal.y - s.at.y, goal.x - s.at.x);
       ctx.strokeStyle = bright;

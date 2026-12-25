@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, gainXp, rollStats, unequip } from '../game/rules/hero.js';
+import { addToBag, createHero, equip, gainXp, refresh, rollStats, unequip } from '../game/rules/hero.js';
 import { hurtHero, known } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
-import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../game/rules/places.js';
-import { attack, createGame, finishQuest, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, levelAt } from '../game/rules/places.js';
+import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
+import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
@@ -223,12 +224,86 @@ test('Hermann knights fighters of level 8, and Harriette pays knights for the ge
   assert.ok(giveAgate(game));
   assert.equal(knight(game), null);
   assert.equal(hero.cls, 'knight');
-  assert.equal(known(hero).length, CLASSES.knight.abilities.length);
+  // All that a fighter has, and the vow.
+  assert.deepEqual(CLASSES.knight.abilities.map((a) => a.id), [...CLASSES.fighter.abilities.map((a) => a.id), 'vow']);
+  assert.ok(known(hero).some((a) => a.id === 'vow'));
   assert.equal(game.me.sprite, CLASSES.knight.sprites[hero.body]);
   const before = hero.maxHp;
   assert.equal(giveAgate(game), null);
   assert.equal(hero.maxHp, before + 37);
   assert.ok(giveAgate(game));
+});
+
+test('the vow heals three quarters, cures poison and soaks up a tenth, then has to wait', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'fighter');
+  hero.level = 8;
+  knight(game);
+  const vow = CLASSES.knight.abilities.find((a) => a.id === 'vow'), tenth = Math.round(hero.maxHp / 10);
+  Object.assign(hero, { hp: 5 });
+  Object.assign(hero.status, { poison: 5 });
+  use(game, vow);
+  assert.equal(Math.round(hero.hp), Math.round(5 + hero.maxHp * 0.75));
+  assert.ok(!hero.status.poison);
+  const { hp } = hero;
+  hurtHero(game, tenth - 1, 'a test');
+  assert.equal(hero.hp, hp);
+  hurtHero(game, 4, 'a test');
+  assert.equal(hero.hp, hp - 3);
+  assert.ok(!hero.status.ward);
+  hero.hp = 5;
+  use(game, vow);
+  assert.equal(hero.hp, 5);
+});
+
+test('balm heals a fifth five times, three quarters of a second apart, the elixir fills everything, and both make you wait', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'wizard');
+  Object.assign(hero, { hp: 1, mp: 0 });
+  game.calm = 0;
+  quaff(game, 'balm');
+  let ticks = 0;
+  for (let t = 0; t < 5; t += 0.05) {
+    const { hp } = hero;
+    run(game, 0.05);
+    if (hero.hp - hp > hero.maxHp * 0.15) ticks++;
+    if (Math.abs(t - 0.65) < 0.01) assert.equal(ticks, 0);
+    if (Math.abs(t - 0.8) < 0.01) assert.equal(ticks, 1);
+  }
+  assert.equal(ticks, 5);
+  assert.equal(hero.hp, hero.maxHp);
+  assert.ok(hero.cooldowns.balm > 6.8 && hero.cooldowns.balm < 7.2);
+  hero.hp = 1;
+  quaff(game, 'balm');
+  assert.ok(!hero.status.balm);
+  quaff(game, 'elixir');
+  assert.deepEqual([hero.hp, hero.mp, hero.st], [hero.maxHp, hero.maxMp, hero.maxSt]);
+  hero.hp = 1;
+  quaff(game, 'elixir');
+  assert.equal(hero.hp, 1);
+});
+
+test('a returning hammer in the offhand is thrown at whoever the sword can’t reach', () => {
+  for (const base of ['returnhammer', 'returnaxe']) {
+    const { game, hero } = setup(['......'], [0, 0], 'fighter');
+    hero.skills.sword.level = 10;
+    const item = make(base);
+    addToBag(hero, item);
+    assert.equal(equip(hero, hero.bag.at(-1), 'shield'), null);
+    assert.equal(hero.gear.weapon.base, 'shortsword');
+    assert.equal(hero.gear.shield.base, base);
+    assert.equal(hero.thrown.skill, 'sword');
+    const m = spawn(game, 'troll', { x: 4, y: 0 });
+    m.stun = 99;
+    game.target = m;
+    m.state = 'hunt';
+    run(game, 6);
+    assert.ok(m.hp < m.maxHp && game.me.to.x === 0, base);
+    addToBag(hero, make('greatsword'));
+    equip(hero, hero.bag.at(-1));
+    assert.ok(!hero.thrown && !hero.gear.shield);
+  }
+  const { hero } = setup(['.'], [0, 0], 'wizard');
+  addToBag(hero, make('returnaxe'));
+  assert.ok(equip(hero, hero.bag.at(-1), 'shield'));
 });
 
 test('Ironbar turns ore and ytrill into a black broadsword', () => {
@@ -245,13 +320,14 @@ test('Ironbar turns ore and ytrill into a black broadsword', () => {
 
 test('a locker gives back what was put in it', () => {
   const { game, hero } = setup(['.'], [0, 0]);
-  const balm = hero.bag.find((i) => i.base === 'balm'), { qty } = balm;
-  assert.equal(stow(game, balm), null);
-  addToBag(hero, make('balm', 2));
-  assert.equal(stow(game, hero.bag.find((i) => i.base === 'balm')), null);
+  const herb = make('antidote', 3), { qty } = herb;
+  hero.bag.push(herb);
+  assert.equal(stow(game, herb), null);
+  addToBag(hero, make('antidote', 2));
+  assert.equal(stow(game, hero.bag.find((i) => i.base === 'antidote')), null);
   assert.equal(hero.locker.length, 1);
   assert.equal(takeOut(game, hero.locker[0]), null);
-  assert.equal(hero.bag.find((i) => i.base === 'balm').qty, qty + 2);
+  assert.equal(hero.bag.find((i) => i.base === 'antidote').qty, qty + 2);
   assert.equal(hero.locker.length, 0);
 });
 
@@ -282,7 +358,7 @@ test('every bounty has quarry where the sheriff says', real, () => {
 
 test('no stair or portal leaves the hero shut in', real, () => {
   const area = load();
-  for (const to of [...LINKS.flat(), ...PORTALS.map((p) => p.at)]) {
+  for (const to of [...LINKS.flatMap(([a, b]) => [a, b]), ...FALLS.map((f) => f.to), ...PORTALS.map((p) => p.at)]) {
     const world = createWorld(area);
     const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
     const game = createGame(world, hero, { populate: false });
@@ -342,8 +418,9 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   const { hero, quest, slain } = fromSave(area, JSON.parse(JSON.stringify(save)));
   assert.equal(hero.level, 9);
   assert.ok(Math.abs(hero.xp / (1600 * 2 ** 6) - 0.5) < 0.01);
-  assert.equal(hero.gold, 500);
-  assert.equal(hero.bag.length, OLD_ITEMS.length);
+  // Potions are no longer things to carry. Two of the old ones are paid back.
+  assert.equal(hero.gold, 532);
+  assert.equal(hero.bag.length, OLD_ITEMS.length - 2);
   assert.equal(hero.gear.weapon.plus, 2);
   assert.deepEqual(hero.locker, []);
   assert.equal(QUESTS[quest.index].kind, 'orc');
@@ -357,17 +434,81 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(toSave(done).version, 2);
 });
 
-test('the Trog has a stair and a rope, and each works both ways', real, () => {
+test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
     const ways = LINKS.filter(([a]) => a[0] >= 15 && a[0] <= 18 && a[1] >= 78);
     assert.equal(ways.length, 2);
-    for (const cell of ways.flat()) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
+    for (const cell of ways.flatMap(([a, b]) => [a, b])) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
     assert.ok(reach(world).has(world.key(...at)), `by ${only[1]}`);
-    assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1] });
-    assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1] });
+    if (only[0][1] === 79) assert.ok(!world.stairs.has(world.key(...only[0])));
+    else assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1], way: 'down' });
+    assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1], way: 'up' });
   }
+});
+
+test('stairs are walked over, and taken only when asked', real, () => {
+  // The one in the passage by the third level's garden, which has no way round.
+  const world = createWorld(load());
+  const game = createGame(world, createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  const [x, y] = [95, 71];
+  travel(game, { x: x + 2, y });
+  walkTo(game, { x: x - 2, y });
+  run(game, 3);
+  assert.deepEqual(game.me.to, { x: x - 2, y });
+  climb(game);
+  assert.deepEqual(game.me.to, { x: x - 2, y });
+  walkTo(game, { x, y });
+  run(game, 2);
+  assert.deepEqual(game.me.to, { x, y });
+  climb(game);
+  const below = { ...game.me.to };
+  assert.notDeepEqual(below, { x, y });
+  climb(game); // too soon after the first
+  assert.deepEqual(game.me.to, below);
+  run(game, 1);
+  // Something came to stand at the other end meanwhile.
+  const m = spawn(game, 'orc', { x, y });
+  climb(game);
+  assert.deepEqual(game.me.to, { x, y });
+  assert.ok(m.to.x !== x || m.to.y !== y);
+});
+
+test('open air drops the hero, hurt and stunned, unless something breaks the fall', real, () => {
+  for (const { at: [x, y], to } of FALLS) for (const soft of [null, 'boots', 'spell']) {
+    const world = createWorld(load());
+    const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
+    gainXp(hero, 1e5);
+    refresh(hero);
+    hero.hp = hero.maxHp;
+    if (soft === 'boots') { hero.gear.feet = make('featherboots'); refresh(hero); }
+    if (soft === 'spell') hero.status.feather = 60;
+    const game = createGame(world, hero, { populate: false });
+    const [dx, dy] = DIRS.find(([a, b]) => world.canStep(x, y, a, b) && !world.at(x + a, y + b).air);
+    travel(game, { x: x + dx, y: y + dy });
+    walkTo(game, { x, y });
+    run(game, 0.6);
+    assert.deepEqual(game.me.to, { x: to[0], y: to[1] });
+    assert.equal(Math.round(hero.maxHp - hero.hp), soft ? 0 : 50);
+    run(game, 0.5, { dx: 0, dy: 1 });
+    run(game, 0.5, { dx: 1, dy: 0 });
+    if (!soft) {
+      assert.deepEqual(game.me.to, { x: to[0], y: to[1] });
+      quaff(game, 'elixir');
+      assert.ok(hero.hp < hero.maxHp);
+      run(game, 3);
+      quaff(game, 'elixir');
+      assert.equal(hero.hp, hero.maxHp);
+    }
+  }
+});
+
+test('routes lead around open air', real, () => {
+  const world = createWorld(load());
+  const path = findPath(world, { x: 17, y: 78 }, { x: 17, y: 80 });
+  assert.deepEqual({ ...path.at(-1) }, { x: 17, y: 80 });
+  assert.ok(path.every((c) => !world.at(c.x, c.y).air));
 });
 
 test('the ring in the square opens on a first visit', real, () => {
@@ -376,6 +517,37 @@ test('the ring in the square opens on a first visit', real, () => {
   let opened;
   for (let i = 0; i < 200 && !opened; i++) { update(game, 0.05, { dx: 0, dy: 0 }); opened = game.events.find((e) => e.type === 'portal'); }
   assert.equal(opened?.portal.id, 'town');
+});
+
+test('the graveyard leads to the underworld, and the way out is always open', real, () => {
+  const at = (id) => PORTALS.find((p) => p.id === id).at;
+  assert.equal(levelAt(...at('grave')), 'island');
+  assert.equal(levelAt(...at('under')), 'under');
+  assert.ok(isSafe(...at('under')));
+  const area = load();
+  assert.ok(ROWS.every((r) => r.length === ROWS[0].length && [...r].every((c) => LEGEND[c])));
+  const game = createGame(createWorld(area), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }));
+  const kinds = new Set(game.monsters.filter((m) => levelAt(m.home.x, m.home.y) === 'under').map((m) => m.kind));
+  for (const s of SPAWNS.filter((s) => levelAt(...s.box) === 'under')) assert.ok(s.kinds.some(([k]) => kinds.has(k)), s.kinds.join());
+  assert.ok(kinds.has('icedragon') && kinds.has('ratking'));
+  // Every other cell of the map is where it was before the underworld was added.
+  const plain = JSON.parse(readFileSync(AREA));
+  assert.equal(area.width, plain.width);
+  assert.equal(plain.height, TOP);
+});
+
+test('falling costs a tenth of the gold and some experience, and nothing else', real, () => {
+  const { hero, ...rest } = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  const game = Object.assign(rest, { hero });
+  travel(game, { x: 30, y: 112 });
+  hero.gold = 200;
+  const before = structuredClone({ stats: hero.stats, skills: hero.skills, gear: hero.gear, bag: hero.bag, level: hero.level, maxHp: hero.maxHp });
+  hurtHero(game, 9999, 'the ice dragon');
+  assert.ok(game.over);
+  rise(game);
+  assert.equal(hero.gold, 180);
+  assert.equal(levelAt(game.me.to.x, game.me.to.y), 'island');
+  for (const [k, v] of Object.entries(before)) assert.deepEqual(hero[k], v, k);
 });
 
 test('a bot gets through the first bounty', real, () => {

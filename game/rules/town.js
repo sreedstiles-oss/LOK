@@ -100,16 +100,25 @@ export function forge(game) {
   return null;
 }
 
+// In the original it was Vulcan, a smith in another land, who made these.
+export const AXE_PRICE = 1200; // ESTIMATE
+export function buyAxe(game) {
+  const { hero } = game;
+  if (hero.gold < AXE_PRICE) return 'You can’t afford that.';
+  if (!addToBag(hero, { base: 'returnaxe' })) return 'Your bag is full.';
+  hero.gold -= AXE_PRICE;
+  return null;
+}
+
 export const KNIGHT_LEVEL = 8;
 export function knight(game) {
   const { hero } = game;
   if (hero.cls !== 'fighter') return 'Hermann makes knights of fighters only.';
   if (hero.level < KNIGHT_LEVEL) return `Hermann wants a fighter of level ${KNIGHT_LEVEL}.`;
   hero.cls = 'knight';
-  hero.skills.magic ??= { level: 1, xp: 0 };
   hero.cooldowns = {};
   refresh(hero);
-  Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp });
+  hero.hp = hero.maxHp;
   game.me.sprite = classOf(hero).sprites[hero.body];
   return null;
 }

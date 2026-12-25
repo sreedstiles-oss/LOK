@@ -1,12 +1,14 @@
 // Where things are. Cells are [x, y] on the one big map: the island is rows 0
-// to 42, and below it the four dungeon levels sit side by side.
+// to 42, below it the four dungeon levels sit side by side, and the underworld
+// is under those.
 
 export const START = [32, 18];
 export const TEMPLE = [31, 9];
 
 // The original files don't say where stairs lead, but the levels line up: each
 // stair down from the island has its twin 43 rows below, and each stair down
-// inside the dungeon has its twin 35 columns to the right.
+// inside the dungeon has its twin 35 columns to the right. Each pair is the
+// upper end, then the lower, and `up` where it leads up only.
 export const LINKS = [
   [[25, 7], [25, 50]], [[42, 32], [42, 75]], [[7, 35], [7, 78]],
   [[15, 46], [50, 46]], [[28, 64], [63, 64]], [[7, 82], [42, 82]],
@@ -14,13 +16,20 @@ export const LINKS = [
   [[66, 74], [101, 74]], [[60, 71], [95, 71]],
   [[81, 60], [116, 60]], [[102, 60], [137, 60]], [[104, 82], [139, 82]],
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
-  [[25, 19], [125, 71]], // up to the locker room over the bank
+  [[125, 71], [25, 19]], // up to the locker room over the bank
   [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
-  [[16, 79], [52, 79]], // the rope on the other side of the shrine, up to the Trog
+  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to the Trog. The way down is the air beside it
   // New, not in the original: a plain stair from the second level to the Trog.
   // 35 columns over from [15, 82] is a one-wide passage that a stair would
   // block, so it comes out in the room next to it.
   [[15, 82], [47, 82]],
+];
+
+// Open air that can be stepped into, and where it drops the hero: the same place
+// one level down. The rest of the map's air is behind walls.
+export const FALLS = [
+  { at: [17, 79], to: [52, 79], floors: 1 }, // the Trog's cave, to the foot of the rope
+  { at: [130, 73], to: [30, 21], floors: 1 }, // off the ledge of the locker room, into the town
 ];
 
 // Tiles laid over the original map, for what the game adds to it. Each is a
@@ -47,6 +56,10 @@ export const PORTALS = [
   { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78] },
   { id: 'grove', name: 'The Oakvael portal room', at: [114, 54] },
   { id: 'stones', name: 'Stonehenge', at: [128, 27] },
+  // The way below, in the middle of the graveyard as in the original. It leads
+  // only there. The ring at the other end is new, so that anyone can leave.
+  { id: 'grave', name: 'The graveyard', at: [83, 24], only: 'under' },
+  { id: 'under', name: 'The temple of Osiris', at: [9, 95] },
 ];
 
 const box = (x0, y0, x1, y1) => (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
@@ -56,6 +69,7 @@ const inLockers = box(123, 69, 131, 76);
 const ROOFS = [
   box(65, 35, 69, 38), box(77, 30, 80, 32), box(83, 33, 86, 36), // Rocky, Ironbar, Phong
   box(123, 3, 129, 4), box(38, 70, 43, 72), // Hermann and Harriette, the lower guild
+  box(5, 91, 13, 97), // the temple of Osiris
 ];
 
 export const LEVELS = {
@@ -65,11 +79,13 @@ export const LEVELS = {
   halls2: { name: 'Dungeon, level 2', dark: true, x0: 36, y0: 43, x1: 71, y1: 85 },
   halls3: { name: 'Dungeon, level 3', dark: true, x0: 72, y0: 43, x1: 107, y1: 85 },
   halls4: { name: 'Dungeon, level 4', dark: true, x0: 108, y0: 43, x1: 144, y1: 85 },
+  under: { name: 'The underworld', tint: 'rgba(46, 22, 84, .3)', x0: 0, y0: 86, x1: 59, y1: 117 },
 };
 
 export function levelAt(x, y) {
   if (inLockers(x, y)) return 'inn';
   if (y < 43) return 'island';
+  if (y > 85) return 'under';
   return x < 36 ? 'halls1' : x < 72 ? 'halls2' : x < 108 ? 'halls3' : 'halls4';
 }
 export const isSafe = (x, y) => isTown(x, y) || inLockers(x, y) || ROOFS.some((roof) => roof(x, y));
@@ -107,6 +123,8 @@ export const NPCS = [
   { id: 'ironbar', name: 'Ironbar', sprite: 85, at: [78, 30], front: [78, 31], role: 'forge' },
   { id: 'hermann', name: 'Hermann', sprite: 32, at: [126, 3], front: [125, 3], role: 'knighthood' },
   { id: 'harriette', name: 'Harriette', sprite: 31, at: [128, 3], front: [127, 3], role: 'agate' },
+  { id: 'osiris', name: 'Osiris', sprite: 180, at: [9, 92], front: [9, 93], role: 'osiris' },
+  { id: 'anubis', name: 'Anubis', sprite: 173, at: [12, 95], front: [11, 95], role: 'anubis' },
 ];
 
 // Harmless company: [sprite, x, y, how far they roam].
@@ -144,6 +162,15 @@ export const SPAWNS = [
   // the strongest of the kinds that Kesmai is known to have had.
   { box: [110, 46, 141, 63], packs: 14, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 3, 1, 1], ['spectre', 1.5, 1, 1], ['salamander', 1, 1, 1]] },
   { box: [110, 64, 141, 82], packs: 15, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 2, 1, 2], ['spectre', 2, 1, 1], ['wraith', 2, 1, 2], ['salamander', 1, 1, 2]] },
+  // The underworld. Which creatures live where is from players' maps of it.
+  { box: [2, 89, 34, 98], packs: 5, kinds: [['spirit', 2, 1, 2], ['cobra', 1, 1, 1]] },
+  { box: [2, 104, 19, 115], packs: 5, kinds: [['spirit', 3, 1, 3], ['cobra', 1, 1, 1]] },
+  { box: [2, 99, 53, 103], packs: 5, water: true, kinds: [['hippo', 1, 1, 1]] },
+  { box: [20, 104, 35, 114], packs: 6, kinds: [['blackcroc', 1, 1, 2]] },
+  { box: [36, 90, 50, 98], packs: 4, kinds: [['sandwyrm', 1, 1, 1]] },
+  { box: [42, 91, 46, 95], packs: 2, kinds: [['mummy', 1, 1, 2]] },
+  { box: [51, 90, 56, 97], packs: 3, kinds: [['demon', 1, 2, 2]] },
+  { box: [39, 104, 57, 115], packs: 6, kinds: [['deadtiger', 3, 1, 2], ['cobra', 1, 1, 1]] },
 ];
 
 // The named ones keep to their lairs. Packs are not dropped within 4 cells of
@@ -153,6 +180,8 @@ export const BOSSES = [
   { kind: 'smokey', at: [122, 7], guards: ['griffin', 2] },
   { kind: 'ydnac', at: [140, 5], guards: null },
   { kind: 'dragon', at: [127, 48], guards: ['ghoul', 3, [122, 47]] },
+  { kind: 'ratking', at: [18, 89], guards: ['rat', 4] },
+  { kind: 'icedragon', at: [54, 112], guards: null },
 ];
 
 // No source mentions bounties in the original. These are new, and lead through its places in

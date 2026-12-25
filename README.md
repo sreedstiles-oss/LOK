@@ -37,9 +37,9 @@ remake's wiki, which may differ from the original.
 | Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
 | Most of what the Trog, Ydnac and Daisy carry | How often ordinary monsters drop anything |
 | Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
-| Health and mana per level, the experience each level takes | How fast mana returns, a knight's mana |
+| Health and mana per level, the experience each level takes | How fast mana returns |
 | The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
-| Prices of chain, plate, crossbow, balm and recall ring; which armour beats which | All other prices, all weapon figures |
+| Prices of chain, plate, crossbow and recall ring; which armour beats which | All other prices, all weapon figures |
 | Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
 
 Two things are new, not the original's: the stair between dungeon level 2 and
@@ -48,8 +48,31 @@ teleporter in the town square. The original's portals led to other lands. Here
 they join up with the one in town. The tiles for both are laid over the map by
 `furnish` in `game/rules/world.js`.
 
+The underworld is a place to visit, not a punishment. In the original, heroes
+who died too often were sent there to win back their bodies by long quests.
+Here, falling costs a tenth of the hero's gold and a little experience, and the
+priest calls them back. The way down is the original's, the middle of the
+graveyard. Its creatures, its places and the ice dragon in its far corner are
+from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its map
+(`game/rules/underworld.js`), levels, health and treasure are new.
+
+Stairs, ropes and pits are taken with a button that shows while the hero stands
+on one, or the E key. Walking over them does nothing.
+
+Open air drops whoever steps into it one level down, for 50 damage and a
+3-second stun. It has a red edge, routes lead around it, and only two of its
+squares can be reached: in the Trog's cave, over the rope, and at the ledge of
+the locker room, over the town. The thieves' Feather Fall and the feather fall
+boots, both the original's, make it a soft landing. The tanner sells the boots.
+
+Healing is simpler too: no potions to buy or pick up, but two that fill again
+by themselves. A knight is a fighter with one ability more, the vow, instead of
+the original's five spells. The returning hammer and the returning axe can be
+held in the offhand by anyone but a wizard, and are thrown at whoever the main
+weapon can't reach. Ironbar sells the axe.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
-moves that cost stamina other than kicks, the knight's Shield bash, and most of
+moves that cost stamina other than kicks, the knight's vow, and most of
 level 4's ordinary monsters are new.
 
 Saves from before the game followed the original still load: `game/save.js`

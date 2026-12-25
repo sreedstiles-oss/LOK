@@ -5,42 +5,42 @@
 //
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
-// their cooldowns, and a knight's mana. NEW: what costs stamina, Focus, Flurry
-// and Shield bash, because the original left fighters with nothing but blows.
+// their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
+// left fighters with nothing but blows. A knight is a fighter with one ability
+// more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
 const LIGHT = { status: 'light', time: 180, text: 'You see further underground for 3 minutes.' };
 const CURE = { wounds: [0.3, 0.8], text: 'Closes 30 to 80% of your wounds.' };
+const MOVES = [
+  A('power', 'Heavy blow', 'heavyblow', 3, 22, 4, 'strike', { power: 2, text: 'One blow for double damage.' }),
+  A('sweep', 'Sweep', 'sweep', 5, 30, 6, 'sweep', { power: 1.3, text: 'Strikes everyone next to you.' }),
+  A('bash', 'Bash', 'bash', 6, 24, 7, 'strike', { power: 1.3, stun: 2, text: 'A blow that stuns for 2 seconds.' }),
+  A('roar', 'War cry', 'roar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
+  A('wind', 'Second wind', 'heal', 9, 20, 45, 'heal', { share: 0.4, text: 'Restores 40% of your health.' }),
+];
 const STRENGTH = { status: 'strength', time: 40, text: 'You hit much harder for 40 seconds.' };
 
 export const CLASSES = {
   fighter: {
     name: 'Fighter', main: 'str', sprites: [29, 30], hp: 44, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 1.15,
-    heavy: true, shield: true, start: { sword: 3 }, gear: ['shortsword', 'leather', 'woodshield'],
+    heavy: true, shield: true, offhand: true, start: { sword: 3 }, gear: ['shortsword', 'leather', 'woodshield'],
     text: 'The best with any weapon, and no magic. From level 8, Hermann can make a fighter a knight.',
-    abilities: [
-      A('power', 'Heavy blow', 'heavyblow', 3, 22, 4, 'strike', { power: 2, text: 'One blow for double damage.' }),
-      A('sweep', 'Sweep', 'sweep', 5, 30, 6, 'sweep', { power: 1.3, text: 'Strikes everyone next to you.' }),
-      A('roar', 'War cry', 'roar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
-      A('wind', 'Second wind', 'heal', 9, 20, 45, 'heal', { share: 0.4, text: 'Restores 40% of your health.' }),
-    ],
+    abilities: MOVES,
   },
   knight: {
     earned: true, // not chosen at the start: Hermann makes knights of fighters
-    name: 'Knight', main: 'str', sprites: [32, 31], hp: 44, hpPer: 10, mp: 12, mpPer: 3, pool: 'mana', edge: 1.1,
-    heavy: true, shield: true, magicStat: 'wis', start: { sword: 3, magic: 1 }, gear: ['shortsword', 'leather', 'woodshield'],
-    text: 'A fighter with the ring of knighthood, and the five spells in it.',
+    name: 'Knight', main: 'str', sprites: [32, 31], hp: 44, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 1.15,
+    heavy: true, shield: true, offhand: true, start: { sword: 3 }, gear: ['shortsword', 'leather', 'woodshield'],
+    text: 'A fighter with the ring of knighthood, and the vow that goes with it.',
     abilities: [
-      A('cure', 'Cure', 'heal', 1, 3, 7, 'heal', CURE),
-      A('strength', 'Strength', 'strength', 1, 3, 30, 'buff', STRENGTH),
-      A('enchant', 'Enchant weapon', 'enchant', 1, 3, 40, 'buff', { status: 'enchant', time: 40, text: 'Your weapon hits more often and harms anything for 40 seconds.' }),
-      A('light', 'Light', 'light', 1, 3, 5, 'buff', LIGHT),
-      A('locate', 'Locate', 'map', 1, 3, 3, 'locate', { text: 'Tells you where your quarry is on this level, or whoever is nearest.' }),
-      A('bash', 'Shield bash', 'bash', 1, 3, 7, 'strike', { power: 1.3, stun: 2, text: 'A blow that stuns for 2 seconds.' }),
+      ...MOVES,
+      A('vow', 'Knight’s vow', 'vow', 1, 0, 60, 'heal', { share: 0.75, cleanses: true, ward: 0.1, time: 30,
+        text: 'Restores 75% of your health, cures poison, and shields you for 30 seconds against damage worth 10% of your health.' }),
     ],
   },
   martial: {
-    name: 'Martial artist', main: 'dex', sprites: [33, 34], hp: 44, hpPer: 14, mp: 0, mpPer: 0, pool: 'stamina', edge: 1,
+    name: 'Martial artist', main: 'dex', sprites: [33, 34], hp: 44, hpPer: 14, mp: 0, mpPer: 0, pool: 'stamina', edge: 1, offhand: true,
     gate: 'hand', start: { hand: 3 }, gear: ['gloves', 'boots'],
     text: 'More health than anyone, fast fists, and kicks that come with the belts. Fights best with empty hands.',
     abilities: [
@@ -51,7 +51,7 @@ export const CLASSES = {
     ],
   },
   thief: {
-    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true,
+    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true,
     gate: 'magic', magicStat: 'int', start: { dagger: 3, magic: 2 }, gear: ['dagger', 'leather'],
     text: 'Hides, strikes from the shadows, and notices secret doors.',
     abilities: [
@@ -60,6 +60,7 @@ export const CLASSES = {
       A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison.' }),
       A('night', 'Night vision', 'night', 6, 8, 10, 'buff', { status: 'light', time: 400, text: 'You see further underground for nearly 7 minutes.' }),
       A('speed', 'Speed', 'speed', 8, 20, 30, 'buff', { status: 'speed', time: 20, text: 'You move and strike faster for 20 seconds.' }),
+      A('feather', 'Feather fall', 'feather', 9, 6, 10, 'buff', { status: 'feather', time: 300, text: 'For 5 minutes you drift down through open air instead of falling.' }),
       A('venom', 'Venom', 'venom', 11, 10, 20, 'buff', { status: 'venom', time: 30, text: 'Your blows poison for 30 seconds.' }),
     ],
   },
@@ -80,7 +81,7 @@ export const CLASSES = {
   },
   thaum: {
     name: 'Thaumaturge', main: 'wis', sprites: [39, 40], hp: 42, hpPer: 9, mp: 8, mpPer: 7, pool: 'mana', edge: 0.95,
-    gate: 'magic', shield: true, magicStat: 'wis', start: { mace: 2, magic: 3 }, gear: ['mace', 'robe', 'woodshield'],
+    gate: 'magic', shield: true, offhand: true, magicStat: 'wis', start: { mace: 2, magic: 3 }, gear: ['mace', 'robe', 'woodshield'],
     text: 'Curses, heals, stuns, and turns the undead to dust.',
     abilities: [
       A('curse', 'Curse', 'curse', 1, 3, 1.2, 'bolt', { power: 1.75, range: 7, look: 'curse', text: 'Harms one foe from a distance.' }),

@@ -5,7 +5,7 @@ import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
-import { actAt, attack, attackNearest, createGame, nextTarget, quaff, rise, talkTo, update, use } from './rules/sim.js';
+import { actAt, attack, attackNearest, climb, createGame, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
 import { PORTALS } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
@@ -24,7 +24,7 @@ const KEYS = {
   Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
 };
 const PANEL_KEYS = { KeyI: 'bag', KeyB: 'bag', KeyC: 'person', KeyM: 'map', KeyJ: 'quest', Escape: 'menu' };
-const POTION_KEYS = { KeyQ: 'balm', KeyR: 'mana', KeyF: 'antidote', KeyT: 'recall' };
+const POTION_KEYS = { KeyQ: 'balm', KeyR: 'elixir', KeyF: 'antidote', KeyT: 'recall' };
 
 async function load() {
   const [area, atlas] = await Promise.all([
@@ -62,6 +62,7 @@ function start(art, revived) {
     ability: (i) => cast(i),
     attack: () => attackNearest(game),
     quaff: (base) => quaff(game, base),
+    climb: () => { if (playing()) climb(game); },
   });
   const panels = createPanels($('panels'), art, maps, {
     settings, maxZoom,
@@ -154,6 +155,7 @@ function start(art, revived) {
   addEventListener('pointerdown', wakeAudio);
 
   function greet() {
+    if (stairHere(game)) { climb(game); return; }
     const ring = PORTALS.find((p) => p.at[0] === game.me.to.x && p.at[1] === game.me.to.y);
     if (ring) { release(); panels.show('portal', ring); return; }
     const far = (f) => Math.hypot(f.npc.front[0] - game.me.to.x, f.npc.front[1] - game.me.to.y);
@@ -234,14 +236,15 @@ function start(art, revived) {
     if (playing()) {
       if (pointer) {
         const cell = renderer.cellAt(pointer.x, pointer.y);
-        if (cell.x !== aimed.x || cell.y !== aimed.y) { aimed = cell; if (actAt(game, cell) !== 'walk') release(); }
+        if (cell.x !== aimed.x || cell.y !== aimed.y) { aimed = cell; if (!game.world.at(cell.x, cell.y).air && actAt(game, cell) !== 'walk') release(); } // only a press of its own leads into open air
       }
       for (const code of held) { dx += KEYS[code][0]; dy += KEYS[code][1]; }
     }
     // Small steps keep fast fights fair on slow machines.
     for (let left = dt; left > 0; left -= 0.034) update(scene, Math.min(left, 0.034), { dx: Math.sign(dx), dy: Math.sign(dy), run });
     for (const e of scene.events.splice(0)) report(e);
-    renderer.draw(scene, settings.zoom, waiting ? 0 : real, hover && playing() ? renderer.cellAt(hover.x, hover.y) : null);
+    const covered = game && Object.fromEntries(Object.entries(hud.covered).map(([side, px]) => [side, px * dpr()]));
+    renderer.draw(scene, settings.zoom, waiting ? 0 : real, hover && playing() ? renderer.cellAt(hover.x, hover.y) : null, covered || undefined);
     if (game) { hud.update(real); teach(); }
   };
   requestAnimationFrame(frame);
@@ -255,7 +258,7 @@ function start(art, revived) {
     const copy = await c.read().catch(() => null);
     if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(current(copy));
   });
-  if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings };
+  if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings, renderer };
 }
 
 // The town with no hero in it, for the first screen.

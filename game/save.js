@@ -7,7 +7,7 @@
 
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
-import { BASES } from './rules/items.js';
+import { BASES, POTIONS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
 import { isSafe, START } from './rules/places.js';
 import { createGame, look } from './rules/sim.js';
@@ -38,9 +38,13 @@ export function toSave(game) {
   };
 }
 
+// What old saves can hold that the game no longer has, and what it cost. The
+// hero gets the money back.
+const RETIRED = { balm: 16, mana: 16 };
+
 export function readable(save) {
   return !!save && (save.version === 1 || save.version === VERSION) && !!CLASSES[save.hero?.cls]
-    && [...save.hero.bag, ...Object.values(save.hero.gear), ...(save.hero.locker ?? [])].every((i) => BASES[i.base]);
+    && [...save.hero.bag, ...Object.values(save.hero.gear), ...(save.hero.locker ?? [])].every((i) => BASES[i.base] || RETIRED[i.base]);
 }
 
 // Version 1's bounties in order, each with the bounty that now stands in its
@@ -66,7 +70,13 @@ export function fromSave(area, saved) {
   const world = createWorld(area);
   for (const k of save.found) world.found.add(k);
   const hero = structuredClone(save.hero);
-  hero.cooldowns = {};
+  hero.cooldowns ??= {};
+  for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
+  delete hero.status?.enchant; // a knight's spell, once
+  for (const place of ['bag', 'locker']) hero[place] = (hero[place] ?? []).filter((i) => {
+    if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
+    return !RETIRED[i.base];
+  });
   refresh(hero);
   if (hero.hp <= 0) hero.hp = hero.maxHp;
   const { x, y } = save.pos;
