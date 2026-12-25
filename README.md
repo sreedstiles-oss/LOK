@@ -107,11 +107,24 @@ Leng, 15,000 in Oakvael and 20,000 in Axe Glacier. `ODDS` and `POINTS` in
 of a +6 strength ring is the original's, and the others follow from it. The odds,
 the strengths and the prices in Oakvael and Axe Glacier are estimates.
 
+Some fights have a twist of their own, all new. A giant charges up to three
+squares and stuns whoever it runs into for half a second, every five seconds.
+The poison of snakes, ghouls and spectres, and any monster's ice storm or icy
+breath, takes 70% off the hero's walking speed, though not off swimming. Spiders
+throw nets that hold for a second. Strength or dexterity may shake a net off, and
+whatever cures poison ends all of these but the stun. The numbers are `RAM` and
+`SLOW` in `sim.js` and `NET` in `combat.js`.
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
 the original's five spells. The returning hammer and the returning axe can be
 held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe.
+
+There are two weapon sets, each a weapon and an offhand, swapped with one button
+or the X key. The set that is put away takes no room in the bag, gives nothing,
+and can't be sold by mistake. A shield stays on the arm when the other set has
+nothing of its own for a free offhand, so one shield does for both.
 
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
 moves that cost stamina other than kicks, the knight's vow, and most of

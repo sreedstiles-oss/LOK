@@ -10,7 +10,7 @@ import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
-  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'],
+  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
 };
 const TONES = {
   hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a',
@@ -262,7 +262,8 @@ export function createRenderer(canvas, area, atlas) {
       }
     }
     ctx.globalAlpha = 1;
-    const { shield, ward } = mine ? game.hero.status : {};
+    const { shield, ward, net } = mine ? game.hero.status : {};
+    if (net) drawNet(...centre(p), 28);
     if ((shield || ward) && alpha === 1) {
       const [cx, cy] = centre(p);
       ctx.strokeStyle = ward ? 'rgba(255,216,77,.8)' : 'rgba(176,123,255,.7)';
@@ -271,6 +272,27 @@ export function createRenderer(canvas, area, atlas) {
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
       ctx.stroke();
     }
+  }
+
+  // A spider's net, in the air or over whoever it caught.
+  function drawNet(x, y, r, turn = 0) {
+    const spokes = 8, at = (i, far) => [x + Math.cos(turn + (i / spokes) * Math.PI * 2) * far, y + Math.sin(turn + (i / spokes) * Math.PI * 2) * far];
+    ctx.beginPath();
+    for (let i = 0; i < spokes; i++) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(...at(i, r));
+      // The threads sag towards the middle between two spokes.
+      for (const far of [0.4, 0.7, 1]) {
+        ctx.moveTo(...at(i, r * far));
+        ctx.quadraticCurveTo(...at(i + 0.5, r * far * 0.72), ...at(i + 1, r * far));
+      }
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   function drawPortal(game, p) {
@@ -378,6 +400,7 @@ export function createRenderer(canvas, area, atlas) {
       ctx.stroke();
       return;
     }
+    if (s.look === 'net') { drawNet(x, y, 14, calm.matches ? 0 : Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2); return; }
     const g = ctx.createRadialGradient(x, y, 1, x, y, 15);
     g.addColorStop(0, bright);
     g.addColorStop(0.45, deep);

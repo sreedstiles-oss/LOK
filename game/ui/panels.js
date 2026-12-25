@@ -2,7 +2,7 @@
 
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS } from '../rules/classes.js';
-import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, placeFor, classOf, equip, gateOf, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequip, weaponDamage, xpFor } from '../rules/hero.js';
+import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { MONSTERS } from '../rules/monsters.js';
 import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, levelAt } from '../rules/places.js';
@@ -113,24 +113,34 @@ export function createPanels(root, art, maps, hooks) {
     const { hero } = game;
     const pick = (item) => { chosen = item; };
     const wear = (item) => { if (info(item).slot) attempt(() => equip(hero, item) ?? void (chosen = null), 'pick'); };
-    const worn = chosen && Object.entries(hero.gear).find(([, i]) => i === chosen)?.[0];
+    const other = 3 - hero.set;
+    // Where the chosen thing is worn, if it is: [slot, set]. Only the hands have a second set.
+    const worn = chosen && [hero.set, other].flatMap((set) => Object.entries(setOf(hero, set)).map(([slot, i]) => ({ slot, set, i }))).find(({ i }) => i === chosen);
+    const put = (label, set, slot) => button(label, () => attempt(() => equipIn(hero, set, chosen, slot) ?? void (chosen = null), 'pick'), { class: set === hero.set ? 'action main' : 'action' });
+    const inHand = chosen && ['weapon', 'shield'].includes(info(chosen).slot);
     // With every place taken, the hero says what comes off. The first is what the facts compare with.
     const full = chosen && !worn && info(chosen).slot && canWear(hero, chosen) && placesFor(chosen).length > 1 && placesFor(chosen).every((slot) => hero.gear[slot]);
     const swaps = full && placesFor(chosen).sort((a) => (a === placeFor(hero, chosen) ? -1 : 0));
     const actions = !chosen ? [] : worn
-      ? [button('Take off', () => attempt(() => unequip(hero, worn), 'pick'))]
+      ? [button('Take off', () => attempt(() => unequipIn(hero, worn.set, worn.slot), 'pick'))]
       : [
         full && el('p', { class: 'dim' }, 'You have no place free. Swap it for:'),
         full && swaps.map((slot, i) => button(itemName(hero.gear[slot]), () => attempt(() => equip(hero, chosen, slot) ?? void (chosen = null), 'pick'), { class: i ? 'action' : 'action main' })),
-        !full && info(chosen).slot && canWear(hero, chosen) && button('Put on', () => wear(chosen), { class: 'action main' }),
-        canHold(hero, chosen) && button('Hold in offhand', () => attempt(() => equip(hero, chosen, 'shield') ?? void (chosen = null), 'pick'), { class: 'action main' }),
+        !full && !inHand && info(chosen).slot && canWear(hero, chosen) && button('Put on', () => wear(chosen), { class: 'action main' }),
+        inHand && canWear(hero, chosen) && [1, 2].map((set) => put(`Put in set ${set}`, set)),
+        canHold(hero, chosen) && [1, 2].map((set) => put(`Offhand, set ${set}`, set, 'shield')),
         info(chosen).use && button('Use', () => { const item = chosen; if (info(item).use === 'recall') close(); useItem(game, item); if (open) { if (!hero.bag.includes(item)) chosen = null; redo(); } }, { class: 'action main' }),
         button('Throw away', () => { takeFromBag(hero, chosen, chosen.qty ?? 1); chosen = null; redo(); }),
       ];
     return { title: 'Bag', wide: true, body: el('div', { class: 'split' },
       el('div', {},
+        el('div', { class: 'sets' }, [1, 2].map((set) => {
+          const held = setOf(hero, set), on = set === hero.set;
+          return el('section', { class: on ? 'on' : '' }, el('h3', {}, `Weapon set ${set}`, el('small', {}, on ? 'in use' : 'put away')),
+            el('div', {}, tile(held.weapon, { onpick: pick, label: 'Weapon' }), tile(held.shield, { onpick: pick, label: !on && keepsOffhand(hero) ? 'Shared' : 'Offhand' })));
+        })),
         el('h3', {}, 'Wearing'),
-        el('div', { class: 'worn' }, Object.entries(SLOTS).map(([slot, label]) => tile(hero.gear[slot], { onpick: pick, label }))),
+        el('div', { class: 'worn' }, Object.entries(SLOTS).filter(([slot]) => slot !== 'weapon' && slot !== 'shield').map(([slot, label]) => tile(hero.gear[slot], { onpick: pick, label }))),
         el('h3', {}, `Carrying ${hero.bag.length} of ${BAG_SIZE}`),
         el('div', { class: 'grid' }, Array.from({ length: BAG_SIZE }, (_, i) => tile(hero.bag[i], { onpick: pick, ondouble: wear })))),
       details(actions, 'Pick something to see what it does. Double-click to put it on.')) };
@@ -282,7 +292,7 @@ export function createPanels(root, art, maps, hooks) {
       : favour(npc, 'That’s ore, and that’s ytrill. Stand back.', `Forge the sword for ${number(FORGE_PRICE)} gold`, forge, 'The black broadsword is yours.');
     view.body.push(
       el('p', { class: 'speech' }, 'Or there’s this: an axe that comes back when you throw it. Hold it in your other hand, where a shield would go.'),
-      deal(`Buy a returning axe for ${number(AXE_PRICE)} gold`, buyAxe, 'The axe is in your bag. Choose Hold in offhand there.'));
+      deal(`Buy a returning axe for ${number(AXE_PRICE)} gold`, buyAxe, 'The axe is in your bag. Choose Offhand there, for either weapon set.'));
     return view;
   }
   function knighthood(npc) {
@@ -306,7 +316,7 @@ export function createPanels(root, art, maps, hooks) {
     const { needs = [], cls, refuse, lacking, words, label, gold, done, after } = npc.trade;
     if (cls && hero.cls !== cls) return favour(npc, refuse);
     if (isDone(hero, npc)) return favour(npc, after);
-    const has = (base) => [...hero.bag, ...Object.values(hero.gear)].some((i) => i?.base === base);
+    const has = (base) => [...hero.bag, ...Object.values(hero.gear), ...Object.values(hero.spare)].some((i) => i?.base === base);
     if (!needs.every(has)) return favour(npc, lacking);
     return favour(npc, words, gold ? `${label} and ${number(gold)} gold` : label, () => trade(game, npc), done);
   }
@@ -436,7 +446,7 @@ export function createPanels(root, art, maps, hooks) {
     };
     const asked = sure;
     sure = false;
-    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Take a stair, or talk to someone near'], ['I, C, M, J', 'Bag, hero, map, bounties']];
+    const keys = [['W A S D or arrows', 'Walk'], ['Shift', 'Run'], ['Space', 'Attack the nearest foe'], ['Tab', 'Next target'], ['1 to 8', 'Abilities'], ['Q, R, F, T', 'Balm, elixir, mugwort, recall ring'], ['E', 'Take a stair, or talk to someone near'], ['X', 'Swap weapon sets'], ['I, C, M, J', 'Bag, hero, map, bounties']];
     return { title: 'Menu', wide: true, body: el('div', { class: 'split even' },
       el('div', {},
         el('p', { class: 'dim' }, 'The game waits while a panel is open, and saves by itself.'),

@@ -3,14 +3,16 @@
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
-import { addToBag, classOf, refresh, takeFromBag, xpFor } from './hero.js';
-import { NEEDS_TARGET, alive, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, useAbility, wake } from './combat.js';
+import { addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { NEEDS_TARGET, NET, ailing, alive, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, slowHero, throwNet, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
 const WALK = 5; // cells per second
 const RUN = 1.5;
 const SWIM = 0.5;
+const SLOW = 0.3; // what is left of a slowed hero's walk
+const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
 const NEAR = 26;
 const ACTIVE = 22; // creatures further away than this stand still
@@ -215,9 +217,9 @@ export function useItem(game, item) {
     return;
   }
   if (kind === 'drake' && (hero.drakes ?? 0) >= DRAKE.most) { tell(game, 'Your body can’t take another.', 'dim'); return; }
-  if (kind === 'cure' && !hero.status.poison) { tell(game, 'You aren’t poisoned.', 'dim'); return; }
+  if (kind === 'cure' && !ailing(hero)) { tell(game, 'There is nothing to cure.', 'dim'); return; }
   takeFromBag(hero, item);
-  if (kind === 'cure') { delete hero.status.poison; sound(game, 'heal'); }
+  if (kind === 'cure') { cure(hero); sound(game, 'heal'); }
   if (kind === 'drake') {
     hero.drakes = (hero.drakes ?? 0) + 1;
     refresh(hero);
@@ -231,6 +233,20 @@ export function quaff(game, base) {
   const item = game.hero.bag.find((i) => i.base === base);
   if (item) useItem(game, item);
   else tell(game, `You have no ${info(make(base)).name.toLowerCase()} left.`, 'dim');
+}
+
+// Takes up the other weapon set. It costs no time: the next blow comes when it would have.
+export function swapWeapons(game) {
+  const { hero } = game;
+  if (game.over) return;
+  if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
+  if (!hero.spare.weapon && !hero.spare.shield && hero.cls !== 'martial') {
+    game.events.push({ type: 'toast', text: `Weapon set ${3 - hero.set} is empty. Fill it from your bag.` });
+    return;
+  }
+  swapSets(hero);
+  sound(game, 'pick');
+  tell(game, `Weapon set ${hero.set}: ${hero.gear.weapon ? itemName(hero.gear.weapon) : 'bare hands'}.`);
 }
 
 function drink(game, id) {
@@ -274,6 +290,7 @@ function makeRoom(game, to) {
 
 export function travel(game, to) {
   const before = landAt(game.me.to.x, game.me.to.y);
+  delete game.hero.status.net;
   game.near = null;
   makeRoom(game, to);
   place(game.me, to);
@@ -426,6 +443,7 @@ function moveHero(game, dt, input) {
   if (me.stun > 0) return;
   const { dx, dy } = input;
   if (dx || dy) { game.path = []; game.order = null; }
+  if (hero.status.net) { game.running = false; return; }
 
   // Turning straight back takes effect at once, not at the end of the step.
   if (isMoving(me) && (dx || dy) && dx === me.from.x - me.to.x && dy === me.from.y - me.to.y
@@ -435,7 +453,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : 1) * (hero.status.speed ? 1.5 : 1);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : 1) * (hero.status.speed ? 1.5 : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -503,7 +521,7 @@ export const stairHere = ({ world, me }) => world.stairs.get(world.key(me.to.x, 
 export function climb(game) {
   const stair = stairHere(game);
   // The other end is a stair too. A hasty second tap must not lead straight back.
-  if (!stair || game.over || game.me.stun > 0 || game.time < game.landed + 0.5) return;
+  if (!stair || game.over || game.me.stun > 0 || game.hero.status.net || game.time < game.landed + 0.5) return;
   sound(game, 'stairs');
   travel(game, stair);
   game.landed = game.time;
@@ -629,6 +647,8 @@ function monsterTurn(game, m, dt) {
   m.swing = Math.max(0, m.swing - dt);
   m.special = Math.max(0, m.special - dt);
   m.rush = Math.max(0, (m.rush ?? 0) - dt);
+  m.ram = Math.max(0, (m.ram ?? 0) - dt);
+  m.net = Math.max(0, (m.net ?? rng() * 3) - dt); // so that a pack doesn't throw as one
   m.flash = Math.max(0, (m.flash ?? 0) - dt);
   m.lunge = Math.max(0, (m.lunge ?? 0) - dt);
   if (m.poison) {
@@ -639,7 +659,7 @@ function monsterTurn(game, m, dt) {
     if (!alive(m)) return;
   }
   if (kind.calls) court(game, m);
-  if (m.stun > 0) { m.stun -= dt; return; }
+  if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
 
   const d = distance(m.to, me.to);
   const seesHero = d <= 12 && !hero.status.hidden && !isSafe(me.to.x, me.to.y)
@@ -658,10 +678,42 @@ function monsterTurn(game, m, dt) {
 
   const can = passable(game, m);
   let speed = kind.speed * (m.rush > 0 ? 2.6 : 1);
+  if (m.state !== 'hunt') m.dash = 0;
+  // The hero, if the next cell is theirs to be struck in.
+  const touching = () => distance(m.to, me.to) === 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y);
+  const stepsLeft = () => fieldFor(game, m).get(world.key(m.to.x, m.to.y)) ?? Infinity;
+  const chase = () => {
+    const steps = fieldFor(game, m), here = stepsLeft();
+    const ways = DIRS.filter(([dx, dy]) => world.canStep(m.to.x, m.to.y, dx, dy) && can(m.to.x + dx, m.to.y + dy))
+      .map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy }))
+      .map((c) => ({ ...c, n: steps.get(world.key(c.x, c.y)) ?? Infinity }))
+      .filter((c) => c.n <= here && c.n > 0 && c.n < Infinity);
+    ways.sort((a, b) => a.n - b.n || distance(a, me.to) - distance(b, me.to));
+    return ways[0] ? { ...ways[0], closer: ways[0].n < here } : null;
+  };
   if (m.state === 'hunt') {
+    if (kind.rams && seesHero && !m.dash && m.ram <= 0 && !isMoving(m) && !touching() && stepsLeft() <= RAM.squares + 1 && chase()?.closer) {
+      m.dash = RAM.squares + 1; // the last is not a step, but the blow at the end
+      m.ram = RAM.every;
+      sound(game, 'roar');
+    }
+    if (m.dash > 0) {
+      advance(m, dt, RAM.speed, () => {
+        m.dash--;
+        if (touching()) { m.dash = 0; ram(game, m); return null; }
+        const step = m.dash > 0 ? chase() : null;
+        if (!step?.closer) m.dash = 0;
+        return m.dash ? step : null;
+      });
+      return;
+    }
+    if (kind.nets && seesHero && d <= NET.range && m.net <= 0) {
+      m.net = NET.every[0] + rng() * (NET.every[1] - NET.every[0]);
+      throwNet(game, m);
+    }
     if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
     const far = kind.ranged && d > 1 && d <= kind.ranged;
-    const beside = d === 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y);
+    const beside = touching();
     if (seesHero && (far || beside) && !isMoving(m)) {
       if (m.swing <= 0) {
         m.swing = kind.interval * (far ? 1.25 : 1) * (0.9 + rng() * 0.2);
@@ -672,16 +724,10 @@ function monsterTurn(game, m, dt) {
     }
     if (kind.charges && seesHero && d >= 3 && d <= 7 && m.special <= 0) { m.rush = 1.2; m.special = 7; sound(game, 'roar'); }
     advance(m, dt, speed, () => {
-      if (distance(m.to, me.to) <= 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y)) return null;
-      const steps = fieldFor(game, m);
-      const here = steps.get(world.key(m.to.x, m.to.y)) ?? Infinity;
-      const ways = DIRS.filter(([dx, dy]) => world.canStep(m.to.x, m.to.y, dx, dy) && can(m.to.x + dx, m.to.y + dy))
-        .map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy }))
-        .map((c) => ({ ...c, n: steps.get(world.key(c.x, c.y)) ?? Infinity }))
-        .filter((c) => c.n <= here && c.n > 0 && c.n < Infinity);
-      ways.sort((a, b) => a.n - b.n || distance(a, me.to) - distance(b, me.to));
+      if (touching()) return null;
+      const step = chase();
       // A step that is no closer still spreads a pack out around the hero.
-      return ways[0] && (ways[0].n < here || rng() < 0.3) ? ways[0] : null;
+      return step && (step.closer || rng() < 0.3) ? step : null;
     });
     return;
   }
@@ -770,6 +816,16 @@ function court(game, m) {
   tell(game, 'Spectres rise around the throne. While they stand, your blows hardly touch the king.', 'bad');
 }
 
+// A giant covers up to three squares in a moment, and whoever it runs into is stunned.
+export const RAM = { squares: 3, speed: 14, stun: 0.5, every: 5 };
+function ram(game, m) {
+  const { me, hero } = game;
+  me.stun = Math.max(me.stun, RAM.stun * (1 - hero.deathproof / 100));
+  game.events.push({ type: 'burst', ...position(me), radius: 0.9, look: 'steel' });
+  sound(game, 'thud');
+  tell(game, `${called(kindOf(m)).replace(/^t/, 'T')} charges into you.`, 'bad');
+}
+
 // The heavy hitters mark the ground before the blow lands, so the hero can step away.
 function special(game, m) {
   const { me, rng, world } = game;
@@ -777,7 +833,7 @@ function special(game, m) {
   m.special = 8 + rng() * 4;
   const warn = (cells, delay, power, look) => {
     const open = cells.filter((c) => world.open(c.x, c.y));
-    game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), stuns: kind.stuns });
+    game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), stuns: kind.stuns, slows: kind.magic === 'ice' || look === 'ice' });
   };
   const square = (at, r) => {
     const out = [];
@@ -884,6 +940,7 @@ function zones(game, dt) {
     sound(game, 'boom');
     if (z.cells.some((c) => c.x === me.to.x && c.y === me.to.y)) {
       hurtHero(game, z.damage, z.by, z.look);
+      if (z.slows && !game.over) { slowHero(game.hero, FROZEN); tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.stuns && !game.over) { me.stun = Math.max(me.stun, z.stuns * (1 - game.hero.deathproof / 100)); tell(game, 'It knocks the wits out of you.', 'bad'); }
     }
     return false;

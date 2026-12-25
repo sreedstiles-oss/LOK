@@ -5,7 +5,7 @@ import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
-import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
+import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, swapWeapons, talkTo, update, use } from './rules/sim.js';
 import { BOUNTIES, PORTALS } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
@@ -63,6 +63,7 @@ function start(art, revived) {
     attack: () => attackNearest(game),
     quaff: (base) => quaff(game, base),
     climb: () => { if (playing()) climb(game); },
+    swap: () => { if (playing()) swapWeapons(game); },
   });
   const panels = createPanels($('panels'), art, maps, {
     settings, maxZoom,
@@ -146,6 +147,7 @@ function start(art, revived) {
     else if (e.code === 'Space') attackNearest(game);
     else if (e.code === 'Tab') nextTarget(game);
     else if (e.code === 'KeyE') greet();
+    else if (e.code === 'KeyX') swapWeapons(game);
     else if (POTION_KEYS[e.code]) quaff(game, POTION_KEYS[e.code]);
     else if (PANEL_KEYS[e.code]) panels.show(PANEL_KEYS[e.code]);
     else return;

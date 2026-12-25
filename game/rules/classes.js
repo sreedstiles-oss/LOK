@@ -36,7 +36,7 @@ export const CLASSES = {
     abilities: [
       ...MOVES,
       A('vow', 'Knight’s vow', 'vow', 1, 0, 60, 'heal', { share: 0.75, cleanses: true, ward: 0.1, time: 30,
-        text: 'Restores 75% of your health, cures poison, and shields you for 30 seconds against damage worth 10% of your health.' }),
+        text: 'Restores 75% of your health, cures poison, breaks nets, and shields you for 30 seconds against damage worth 10% of your health.' }),
     ],
   },
   martial: {
@@ -57,7 +57,7 @@ export const CLASSES = {
     abilities: [
       A('hide', 'Hide in shadows', 'hide', 1, 3, 9, 'buff', { status: 'hidden', time: 15, text: 'Foes lose sight of you for 15 seconds. Your first blow does triple damage.' }),
       A('secrets', 'Find secret doors', 'secrets', 3, 4, 3, 'reveal', { range: 7, text: 'Opens every secret door within 7 squares.' }),
-      A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison.' }),
+      A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison and breaks nets.' }),
       A('night', 'Night vision', 'night', 6, 8, 10, 'buff', { status: 'light', time: 400, text: 'You see further underground for nearly 7 minutes.' }),
       A('speed', 'Speed', 'speed', 8, 20, 30, 'buff', { status: 'speed', time: 20, text: 'You move and strike faster for 20 seconds.' }),
       A('feather', 'Feather fall', 'feather', 9, 6, 10, 'buff', { status: 'feather', time: 300, text: 'For 5 minutes you drift down through open air instead of falling.' }),
