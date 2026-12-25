@@ -286,7 +286,7 @@ test('the cursed king throws fire and ice, and hides behind his spectres', real,
   king.guarded = false;
   hurt(game, king, 1e6);
   assert.ok(court().every((m) => m.hp === 0));
-  assert.ok(game.loot.some((l) => l.item?.name === 'Crown of the cursed king'));
+  assert.equal(game.loot.filter((l) => l.item && l.item.base !== 'temper').length, 1);
   assert.ok(!game.graves.some((g) => g.kind === 'throneshade'));
 });
 
