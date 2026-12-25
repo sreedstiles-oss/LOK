@@ -224,7 +224,10 @@ export default {
     },
     axe180: {
       name: 'Harper Woods and Lockpick Town', plan: heights, safe: [[46, 27, 75, 47]],
-      portals: [{ id: 'axetemple', name: 'The abandoned temple', at: [8, 36], hidden: true }],
+      portals: [
+        { id: 'axetemple', name: 'The abandoned temple', at: [8, 36], hidden: true },
+        { id: 'lockpick', name: 'Lockpick Town', at: [62, 41], hidden: true },
+      ],
       npcs: [
         { id: 'minuet', name: 'Minuet', sprite: 114, at: [51, 29], front: [51, 32], role: 'shop', stock: 'weapons' },
         { id: 'aicze', name: 'Aicze', sprite: 166, at: [68, 30], front: [68, 31], role: 'train', skills: ['magic'], only: ['thaum'], says: 'They let me stay because I never ask where the offerings come from.', refuse: 'Thaumaturges only. The rest of you I just bless and count the candlesticks.' },

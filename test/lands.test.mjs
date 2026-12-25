@@ -74,8 +74,8 @@ test('no bounty or stair of the lands is behind a hidden door', real, () => {
 });
 
 test('a ring out in the lands is news once, when it is first seen, and a save remembers it', real, () => {
-  const rings = PORTALS.filter((p) => p.hidden && ['leng', 'oakvael'].includes(p.land));
-  assert.ok(rings.length >= 10);
+  const rings = PORTALS.filter((p) => p.hidden && p.land);
+  assert.ok(rings.length >= 12);
   const news = (g) => g.events.filter((e) => e.type === 'ring').map((e) => e.name);
   for (const p of rings) {
     const game = setup(), key = game.world.key(...p.at);
