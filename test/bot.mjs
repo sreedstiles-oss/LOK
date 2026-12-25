@@ -9,6 +9,7 @@ import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attac
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
+import { raises, temper } from '../game/rules/loot.js';
 import { info, make, makeRing, price } from '../game/rules/items.js';
 import { BOUNTIES, NPCS, PORTALS, homeOf, landAt } from '../game/rules/places.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
@@ -207,6 +208,14 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       if (worth(item) > (now ? worth(now) : 0)) equip(hero, item);
     }
   };
+  // Tempering potions go to the weapon first, then to whatever is worn.
+  const pour = () => {
+    while (hero.bag.some((i) => i.base === 'temper')) {
+      const [item] = [hero.gear.weapon, hero.gear.hands, hero.gear.ring, hero.gear.body, ...Object.values(hero.gear)].filter((i) => i && raises(i).length);
+      if (!item || temper(game, item, raises(item)[0][0])) return;
+      stats.tempered = (stats.tempered ?? 0) + 1;
+    }
+  };
   const teachers = () => (cls === 'martial' ? [skillLevel(hero, 'hand') < 7 ? 'neela' : 'phong'] : ['olaf', { wizard: 'oskar', thaum: 'sven', thief: 'lars' }[cls]].filter(Boolean));
   // The same round in another land, whose people go by other names.
   let land = 'kesmai';
@@ -216,6 +225,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     return [BOUNTIES[land].giver, ...there.filter((n) => n.role === 'shop' || n.role === 'jeweler').map((n) => n.id), ...there.filter(teaches).map((n) => n.id).slice(0, 2)];
   };
   const errands = () => {
+    pour();
     for (const id of land !== 'kesmai' ? round() : ['sheriff', 'armourer', 'tanner', 'pawnshop', 'bowyer', 'alchemist', 'jeweler', ...teachers()]) {
       const npc = NPCS.find((n) => n.id === id);
       if (id !== BOUNTIES[land].giver && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
@@ -367,5 +377,5 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const r = play(cls, Number(seed), { log: console.log, lands: made ? lands.slice(1) : lands, made });
   console.log(cls, 'won', r.won, 'after', r.minutes, 'minutes, level', r.level, 'deaths', r.deaths);
   console.log('levels', r.levels.map(([l, t]) => `${l}@${t}`).join(' '));
-  console.log(JSON.stringify(r.hero.gear), JSON.stringify(r.hero.skills), 'hp', r.hero.maxHp, 'ac', r.hero.ac, 'gold', r.gold);
+  console.log(JSON.stringify(r.hero.gear), JSON.stringify(r.hero.skills), 'hp', r.hero.maxHp, 'ac', r.hero.ac, 'gold', r.gold, 'tempered', r.tempered ?? 0, 'kills', Object.values(r.kills).reduce((a, b) => a + b, 0));
 }

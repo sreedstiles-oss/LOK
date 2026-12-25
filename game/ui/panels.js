@@ -5,6 +5,7 @@ import { SKILLS, STATS } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { MONSTERS } from '../rules/monsters.js';
 import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
+import { TEMPER, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, levelAt } from '../rules/places.js';
 import { currentQuest, finishQuest, free, landOf, questReady, takeQuest, travel, useItem } from '../rules/sim.js';
 import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
@@ -19,7 +20,7 @@ export function createPanels(root, art, maps, hooks) {
   const veil = el('div', { class: 'veil', hidden: true, onpointerdown: (e) => { if (e.target === veil && !open?.stay) close(); } }, box);
   root.append(veil);
 
-  const VIEWS = { bag, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, captive, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, captive, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -77,6 +78,7 @@ export function createPanels(root, art, maps, hooks) {
     if (b.fist) line(`+${b.fist} damage with bare hands`);
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, 'good');
+    if (item.tempered) line(`Tempered ${item.tempered} of ${TEMPER.most} times`);
     if (b.text) line(b.text);
     if (b.slot && !canWear(game.hero, item)) line(`A ${classOf(game.hero).name.toLowerCase()} can’t use this.`, 'bad');
     if (against && against !== item && canWear(game.hero, item)) out.push(...compare(item));
@@ -129,7 +131,8 @@ export function createPanels(root, art, maps, hooks) {
         !full && !inHand && info(chosen).slot && canWear(hero, chosen) && button('Put on', () => wear(chosen), { class: 'action main' }),
         inHand && canWear(hero, chosen) && [1, 2].map((set) => put(`Put in set ${set}`, set)),
         canHold(hero, chosen) && [1, 2].map((set) => put(`Offhand, set ${set}`, set, 'shield')),
-        info(chosen).use && button('Use', () => { const item = chosen; if (info(item).use === 'recall') close(); useItem(game, item); if (open) { if (!hero.bag.includes(item)) chosen = null; redo(); } }, { class: 'action main' }),
+        info(chosen).use === 'temper' && button('Choose what to temper', () => show('temper'), { class: 'action main' }),
+        info(chosen).use && info(chosen).use !== 'temper' && button('Use', () => { const item = chosen; if (info(item).use === 'recall') close(); useItem(game, item); if (open) { if (!hero.bag.includes(item)) chosen = null; redo(); } }, { class: 'action main' }),
         button('Throw away', () => { takeFromBag(hero, chosen, chosen.qty ?? 1); chosen = null; redo(); }),
       ];
     return { title: 'Bag', wide: true, body: el('div', { class: 'split' },
@@ -143,7 +146,31 @@ export function createPanels(root, art, maps, hooks) {
         el('div', { class: 'worn' }, Object.entries(SLOTS).filter(([slot]) => slot !== 'weapon' && slot !== 'shield').map(([slot, label]) => tile(hero.gear[slot], { onpick: pick, label }))),
         el('h3', {}, `Carrying ${hero.bag.length} of ${BAG_SIZE}`),
         el('div', { class: 'grid' }, Array.from({ length: BAG_SIZE }, (_, i) => tile(hero.bag[i], { onpick: pick, ondouble: wear })))),
-      details(actions, 'Pick something to see what it does. Double-click to put it on.')) };
+      details([actions, chosen !== null && temperings(chosen)], 'Pick something to see what it does. Double-click to put it on.')) };
+  }
+
+  // One button for each thing a potion can do for this item, if the hero has a potion.
+  function temperings(item) {
+    const potion = game.hero.bag.find((i) => i.base === 'temper');
+    if (!potion) return null;
+    const pour = (power) => attempt(() => temper(game, item, power), 'level');
+    return raises(item).map(([power, n]) => button(power
+      ? `Temper: +${n}${MOD_NAMES[power].startsWith('%') ? '' : ' '}${MOD_NAMES[power]}`
+      : `Temper to +${(item.plus ?? 0) + 1}`, () => pour(power), { class: 'action temper' }));
+  }
+  function tempering() {
+    const { hero } = game;
+    const pick = (item) => { chosen = item; };
+    const left = hero.bag.find((i) => i.base === 'temper')?.qty ?? 0;
+    const grid = (title, items) => items.length > 0 && [el('h3', {}, title), el('div', { class: 'grid' }, items.map((item) => tile(item, { onpick: pick })))];
+    const fit = (items) => items.filter((i) => i && info(i).slot);
+    const other = fit(Object.values(hero.spare));
+    const spent = chosen && info(chosen).slot && !raises(chosen).length;
+    return { title: 'Tempering', wide: true, body: el('div', { class: 'split' },
+      el('div', {},
+        el('p', {}, left ? `You have ${left} tempering potion${left > 1 ? 's' : ''}. Each makes one thing better for good, and can’t be taken back. A thing takes ${TEMPER.most} at most.` : 'That was your last tempering potion. Bosses often have one, other creatures now and then.'),
+        grid('Wearing', fit(Object.values(hero.gear))), grid(`Weapon set ${3 - hero.set}`, other), grid('In your bag', fit(hero.bag))),
+      details([left > 0 && chosen && temperings(chosen), spent && el('p', { class: 'dim' }, 'It takes no more.')], 'Pick what to temper.')) };
   }
 
   function shop(npc) {

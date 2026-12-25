@@ -380,7 +380,7 @@ test('an ice storm slows whoever stands in it, and other storms don’t', () => 
     const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
     run(game, 0.05);
     assert.ok(game.zones.length, kind);
-    m.hp = 0;
+    m.special = 99;
     run(game, 1.6);
     assert.equal(!!hero.status.slow, slows, kind);
   }

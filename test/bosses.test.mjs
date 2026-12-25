@@ -1,0 +1,177 @@
+// How the bosses fight: that every move shows itself first and can be got away
+// from, and that each does what it is meant to.
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FIGHTS, begin, ready } from '../game/rules/bosses.js';
+import { hurt } from '../game/rules/combat.js';
+import { MONSTERS } from '../game/rules/monsters.js';
+import { isMoving } from '../game/rules/movement.js';
+import { BOSSES } from '../game/rules/places.js';
+import { isVisible, travel, update } from '../game/rules/sim.js';
+import { distance } from '../game/rules/world.js';
+import { fromSave, toSave } from '../game/save.js';
+import { hasArea } from './bot.mjs';
+import { areaNow, dodger, meet } from './duel.mjs';
+
+const real = { skip: hasArea() ? false : 'needs game/area, see README' };
+
+// A boss who does nothing of its own accord, and a hero who can't die of it.
+function stage(kind, seed = 1) {
+  const { game, boss } = meet('knight', kind, seed), { hero } = game;
+  Object.assign(hero, { hp: 1e6, maxHp: 1e6, regen: 0 });
+  game.monsters = [boss];
+  game.near = null;
+  boss.state = 'hunt';
+  // `act` runs before each step, and says where the hero goes.
+  const run = (seconds, act = () => null) => {
+    let lost = 0;
+    for (let t = 0; t < seconds * 20; t++) {
+      Object.assign(boss, { special: 99, swing: 99, ram: 99, net: 99 });
+      Object.assign(game, { storm: 99, chill: 0, calm: 0, target: null, order: null, swing: 99 });
+      const before = hero.hp;
+      update(game, 1 / 20, act() ?? { dx: 0, dy: 0 });
+      lost += Math.max(0, before - hero.hp);
+      game.log = [...(game.log ?? []), ...game.events.splice(0)];
+    }
+    return lost;
+  };
+  return { game, boss, hero, run };
+}
+
+test('every boss has a fight of its own, and its acts follow each other', () => {
+  for (const { kind } of BOSSES) assert.ok(FIGHTS[kind], kind);
+  for (const [kind, { every, acts }] of Object.entries(FIGHTS)) {
+    assert.ok(MONSTERS[kind] && !MONSTERS[kind].special, kind);
+    assert.ok(acts[0].at === undefined && every[0] <= every[1], kind);
+    acts.slice(1).forEach((a, i) => assert.ok(a.at < (acts[i].at ?? 1), kind));
+    for (const a of acts) assert.ok((a.every ?? every)[0] <= every[0], kind);
+  }
+  const fights = Object.values(FIGHTS).map((f) => JSON.stringify(f.acts.map((a) => a.moves)));
+  const twins = fights.filter((f, i) => fights.indexOf(f) !== i);
+  assert.deepEqual(twins, []);
+});
+
+// Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
+test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
+  const loose = ['fan', 'rings', 'wheel', 'firestorm'];
+  for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => a.moves)) {
+    let hits = 0;
+    for (const seed of [1, 2, 3]) {
+      const { game, boss, run } = stage(kind, seed), away = dodger(game);
+      begin(game, boss, move);
+      let n = 0, step = null;
+      if (run(9, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > 0) hits++;
+    }
+    assert.ok(hits <= (loose.includes(move[0]) ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
+  }
+});
+
+test('a hero who stands still is hit by most of it', real, () => {
+  for (const [kind, move] of [['dragon', ['breath']], ['kingwolf', ['pounce']], ['wendy', ['stripes']], ['lucy', ['pull']], ['titan', ['charge']]]) {
+    const { game, boss, run } = stage(kind);
+    begin(game, boss, move);
+    assert.ok(run(6) > 0, `${kind}, ${move[0]}`);
+  }
+});
+
+test('a short move waits until the hero is within its reach', real, () => {
+  const { game, boss } = stage('trog');
+  Object.assign(boss, { special: 0, plan: null });
+  assert.ok(ready(game, boss, 2));
+  assert.ok(!ready(game, boss, 5));
+});
+
+test('a charge into a wall leaves the boss dazed there', real, () => {
+  let dazed = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    const { game, boss, run } = stage('smokey', seed);
+    begin(game, boss, ['charge', { squares: 9, dazed: 2.5 }]);
+    let stun = 0;
+    run(2, () => { stun = Math.max(stun, boss.stun); });
+    if (stun > 2) { dazed++; assert.ok(game.log.some((e) => /reels/.test(e.text))); }
+    assert.ok(game.world.open(boss.to.x, boss.to.y));
+  }
+  assert.ok(dazed > 0);
+});
+
+test('a serpent under the sand can’t be seen, comes up beside the hero, and comes up when the hero has gone', real, () => {
+  const { game, boss, run } = stage('sandserpent');
+  begin(game, boss, ['burrow', { times: 2 }]);
+  run(0.5);
+  assert.ok(boss.under && !isVisible(game, boss));
+  run(4);
+  assert.ok(!boss.under && distance(boss.to, game.me.to) <= 2);
+  begin(game, boss, ['burrow', { times: 2 }]);
+  run(0.5);
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  assert.ok(fromSave(areaNow(), save).monsters.some((m) => m.kind === 'sandserpent' && !m.under));
+  travel(game, { x: 30, y: 17 });
+  assert.ok(!boss.under && !boss.plan);
+});
+
+test('a jump ends on open ground beside whoever stayed under it', real, () => {
+  const { game, boss, run } = stage('kingwolf');
+  begin(game, boss, ['pounce', { times: 1 }]);
+  run(3);
+  assert.ok(!isMoving(boss) && !boss.plan && distance(boss.to, game.me.to) === 1);
+});
+
+test('what a boss has marked goes with it when it dies, and nothing it threw still hits', real, () => {
+  const { game, boss, run } = stage('asmodeus');
+  begin(game, boss, ['firestorm']);
+  run(1);
+  assert.ok(game.zones.length && game.shots.length);
+  hurt(game, boss, 1e9);
+  assert.equal(run(4), 0);
+  assert.equal(game.zones.length, 0);
+});
+
+test('fire that stays on the ground burns whoever stands in it, and goes out', real, () => {
+  const { game, boss, run } = stage('dragon');
+  begin(game, boss, ['breath', { stays: 3 }]);
+  assert.ok(run(1.35) > 0);
+  assert.ok(game.zones[0]?.burning);
+  assert.ok(run(1) > 0);
+  run(3);
+  assert.equal(game.zones.length, 0);
+});
+
+test('Shelob’s webs hold whoever stands in them', real, () => {
+  const { game, boss, hero, run } = stage('shelob');
+  begin(game, boss, ['webs']);
+  let held = false;
+  const lost = run(6, () => { held ||= !!hero.status.net; });
+  assert.ok(held);
+  assert.equal(lost, 0);
+});
+
+test('of the shots let go at the same moment only one hits', real, () => {
+  const { game, boss, run } = stage('doomorc');
+  travel(game, { x: boss.to.x, y: boss.to.y + 1 });
+  boss.state = 'hunt';
+  begin(game, boss, ['fan', { shots: 7, spread: 0.05, look: 'arrow' }]);
+  run(3);
+  assert.equal(game.log.filter((e) => e.type === 'hurt').length, 1);
+});
+
+test('a fight changes as the boss weakens, says so once, and begins again after it has gone home', real, () => {
+  const { game, boss, run } = stage('dragon'), said = () => (game.log ?? []).filter((e) => /takes to the air/.test(e.text)).length;
+  begin(game, boss);
+  run(4);
+  assert.equal(said(), 0);
+  boss.hp = boss.maxHp * 0.6;
+  for (let n = 0; n < 2; n++) { begin(game, boss); run(4); }
+  assert.equal(said(), 1);
+  begin(game, boss);
+  travel(game, { x: 30, y: 17 });
+  assert.equal(boss.act, undefined);
+});
+
+test('the Rat King’s rats come when he is hurt, and don’t shield him', real, () => {
+  const { game, boss, run } = stage('ratking');
+  boss.hp = boss.maxHp * 0.5;
+  run(0.2);
+  assert.ok(game.monsters.some((m) => m.master === boss));
+  assert.ok(!boss.guarded);
+});
