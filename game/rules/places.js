@@ -121,6 +121,7 @@ export const NPCS = [
   { id: 'bowyer', name: 'The bowyer', sprite: 60, at: [42, 16], front: [42, 18], role: 'shop', stock: 'bows' },
   { id: 'alchemist', name: 'The apothecary', sprite: 60, at: [34, 28], front: [34, 30], role: 'shop', stock: 'potions' },
   { id: 'pawnshop', name: 'Dik’s pawnshop', sprite: 35, at: [40, 32], front: [40, 30], role: 'shop', stock: 'jewels' },
+  { id: 'jeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [28, 18], front: [29, 18], role: 'jeweler' },
   { id: 'rocky', name: 'Rocky T. Orc', sprite: 9, at: [67, 35], front: [67, 37], role: 'shop', stock: 'weapons' },
   { id: 'olaf', name: 'Olaf', sprite: 29, at: [38, 14], front: [36, 15], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
     says: 'Swords, maces, staves, bows. I teach them all.' },

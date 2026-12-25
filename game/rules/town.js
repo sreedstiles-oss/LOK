@@ -2,7 +2,7 @@
 
 import { opened } from './combat.js';
 import { BAG_SIZE, LOCKER_SIZE, addToBag, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
-import { info, price, sellPrice, stockFor } from './items.js';
+import { info, price, randomRing, sellPrice, stockFor } from './items.js';
 
 // A shop keeps its goods until the hero gains a level or ten minutes pass.
 export function stock(game, npc) {
@@ -30,6 +30,21 @@ export function sell(game, item) {
   const value = sellPrice(item);
   if (takeFromBag(game.hero, item)) game.hero.gold += value;
   return null;
+}
+// The jewelers sell a ring unseen: which one, and how good, is luck. `tier` is
+// the row of POINTS in items.js. Reed set the prices of Kesmai and Leng.
+// ESTIMATE: those of the other two.
+export const JEWELERS = {
+  kesmai: { price: 5000, tier: 1 }, leng: { price: 10000, tier: 2 }, oakvael: { price: 15000, tier: 3 }, axe: { price: 20000, tier: 4 },
+};
+// Returns the ring, or why there is none.
+export function gamble(game, land) {
+  const { hero } = game, { price: cost, tier } = JEWELERS[land];
+  if (hero.gold < cost) return { problem: 'You can’t afford that.' };
+  if (hero.bag.length >= BAG_SIZE) return { problem: 'Your bag is full.' };
+  hero.gold -= cost;
+  hero.bag.push(randomRing(game.rng, tier));
+  return { ring: hero.bag.at(-1) };
 }
 // Why this trainer won't teach a skill any further, or null.
 export function refusal(hero, npc, skill) {

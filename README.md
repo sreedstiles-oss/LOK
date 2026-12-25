@@ -93,6 +93,15 @@ ledge of the locker room, over the town. Oakvael's holes drop up to five levels,
 at 50 damage each. The thieves' Feather Fall and the feather fall
 boots, both the original's, make it a soft landing. The tanner sells the boots.
 
+A hero wears two bracers, leggings and four rings. The original had rings and
+bracelets that gave strength or dexterity, and guarded against death magic; how
+many could be worn is a choice made here. The golden jewelers, one in the square
+of each town, are new. They sell a ring unseen, for 5,000 gold in Kesmai, 10,000 in
+Leng, 15,000 in Oakvael and 20,000 in Axe Glacier. `ODDS` and `POINTS` in
+`game/rules/items.js` say how likely each grade is and what it gives. The price
+of a +6 strength ring is the original's, and the others follow from it. The odds,
+the strengths and the prices in Oakvael and Axe Glacier are estimates.
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of
 the original's five spells. The returning hammer and the returning axe can be

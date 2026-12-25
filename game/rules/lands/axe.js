@@ -160,6 +160,7 @@ export default {
         { id: 'axelockers', name: 'Your locker', sprite: 59, at: [38, 30], front: [41, 30], role: 'locker' },
         { id: 'thurgen', name: 'Thurgen', sprite: 131, at: [40, 40], front: [41, 40], role: 'train', skills: ['hand'], upTo: 18, says: 'Foote takes the feet, I take the hands. We’ll have you thawed in no time.', beyond: 'That’s all of mine. Ogden and Payton, in Lockpick Town, are better. Don’t tell them.' },
         { id: 'foote', name: 'Foote', sprite: 138, at: [40, 37], front: [41, 37], role: 'advice', tips: ['Kick the ice, and the ice wins.', 'Never fight standing on the glacier if you can stand next to it.', 'I trained with Yoric once. Once.'] },
+        { id: 'axejeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [50, 27], front: [51, 27], role: 'jeweler' },
         { id: 'axearms', name: 'The weapons dealer', sprite: 85, at: [65, 15], front: [62, 15], role: 'shop', stock: 'armoury', sells: ['silverblade', 'silvermace', 'silverdagger'] },
         { id: 'axetanner', name: 'The furrier', sprite: 60, at: [65, 39], front: [62, 39], role: 'shop', stock: 'hides', sells: ['furboots'] },
         { id: 'axeherbs', name: 'The apothecary', sprite: 60, at: [75, 14], front: [72, 14], role: 'shop', stock: 'potions' },

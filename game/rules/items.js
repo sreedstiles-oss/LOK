@@ -99,7 +99,24 @@ export const BASES = {
   furboots: wear('feet', 'Fur boots', 'boots', 3, 700, 8, { rare: true, mods: { fire: 25 }, text: 'Warm enough for the glacier.' }),
   // From the original, where a quest in another land gave them. Always at the tanner's here.
   featherboots: wear('feet', 'Feather fall boots', 'boots', 1, 600, 5, { rare: true, stocked: true, feather: true, text: 'You drift down through open air instead of falling.' }),
+  // Bracers go on in pairs, one for each arm. ESTIMATE, as is all leg armour: the figures.
+  bracer: wear('wrist', 'Leather bracer', 'bracer', 1, 20, 1),
+  chainbracer: wear('wrist', 'Chain bracer', 'bracers', 1, 240, 5, { mods: { hp: 3 } }),
+  steelbracer: wear('wrist', 'Steel bracer', 'bracers', 2, 1200, 11),
+  yasbracer: wear('wrist', 'Yasnaki bracer', 'bracers', 3, 4400, 15),
+  dragonbracer: wear('wrist', 'Dragonsteel bracer', 'bracers', 4, 10500, 19),
+  leggings: wear('legs', 'Leather leggings', 'leggings', 1, 25, 1),
+  chainleggings: wear('legs', 'Chain leggings', 'legplates', 2, 260, 5),
+  steelleggings: wear('legs', 'Steel leggings', 'legplates', 3, 1300, 11),
+  yasleggings: wear('legs', 'Yasnaki leggings', 'legplates', 5, 4800, 15),
+  dragonleggings: wear('legs', 'Dragonsteel leggings', 'legplates', 7, 11500, 19),
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
+  // Rings of one power each, in four grades: see makeRing. Their price goes by their strength.
+  strring: wear('ring', 'Strength ring', 'ring', 0, 0, 1, { rare: true, power: 'str', short: 'Str' }),
+  dexring: wear('ring', 'Dexterity ring', 'ring', 0, 0, 1, { rare: true, power: 'dex', short: 'Dex' }),
+  intring: wear('ring', 'Intelligence ring', 'ring', 0, 0, 1, { rare: true, power: 'int', short: 'Int' }),
+  wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
+  deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison.' },
@@ -124,11 +141,18 @@ export const POTIONS = {
 };
 
 export const MOD_NAMES = {
-  str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intellect', wis: 'wisdom',
-  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice',
+  str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom',
+  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice', death: '% protection from death magic and stuns',
 };
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
-export const SLOTS = { weapon: 'Weapon', shield: 'Offhand', body: 'Body', head: 'Head', hands: 'Hands', feet: 'Feet', ring: 'Ring', amulet: 'Amulet' };
+// In the order the bag shows them.
+export const SLOTS = {
+  weapon: 'Weapon', shield: 'Offhand', head: 'Head', body: 'Body', legs: 'Legs', wrist: 'Bracer', wrist2: 'Bracer',
+  hands: 'Hands', feet: 'Feet', amulet: 'Amulet', ring: 'Ring', ring2: 'Ring', ring3: 'Ring', ring4: 'Ring',
+};
+// Where a kind of thing can go, when there is more than one place for it.
+const PLACES = { wrist: ['wrist', 'wrist2'], ring: ['ring', 'ring2', 'ring3', 'ring4'] };
+export const placesFor = (item) => PLACES[info(item).slot] ?? [info(item).slot];
 
 export const info = (item) => BASES[item.base];
 export const make = (base, qty = 1) => (BASES[base].stack ? { base, qty } : { base });
@@ -136,6 +160,7 @@ export const make = (base, qty = 1) => (BASES[base].stack ? { base, qty } : { ba
 export function itemName(item) {
   const b = info(item);
   let name = item.name ?? b.name;
+  if (b.power) return `${name} ${powerOf(item)}`;
   if (!item.name && b.needsMods && item.mods) name += ` of ${MOD_NAMES[Object.keys(item.mods)[0]]}`;
   return item.plus ? `${name} +${item.plus}` : name;
 }
@@ -149,12 +174,15 @@ export function mods(item) {
 
 export function price(item) {
   const b = info(item);
+  // From the original: a +6 strength ring cost 6,000. ESTIMATE: the rest follow its square.
+  if (b.power) return Math.round((500 / 3) * pointsOf(item) ** 2);
   const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : 70), 0);
   return Math.round((b.price + extra) * (1 + 0.6 * (item.plus ?? 0)));
 }
 // Dik was known for selling at three times what he paid, and here every shop does.
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
-export const rarity = (item) => (item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
+export const rarity = (item) => (item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
@@ -172,6 +200,7 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
   const options = Object.entries(BASES).filter(([, b]) =>
     b.slot && !b.rare && b.level <= level + 1 && b.level >= Math.min(level - 6, 5) && (!only || only(b)));
   const [base, b] = pick(rng, options);
+  if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : 2);
   const item = { base };
   if (!b.needsMods) {
     const plus = Math.min(5, Math.floor(rng() ** 2 * (1 + level / 3) + luck));
@@ -182,10 +211,32 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
   return item;
 }
 
+// ---- rings of one power ----
+
+const POWERS = Object.keys(BASES).filter((base) => BASES[base].power);
+const DEATH = 5; // what one point is worth in a death ring, in per cent
+const pointsOf = (item) => { const { power } = info(item), n = item.mods[power]; return power === 'death' ? n / DEATH : n; };
+export const powerOf = (item) => { const { power } = info(item); return power === 'death' ? `${item.mods.death}%` : `+${item.mods[power]}`; };
+// ESTIMATE: how likely each grade is, and what it gives by tier: what creatures
+// drop on the first levels, then the jewelers of Kesmai, Leng, Oakvael and Axe
+// Glacier. The remake's strength rings run from +1 over +3 and +6 to +12.
+export const ODDS = { plain: 0.5, fine: 0.3, rare: 0.15, legend: 0.05 };
+export const POINTS = { plain: [1, 2, 3, 4, 5], fine: [2, 3, 5, 6, 7], rare: [3, 5, 7, 8, 9], legend: [6, 8, 10, 11, 12] };
+
+export function makeRing(base, grade, tier) {
+  const { power } = BASES[base], n = POINTS[grade][tier];
+  return { base, grade, mods: { [power]: power === 'death' ? n * DEATH : n } };
+}
+export function randomRing(rng, tier) {
+  let roll = rng();
+  const grade = Object.keys(ODDS).find((g) => (roll -= ODDS[g]) < 0) ?? 'plain';
+  return makeRing(pick(rng, POWERS), grade, tier);
+}
+
 const STOCK = {
-  armoury: (b) => ['sword', 'dagger', 'mace'].includes(b.skill) || ['chain', 'plate', 'shield', 'helm', 'winghelm', 'gauntlet', 'greaves'].includes(b.icon),
+  armoury: (b) => ['sword', 'dagger', 'mace'].includes(b.skill) || ['chain', 'plate', 'shield', 'helm', 'winghelm', 'gauntlet', 'greaves', 'bracers', 'legplates'].includes(b.icon),
   weapons: (b) => b.slot === 'weapon',
-  hides: (b) => ['leather', 'scales', 'hood', 'gloves', 'boots'].includes(b.icon),
+  hides: (b) => ['leather', 'scales', 'hood', 'gloves', 'boots', 'bracer', 'leggings'].includes(b.icon),
   bows: (b) => b.skill === 'bow' || b.skill === 'staff' || b.icon === 'robe',
   jewels: (b) => b.needsMods,
 };
