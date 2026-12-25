@@ -59,7 +59,7 @@ export const PORTALS = [
   { id: 'town', name: 'Town square', at: [30, 17] },
   { id: 'temple', name: 'The Leng portal room', at: [66, 78], to: 'amber' },
   { id: 'ice', name: 'The Axe Glacier portal room', at: [92, 78] },
-  { id: 'grove', name: 'The Oakvael portal room', at: [114, 54] },
+  { id: 'grove', name: 'The Oakvael portal room', at: [114, 54], to: 'oakstones' },
   { id: 'stones', name: 'Stonehenge', at: [128, 27] },
   // The way below, in the middle of the graveyard as in the original. It leads
   // only there. The ring at the other end is new, so that anyone can leave.
@@ -244,6 +244,7 @@ for (const { list } of Object.values(BOUNTIES)) for (const q of list) {
 }
 
 LINKS.push(...parts.links);
+FALLS.push(...parts.falls);
 NPCS.push(...parts.npcs);
 CRITTERS.push(...parts.critters);
 SPAWNS.push(...parts.spawns);

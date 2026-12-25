@@ -438,7 +438,7 @@ test('the Trog has a stair that works both ways, and a rope that leads up', real
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
-    const ways = LINKS.filter(([a]) => a[0] >= 15 && a[0] <= 18 && a[1] >= 78);
+    const ways = LINKS.filter(([a]) => a[0] >= 15 && a[0] <= 18 && a[1] >= 78 && a[1] <= 85);
     assert.equal(ways.length, 2);
     for (const cell of ways.flatMap(([a, b]) => [a, b])) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
     assert.ok(reach(world).has(world.key(...at)), `by ${only[1]}`);
@@ -476,21 +476,23 @@ test('stairs are walked over, and taken only when asked', real, () => {
 });
 
 test('open air drops the hero, hurt and stunned, unless something breaks the fall', real, () => {
-  for (const { at: [x, y], to } of FALLS) for (const soft of [null, 'boots', 'spell']) {
+  for (const { at: [x, y], to, floors } of FALLS) for (const soft of [null, 'boots', 'spell']) {
     const world = createWorld(load());
     const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
-    gainXp(hero, 1e5);
+    hero.boon = 500; // enough to live through five floors
     refresh(hero);
     hero.hp = hero.maxHp;
     if (soft === 'boots') { hero.gear.feet = make('featherboots'); refresh(hero); }
     if (soft === 'spell') hero.status.feather = 60;
     const game = createGame(world, hero, { populate: false });
-    const [dx, dy] = DIRS.find(([a, b]) => world.canStep(x, y, a, b) && !world.at(x + a, y + b).air);
+    const way = DIRS.find(([a, b]) => world.canStep(x, y, a, b) && !world.at(x + a, y + b).air);
+    if (!way) continue; // the middle of a wider hole
+    const [dx, dy] = way;
     travel(game, { x: x + dx, y: y + dy });
     walkTo(game, { x, y });
     run(game, 0.6);
     assert.deepEqual(game.me.to, { x: to[0], y: to[1] });
-    assert.equal(Math.round(hero.maxHp - hero.hp), soft ? 0 : 50);
+    assert.equal(Math.round(hero.maxHp - hero.hp), soft ? 0 : 50 * floors);
     run(game, 0.5, { dx: 0, dy: 1 });
     run(game, 0.5, { dx: 1, dy: 0 });
     if (!soft) {

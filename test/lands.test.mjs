@@ -80,7 +80,7 @@ test('whatever a trade asks for can be found somewhere', real, () => {
   assert.deepEqual(missing.filter((b) => !SOON.has(b)), []);
 });
 // Things that come from a land that is still to be built.
-const SOON = new Set(['silkcloth']);
+const SOON = new Set(['yetidagger']);
 
 test('each land keeps its own bounties, and death brings the hero back to its town', real, () => {
   const game = setup();
@@ -177,5 +177,14 @@ test('a bot goes to each land and brings home its first bounty', real, () => {
   for (const { id } of LANDS) {
     const r = play('fighter', 4, { hours: 0.25, lands: [id], made: true });
     assert.ok(r.game.quests[id].index > 0, id);
+  }
+});
+
+test('a teacher who turns someone away says why', () => {
+  for (const n of NPCS) {
+    if (n.only) assert.ok(n.refuse, n.name);
+    if (n.from) assert.ok(n.early, n.name);
+    if (n.upTo) assert.ok(n.beyond, n.name);
+    if (n.trade?.cls) assert.ok(n.trade.refuse, n.name);
   }
 });

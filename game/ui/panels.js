@@ -312,7 +312,9 @@ export function createPanels(root, art, maps, hooks) {
       if (id === 'town') return 'Safe';
       if (id === 'under') return 'The underworld. Safe in the temple, monsters of level 8 to 12 outside it';
       if (id === 'grave') return 'Kesmai, in the wild east of the island';
-      const level = levelAt(x, y), beyond = !!LEVELS[level].land;
+      const beyond = !!LEVELS[levelAt(x, y)].land;
+      // A town with no creatures of its own speaks for the level right below it.
+      const level = beyond && town ? SPAWNS.map((s) => levelAt(s.box[0], s.box[1])).find((l) => LEVELS[l].land === LEVELS[levelAt(x, y)].land) : levelAt(x, y);
       const near = SPAWNS.filter(({ box: [x0, y0, x1, y1], water }) => !water && (beyond ? levelAt(x0, y0) === level : x >= x0 && x <= x1 && y >= y0 && y <= y1));
       const levels = near.flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level));
       if (town) return `Safe. Outside it, monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;

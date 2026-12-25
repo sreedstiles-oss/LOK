@@ -5,7 +5,7 @@ import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
-import { actAt, attack, attackNearest, climb, createGame, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
+import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
 import { BOUNTIES, PORTALS } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
@@ -105,7 +105,7 @@ function start(art, revived) {
   function teach() {
     while (lesson !== null && lesson < LESSONS.length && LESSONS[lesson][1]()) lesson++;
     if (lesson !== null && lesson >= LESSONS.length) lesson = null;
-    hud.guide(lesson === null || panels.open ? '' : LESSONS[lesson][0]);
+    hud.guide(lesson === null || panels.open || landOf(game) !== 'kesmai' ? '' : LESSONS[lesson][0]);
   }
 
   // ---- saving ----

@@ -52,6 +52,7 @@ export const BASES = {
   dragonstaff: weapon('Dragonsteel staff', 'staff', 'staff', 16, 27, 1.1, 12000, 19, { glow: true, blunt: true, twoHanded: true, mods: { magic: 8 } }),
   dragonbow: weapon('Dragonsteel bow', 'bow', 'bow', 19, 32, 1.2, 12500, 20, { glow: true, range: 8, twoHanded: true }),
   greataxe: weapon('Silver greataxe', 'axe', 'sword', 26, 44, 1.5, 9000, 16, { silver: true, glow: true, twoHanded: true, rare: true, text: 'Silver, and it glows. Nothing in the known lands is proof against it.' }),
+  yetidagger: weapon('Brych’s misericorde', 'dagger', 'dagger', 13, 23, 0.75, 6000, 17, { glow: true, rare: true, keep: true, text: 'Brych, in the woods of Oakvael, lost it to the Yeti, and gives a knight a halberd for it.' }),
   halberd: weapon('Knight’s halberd', 'axe', 'sword', 24, 42, 1.4, 9000, 17, { glow: true, twoHanded: true, rare: true, keep: true }),
   doomcrossbow: weapon('Doom crossbow', 'crossbow', 'bow', 20, 34, 1.5, 9000, 16, { glow: true, range: 8, twoHanded: true, rare: true }),
 
