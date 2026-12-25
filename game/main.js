@@ -4,6 +4,7 @@ import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
+import { beaten } from './rules/hard.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, swapWeapons, talkTo, update, use } from './rules/sim.js';
 import { BOUNTIES, PORTALS } from './rules/places.js';
@@ -15,6 +16,10 @@ import { createTitle } from './ui/title.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('view');
+
+// How fast the world runs when the Pace slider says Normal. The seconds in the
+// rules are the world's own, so each takes 1.25 on the clock.
+const NORMAL = 0.8;
 
 const KEYS = {
   KeyW: [0, -1], ArrowUp: [0, -1], Numpad8: [0, -1],
@@ -49,7 +54,9 @@ function start(art, revived) {
   const dpr = () => window.devicePixelRatio || 1;
   // Whole screen pixels per art pixel keep the art crisp.
   const maxZoom = () => Math.ceil(3 * dpr());
-  const settings = { pace: 1, volume: 0.5, zoom: Math.max(1, Math.round(dpr() * (innerWidth < 700 ? 0.8 : 1))), ...readLocal('kesmai-settings') };
+  // `pace` was measured from a faster Normal, so what was chosen then no longer counts.
+  const { pace: _, ...chosen } = readLocal('kesmai-settings') ?? {};
+  const settings = { speed: 1, volume: 0.5, zoom: Math.max(1, Math.round(dpr() * (innerWidth < 700 ? 0.8 : 1))), ...chosen };
   settings.zoom = Math.max(1, Math.min(maxZoom(), Math.round(settings.zoom) || 1));
   setVolume(settings.volume);
 
@@ -93,6 +100,10 @@ function start(art, revived) {
     panels.begin(game);
     lesson = fresh ? 0 : null;
     if (fresh) hud.toast('The sheriff is looking for help.', `Welcome, ${game.hero.name}`);
+    // Heroes from before there was a Hard mode hear of it once.
+    const open = Object.keys(BOUNTIES).filter((land) => beaten(game, land));
+    if (open.length && !game.hero.toldOfHard) hud.toast(`Lands you’ve beaten can be made harder, for better loot: ${open.map((land) => BOUNTIES[land].name).join(', ')}. See Bounties, or any ring.`, 'Hard mode');
+    if (open.length) game.hero.toldOfHard = true;
     save(true);
   }
 
@@ -234,7 +245,7 @@ function start(art, revived) {
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a hidden tab doesn't catch up
     last = now;
     const waiting = scene === game && (panels.open || title.open);
-    const dt = waiting ? 0 : real * (game ? settings.pace : 1);
+    const dt = waiting ? 0 : real * NORMAL * (game ? settings.speed : 1);
     let dx = 0, dy = 0;
     if (playing()) {
       if (pointer) {

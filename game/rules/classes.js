@@ -1,12 +1,14 @@
 // Professions and what they can do. `level` on an ability is what opens it: the
 // class's `gate` skill where it has one, as spells did in the original, or else
-// the hero's own level. `power` multiplies the hero's magic power (spells) or
+// the hero's own level. The cooldown of one with `after` starts when its effect
+// ends. `power` multiplies the hero's magic power (spells) or
 // weapon damage (moves).
 //
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
-// left fighters with nothing but blows. A knight is a fighter with one ability
+// left fighters with nothing but blows, and a thief's parry, riposte and healing
+// in the shadows. A knight is a fighter with one ability
 // more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
@@ -15,7 +17,7 @@ const CURE = { wounds: [0.3, 0.8], text: 'Closes 30 to 80% of your wounds.' };
 const MOVES = [
   A('power', 'Heavy blow', 'heavyblow', 3, 22, 4, 'strike', { power: 2, text: 'One blow for double damage.' }),
   A('sweep', 'Sweep', 'sweep', 5, 30, 6, 'sweep', { power: 1.3, text: 'Strikes everyone next to you.' }),
-  A('bash', 'Bash', 'bash', 6, 24, 7, 'strike', { power: 1.3, stun: 2, text: 'A blow that stuns for 2 seconds.' }),
+  A('brace', 'Brace', 'brace', 6, 15, 10, 'buff', { status: 'brace', time: 1, text: 'For 1 second you take 60% less damage, and nothing can stun or push you.' }),
   A('roar', 'War cry', 'roar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
   A('wind', 'Second wind', 'heal', 9, 20, 45, 'heal', { share: 0.4, text: 'Restores 40% of your health.' }),
 ];
@@ -51,11 +53,13 @@ export const CLASSES = {
     ],
   },
   thief: {
-    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true,
+    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true, parry: 0.25,
     gate: 'magic', magicStat: 'int', start: { dagger: 3, magic: 2 }, gear: ['dagger', 'leather'],
-    text: 'Hides, strikes from the shadows, and notices secret doors.',
+    text: 'Goes unseen, heals in the shadows, and strikes out of them. Turns a quarter of all blows aside and answers them. Notices secret doors.',
     abilities: [
-      A('hide', 'Hide in shadows', 'hide', 1, 3, 9, 'buff', { status: 'hidden', time: 15, text: 'Foes lose sight of you for 15 seconds. Your first blow does triple damage.' }),
+      A('hide', 'Hide in shadows', 'hide', 1, 3, 10, 'buff', { status: 'hidden', time: 3600, after: true,
+        text: 'You go unseen until you strike. Your wounds close, running costs nothing, and your first blow does triple damage. Foes search for 6 seconds, then give up.' }),
+      A('riposte', 'Riposte', 'riposte', 2, 5, 14, 'buff', { status: 'riposte', time: 3, text: 'For 3 seconds you turn aside every blow, arrow and bolt, and strike back at whoever is next to you. Marked ground still hurts.' }),
       A('secrets', 'Find secret doors', 'secrets', 3, 4, 3, 'reveal', { range: 7, text: 'Opens every secret door within 7 squares.' }),
       A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison and breaks nets.' }),
       A('night', 'Night vision', 'night', 6, 8, 10, 'buff', { status: 'light', time: 400, text: 'You see further underground for nearly 7 minutes.' }),

@@ -148,6 +148,15 @@ button.tile:hover { background: var(--stone); }
 .grid + .action { margin-top: 12px; }
 .speech { font-size: 19px; line-height: 1.45; }
 .reward { color: var(--rare); }
+.land { border-top: 2px solid var(--timber); padding: 10px 0 4px; }
+.land .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.land .head h3 { margin: 0; }
+.land p { margin: 6px 0; }
+.switch { min-width: 84px; font-weight: 700; }
+.land.on h3, .land.on .switch { color: var(--legend); }
+.land.on .switch { border-color: var(--legend); }
+.lords { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.lords .done { color: var(--good); }
 .rows { display: grid; gap: 8px; margin-bottom: 12px; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 button.ring { text-align: left; }

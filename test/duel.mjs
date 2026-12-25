@@ -2,18 +2,19 @@
 // It says how often the hero wins, how long it takes, and how much health is
 // left. Needs the packed area. Run: node test/duel.mjs [class] [bosses] [rounds]
 // LEVEL sets the hero's level. Otherwise it is the boss's own, or 23 for the
-// lords of Axe Glacier, or `over` levels more with OVER.
+// lords of Axe Glacier, or `over` levels more with OVER. HARD=1 has the land on Hard.
 
 import { readFileSync } from 'node:fs';
 import { CLASSES } from '../game/rules/classes.js';
 import { alive, known, purse } from '../game/rules/combat.js';
+import { dire } from '../game/rules/hard.js';
 import { addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { make, makeRing } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { BOSSES } from '../game/rules/places.js';
+import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { AREA, rngFrom } from './bot.mjs';
+import { AREA, lurker, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
 
@@ -27,6 +28,7 @@ const KITS = [
   [32, 3, 'cloudplate', 'cloudshield', 'cloudhelm', 'cloudgloves', 'cloudboots', 'cloudleggings', 'cloudbracer', 'cloudbracer'],
 ];
 const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe' };
+const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale' };
 const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff'] };
 
 export function dressed(cls, level, needs) {
@@ -34,13 +36,17 @@ export function dressed(cls, level, needs) {
   const hero = createHero({ name: 'Duel', cls: cls === 'knight' ? 'fighter' : cls, stats: rollStats(cls === 'knight' ? 'fighter' : cls, rng) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
   if (cls === 'knight') hero.cls = 'knight';
-  const caster = !!CLASSES[hero.cls].magicStat, skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
+  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
-  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : ARMS[skill][tier];
+  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
   for (const base of [arm, ...kit]) {
-    if (caster && /shield/.test(base)) continue;
-    addToBag(hero, { ...make(caster ? CLOTH[base] ?? base : base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+    if ((caster || cls === 'thief') && /shield/.test(base)) continue;
+    addToBag(hero, { ...make((caster ? CLOTH[base] : cls === 'thief' && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+  }
+  // DIRE=1 is a hero who has been at it for a while: dire gear, tempered twice.
+  if (process.env.DIRE) {
+    for (const [slot, item] of Object.entries(hero.gear)) { hero.gear[slot] = dire(item, level + 2, rng); hero.gear[slot].plus += 2; }
   }
   if (level >= 20) {
     for (const base of [caster ? 'intring' : 'deathring', 'strring', 'dexring', 'wisring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); }
@@ -85,10 +91,11 @@ export function dodger(game) {
 let area = null;
 export const areaNow = () => (area ??= furnish(JSON.parse(readFileSync(AREA))));
 // The two of them, a few steps apart.
-export function meet(cls, kind, seed, level = MONSTERS[kind].level) {
+export function meet(cls, kind, seed, level = MONSTERS[kind].level, hard = false) {
+  const lair = BOSSES.find((b) => b.kind === kind);
   const world = createWorld(areaNow()), rng = rngFrom(seed), hero = dressed(cls, level, MONSTERS[kind].needs);
-  const game = createGame(world, hero, { random: rng, populate: false });
-  const { at: [hx, hy], guards } = BOSSES.find((b) => b.kind === kind), home = { x: hx, y: hy };
+  const game = createGame(world, hero, { random: rng, populate: false, hard: hard ? { [landAt(...lair.at)]: true } : {} });
+  const { at: [hx, hy], guards } = lair, home = { x: hx, y: hy };
   const boss = spawn(game, kind, home, { special: 1 });
   for (let n = 0; n < (guards?.[2] ? 0 : guards?.[1] ?? 0); n++) {
     const side = DIRS.map(([dx, dy]) => ({ x: hx + dx, y: hy + dy })).find((c) => world.open(c.x, c.y) && !game.occupied(c.x, c.y));
@@ -104,9 +111,9 @@ export function meet(cls, kind, seed, level = MONSTERS[kind].level) {
   travel(game, near[Math.floor(rng() * Math.min(6, near.length))]);
   return { game, boss };
 }
-export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
-  const about = MONSTERS[kind], { game, boss } = meet(cls, kind, seed, level), { hero } = game;
-  const away = dodger(game), start = game.time;
+export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {} } = {}) {
+  const about = MONSTERS[kind], { game, boss } = meet(cls, kind, seed, level, hard), { hero } = game;
+  const away = dodger(game), lurk = lurker(game), start = game.time;
   let input = { dx: 0, dy: 0 }, moves = 0, plan = null;
   while (alive(boss) && !game.over && game.time - start < 400) {
     const step = away();
@@ -116,11 +123,14 @@ export function duel(cls, kind, seed, { level, spy = () => {} } = {}) {
       if (cure && share < (cure.ward ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
       else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
       else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
+      const out = lurk();
+      if (out) { input = step ?? out; update(game, 1 / 20, input); game.events.length = 0; continue; }
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
-          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide') continue;
+          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
+          if (a.id === 'brace' && !worthBracing(game)) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;
           use(game, a);

@@ -15,7 +15,8 @@ Convert the original data (below), then:
     python3 -m http.server -d game               # then open localhost:8000
 
 The keys are listed in the game's menu. The Pace slider there sets the speed of
-the whole world.
+the whole world. Its Normal is `NORMAL` in `game/main.js`, 80% of the seconds the
+rules count in: 125% on the slider is one second for one second.
 
 - `game/rules/` is the game itself. It never touches the page, so it also runs
   under Node. `places.js` holds the stairs, townsfolk, spawns, bosses and
@@ -156,6 +157,31 @@ Tempering potions are new too: bosses have one half of the time, and one in fift
 other creatures does, unless it is more than eight levels below the hero. One potion makes a
 weapon or a piece of armour +1 better, or raises one power of a ring or an amulet.
 A thing takes five. The numbers are in `game/rules/loot.js`.
+
+A thief goes unseen with Hide in shadows until they strike, as in the original,
+where it had no time limit. New here: it works anywhere, not only beside a wall, and
+hides them from those next to them too. Foes search where they last saw the thief, and
+after six seconds go home and heal. Meanwhile the thief's wounds close and running is
+free. The next blow does triple damage, and only then does the cooldown begin. Also new:
+a thief parries a quarter of the blows struck up close and answers each, and Riposte
+does so with everything aimed at them for three seconds. Marked ground hurts all the
+same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js` and the
+thief's entry in `classes.js`.
+
+Fighters and knights can brace (new): for one second they take 60% less damage
+and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
+
+A land whose last lord has fallen can be put on Hard, and back, from Bounties or
+any ring, though not from the wild of that same land. All of it is new
+(`game/rules/hard.js`). Its creatures rise to the hero's level: the last lord is
+two levels above the hero, and the others keep half their distance to it. They
+keep up as the hero grows. The lords last longer, pause less, change sooner and
+know one move more (`LEARNED` in `bosses.js`). Each leaves a tempering potion
+every time, and its find is dire: as good as gear of the lord's new level would
+be, and fit for ten potions instead of five. A lord killed on Hard stays dead
+there for its usual time, but not off it, and the other way round.
+`HARD=1 LEVEL=35 node test/duel.mjs knight dragon,lucy 10` fights them so, and
+`DIRE=1` puts the hero in dire gear.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter with one ability more, the vow, instead of

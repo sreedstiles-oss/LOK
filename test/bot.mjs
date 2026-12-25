@@ -4,7 +4,7 @@
 // in front, as in only,leng, a hero who has just killed Daisy is made up for it.
 
 import { existsSync, readFileSync } from 'node:fs';
-import { createWorld, distance, furnish } from '../game/rules/world.js';
+import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
@@ -25,10 +25,43 @@ export function rngFrom(seed) {
   };
 }
 
+// How a thief lives: hides when it goes badly, keeps away from everyone while the
+// wounds close, and strikes from the shadows before they give up looking.
+// Returns which way to go, or null when it is time to fight.
+export function lurker(game) {
+  const { hero, me, world } = game;
+  let since = 0;
+  return () => {
+    const hide = known(hero).find((a) => a.status === 'hidden');
+    const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 9);
+    if (!hide || !hunters.length || hunters.some((m) => MONSTERS[m.kind].sniffs)) return null;
+    if (!hero.status.hidden) {
+      if (hero.hp > hero.maxHp * 0.55 || hero.cooldowns.hide > 0 || hero.mp < hide.cost || me.stun > 0) return null;
+      use(game, hide);
+      since = game.time;
+    }
+    if (hero.hp > hero.maxHp * 0.92 || game.time - since > 5) return null;
+    game.order = null;
+    const room = (x, y) => Math.min(...hunters.map((m) => Math.hypot(m.to.x - x, m.to.y - y)));
+    let best = { dx: 0, dy: 0, far: room(me.to.x, me.to.y) };
+    for (const [dx, dy] of DIRS) {
+      const x = me.to.x + dx, y = me.to.y + dy, t = world.at(x, y);
+      if (!world.canStep(me.to.x, me.to.y, dx, dy) || t.water || t.air || t.fire || t.lava || t.door || game.occupied(x, y)
+          || game.zones.some((z) => z.cells.some((c) => c.x === x && c.y === y))) continue;
+      if (room(x, y) > best.far) best = { dx, dy, far: room(x, y) };
+    }
+    return { dx: best.dx, dy: best.dy, run: true };
+  };
+}
+
 class OutOfTime extends Error {}
 
 export const AREA = new URL('../game/area/area.json', import.meta.url);
 export const hasArea = () => existsSync(AREA);
+
+// When it pays to brace: a blow is about to land here, or things look bad up close.
+export const worthBracing = ({ hero, me, zones, monsters }) => zones.some((z) => z.left > 0 && z.left < 0.8 && z.cells.some((c) => c.x === me.to.x && c.y === me.to.y))
+  || (hero.hp < hero.maxHp * 0.5 && monsters.some((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 1));
 
 export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy, lands = [], made } = {}) {
   const rng = rngFrom(seed);
@@ -38,7 +71,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   const game = createGame(world, hero, { random: rng });
   const stats = { deaths: 0, kills: {}, quests: [], levels: [] };
   const onKill = game.onKill;
-  game.onKill = (k) => { stats.kills[k] = (stats.kills[k] ?? 0) + 1; onKill(k); };
+  game.onKill = (k, m) => { stats.kills[k] = (stats.kills[k] ?? 0) + 1; onKill(k, m); };
 
   const minutes = () => (game.time / 60).toFixed(1);
   const tick = (n = 1, input = { dx: 0, dy: 0 }) => {
@@ -112,6 +145,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     }
     return best;
   };
+  const lurk = lurker(game);
   const fight = () => {
     const near = foes(game).filter((m) => m.state === 'hunt' || distance(m.to, game.me.to) <= 6);
     if (!near.length) return false;
@@ -119,13 +153,17 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     const give = game.time + 60;
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
+      const out = lurk();
+      if (out) { if (!tick(2, dodge() ?? out)) return 'died'; continue; }
       // A king's spectres go first: they keep him from harm.
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
         if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
+        if (a.id === 'brace' && !worthBracing(game)) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
+        if (a.id === 'riposte' && distance(m.to, game.me.to) > 2) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;
         if (a.look === 'fire' && MONSTERS[m.kind].fireproof) continue;
         if (a.cost > hero[purse(hero)] * 0.7) continue;

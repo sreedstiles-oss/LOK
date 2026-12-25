@@ -6,17 +6,20 @@
 // ESTIMATE: every chance and limit here.
 
 import { classOf, canHold, canWear, refresh, skillLevel, takeFromBag } from './hero.js';
+import { dire } from './hard.js';
 import { DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
 import { NPCS } from './places.js';
 
 export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere
-export const TEMPER = { boss: 0.5, other: 0.02, below: 8, most: 5 }; // `below`: creatures further than this below the hero never have one
+export const TEMPER = { boss: 0.5, other: 0.02, below: 8, most: 5, dire: 10, hard: { boss: 1, other: 0.04 } }; // `below`: creatures further than this below the hero never have one
 
 const between = (rng, min, max) => min + rng() * (max - min);
+export const mostFor = (item) => (item.dire ? TEMPER.dire : TEMPER.most);
+const DIRE = 0.2; // how much of the gear that lesser creatures leave on Hard is dire
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 
 const things = (hero) => [...hero.bag, ...(hero.locker ?? []), ...Object.values(hero.gear), ...Object.values(hero.spare ?? {})].filter(Boolean);
-const owned = (hero, base) => things(hero).filter((i) => i.base === base).reduce((n, i) => n + (i.qty ?? 1), 0);
+const owned = (hero, base) => things(hero).filter((i) => i.base === base && !i.dire).reduce((n, i) => n + (i.qty ?? 1), 0);
 
 // The trades that take things from bosses, those of Kesmai included.
 const TRADES = [
@@ -43,22 +46,22 @@ export function suits(hero, item) {
   return hero.cls !== 'martial' && !!hero.skills[b.skill] && skillLevel(hero, b.skill) >= best / 2;
 }
 // A second crown is of no use. A second ring is.
-const spare = (hero, item) => (item.name || info(item).rare) && things(hero).filter((i) => i.base === item.base && i.name === item.name).length >= (info(item).offhand ? 2 : placesFor(item).length);
+const spare = (hero, item, hard) => (item.name || info(item).rare) && things(hero).filter((i) => i.base === item.base && i.name === item.name && !!i.dire === !!hard).length >= (info(item).offhand ? 2 : placesFor(item).length);
 
 const typeOf = (item) => info(item).slot ?? (info(item).use ? 'potion' : 'treasure');
 const TYPES = ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring'];
 
-function ownFind(hero, rng, list) {
-  const good = (item) => suits(hero, item) && !spare(hero, item) && typeOf(item) !== hero.lastFind;
+function ownFind(hero, rng, list, hard) {
+  const good = (item) => suits(hero, item) && !spare(hero, item, hard) && typeOf(item) !== hero.lastFind;
   const options = list.map((l) => (l.choice ?? [l]).filter(good)).filter((l) => l.length);
   return options.length ? structuredClone(pick(rng, pick(rng, options))) : null;
 }
-function anyFind(hero, rng, level) {
+function anyFind(hero, rng, level, luck = 2) {
   // Each type is as likely as the next, however many things there are of it.
   for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
     const only = (b) => b.slot === type && (b.needsMods || b.level >= level - 8);
     for (let n = 0; n < 12; n++) {
-      const item = randomGear(rng, level, { luck: 2, only });
+      const item = randomGear(rng, level, { luck, only });
       if (item && suits(hero, item)) return item;
     }
   }
@@ -67,7 +70,7 @@ function anyFind(hero, rng, level) {
 
 // What `kind` leaves, as entries for game.loot.
 export function spoils({ hero, rng }, kind) {
-  const { level } = kind, out = [];
+  const { level } = kind, out = [], odds = kind.hard ? TEMPER.hard : TEMPER;
   const item = (i) => out.push({ item: i });
   if (kind.boss) {
     out.push({ gold: Math.round(level * 25 * between(rng, 0.8, 1.2)) });
@@ -76,17 +79,18 @@ export function spoils({ hero, rng }, kind) {
       if (wanted(hero, l.base)) { item(structuredClone(l)); return false; }
       return !!info(l).slot; // gear that no trade waits for is a find like any other
     });
-    const find = (rng() < OWN && ownFind(hero, rng, list)) || anyFind(hero, rng, level + 2);
-    if (find) { hero.lastFind = typeOf(find); item(find); }
-    if (rng() < TEMPER.boss) item(make('temper'));
+    const own = rng() < OWN ? ownFind(hero, rng, list, kind.hard) : null;
+    const find = own ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2);
+    if (find) { hero.lastFind = typeOf(find); item(kind.hard ? dire(find, level + 1, rng, own ? kind.was : level) : find); }
+    if (rng() < odds.boss) item(make('temper'));
   } else {
     if (rng() < 0.65) out.push({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
-    if (rng() < 0.13) item(randomGear(rng, level));
+    if (rng() < 0.13) { const found = randomGear(rng, level); item(kind.hard && rng() < DIRE ? dire(found, level, rng) : found); }
     if (rng() < 0.03) item(make('recall'));
     if (level >= 7 && rng() < 0.03) item(make('ore'));
     if (kind.poison && rng() < 0.2) item(make('antidote'));
     if (kind.treasure && rng() < (kind.odds ?? 0.1)) item(make(kind.treasure));
-    if (level >= hero.level - TEMPER.below && rng() < TEMPER.other) item(make('temper'));
+    if (level >= hero.level - TEMPER.below && rng() < odds.other) item(make('temper'));
   }
   return out;
 }
@@ -101,7 +105,7 @@ const JEWELS = ['ring', 'amulet'];
 // have the one +, which has no name.
 export function raises(item) {
   const b = info(item);
-  if (!b.slot || (item.tempered ?? 0) >= TEMPER.most) return [];
+  if (!b.slot || (item.tempered ?? 0) >= mostFor(item)) return [];
   if (!JEWELS.includes(b.slot)) return [[null, 1]];
   return Object.keys(mods(item)).map((k) => [k, STEP[k] ?? 1]);
 }
@@ -114,7 +118,7 @@ export function temper(game, item, power = null) {
   const potion = hero.bag.find((i) => i.base === 'temper');
   if (!potion) return 'You have no tempering potion.';
   if (!carries(hero, item)) return 'You don’t have that with you.';
-  if (info(item).slot && (item.tempered ?? 0) >= TEMPER.most) return `It has taken ${TEMPER.most} potions, and takes no more.`;
+  if (info(item).slot && (item.tempered ?? 0) >= mostFor(item)) return `It has taken ${mostFor(item)} potions, and takes no more.`;
   const raise = raises(item).find(([k]) => k === power);
   if (!raise) return 'The potion does nothing for that.';
   takeFromBag(hero, potion);
