@@ -100,7 +100,7 @@ export function createPanels(root, art, maps, hooks) {
       class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''}`, 'aria-label': itemName(item), title: itemName(item),
       onclick: () => { onpick(item); redo(); }, ondblclick: ondouble && (() => ondouble(item)),
     }, icon(info(item).icon), item.qty > 1 ? el('span', { class: 'count' }, String(item.qty)) : null, item.plus ? el('span', { class: 'plus' }, `+${item.plus}`) : null,
-      info(item).power ? el('span', { class: 'power' }, `${info(item).short} ${powerOf(item)}`) : null);
+      info(item).power ? el('span', { class: 'power' }, `${info(item).short} ${powerOf(item).replace('%', '')}`) : null);
   }
   function details(actions, empty) {
     if (!chosen) return el('div', { class: 'details' }, el('p', { class: 'dim' }, empty));

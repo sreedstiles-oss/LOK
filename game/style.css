@@ -233,6 +233,7 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .grid, .worn { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .worn { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .worn .tile { aspect-ratio: 1.2; padding: 4px; }
+  .power { left: 2px; font-size: 13px; }
   .details { min-height: 0; }
   .sheet.long .atlas { width: 900px; max-height: none; }
   .board { padding: 0 14px 14px; }
