@@ -25,6 +25,13 @@ export function heroHitChance(game, m, w = game.hero.weapon) {
   return clamp(0.8 + (attackRating(hero, w) + bonus - kindOf(m).level - kindOf(m).def * 1.5) * 0.035, 0.2, 0.97);
 }
 
+// ESTIMATE: in the original, the wrong weapon did nothing at all.
+const GLANCES = 0.35;
+export const NEEDS = {
+  glow: 'It takes a weapon that glows blue, one of +3 or better, or magic.',
+  silver: 'It takes silver, or magic.',
+};
+
 // Damage from one weapon blow. `power` multiplies it.
 export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
   const { hero, rng } = game;
@@ -47,6 +54,10 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
   if (hero.status.strength) damage = damage * 1.3 + 2;
   if (kind.bones && !w.blunt && !w.silver && (w.skill === 'dagger' || w.skill === 'bow')) damage *= 0.4;
   if (kind.undead && w.silver) damage *= 1.4;
+  if (kind.needs && !w[kind.needs]) {
+    damage *= GLANCES;
+    if (!(m.told > game.time)) { m.told = game.time + 8; say(game, `Your ${w.name.toLowerCase()} barely bites. ${NEEDS[kind.needs]}`, 'bad'); }
+  }
   const big = rng() < 0.06;
   if (big) damage *= 1.8;
   if (hero.status.venom) m.poison = { dps: 1 + hero.level * 0.8, left: 6 };
@@ -136,7 +147,7 @@ function kill(game, m) {
     if (rng() < 0.03) drop({ item: make('recall') });
     if (level >= 7 && rng() < 0.03) drop({ item: make('ore') });
     if (kind.poison && rng() < 0.2) drop({ item: make('antidote') });
-    if (kind.treasure && rng() < 0.1) drop({ item: make(kind.treasure) });
+    if (kind.treasure && rng() < (kind.odds ?? 0.1)) drop({ item: make(kind.treasure) });
   }
   game.onKill?.(m.kind);
   if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });

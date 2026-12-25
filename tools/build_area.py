@@ -3,10 +3,11 @@
     python3 tools/build_area.py data game/area
 
 Reads map.json, terrain.json, critters.json, tiles.png and critters.png from
-the first folder. Writes area.json and atlas.png, holding only the tiles the
-map uses, plus all the critters. Needs Pillow.
+the first folder. Writes area.json and atlas.png, with all the tiles and
+critters: the lands that the game adds use many that the map doesn't. Needs Pillow.
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -41,20 +42,25 @@ def main(source, target):
     critters = json.loads((source / "critters.json").read_text())["critters"]
 
     by_id = {t["id"]: t for t in terrain}
-    by_name = {t["name"]: t["id"] for t in terrain}
+    # Some names have a space too many.
+    by_name = {" ".join(t["name"].split()): t["id"] for t in terrain}
     rows = world["rows"]
 
     # Doors need their open picture too. A secret door, once found, is drawn as
     # an ordinary open door of the same style.
-    used = {i for row in rows for stack in row for i in stack}
+    used = set(by_id)
     opens, found = {}, {}
     for i in used:
-        name = by_id[i]["name"]
+        name = " ".join(by_id[i]["name"].split())
+        hidden = re.fullmatch(r"(.*?) Wall \((horz|vert) SD\)", name)
         if name.endswith("Door (Closed)"):
             opens[i] = by_name[name.replace("(Closed)", "(Open)")]
         elif name.endswith("Wall (Secret Door)"):
             found[i] = by_name[name.replace("Wall (Secret Door)", "Door (Open)")]
-    used |= set(opens.values()) | set(found.values())
+        elif hidden:
+            style, way = hidden.groups()
+            style = "Skull Wall" if style == "Skull" else style
+            found[i] = by_name[f"{'H' if way == 'horz' else 'V'} Secret {style} Door (Open)"]
 
     tile_sheet = Image.open(source / "tiles.png").convert("RGBA")
     critter_sheet = Image.open(source / "critters.png").convert("RGBA")

@@ -6,7 +6,8 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 
 A single-player game for the browser, in real time instead of rounds: the
 original's six professions, its townsfolk and monsters where it had them, four
-dungeon levels, the Trog, Ydnac and Daisy the dragon. The world waits while a panel is open, and the game saves by itself.
+dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie three more
+lands: Leng, Oakvael and Axe Glacier. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
 
@@ -18,7 +19,8 @@ the whole world.
 
 - `game/rules/` is the game itself. It never touches the page, so it also runs
   under Node. `places.js` holds the stairs, townsfolk, spawns, bosses and
-  bounties; `monsters.js`, `items.js` and `classes.js` hold the numbers.
+  bounties; `monsters.js`, `items.js` and `classes.js` hold the numbers. Each of
+  the other lands has a file in `lands/`.
 - `game/render.js` draws the world, `game/ui/` is everything over it, and
   `game/main.js` connects input, the clock and saving.
 
@@ -45,7 +47,7 @@ remake's wiki, which may differ from the original.
 Two things are new, not the original's: the stair between dungeon level 2 and
 the Trog's cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
-they join up with the one in town. The tiles for both are laid over the map by
+they join up with the ones in the towns, and still lead to those lands too. The tiles for both are laid over the map by
 `furnish` in `game/rules/world.js`.
 
 The underworld is a place to visit, not a punishment. In the original, heroes
@@ -56,13 +58,39 @@ graveyard. Its creatures, its places and the ice dragon in its far corner are
 from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its map
 (`game/rules/underworld.js`), levels, health and treasure are new.
 
+### The other lands
+
+| Land | Levels of what lives there | Bounties from | Ends with |
+| --- | --- | --- | --- |
+| Leng | 9 to 19 | the queen | Vlad |
+| Oakvael | 14 to 22 | the sheriff in the trees | Wendy |
+| Axe Glacier | 16 to 25 | Mother Phyliss | Mama |
+
+The original files hold no map of these lands, so every map is new, drawn with
+the original's tiles after what the wiki and the guides say about each place.
+From those sources: the places and how they join up, the townsfolk and where
+they live, which creatures are where, the bosses, what weapon each boss takes,
+most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
+Vulcan), the ice that burns bare feet, and the holes in the woods of Oakvael.
+New: the thirty bounties, all levels and numbers, the two sets of gear named
+Yasnaki and dragonsteel, and the teleporters in the towns. Made simpler: the
+right weapon is never the only way (others do about a third of the damage), prisoners walk
+home by themselves, the Reptile Pit is open to everyone, and no forge or gate
+asks for a ring, an axe or the right hour. Left out: Oakvael's black fog.
+
+A level is painted by the calls in its land's file (`lands/draw.js` has the
+brushes), the same way each time. `lands/index.js` lays the levels out below the
+underworld. New lands go at the end of its list, and a plan keeps its size, or
+old saves lose their place.
+
 Stairs, ropes and pits are taken with a button that shows while the hero stands
 on one, or the E key. Walking over them does nothing.
 
 Open air drops whoever steps into it one level down, for 50 damage and a
-3-second stun. It has a red edge, routes lead around it, and only two of its
-squares can be reached: in the Trog's cave, over the rope, and at the ledge of
-the locker room, over the town. The thieves' Feather Fall and the feather fall
+3-second stun. It has a red edge, and routes lead around it. In Kesmai only two
+of its squares can be reached: in the Trog's cave, over the rope, and at the
+ledge of the locker room, over the town. Oakvael's holes drop up to five levels,
+at 50 damage each. The thieves' Feather Fall and the feather fall
 boots, both the original's, make it a soft landing. The tanner sells the boots.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
@@ -80,7 +108,8 @@ converts them.
 
 `node --test` checks the rules. Tests that need the real map are skipped until
 `game/area` is built. `node test/bot.mjs wizard 1` plays the whole game by
-itself, to check that it can be finished after a change in balance.
+itself, to check that it can be finished after a change in balance, and
+`node test/bot.mjs wizard 1 only,leng,oakvael,axe` plays the other lands.
 
 Icons are from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and
 others, under CC BY 3.0. `tools/build_icons.mjs` packs them.

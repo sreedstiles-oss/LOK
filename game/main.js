@@ -5,8 +5,8 @@ import { createRenderer } from './render.js';
 import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
-import { actAt, attack, attackNearest, climb, createGame, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
-import { PORTALS } from './rules/places.js';
+import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, talkTo, update, use } from './rules/sim.js';
+import { BOUNTIES, PORTALS } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
 import { createMaps } from './ui/map.js';
@@ -105,7 +105,7 @@ function start(art, revived) {
   function teach() {
     while (lesson !== null && lesson < LESSONS.length && LESSONS[lesson][1]()) lesson++;
     if (lesson !== null && lesson >= LESSONS.length) lesson = null;
-    hud.guide(lesson === null || panels.open ? '' : LESSONS[lesson][0]);
+    hud.guide(lesson === null || panels.open || landOf(game) !== 'kesmai' ? '' : LESSONS[lesson][0]);
   }
 
   // ---- saving ----
@@ -220,7 +220,7 @@ function start(art, revived) {
     else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);
     else if (e.type === 'talk') { release(); panels.talk(e.npc); }
     else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
-    else if (e.type === 'travel') { release(); held.clear(); }
+    else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(game.quests[e.land].index || game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`, BOUNTIES[e.land].name); }
     else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
     else if (e.type === 'won') setTimeout(() => panels.show('won'), 2500);
   }

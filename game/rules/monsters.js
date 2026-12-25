@@ -1,7 +1,9 @@
 // Every creature is a level plus multipliers, so the whole game can be retuned
 // from `base`. Flags: undead, silver (only silver or blunt bites fully), poison,
-// ranged, magic, fast, swims, charges, unseen (until it is close), fireproof, iceproof.
-// `treasure` is what one in ten of them carries. `like` is the kind that a bounty counts it as. `proper` names take no "the".
+// ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
+// iceproof, lightningproof, stuns (when its special lands), needs ('silver' or
+// 'glow': any other weapon does a fraction of its damage. Magic always bites).
+// `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
 // Trog's experience and damage, and what the named ones carry. ESTIMATE: all
@@ -56,6 +58,84 @@ export const MONSTERS = {
   sandwyrm: M(79, 'sandwyrm', 11, { hp: 1.3, def: 1, charges: true }),
   demon: M(27, 'demon', 12, { hp: 1.2, def: 1, magic: 'fire', ranged: 5, dmg: 0.9, fireproof: true }),
 
+  // Leng. The kinds, how they fight and how many go together are the original's.
+  hyena: M(68, 'hyena', 10, { hp: 0.85, dmg: 0.85, speed: 4 }),
+  chaosduck: M(7, 'chaotic duck', 9, { hp: 0.4, dmg: 0.4, speed: 3.6 }),
+  manticora: M(48, 'manticora', 12, { hp: 1.2, poison: true, speed: 3.2 }),
+  lengcentaur: M(42, 'centaur archer', 12, { ranged: 7, dmg: 0.85, speed: 3.6, like: 'centaur' }),
+  lengshark: M(6, 'lake shark', 12, { swims: 'only', speed: 4, like: 'shark' }),
+  hobveteran: M(20, 'hobgoblin veteran', 12, { hp: 0.95, opens: true, like: 'hobgoblin' }),
+  bonesoldier: M(10, 'skeleton soldier', 12, { hp: 0.9, bones: true, like: 'skeleton', ...undead }),
+  cliffgriffin: M(23, 'war griffin', 13, { hp: 1.05, swims: true, speed: 4.2, like: 'griffin' }),
+  lengtiger: M(16, 'mountain tiger', 13, { hp: 0.95, speed: 4.2, like: 'tiger' }),
+  berserker: M(204, 'berserker', 13, { hp: 0.95, opens: true, speed: 3 }),
+  berserkarcher: M(100, 'berserker archer', 13, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'berserker' }),
+  sorcerer: M(205, 'guild sorcerer', 13, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 6, opens: true }),
+  guildwraith: M(11, 'guild wraith', 13, { speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
+  lengspectre: M(13, 'pale spectre', 14, { unseen: true, magic: 'curse', ranged: 6, dmg: 0.85, hp: 0.9, like: 'spectre', ...undead }),
+  ninja: M(51, 'ninja', 13, { hp: 0.85, charges: true, opens: true, speed: 3.8, interval: 1.2, dmg: 0.8 }),
+  statue: M(84, 'crypt statue', 14, { hp: 1.8, dmg: 1.2, def: 2, ranged: 2, interval: 2, speed: 1.6 }),
+  stunbull: M(26, 'great minotaur', 14, { hp: 1.3, dmg: 1.1, charges: true, special: 'slam', stuns: 1, opens: true, like: 'minotaur' }),
+  lich: M(53, 'lich', 14, { hp: 1.1, magic: 'ice', ranged: 7, dmg: 0.95, ...undead }),
+  towersalamander: M(22, 'tower salamander', 15, { fireproof: true, magic: 'fire', ranged: 5, dmg: 0.85, special: 'storm', like: 'salamander' }),
+  greatwyrm: M(55, 'wyrm', 16, { hp: 2.2, dmg: 1.2, def: 1, magic: 'fire', ranged: 5 }),
+
+  // Oakvael. The kinds and where they live are the original's.
+  oakboar: M(3, 'great boar', 14, { hp: 0.8, dmg: 0.8, speed: 3.6, charges: true, like: 'boar' }),
+  oakbear: M(24, 'oak bear', 15, { hp: 1.4, dmg: 1.15, like: 'bear' }),
+  oakgriffin: M(23, 'forest griffin', 15, { swims: true, speed: 4.2, like: 'griffin' }),
+  orcsentry: M(9, 'orc sentry', 15, { hp: 1.05, opens: true, like: 'orc' }),
+  orcarcher: M(9, 'orc archer', 15, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'orc' }),
+  cityspider: M(25, 'great spider', 15, { hp: 0.8, dmg: 0.8, poison: true, speed: 3.6, like: 'spider' }),
+  scorpion: M(52, 'scorpion', 16, { hp: 1.1, dmg: 0.95, def: 1, poison: true }),
+  viper: M(8, 'viper', 15, { hp: 0.7, dmg: 0.8, poison: true, speed: 4, like: 'cobra' }),
+  cityrat: M(75, 'tomb rat', 14, { hp: 0.55, dmg: 0.6, speed: 3.8, like: 'rat' }),
+  cavernhob: M(20, 'cavern hobgoblin', 16, { hp: 0.95, opens: true, like: 'hobgoblin' }),
+  cavernmage: M(20, 'hobgoblin mage', 17, { hp: 0.75, dmg: 0.9, magic: 'ice', ranged: 6, opens: true }),
+  caverntroll: M(21, 'cavern troll', 17, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
+  cavernspectre: M(13, 'cavern spectre', 17, { magic: 'curse', ranged: 6, dmg: 0.85, hp: 0.9, like: 'spectre', ...undead }),
+  wildwyrm: M(55, 'wilderness wyrm', 18, { hp: 1.6, dmg: 1.2, def: 1, needs: 'silver', like: 'greatwyrm' }),
+  seasnake: M(183, 'sea snake', 17, { hp: 0.9, dmg: 0.9, swims: 'only', poison: true, speed: 4 }),
+  seasorcerer: M(205, 'sorcerer of the sea', 18, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'sorcerer' }),
+  seathaum: M(206, 'dark thaumaturge', 18, { hp: 0.95, dmg: 0.9, magic: 'curse', ranged: 6, opens: true, like: 'sorcerer' }),
+  templetroll: M(197, 'temple troll', 18, { hp: 1.3, dmg: 1.1, def: 1, opens: true, like: 'troll' }),
+  templearcher: M(9, 'temple archer', 17, { hp: 0.8, dmg: 0.75, ranged: 7, opens: true, like: 'orc' }),
+  altarwight: M(12, 'altar wight', 18, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  altarwraith: M(11, 'altar wraith', 19, { hp: 1.1, def: 1, speed: 3.4, like: 'wraith', ...undead }),
+  altarspectre: M(13, 'altar spectre', 19, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, like: 'spectre', ...undead }),
+  altarghoul: M(19, 'altar ghoul', 19, { poison: true, speed: 3.4, hp: 1.1, like: 'ghoul', ...undead }),
+  altarlich: M(53, 'altar lich', 20, { hp: 1.1, magic: 'ice', ranged: 7, dmg: 0.9, like: 'lich', ...undead }),
+  banshee: M(62, 'banshee', 18, { hp: 0.45, dmg: 0.65, magic: 'curse', ranged: 7, speed: 3.6, ...undead }),
+  stalker: M(83, 'stalker', 19, { unseen: true, speed: 3.8, dmg: 1.05 }),
+  pitbull: M(26, 'pit minotaur', 19, { hp: 1.3, dmg: 1.1, charges: true, special: 'slam', stuns: 0.8, opens: true, like: 'minotaur' }),
+  pitserpent: M(183, 'pit serpent', 19, { hp: 1.1, poison: true, speed: 3.4 }),
+
+  // Axe Glacier. The kinds and where they live are the original's.
+  icegoblin: M(209, 'glacier goblin', 16, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
+  iceorc: M(9, 'glacier orc', 17, { hp: 1.05, opens: true, like: 'orc' }),
+  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  icewyvern: M(17, 'snow wyvern', 18, { def: 2, speed: 3.6, like: 'wyvern' }),
+  icewraith: M(11, 'frozen wraith', 18, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
+  snowwolf: M(5, 'snow wolf', 18, { hp: 0.75, dmg: 0.8, speed: 4.2, like: 'wolf' }),
+  icehob: M(20, 'glacier hobgoblin', 18, { opens: true, like: 'hobgoblin' }),
+  icelizard: M(70, 'ice lizard', 19, { hp: 1.1, dmg: 0.9, magic: 'ice', ranged: 5, iceproof: true }),
+  giantaxe: M(101, 'giant’s axeman', 19, { opens: true }),
+  gianthand: M(187, 'giant’s wrestler', 19, { hp: 0.9, dmg: 0.85, interval: 1.2, speed: 3.6, opens: true }),
+  giantmage: M(205, 'giant’s sorcerer', 19, { hp: 0.8, dmg: 0.9, magic: 'ice', ranged: 7, opens: true, like: 'sorcerer' }),
+  ogre: M(71, 'ogre', 20, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true }),
+  rockworm: M(77, 'rockworm', 20, { hp: 1.4, dmg: 1.05, def: 2, speed: 2.2, treasure: 'ore', odds: 0.4 }),
+  icespectre: M(13, 'frozen spectre', 20, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, like: 'spectre', ...undead }),
+  icegargoyle: M(18, 'ice gargoyle', 20, { def: 2, hp: 0.9, poison: true, speed: 4, like: 'gargoyle' }),
+  darkpriest: M(206, 'priest of Asmodeus', 20, { hp: 0.95, magic: 'curse', ranged: 6, dmg: 0.9, opens: true }),
+  stormhand: M(187, 'follower of lightning', 21, { hp: 0.9, dmg: 1.05, interval: 1.1, speed: 4.4, magic: 'lightning', lightningproof: true, opens: true }),
+  yaswarrior: M(204, 'Yasnaki warrior', 21, { hp: 1.1, opens: true, speed: 3 }),
+  yasmage: M(205, 'Yasnaki mage', 21, { hp: 0.85, dmg: 0.95, magic: 'fire', ranged: 7, opens: true, like: 'yaswarrior' }),
+  yasassassin: M(207, 'Yasnaki assassin', 22, { hp: 0.9, dmg: 1.15, unseen: true, speed: 3.8, opens: true, like: 'yaswarrior' }),
+  doomdemon: M(27, 'demon of Doom', 22, { hp: 1.3, def: 1, magic: 'fire', ranged: 5, dmg: 0.95, fireproof: true, like: 'demon' }),
+  doomknight: M(123, 'fallen knight', 22, { hp: 1.2, def: 2, opens: true }),
+  icepresence: M(66, 'presence of ice', 22, { hp: 1.4, needs: 'glow', magic: 'ice', ranged: 6, dmg: 0.95, iceproof: true, speed: 2 }),
+  giantbear: M(24, 'giant bear', 23, { hp: 1.8, dmg: 1.3, like: 'bear' }),
+
   // 'choice' is one of a list. What they drop follows the original's lists.
   trog: M(57, 'Trog', 7, { boss: true, hp: 3, dmg: 1, xp: 5000, special: 'slam', opens: true, loot: [
     { base: 'ytrill', qty: 1 },
@@ -84,6 +164,73 @@ export const MONSTERS = {
     { base: 'ring', name: 'Fire and ice ring', mods: { fire: 40, hp: 20 } },
   ] }),
 };
+
+// The lords of the other lands. From the original: where each lies, how it
+// fights, what weapon it takes, and most of what it carries.
+Object.assign(MONSTERS, {
+  bridgetroll: M(21, 'bridge troll', 13, { boss: true, hp: 3, dmg: 1.15, special: 'slam', loot: [{ choice: [{ base: 'greatsword', plus: 4 }, { base: 'flail', plus: 3 }, { base: 'platedshield', plus: 4 }] }] }),
+  sandserpent: M(58, 'sand serpent', 14, { boss: true, hp: 5, dmg: 1.25, needs: 'glow', special: 'slam', stuns: 1.2, speed: 3, loot: [
+    { base: 'ring', name: 'Shield ring', mods: { ac: 4 } }, { base: 'silverdagger', plus: 3 },
+  ] }),
+  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 5, dmg: 1.1, charges: true, opens: true, speed: 4.2, interval: 1.1, special: 'slam', loot: [
+    { base: 'buddha', qty: 1 }, { base: 'robe', plus: 5, name: 'Kimono', mods: { dex: 2, ac: 5 } }, { choice: [{ base: 'yasgloves' }, { base: 'featherboots', plus: 5 }, { base: 'winghelm', plus: 4 }] },
+  ] }),
+  kosh: M(28, 'Kosh', 17, { proper: true, boss: true, hp: 10, dmg: 1.75, needs: 'glow', fireproof: true, swims: true, special: 'breath', speed: 4, sight: 10, loot: [
+    { base: 'featherboots', plus: 6 }, { base: 'ring', name: 'Death’s own ring', mods: { con: 3, hp: 40 } }, { base: 'yashelm', plus: 2, name: 'Night helm' }, { choice: [{ base: 'drakescale' }, { base: 'yasplate', plus: 3 }, { base: 'yasrobe', plus: 3 }] },
+  ] }),
+  lengdrake: M(87, 'Leng drake', 18, { boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.5, sight: 9, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'drakescale' }, { base: 'ring', name: 'Storm ring', mods: { str: 2, dex: 2, fire: 20 } },
+  ] }),
+  vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, special: 'storm', opens: true, speed: 3.6, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the Autocrat', mods: { str: 2, wis: 2, int: 2, hp: 30, regen: 2 } }, { choice: [{ base: 'yasshield', plus: 3 }, { base: 'yasblade', plus: 3 }, { base: 'yasdagger', plus: 3 }, { base: 'yasstaff', plus: 3 }] },
+  ] }),
+});
+
+Object.assign(MONSTERS, {
+  doomorc: M(89, 'DoomOrc', 16, { proper: true, boss: true, hp: 5, dmg: 1.15, ranged: 8, special: 'slam', stuns: 1.2, opens: true, sight: 9, loot: [
+    { base: 'doomcrossbow', plus: 2 }, { choice: [{ base: 'yashelm', plus: 2 }, { base: 'yasgloves', plus: 1 }, { base: 'yasboots', plus: 2 }] },
+  ] }),
+  cecil: M(58, 'Cecil', 18, { proper: true, boss: true, hp: 7, dmg: 1.6, needs: 'glow', poison: true, swims: true, special: 'slam', stuns: 1.4, speed: 3.6, sight: 9, loot: [
+    { base: 'ring', name: 'Serpent ring', mods: { con: 3, dex: 2, hp: 30 } }, { choice: [{ base: 'yasplate', plus: 4 }, { base: 'yasrobe', plus: 4 }, { base: 'drakescale', plus: 1 }] },
+  ] }),
+  pesclanor: M(175, 'Pesclanor', 18, { proper: true, boss: true, hp: 3, dmg: 0.95, ranged: 8, swims: true, magic: 'ice', special: 'storm', speed: 3.4, loot: [
+    { base: 'amulet', name: 'Tear of the sea', mods: { int: 3, wis: 3, mp: 40 } },
+  ] }),
+  driizalu: M(187, 'Driizalu', 18, { proper: true, boss: true, hp: 3.2, dmg: 0.95, ranged: 7, speed: 3.6, opens: true, loot: [
+    { choice: [{ base: 'yasbow', plus: 3 }, { base: 'yasgloves', plus: 3 }, { base: 'featherboots', plus: 6 }] },
+  ] }),
+  glamuzu: M(197, 'Glamuzu', 19, { proper: true, boss: true, hp: 8, dmg: 1.65, special: 'slam', stuns: 1, opens: true, loot: [
+    { base: 'ring', name: 'The other sheriff’s ring', mods: { str: 3, ac: 4, hp: 20 } }, { choice: [{ base: 'dragonmace' }, { base: 'dragonstaff' }, { base: 'dragonshield' }] },
+  ] }),
+  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 5.5, dmg: 1.4, needs: 'glow', def: 1, special: 'slam', speed: 3.2, ...undead, loot: [
+    { choice: [{ base: 'dragonhelm', plus: 1 }, { base: 'dragongloves', plus: 1 }, { base: 'dragonboots', plus: 1 }] },
+  ] }),
+  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 5, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, special: 'storm', like: 'larry', ...undead, loot: [
+    { choice: [{ base: 'dragonblade', plus: 1 }, { base: 'dragondagger', plus: 1 }, { base: 'dragonbow', plus: 1 }, { base: 'dragonstaff', plus: 1 }] },
+  ] }),
+  pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 3.6, dmg: 1.4, def: 1, needs: 'silver', special: 'slam', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
+  wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, special: 'breath', stuns: 1.2, speed: 4, sight: 9, loot: [
+    { base: 'drakescale', plus: 5, name: 'Whirlwind scale armour', mods: { con: 3, hp: 40 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Whirlwind ring', mods: { dex: 4, str: 3, hp: 30 } },
+  ] }),
+});
+
+Object.assign(MONSTERS, {
+  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 5, dmg: 1.4, needs: 'silver', speed: 4.6, special: 'slam', sight: 9, loot: [
+    { base: 'obsidianegg', qty: 1 }, { choice: [{ base: 'dragonboots', plus: 1 }, { base: 'furboots', plus: 5 }] },
+  ] }),
+  giant: M(54, 'giant', 21, { boss: true, hp: 9.5, dmg: 1.75, special: 'slam', stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
+    { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'returnhammer', plus: 5, name: 'Hammer of the law', mods: { str: 2 } }, { choice: [{ base: 'dragonmace', plus: 2 }, { base: 'dragonblade', plus: 2 }, { base: 'dragonplate', plus: 1 }] },
+  ] }),
+  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, special: 'breath', stuns: 1.6, speed: 3.4, sight: 9, loot: [
+    { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 5 }, { choice: [{ base: 'dragongloves', plus: 3 }, { base: 'dragondagger', plus: 3 }, { base: 'dragonbow', plus: 3 }, { base: 'dragonstaff', plus: 3 }] },
+  ] }),
+  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
+    { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Heart of the glacier', mods: { str: 3, con: 3, fire: 40, hp: 40 } },
+  ] }),
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 10, loot: [
+    { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8 } }, { base: 'ring', name: 'Winter’s own ring', mods: { str: 4, dex: 4, int: 4, wis: 4, fire: 40 } },
+  ] }),
+});
 
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // Whether killing one of these counts towards a bounty on `quarry`.

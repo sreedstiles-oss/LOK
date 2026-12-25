@@ -35,6 +35,28 @@ export const BASES = {
   crossbow: weapon('Heavy crossbow', 'crossbow', 'bow', 9, 20, 1.6, 1100, 10, { range: 7, twoHanded: true }),
   greatbow: weapon('Great bow', 'bow', 'bow', 11, 21, 1.2, 3000, 14, { range: 8, twoHanded: true }),
 
+  // For the lands beyond Kesmai. `glow` weapons glow blue: they bite what common
+  // steel can't, and so does anything of +3 or better (see hero.js). From the
+  // original: that such weapons were needed, the greataxe, the halberd, the doom
+  // crossbow and the gauntlets. The two sets, Yasnaki steel and dragonsteel, are new.
+  silvermace: weapon('Silver mace', 'mace', 'mace', 9, 17, 1.15, 2600, 12, { silver: true, blunt: true, rare: true }),
+  silverblade: weapon('Silver short sword', 'sword', 'sword', 7, 14, 0.95, 2400, 12, { silver: true, rare: true }),
+  yasblade: weapon('Yasnaki longsword', 'katana', 'sword', 12, 22, 1, 5200, 15, { glow: true }),
+  yasdagger: weapon('Yasnaki dagger', 'dagger', 'dagger', 10, 19, 0.75, 5000, 15, { glow: true }),
+  yasmace: weapon('Yasnaki mace', 'mace', 'mace', 13, 24, 1.15, 5200, 15, { glow: true, blunt: true }),
+  yasstaff: weapon('Yasnaki staff', 'staff', 'staff', 11, 21, 1.1, 5200, 15, { glow: true, blunt: true, twoHanded: true, mods: { magic: 5 } }),
+  yasbow: weapon('Yasnaki bow', 'bow', 'bow', 14, 25, 1.2, 5400, 16, { glow: true, range: 8, twoHanded: true }),
+  dragonblade: weapon('Dragonsteel sword', 'greatsword', 'sword', 17, 29, 1, 12000, 19, { glow: true }),
+  dragondagger: weapon('Dragonsteel dagger', 'dagger', 'dagger', 14, 25, 0.75, 11500, 19, { glow: true }),
+  dragonmace: weapon('Dragonsteel mace', 'mace', 'mace', 18, 31, 1.15, 12000, 19, { glow: true, blunt: true }),
+  dragonstaff: weapon('Dragonsteel staff', 'staff', 'staff', 16, 27, 1.1, 12000, 19, { glow: true, blunt: true, twoHanded: true, mods: { magic: 8 } }),
+  dragonbow: weapon('Dragonsteel bow', 'bow', 'bow', 19, 32, 1.2, 12500, 20, { glow: true, range: 8, twoHanded: true }),
+  greataxe: weapon('Silver greataxe', 'axe', 'sword', 26, 44, 1.5, 9000, 16, { silver: true, glow: true, twoHanded: true, rare: true, text: 'Silver, and it glows. Nothing in the known lands is proof against it.' }),
+  obsidianaxe: weapon('Obsidian axe', 'axe', 'mace', 20, 36, 1.2, 9000, 17, { range: 6, offhand: true, glow: true, rare: true, keep: true, text: 'Vulcan’s work. It comes back to the hand that threw it.' }),
+  yetidagger: weapon('Brych’s misericorde', 'dagger', 'dagger', 13, 23, 0.75, 6000, 17, { glow: true, rare: true, keep: true, text: 'Brych, in the woods of Oakvael, lost it to the Yeti, and gives a knight a halberd for it.' }),
+  halberd: weapon('Knight’s halberd', 'axe', 'sword', 24, 42, 1.4, 9000, 17, { glow: true, twoHanded: true, rare: true, keep: true }),
+  doomcrossbow: weapon('Doom crossbow', 'crossbow', 'bow', 20, 34, 1.5, 9000, 16, { glow: true, range: 8, twoHanded: true, rare: true }),
+
   robe: wear('body', 'Robe', 'robe', 1, 20, 1, { weight: 'light', mods: { mp: 5 } }),
   magerobe: wear('body', 'Mage’s robe', 'robe', 3, 400, 6, { weight: 'light', mods: { mp: 12, magic: 1 } }),
   archrobe: wear('body', 'Archmage’s robe', 'robe', 6, 2200, 12, { weight: 'light', mods: { mp: 25, magic: 2 } }),
@@ -45,19 +67,36 @@ export const BASES = {
   wyvernplate: wear('body', 'Wyvern scale armour', 'scales', 5, 320, 7, { weight: 'light' }),
   lizard: wear('body', 'Salamander scale armour', 'scales', 5, 700, 8, { weight: 'light', mods: { fire: 30 } }),
   dragonscale: wear('body', 'Dragon scale armour', 'scales', 11, 9000, 13, { weight: 'light', rare: true, mods: { fire: 50 } }),
+  griffinvest: wear('body', 'Griffin vest', 'scales', 9, 4200, 13, { weight: 'light', rare: true, mods: { dex: 1 } }),
+  yasplate: wear('body', 'Yasnaki plate', 'plate', 13, 5600, 15, { weight: 'heavy' }),
+  yasrobe: wear('body', 'Yasnaki robe', 'robe', 9, 5400, 15, { weight: 'light', mods: { mp: 40, magic: 4 } }),
+  drakescale: wear('body', 'Drake scale armour', 'scales', 14, 12000, 17, { weight: 'light', rare: true, mods: { fire: 40 } }),
+  dragonplate: wear('body', 'Dragonsteel plate', 'plate', 18, 13000, 19, { weight: 'heavy' }),
+  dragonrobe: wear('body', 'Dragonsilk robe', 'robe', 13, 12500, 19, { weight: 'light', mods: { mp: 60, magic: 6 } }),
+  wyrmhide: wear('body', 'Wyrm hide armour', 'scales', 15, 12500, 19, { weight: 'light' }),
   woodshield: wear('shield', 'Wooden shield', 'shield', 1, 25, 1),
   platedshield: wear('shield', 'Plated shield', 'shield', 2, 260, 5),
   steelshield: wear('shield', 'Steel shield', 'shield', 4, 1300, 11),
+  yasshield: wear('shield', 'Yasnaki shield', 'shield', 6, 4600, 15),
+  dragonshield: wear('shield', 'Dragonsteel shield', 'shield', 9, 11000, 19),
   cap: wear('head', 'Leather cap', 'hood', 1, 20, 1),
   helm: wear('head', 'Steel helm', 'helm', 2, 200, 5),
   winghelm: wear('head', 'Winged helm', 'winghelm', 4, 1300, 11),
+  yashelm: wear('head', 'Yasnaki helm', 'helm', 6, 4600, 15),
+  dragonhelm: wear('head', 'Dragonsteel helm', 'winghelm', 8, 11000, 19),
   gloves: wear('hands', 'Leather gloves', 'gloves', 1, 25, 1, { fist: 1 }),
   chaingloves: wear('hands', 'Chain gauntlets', 'gauntlet', 1, 260, 5, { fist: 4 }),
   steelgloves: wear('hands', 'Steel gauntlets', 'gauntlet', 2, 1200, 10, { fist: 9 }),
   crystalgloves: wear('hands', 'Crystal gauntlets', 'gauntlet', 3, 3000, 14, { fist: 15 }),
+  yasgloves: wear('hands', 'Yasnaki gauntlets', 'gauntlet', 4, 5200, 16, { fist: 21, glow: true }),
+  dragongloves: wear('hands', 'Dragonsteel gauntlets', 'gauntlet', 6, 12000, 20, { fist: 29, glow: true }),
+  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 28, glow: true, silver: true, rare: true, keep: true }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
+  yasboots: wear('feet', 'Yasnaki boots', 'greaves', 5, 4600, 15),
+  dragonboots: wear('feet', 'Dragonsteel boots', 'greaves', 7, 11000, 19),
+  furboots: wear('feet', 'Fur boots', 'boots', 3, 700, 8, { rare: true, mods: { fire: 25 }, text: 'Warm enough for the glacier.' }),
   // From the original, where a quest in another land gave them. Always at the tanner's here.
   featherboots: wear('feet', 'Feather fall boots', 'boots', 1, 600, 5, { rare: true, stocked: true, feather: true, text: 'You drift down through open air instead of falling.' }),
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
@@ -68,11 +107,17 @@ export const BASES = {
 
   ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
+  buddha: { name: 'Buddha figurine', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Shidosha’s. Puck, in the garden over Leng’s gym, wants it, along with silk cloth.' },
+  silkcloth: { name: 'Silk cloth', icon: 'scroll', price: 1000, stack: true, keep: true, text: 'A gift from Konran. Puck, in the garden over Leng’s gym, wants it, along with Shidosha’s Buddha.' },
+  obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
+  goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
+  drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
   agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
 };
 
 // The two potions every hero has. They never run out, but each needs time to
 // fill again. How they work is as a player remembers the original's. ESTIMATE: the waits.
+export const DRAKE = { health: 8, most: 10 }; // ESTIMATE
 export const POTIONS = {
   balm: { name: 'Balm', icon: 'balm', cooldown: 12, time: 3.75, every: 0.75, share: 0.2, text: 'Heals 20% of your health every ¾ second, five times. Ready again after 12 seconds.' },
   elixir: { name: 'Elixir', icon: 'manapotion', cooldown: 20, text: 'Fills your health, mana and stamina at once. Ready again after 20 seconds.' },
@@ -145,7 +190,7 @@ const STOCK = {
   jewels: (b) => b.needsMods,
 };
 
-export function stockFor(kind, level, rng) {
+export function stockFor(kind, level, rng, always = []) {
   if (kind === 'potions') return ['antidote', 'recall'].map((id) => make(id));
   const wanted = STOCK[kind];
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
@@ -153,5 +198,5 @@ export function stockFor(kind, level, rng) {
     .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))
     .map(([base]) => ({ base }));
   const special = Array.from({ length: 4 }, () => randomGear(rng, level + 1, { luck: 0.6, only: wanted }));
-  return [...plain, ...special];
+  return [...always.map((base) => ({ base })), ...plain, ...special];
 }

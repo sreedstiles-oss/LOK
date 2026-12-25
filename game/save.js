@@ -10,7 +10,7 @@ import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
 import { isSafe, START } from './rules/places.js';
-import { createGame, look } from './rules/sim.js';
+import { createGame, look, sendHome } from './rules/sim.js';
 import { createWorld } from './rules/world.js';
 
 const KEY = 'kesmai-save';
@@ -33,7 +33,7 @@ export function toSave(game) {
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...game.me.to }, time: Math.round(game.time), mark: game.mark,
-    quest: { ...game.quest }, won: game.won, slain: [...game.slain],
+    quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain],
     found: [...game.world.found], explored: pack(game.explored),
   };
 }
@@ -73,6 +73,8 @@ export function fromSave(area, saved) {
   hero.cooldowns ??= {};
   for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
   delete hero.status?.enchant; // a knight's spell, once
+  hero.drakes ??= 0;
+  hero.favours ??= [];
   for (const place of ['bag', 'locker']) hero[place] = (hero[place] ?? []).filter((i) => {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];
@@ -81,7 +83,10 @@ export function fromSave(area, saved) {
   if (hero.hp <= 0) hero.hp = hero.maxHp;
   const { x, y } = save.pos;
   const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START });
-  Object.assign(game, { time: save.time, mark: save.mark, quest: { ...save.quest }, won: save.won, slain: new Set(save.slain) });
+  Object.assign(game, { time: save.time, mark: save.mark, won: save.won, slain: new Set(save.slain) });
+  // Before there were other lands, there was one list of bounties.
+  Object.assign(game.quests, { kesmai: { ...save.quest } }, structuredClone(save.quests ?? {}));
+  sendHome(game);
   unpack(save.explored, game.explored);
   if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => m.home && Math.hypot(m.to.x - x, m.to.y - y) > 7);
   look(game);
