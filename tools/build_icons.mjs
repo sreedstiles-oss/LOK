@@ -1,0 +1,33 @@
+// Picks the icons the game uses out of the game-icons.net set.
+//
+//   npm pack @iconify-json/game-icons   (then unpack it)
+//   node tools/build_icons.mjs path/to/icons.json > game/ui/icons.js
+
+import { readFileSync } from 'node:fs';
+
+const PICKS = {
+  dagger: 'plain-dagger', sword: 'broadsword', greatsword: 'two-handed-sword', katana: 'katana', mace: 'flanged-mace',
+  hammer: 'warhammer', staff: 'wizard-staff', bow: 'pocket-bow', crossbow: 'crossbow', robe: 'robe', leather: 'leather-armor',
+  scales: 'scale-mail', chain: 'chain-mail', plate: 'breastplate', shield: 'round-shield', hood: 'light-helm', helm: 'visored-helm',
+  winghelm: 'viking-helmet', gloves: 'gloves', gauntlet: 'gauntlet', boots: 'boots', greaves: 'steeltoe-boots', ring: 'ring',
+  amulet: 'gem-pendant', balm: 'health-potion', manapotion: 'round-potion', herb: 'herbs-bundle', scroll: 'tied-scroll', gold: 'two-coins',
+  heavyblow: 'sword-clash', sweep: 'spinning-sword', roar: 'shouting', heal: 'healing', bash: 'shield-bash', strength: 'biceps',
+  light: 'sun', enchant: 'energy-sword', kick: 'high-kick', jumpkick: 'jump-across', focus: 'meditation', flurry: 'punch-blast',
+  hide: 'hooded-figure', secrets: 'secret-door', venom: 'poison-bottle', speed: 'sprint', shadowstep: 'cloak-dagger',
+  missile: 'missile-swarm', magicshield: 'magic-shield', fireball: 'fireball', icespear: 'ice-spear', firestorm: 'fire-zone',
+  curse: 'evil-hand', stun: 'star-swirl', turn: 'holy-symbol', lightning: 'lightning-storm', death: 'death-skull',
+  bag: 'knapsack', person: 'character', map: 'treasure-map', quest: 'scroll-unfurled', menu: 'cog', attack: 'crossed-swords', run: 'run',
+};
+
+const { icons } = JSON.parse(readFileSync(process.argv[2]));
+const missing = Object.values(PICKS).filter((name) => !icons[name]);
+if (missing.length) throw new Error(`Not in the set: ${missing.join(', ')}`);
+
+console.log('// Icons from game-icons.net by Lorc, Delapouite and contributors, CC BY 3.0.');
+console.log('// Made by tools/build_icons.mjs. Each is the path of a 512 by 512 drawing.');
+console.log('export const ICONS = {');
+for (const [id, name] of Object.entries(PICKS)) {
+  const paths = [...icons[name].body.matchAll(/ d="([^"]+)"/g)].map((m) => m[1]);
+  console.log(`  ${id}: '${paths.join(' ')}',`);
+}
+console.log('};');

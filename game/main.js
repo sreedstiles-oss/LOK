@@ -1,0 +1,272 @@
+// Connects the page to the game: input, the clock, the panels and saving.
+
+import { play, setVolume, wakeAudio } from './audio.js';
+import { createRenderer } from './render.js';
+import { fromSave, openCloud, readLocal, readable, toSave, writeLocal } from './save.js';
+import { classOf, createHero, rollStats } from './rules/hero.js';
+import { itemName } from './rules/items.js';
+import { actAt, attack, attackNearest, createGame, nextTarget, quaff, rise, talkTo, update, use } from './rules/sim.js';
+import { createWorld, distance } from './rules/world.js';
+import { createHud } from './ui/hud.js';
+import { createMaps } from './ui/map.js';
+import { createPanels } from './ui/panels.js';
+import { createTitle } from './ui/title.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('view');
+
+const KEYS = {
+  KeyW: [0, -1], ArrowUp: [0, -1], Numpad8: [0, -1],
+  KeyS: [0, 1], ArrowDown: [0, 1], Numpad2: [0, 1],
+  KeyA: [-1, 0], ArrowLeft: [-1, 0], Numpad4: [-1, 0],
+  KeyD: [1, 0], ArrowRight: [1, 0], Numpad6: [1, 0],
+  Numpad7: [-1, -1], Numpad9: [1, -1], Numpad1: [-1, 1], Numpad3: [1, 1],
+};
+const PANEL_KEYS = { KeyI: 'bag', KeyB: 'bag', KeyC: 'person', KeyM: 'map', KeyJ: 'quest', Escape: 'menu' };
+const POTION_KEYS = { KeyQ: 'balm', KeyR: 'mana', KeyF: 'antidote', KeyT: 'recall' };
+
+async function load() {
+  const [area, atlas] = await Promise.all([
+    fetch('./area/area.json').then((r) => {
+      if (!r.ok) throw new Error(`area.json: ${r.status}`);
+      return r.json();
+    }),
+    new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('atlas.png did not load'));
+      image.src = './area/atlas.png';
+    }),
+  ]);
+  return { area, atlas };
+}
+
+function start(art, revived) {
+  const { area, atlas } = art;
+  const renderer = createRenderer(canvas, area, atlas);
+  const maps = createMaps(area);
+  const dpr = () => window.devicePixelRatio || 1;
+  // Whole screen pixels per art pixel keep the art crisp.
+  const maxZoom = () => Math.ceil(3 * dpr());
+  const settings = { pace: 1, volume: 0.5, zoom: Math.max(1, Math.round(dpr() * (innerWidth < 700 ? 0.8 : 1))), ...readLocal('kesmai-settings') };
+  settings.zoom = Math.max(1, Math.min(maxZoom(), Math.round(settings.zoom) || 1));
+  setVolume(settings.volume);
+
+  let game = null; // the hero's game, once there is one
+  let scene = demo(area); // what is on screen; the empty town behind the first screen
+  let cloud = null;
+
+  const hud = createHud($('hud'), art, maps, {
+    open: (id) => panels.toggle(id),
+    ability: (i) => cast(i),
+    attack: () => attackNearest(game),
+    quaff: (base) => quaff(game, base),
+  });
+  const panels = createPanels($('panels'), art, maps, {
+    settings, maxZoom,
+    set(key, value) {
+      settings[key] = value;
+      if (key === 'volume') setVolume(value);
+      writeLocal(settings, 'kesmai-settings');
+    },
+    closed() { held.clear(); save(); },
+    toast: (text, big) => hud.toast(text, big),
+    sound: play,
+    rise() { rise(game); save(true); },
+    restart() { game = null; scene = demo(area); $('hud').hidden = true; title.show(null); },
+  });
+  const title = createTitle($('panels'), art, {
+    onstart: (choice) => begin(createGame(createWorld(area), createHero(choice)), true),
+    oncontinue: (data) => begin(fromSave(area, data)),
+  });
+
+  let lesson = null;
+  function begin(next, fresh) {
+    game = next;
+    scene = next;
+    $('hud').hidden = false;
+    hud.begin(game);
+    panels.begin(game);
+    lesson = fresh ? 0 : null;
+    if (fresh) hud.toast('Sheriff Hale is looking for help.', `Welcome, ${game.hero.name}`);
+    save(true);
+  }
+
+  // A few pointers for a new hero, each until it has been done.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const LESSONS = [
+    [touch ? 'Press where you want to go, and hold to steer.' : 'Hold WASD or the arrow keys to walk, or press a spot with the mouse.', () => distance(game.me.to, { x: 32, y: 18 }) > 2],
+    ['Find Sheriff Hale, in the house north-west of the square. Press the sheriff to talk.', () => game.quest.taken],
+    [touch ? 'Press a foe to fight it, or use the buttons below.' : 'Press a foe to fight it, or Space for the nearest. Number keys use your abilities.', () => game.hero.xp > 0 || game.hero.level > 1],
+  ];
+  function teach() {
+    while (lesson !== null && lesson < LESSONS.length && LESSONS[lesson][1]()) lesson++;
+    if (lesson !== null && lesson >= LESSONS.length) lesson = null;
+    hud.guide(lesson === null || panels.open ? '' : LESSONS[lesson][0]);
+  }
+
+  // ---- saving ----
+
+  let sent = 0;
+  function save(now) {
+    if (!game) return;
+    const data = toSave(game);
+    writeLocal(data);
+    if (cloud && (now || Date.now() - sent > 30000)) { sent = Date.now(); cloud.write(data); }
+  }
+  setInterval(save, 5000);
+  addEventListener('pagehide', () => save(true));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { held.clear(); save(true); } });
+  window.claude?.hot?.snapshot?.(() => (game ? { save: toSave(game) } : {}));
+
+  // ---- input ----
+
+  const held = new Set();
+  let run = false;
+  const playing = () => game && !panels.open && !title.open && !game.over;
+  const cast = (i) => {
+    const ability = classOf(game.hero).abilities[i];
+    if (ability && playing()) use(game, ability);
+  };
+  addEventListener('keydown', (e) => {
+    wakeAudio();
+    run = e.shiftKey;
+    if (e.ctrlKey || e.metaKey || e.altKey || !game || title.open) return;
+    if (panels.open) {
+      if (e.code === 'Escape' || (PANEL_KEYS[e.code] === panels.open && e.target.tagName !== 'INPUT')) { panels.close(); e.preventDefault(); }
+      return;
+    }
+    const digit = /^Digit([1-6])$/.exec(e.code);
+    if (KEYS[e.code]) held.add(e.code);
+    else if (e.repeat) { if (digit) cast(digit[1] - 1); else if (e.code !== 'Space' && e.code !== 'Tab') return; }
+    else if (digit) cast(digit[1] - 1);
+    else if (e.code === 'Space') attackNearest(game);
+    else if (e.code === 'Tab') nextTarget(game);
+    else if (e.code === 'KeyE') greet();
+    else if (POTION_KEYS[e.code]) quaff(game, POTION_KEYS[e.code]);
+    else if (PANEL_KEYS[e.code]) panels.show(PANEL_KEYS[e.code]);
+    else return;
+    e.preventDefault();
+  });
+  addEventListener('keyup', (e) => { run = e.shiftKey; held.delete(e.code); });
+  addEventListener('pointerdown', wakeAudio);
+
+  function greet() {
+    const near = game.folk.filter((f) => f.npc).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+    if (near && distance(near.to, game.me.to) <= 6) talkTo(game, near);
+    else hud.say('There’s no one near to talk to.', 'dim');
+  }
+
+  // Press to walk, fight or talk; keep holding and the hero follows the pointer.
+  let pointer = null;
+  let aimed = null;
+  let hover = null;
+  const at = (e) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: (e.clientX - r.left) * (canvas.width / r.width), y: (e.clientY - r.top) * (canvas.height / r.height) };
+  };
+  canvas.addEventListener('pointerdown', (e) => {
+    if (e.button || !e.isPrimary || !playing()) return;
+    document.activeElement?.blur();
+    const p = at(e);
+    const who = renderer.creatureAt(game, p.x, p.y);
+    if (who?.npc) { talkTo(game, who); return; }
+    if (who) { attack(game, who); return; }
+    canvas.setPointerCapture(e.pointerId);
+    pointer = p;
+    aimed = renderer.cellAt(p.x, p.y);
+    if (actAt(game, aimed) !== 'walk') pointer = null;
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = at(e);
+    if (pointer && e.isPrimary) pointer = p;
+    hover = e.pointerType === 'mouse' && playing() ? p : null;
+    canvas.style.cursor = hover && renderer.creatureAt(game, p.x, p.y) ? 'pointer' : 'crosshair';
+  });
+  canvas.addEventListener('pointerleave', () => { hover = null; });
+  const release = () => { pointer = null; };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  addEventListener('blur', () => { held.clear(); run = false; release(); });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    settings.zoom = Math.max(1, Math.min(maxZoom(), settings.zoom - Math.sign(e.deltaY)));
+    writeLocal(settings, 'kesmai-settings');
+  }, { passive: false });
+
+  const fit = () => {
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * dpr()));
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * dpr()));
+  };
+  new ResizeObserver(fit).observe(canvas);
+  fit();
+
+  // ---- what the rules report ----
+
+  function report(e) {
+    renderer.handle(e);
+    if (!game) return;
+    if (e.type === 'log') hud.say(e.text, e.tone);
+    else if (e.type === 'sound') play(e.name);
+    else if (e.type === 'toast') hud.toast(e.text);
+    else if (e.type === 'found') hud.say(`You pick up: ${itemName(e.item)}.`);
+    else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);
+    else if (e.type === 'talk') { release(); panels.talk(e.npc); }
+    else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
+    else if (e.type === 'travel') { release(); held.clear(); }
+    else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
+    else if (e.type === 'won') setTimeout(() => panels.show('won'), 2500);
+  }
+
+  let last = performance.now();
+  const frame = (now) => {
+    requestAnimationFrame(frame);
+    const real = Math.min(0.1, Math.max(0, (now - last) / 1000)); // a hidden tab doesn't catch up
+    last = now;
+    const waiting = scene === game && (panels.open || title.open);
+    const dt = waiting ? 0 : real * (game ? settings.pace : 1);
+    let dx = 0, dy = 0;
+    if (playing()) {
+      if (pointer) {
+        const cell = renderer.cellAt(pointer.x, pointer.y);
+        if (cell.x !== aimed.x || cell.y !== aimed.y) { aimed = cell; if (actAt(game, cell) !== 'walk') release(); }
+      }
+      for (const code of held) { dx += KEYS[code][0]; dy += KEYS[code][1]; }
+    }
+    // Small steps keep fast fights fair on slow machines.
+    for (let left = dt; left > 0; left -= 0.034) update(scene, Math.min(left, 0.034), { dx: Math.sign(dx), dy: Math.sign(dy), run });
+    for (const e of scene.events.splice(0)) report(e);
+    renderer.draw(scene, settings.zoom, waiting ? 0 : real, hover && playing() ? renderer.cellAt(hover.x, hover.y) : null);
+    if (game) { hud.update(real); teach(); }
+  };
+  requestAnimationFrame(frame);
+
+  const local = readLocal();
+  if (readable(revived?.save)) begin(fromSave(area, revived.save));
+  else title.show(readable(local) ? local : null);
+  openCloud().then(async (c) => {
+    cloud = c;
+    if (!c) return;
+    const copy = await c.read().catch(() => null);
+    if (readable(copy) && copy.at > (local?.at ?? 0) + 1000 && title.open) title.offer(copy);
+  });
+  if (location.hash === '#test') window.kesmai = { get game() { return game; }, panels, settings };
+}
+
+// The town with no hero in it, for the first screen.
+function demo(area) {
+  const game = createGame(createWorld(area), createHero({ name: '', cls: 'fighter', stats: rollStats('fighter') }), { at: [31, 16] });
+  game.over = null;
+  game.me.sprite = 59;
+  return game;
+}
+
+load().then((art) => {
+  $('loading').remove();
+  const hot = window.claude?.hot;
+  if (hot?.ready) hot.ready((data) => start(art, data));
+  else start(art, hot?.data);
+}).catch((error) => {
+  console.error(error);
+  $('loading').textContent = 'The game didn’t load. Reload the page to try again.';
+});

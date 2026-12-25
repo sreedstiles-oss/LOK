@@ -2,6 +2,37 @@
 
 A single-player take on Legends of Kesmai with faster, continuous pacing.
 
+## The game
+
+A single-player game for the browser, in real time instead of rounds: six
+professions, bounties from the sheriff, shops, loot, four dungeon levels and a
+dragon. The world waits while a panel is open, and the game saves by itself.
+
+Convert the original data (below), then:
+
+    python3 tools/build_area.py data game/area   # needs Pillow
+    python3 -m http.server -d game               # then open localhost:8000
+
+The keys are listed in the game's menu. The Pace slider there sets the speed of
+the whole world.
+
+- `game/rules/` is the game itself. It never touches the page, so it also runs
+  under Node. `places.js` holds the stairs, townsfolk, spawns, bosses and
+  bounties; `monsters.js`, `items.js` and `classes.js` hold the numbers.
+- `game/render.js` draws the world, `game/ui/` is everything over it, and
+  `game/main.js` connects input, the clock and saving.
+
+The original files don't say where stairs lead or where creatures live. The
+stairs were worked out from how the levels line up. Spawns, townsfolk, bounties
+and balance are new.
+
+`node --test` checks the rules. Tests that need the real map are skipped until
+`game/area` is built. `node test/bot.mjs wizard 1` plays the whole game by
+itself, to check that it can be finished after a change in balance.
+
+Icons are from [game-icons.net](https://game-icons.net) by Lorc, Delapouite and
+others, under CC BY 3.0. `tools/build_icons.mjs` packs them.
+
 ## Converting the original data
 
 The original maps and art are not in this repository. With `map.dbm`,

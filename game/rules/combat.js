@@ -1,0 +1,306 @@
+// Blows, spells and their effects, for both sides.
+
+import { attackRating, classOf, gainXp, practise, refresh, weaponDamage } from './hero.js';
+import { SKILLS } from './classes.js';
+import { make, randomGear } from './items.js';
+import { MONSTERS, base } from './monsters.js';
+import { position } from './movement.js';
+import { distance, DIRS } from './world.js';
+
+const between = (rng, min, max) => min + rng() * (max - min);
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+export const kindOf = (m) => MONSTERS[m.kind];
+export const alive = (m) => m && m.hp > 0;
+
+const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
+const sound = (game, name) => game.events.push({ type: 'sound', name });
+const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
+
+// ---- the hero strikes ----
+
+export function heroHitChance(game, m) {
+  const { hero } = game;
+  const bonus = (hero.status.enchant ? 5 : 0) + (m.stun > 0 ? 6 : 0);
+  return clamp(0.8 + (attackRating(hero) + bonus - kindOf(m).level - kindOf(m).def * 1.5) * 0.035, 0.2, 0.97);
+}
+
+// Damage from one weapon blow. `power` multiplies it.
+export function heroStrike(game, m, power = 1) {
+  const { hero, rng } = game;
+  const w = hero.weapon, kind = kindOf(m);
+  let sure = false;
+  if (hero.status.hidden) {
+    delete hero.status.hidden;
+    power *= 3;
+    sure = true;
+  }
+  game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
+  wake(game, m);
+  if (!sure && rng() > heroHitChance(game, m)) {
+    float(game, m, 'miss', 'miss');
+    sound(game, 'miss');
+    return false;
+  }
+  const d = weaponDamage(hero);
+  let damage = between(rng, d.min, d.max) * power;
+  if (hero.status.strength) damage = damage * 1.3 + 2;
+  if (kind.bones && !w.blunt && !w.silver && !hero.status.enchant && (w.skill === 'dagger' || w.skill === 'bow')) damage *= 0.4;
+  if (kind.undead && (w.silver || hero.status.enchant)) damage *= 1.4;
+  const big = rng() < 0.06;
+  if (big) damage *= 1.8;
+  if (hero.status.venom) m.poison = { dps: 1 + hero.level * 0.8, left: 6 };
+  sound(game, w.range > 1 ? 'arrow' : w.blunt ? 'thud' : 'hit');
+  learn(game, w.skill, 1, kind.level);
+  hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
+  return true;
+}
+
+export function learn(game, skill, amount, level) {
+  if (practise(game.hero, skill, amount, level)) {
+    say(game, `${SKILLS[skill]} improved to ${game.hero.skills[skill].level}.`, 'good');
+    sound(game, 'skill');
+  }
+}
+
+export function hurt(game, m, damage, tone = 'hit') {
+  if (!alive(m)) return;
+  damage = Math.max(1, Math.round(damage));
+  m.hp -= damage;
+  m.flash = 0.12;
+  wake(game, m);
+  float(game, m, String(damage), tone);
+  if (m.hp <= 0) kill(game, m);
+}
+
+export function wake(game, m) {
+  if (m.state === 'hunt') { m.lost = 0; return; }
+  m.state = 'hunt';
+  m.lost = 0;
+  for (const mate of game.monsters)
+    if (mate !== m && mate.state === 'idle' && distance(mate.to, m.to) <= 4 && kindOf(mate).level <= kindOf(m).level + 1
+        && game.world.sees(m.to.x, m.to.y, mate.to.x, mate.to.y, game.doors)) {
+      mate.state = 'hunt';
+      mate.lost = 0;
+    }
+}
+
+function kill(game, m) {
+  const { hero, rng } = game;
+  const kind = kindOf(m), { level } = kind;
+  m.hp = 0;
+  game.events.push({ type: 'corpse', sprite: kind.sprite, ...position(m) });
+  sound(game, kind.boss ? 'bossdeath' : 'death');
+  if (game.target === m) game.target = null;
+
+  const worth = base(level).xp * (kind.boss ? 6 : 1) * clamp(1 + (level - hero.level) * 0.12, 0.1, 1.5);
+  const xp = Math.max(1, Math.round(worth));
+  say(game, `You killed the ${kind.name}. ${xp} experience.`);
+  reward(game, xp);
+
+  const at = { x: m.to.x, y: m.to.y };
+  const drop = (thing) => game.loot.push({ ...at, ...thing, age: 0 });
+  if (kind.boss) {
+    drop({ gold: Math.round(level * 25 * between(rng, 0.8, 1.2)) });
+    drop({ item: structuredClone(kind.loot) });
+    drop({ item: randomGear(rng, level + 2, { luck: 1.5 }) });
+  } else {
+    if (rng() < 0.65) drop({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
+    if (rng() < 0.13) drop({ item: randomGear(rng, level) });
+    if (rng() < 0.14) drop({ item: make(hero.maxMp && rng() < 0.45 ? 'mana' : 'balm') });
+    if (rng() < 0.03) drop({ item: make('recall') });
+    if (kind.poison && rng() < 0.2) drop({ item: make('antidote') });
+  }
+  game.onKill?.(m.kind);
+  if (m.home) game.graves.push({ kind: m.kind, home: m.home, boss: kind.boss, guard: m.guard, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });
+  if (m.kind === 'dragon' && !game.won) {
+    game.won = true;
+    game.events.push({ type: 'won' });
+  }
+}
+
+export function reward(game, xp) {
+  const gained = gainXp(game.hero, xp);
+  if (!gained) return;
+  const { level } = game.hero;
+  say(game, `You are now level ${level}.`, 'good');
+  const learned = classOf(game.hero).abilities.filter((a) => a.level <= level && a.level > level - gained);
+  for (const a of learned) say(game, `You learned ${a.name}.`, 'good');
+  game.events.push({ type: 'level', level, learned: learned.map((a) => a.name) });
+  sound(game, 'level');
+}
+
+// ---- the hero's abilities ----
+
+const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'stun']);
+export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= hero.level);
+export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
+
+// Tries an ability. Returns a short reason when it can't be used.
+export function useAbility(game, ability, target) {
+  const { hero, me } = game;
+  const pool = purse(hero);
+  if (hero.level < ability.level) return `${ability.name} opens at level ${ability.level}.`;
+  if (hero.cooldowns[ability.id] > 0) return null;
+  if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
+  if (ability.kind === 'heal' && hero.hp >= hero.maxHp) return 'You aren’t hurt.';
+
+  if (NEEDS_TARGET.has(ability.kind)) {
+    if (!alive(target)) return 'No one to use that on.';
+    const range = ability.kind === 'strike' ? hero.weapon.range : ability.range;
+    if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
+  }
+  hero[pool] -= ability.cost;
+  hero.cooldowns[ability.id] = ability.cooldown;
+  if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
+  if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') delete hero.status.hidden;
+  EFFECTS[ability.kind](game, ability, target);
+  return null;
+}
+
+const near = (game, at, radius) => game.monsters.filter((m) => alive(m) && distance(m.to, at) <= radius
+  && game.world.sees(at.x, at.y, m.to.x, m.to.y, game.doors));
+
+function stun(game, m, seconds) {
+  m.stun = Math.max(m.stun, kindOf(m).boss ? seconds * 0.4 : seconds);
+  m.windup = null;
+  wake(game, m);
+}
+
+const EFFECTS = {
+  strike(game, a, m) {
+    for (let i = 0; i < (a.hits ?? 1); i++) if (alive(m) && heroStrike(game, m, a.power) && a.stun) stun(game, m, a.stun);
+    game.swing = game.hero.weapon.interval;
+  },
+  sweep(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: 1.3, look: 'steel' });
+    for (const m of near(game, game.me.to, 1)) heroStrike(game, m, a.power);
+    sound(game, 'miss');
+  },
+  leap(game, a, m) {
+    const { world, me } = game;
+    const spots = DIRS.map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy, dx, dy }))
+      .filter((c) => world.canStep(m.to.x, m.to.y, c.dx, c.dy) && !world.stairs.has(world.key(c.x, c.y)) && !game.occupied(c.x, c.y))
+      .sort((p, q) => distance(p, me.to) - distance(q, me.to));
+    const spot = distance(me.to, m.to) <= 1 ? me.to : spots[0];
+    if (!spot) return;
+    game.events.push({ type: 'streak', from: position(me), to: spot, look: 'steel' });
+    me.from = { x: spot.x, y: spot.y };
+    me.to = { x: spot.x, y: spot.y };
+    me.t = 0;
+    game.path = [];
+    heroStrike(game, m, a.power);
+    game.swing = 0.4;
+  },
+  bolt(game, a, m) {
+    const { hero, rng } = game;
+    const damage = hero.magicPower * a.power * between(rng, 0.85, 1.15);
+    sound(game, a.look);
+    game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, speed: a.look === 'lightning' ? 40 : 13,
+      land() {
+        const hit = a.radius ? near(game, m.to, a.radius) : [m];
+        if (a.radius) {
+          game.events.push({ type: 'burst', ...position(m), radius: a.radius + 0.5, look: a.look });
+          sound(game, 'boom');
+        }
+        for (const foe of hit) {
+          if (a.look === 'fire' && kindOf(foe).fireproof) { float(game, foe, 'fireproof', 'miss'); wake(game, foe); }
+          else hurt(game, foe, foe === m ? damage : damage * 0.7, 'spell');
+        }
+      } });
+  },
+  stun(game, a, m) {
+    game.events.push({ type: 'streak', from: position(game.me), to: position(m), look: 'force' });
+    float(game, m, 'stunned', 'spell');
+    sound(game, 'force');
+    stun(game, m, a.time);
+  },
+  roar(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: 2.5, look: 'steel' });
+    sound(game, 'roar');
+    for (const m of near(game, game.me.to, 2)) stun(game, m, a.time);
+  },
+  turn(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: a.range, look: 'holy' });
+    sound(game, 'holy');
+    for (const m of near(game, game.me.to, a.range)) if (kindOf(m).undead) hurt(game, m, game.hero.magicPower * a.power, 'spell');
+  },
+  heal(game, a) {
+    heal(game, game.hero.maxHp * a.share);
+  },
+  buff(game, a) {
+    game.hero.status[a.status] = a.time;
+    game.events.push({ type: 'burst', ...position(game.me), radius: 0.8, look: 'holy' });
+    sound(game, 'holy');
+    if (a.status === 'hidden') {
+      game.target = null;
+      for (const m of game.monsters) if (m.state === 'hunt') m.lost = 99;
+    }
+  },
+  reveal(game, a) {
+    const n = game.reveal(a.range);
+    say(game, n ? `You find ${n === 1 ? 'a secret door' : `${n} secret doors`}.` : 'No secret doors nearby.');
+    sound(game, 'holy');
+  },
+};
+
+export function heal(game, amount) {
+  const { hero } = game;
+  const before = hero.hp;
+  hero.hp = Math.min(hero.maxHp, hero.hp + amount);
+  float(game, game.me, `+${Math.round(hero.hp - before)}`, 'heal');
+  sound(game, 'heal');
+}
+
+// ---- creatures strike ----
+
+export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.75) * 0.03, -0.12, 0.62);
+
+export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
+  const { hero, me, rng } = game;
+  const kind = kindOf(m);
+  const far = distance(m.to, me.to) > 1;
+  if (far) {
+    const look = kind.magic ?? 'arrow';
+    sound(game, look);
+    game.shots.push({ from: position(m), at: position(m), target: me, look, speed: 10, land: () => land() });
+  } else {
+    m.lunge = 0.18;
+    land();
+  }
+  function land() {
+    if (game.over) return;
+    const dodge = kind.magic && far ? armourShare(hero, kind.level) * 0.5 : armourShare(hero, kind.level);
+    if (!sure && rng() > 0.82 - dodge) {
+      float(game, me, 'miss', 'miss');
+      sound(game, 'miss');
+      return;
+    }
+    const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
+    hurtHero(game, damage, kind.name);
+    if (kind.drains) m.hp = Math.min(m.maxHp, m.hp + damage);
+    if (kind.poison && rng() < 0.3 && !game.over) {
+      if (!hero.status.poison) say(game, `The ${kind.name} poisoned you.`, 'bad');
+      hero.status.poison = 8;
+      hero.poison = 0.5 + kind.level * 0.28;
+    }
+  }
+}
+
+export function hurtHero(game, damage, by) {
+  const { hero } = game;
+  if (game.over) return;
+  damage = Math.max(1, Math.round(damage));
+  hero.hp -= damage;
+  game.calm = 0;
+  float(game, game.me, String(damage), 'hurt');
+  sound(game, 'hurt');
+  game.events.push({ type: 'hurt', share: damage / hero.maxHp });
+  if (hero.hp > 0) return;
+  hero.hp = 0;
+  game.over = { by };
+  hero.status = {};
+  refresh(hero);
+  sound(game, 'fall');
+  game.events.push({ type: 'fell', by });
+}
