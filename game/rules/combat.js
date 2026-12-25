@@ -2,6 +2,7 @@
 
 import { attackRating, classOf, gainXp, gateOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
+import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { position } from './movement.js';
@@ -10,7 +11,8 @@ import { distance, DIRS } from './world.js';
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export const kindOf = (m) => MONSTERS[m.kind];
+// `hard` is the level a creature has been raised to, in a land on Hard.
+export const kindOf = (m) => (m.hard ? hardKind(m.kind, m.hard) : MONSTERS[m.kind]);
 export const alive = (m) => m && m.hp > 0;
 
 // What a cure ends: poison, slowed legs and a spider's net.
@@ -154,8 +156,8 @@ function kill(game, m) {
 
   const at = { x: m.to.x, y: m.to.y };
   for (const thing of spoils(game, kind)) game.loot.push({ ...at, ...thing, age: 0 });
-  game.onKill?.(m.kind);
-  if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)) });
+  game.onKill?.(m.kind, m);
+  if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)), ...(m.hard && { hard: true }) });
   if (m.kind === 'dragon' && !game.won) {
     game.won = true;
     game.events.push({ type: 'won' });

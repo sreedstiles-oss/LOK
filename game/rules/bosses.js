@@ -215,6 +215,32 @@ export const FIGHTS = {
   ] },
 };
 
+// On Hard, the one move more that each has. It can be got away from like all the
+// others: test/hard.test.mjs tries each.
+const LEARNED = {
+  trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
+  ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
+  bridgetroll: ['rain', { n: 5, look: 'steel' }], sandserpent: ['quake', { rings: 4 }], shidosha: ['cross', { times: 2 }],
+  kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }],
+  doomorc: ['hunt', { n: 4, look: 'steel' }], cecil: ['wave', { look: 'curse' }], pesclanor: ['stripes', { times: 3 }],
+  glamuzu: ['pounce', { times: 2, look: 'steel' }], driizalu: ['cross', { times: 2 }], larry: ['pull', { r: 1, look: 'curse' }],
+  harvey: ['stripes', { times: 3 }], pitwyrm: ['quake', { rings: 3 }], wendy: ['rings', { rings: 3 }],
+  kingwolf: ['hunt', { n: 4, look: 'steel' }], giant: ['cleave', { back: true }], sparky: ['pounce', { times: 2 }],
+  cursedking: ['rings', { rings: 3 }], yoric: ['rings', { rings: 3 }], mama: ['stripes', { times: 3 }], asmodeus: ['stripes', { times: 3 }],
+  rover: ['rings', { rings: 3 }], trollking: ['pounce', { times: 2, look: 'steel' }], shelob: ['hunt', { n: 4, look: 'curse' }],
+  carfel: ['cross', { times: 2 }], swordmaster: ['pounce', { times: 2, look: 'steel' }], kinglurker: ['hunt', { n: 4, look: 'curse', delay: 1.6 }],
+  overlord: ['sweep', { twice: true }], pazuzu: ['rings', { rings: 3 }], riftdragon: ['wave', { times: 2 }],
+  titan: ['stripes', { times: 3, look: 'steel' }], riftdrake: ['pounce', { times: 2 }], apparition: ['sweep'], lucy: ['wave', { times: 2 }],
+};
+const SHORTER = 0.8, SOONER = 0.1; // the pauses between moves, and how much earlier a fight changes
+const HARD_FIGHTS = Object.fromEntries(Object.entries(FIGHTS).map(([kind, fight]) => {
+  const quick = (every) => every && every.map((s) => s * SHORTER);
+  return [kind, { ...fight, every: quick(fight.every), acts: fight.acts.map((a) => ({
+    ...a, ...(a.at && { at: a.at + SOONER }), ...(a.every && { every: quick(a.every) }), moves: [...a.moves, LEARNED[kind]],
+  })) }];
+}));
+export const fightOf = (m) => (m.hard ? HARD_FIGHTS : FIGHTS)[m.kind];
+
 // ---- the moves ----
 
 // Each gets the tools below and what sets it apart, and puts its steps in the plan.
@@ -475,19 +501,19 @@ function nextMove(m, act, d) {
   return -1;
 }
 const actOf = (m) => {
-  const { acts } = FIGHTS[m.kind], n = Math.max(0, acts.findLastIndex((a) => m.hp <= m.maxHp * (a.at ?? 1)));
+  const { acts } = fightOf(m), n = Math.max(0, acts.findLastIndex((a) => m.hp <= m.maxHp * (a.at ?? 1)));
   return { ...acts[n], n };
 };
 
 // Whether the next move can begin.
-export const ready = (game, m, d) => FIGHTS[m.kind] && !m.plan && m.special <= 0 && d <= (FIGHTS[m.kind].reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => FIGHTS[m.kind] && !m.plan && m.special <= 0 && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 
 // Begins the next move of the act. `move` asks for one by itself, for tests.
 export function begin(game, m, move) {
   const { rng, world } = game;
-  const kind = kindOf(m), fight = FIGHTS[m.kind], act = actOf(m), { n } = act;
+  const kind = kindOf(m), fight = fightOf(m), act = actOf(m), { n } = act;
   const i = nextMove(m, act, distance(m.to, game.me.to));
   if (m.act !== n) {
     // It can only be news when the health has fallen, not when the fight begins.

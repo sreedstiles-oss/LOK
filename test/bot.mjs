@@ -42,7 +42,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   const game = createGame(world, hero, { random: rng });
   const stats = { deaths: 0, kills: {}, quests: [], levels: [] };
   const onKill = game.onKill;
-  game.onKill = (k) => { stats.kills[k] = (stats.kills[k] ?? 0) + 1; onKill(k); };
+  game.onKill = (k, m) => { stats.kills[k] = (stats.kills[k] ?? 0) + 1; onKill(k, m); };
 
   const minutes = () => (game.time / 60).toFixed(1);
   const tick = (n = 1, input = { dx: 0, dy: 0 }) => {
