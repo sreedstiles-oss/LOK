@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn } from '../game/rules/hero.js';
-import { hurtHero, known } from '../game/rules/combat.js';
+import { NET, hurtHero, known, monsterStrike, netResist, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
@@ -314,6 +314,114 @@ test('the vow heals three quarters, cures poison and soaks up a tenth, then has 
   hero.hp = 5;
   use(game, vow);
   assert.equal(hero.hp, 5);
+});
+
+// How far the hero walks east in a second.
+const stride = (game) => {
+  const from = position(game.me).x;
+  run(game, 1, { dx: 1 });
+  return position(game.me).x - from;
+};
+const wide = Array(5).fill('.'.repeat(40));
+
+test('a giant charges up to three squares, stuns for half a second, and needs five to do it again', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.hp = hero.maxHp = 1e6;
+  const giant = spawn(game, 'giant', { x: 14, y: 2 }, { state: 'hunt', special: 99 });
+  run(game, 0.3);
+  assert.equal(giant.to.x, 11);
+  assert.ok(game.me.stun > 0.3 && game.me.stun <= RAM.stun);
+  run(game, 0.5);
+  assert.equal(game.me.stun, 0);
+  // Out of reach again, it has to walk until the five seconds are over.
+  const again = () => { travel(game, { x: 24, y: 2 }); Object.assign(giant, { from: { x: 28, y: 2 }, to: { x: 28, y: 2 }, t: 0, state: 'hunt' }); };
+  again();
+  run(game, 0.3);
+  assert.ok(giant.to.x >= 27 && !game.me.stun);
+  run(game, 4);
+  again();
+  run(game, 0.3);
+  assert.ok(game.me.stun > 0);
+});
+
+test('a giant five squares away can’t reach the hero with a charge', () => {
+  const { game } = setup(wide, [10, 2]);
+  const giant = spawn(game, 'giant', { x: 15, y: 2 }, { state: 'hunt', special: 99 });
+  run(game, 0.1);
+  assert.ok(!giant.dash && !game.me.stun);
+});
+
+test('every snake, ghoul and spectre has a poison that takes 70% off the hero’s walk, until it ends or is cured', () => {
+  for (const kind of Object.keys(MONSTERS).filter((k) => /cobra|viper|snake|serpent|cecil|ghoul|spectre/.test(k))) {
+    const { game, hero } = setup(wide, [1, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    const m = spawn(game, kind, { x: 1, y: 1 });
+    game.rng = () => 0.1;
+    monsterStrike(game, m);
+    assert.ok(hero.status.poison && hero.status.slow, kind);
+    game.monsters = [];
+    const slow = stride(game);
+    assert.ok(Math.abs(slow - 1.5) < 0.1, `${kind}: ${slow}`);
+    addToBag(hero, make('antidote'));
+    quaff(game, 'antidote');
+    assert.ok(!hero.status.poison && !hero.status.slow);
+    assert.ok(Math.abs(stride(game) - 5) < 0.1);
+  }
+  const { game, hero } = setup(wide, [1, 2]);
+  game.rng = () => 0.1;
+  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }));
+  assert.ok(hero.status.poison && !hero.status.slow);
+});
+
+test('an ice storm slows whoever stands in it, and other storms don’t', () => {
+  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['yoric', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
+    const { game, hero } = setup(wide, [10, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
+    run(game, 0.05);
+    assert.ok(game.zones.length, kind);
+    m.hp = 0;
+    run(game, 1.6);
+    assert.equal(!!hero.status.slow, slows, kind);
+  }
+});
+
+test('a spider’s net holds for a second, but the hero can still fight, shake it off, or cure it', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.hp = hero.maxHp = 1e6;
+  const spider = spawn(game, 'spider', { x: 13, y: 2 });
+  const cast = (roll) => {
+    game.me.loose = 0;
+    game.rng = () => roll;
+    throwNet(game, spider);
+    for (let i = 0; i < 60 && game.shots.length; i++) run(game, 1 / 60);
+  };
+  cast(netResist(hero) - 0.01);
+  assert.ok(!hero.status.net);
+  cast(0.99);
+  assert.equal(hero.status.net, NET.hold);
+  spider.hp = 0;
+  const { x } = position(game.me);
+  run(game, 0.9, { dx: 1 });
+  assert.equal(position(game.me).x, x);
+  run(game, 0.5, { dx: 1 });
+  assert.ok(position(game.me).x > x + 1);
+  cast(0.99);
+  addToBag(hero, make('antidote'));
+  quaff(game, 'antidote');
+  assert.ok(!hero.status.net);
+});
+
+test('both kinds of spider throw nets by themselves, and a pack can’t hold the hero for good', () => {
+  for (const kind of ['spider', 'cityspider']) {
+    const { game, hero } = setup(wide, [10, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    hero.status.focus = 1e6;
+    for (let i = 0; i < 4; i++) spawn(game, kind, { x: 13, y: i }, { state: 'hunt', hp: 1e6, maxHp: 1e6 });
+    let held = 0;
+    for (let t = 0; t < 40; t += 0.1) { run(game, 0.1); if (hero.status.net) held += 0.1; }
+    assert.ok(held > 1 && held < 16, `${kind}: ${held}`);
+  }
 });
 
 test('balm heals a fifth five times, three quarters of a second apart, the elixir fills everything, and both make you wait', () => {

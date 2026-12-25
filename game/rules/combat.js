@@ -13,6 +13,12 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const kindOf = (m) => MONSTERS[m.kind];
 export const alive = (m) => m && m.hp > 0;
 
+// What a cure ends: poison, slowed legs and a spider's net.
+export const ailing = ({ status }) => status.poison > 0 || status.slow > 0 || status.net > 0;
+export function cure(hero) {
+  for (const k of ['poison', 'slow', 'net']) delete hero.status[k];
+}
+
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
 const sound = (game, name) => game.events.push({ type: 'sound', name });
 const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
@@ -183,8 +189,9 @@ export function useAbility(game, ability, target) {
   if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
-  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && hero.status.poison)) return 'You aren’t hurt.';
-  if (ability.kind === 'cleanse' && !hero.status.poison) return 'You aren’t poisoned.';
+  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
+  if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
 
   if (NEEDS_TARGET.has(ability.kind)) {
     if (!alive(target)) return 'No one to use that on.';
@@ -270,7 +277,7 @@ const EFFECTS = {
     const { hero, rng } = game;
     // The original's cure closed 30 to 80% of the wounds, not of all health.
     heal(game, a.wounds ? (hero.maxHp - hero.hp) * between(rng, ...a.wounds) : hero.maxHp * a.share);
-    if (a.cleanses) delete hero.status.poison;
+    if (a.cleanses) cure(hero);
     if (a.ward) {
       hero.status.ward = a.time;
       hero.ward = Math.round(hero.maxHp * a.ward);
@@ -278,7 +285,7 @@ const EFFECTS = {
     }
   },
   cleanse(game) {
-    delete game.hero.status.poison;
+    cure(game.hero);
     sound(game, 'heal');
   },
   buff(game, a) {
@@ -307,6 +314,7 @@ export function heal(game, amount) {
 
 // ---- creatures strike ----
 
+const POISONED = 8; // seconds
 export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.8) * 0.03, -0.12, 0.62);
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
@@ -332,12 +340,36 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     hurtHero(game, damage, called(kind), far ? kind.magic : null);
     if (kind.poison && rng() < 0.3 && !game.over) {
-      if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.`, 'bad');
-      hero.status.poison = 8;
+      if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
+      hero.status.poison = POISONED;
+      if (kind.slows) slowHero(hero, POISONED);
       hero.poison = 0.5 + kind.level * 0.28;
     }
   }
 }
+
+// A spider's net pins the hero for a second. They can still fight, drink and
+// cast. ESTIMATE: the odds of shaking it off, and all but how long it holds.
+export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
+export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
+export function throwNet(game, m) {
+  const { hero, me, rng } = game;
+  sound(game, 'net');
+  game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
+    // A pack can't hold anyone for good: whoever gets loose stays loose for a moment.
+    if (game.over || hero.status.net || game.time < (me.loose ?? 0)) return;
+    if (rng() < netResist(hero)) {
+      float(game, me, 'resisted', 'heal');
+      return;
+    }
+    hero.status.net = NET.hold;
+    me.loose = game.time + NET.hold + NET.grace;
+    float(game, me, 'netted', 'hurt');
+    say(game, `${called(kindOf(m)).replace(/^t/, 'T')} nets you.`, 'bad');
+  } });
+}
+
+export const slowHero = (hero, seconds) => { hero.status.slow = Math.max(hero.status.slow ?? 0, seconds); };
 
 export function hurtHero(game, damage, by, look) {
   const { hero } = game;

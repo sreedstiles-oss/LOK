@@ -1,6 +1,6 @@
 // Buying, selling, lessons, healing, beds, lockers, and the old masters' gifts.
 
-import { opened } from './combat.js';
+import { cure, opened } from './combat.js';
 import { BAG_SIZE, LOCKER_SIZE, addToBag, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
 import { info, price, randomRing, sellPrice, stockFor } from './items.js';
 
@@ -75,7 +75,7 @@ export function restore(game, cost) {
   if (hero.gold < cost) return 'You can’t afford that.';
   hero.gold -= cost;
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
-  delete hero.status.poison;
+  cure(hero);
   return null;
 }
 
