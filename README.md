@@ -42,6 +42,12 @@ remake's wiki, which may differ from the original.
 | Prices of chain, plate, crossbow, balm and recall ring; which armour beats which | All other prices, all weapon figures |
 | Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
 
+Two things are new, not the original's: the stair between dungeon level 2 and
+the Trog's cave (the rope from the Shrine of Bones is still there), and the
+teleporter in the town square. The original's portals led to other lands. Here
+they join up with the one in town. The tiles for both are laid over the map by
+`furnish` in `game/rules/world.js`.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
 moves that cost stamina other than kicks, the knight's Shield bash, and most of
 level 4's ordinary monsters are new.

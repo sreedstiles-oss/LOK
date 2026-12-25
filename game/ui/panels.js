@@ -3,8 +3,9 @@
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canWear, classOf, equip, gateOf, lessonPrice, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequip, weaponDamage, xpFor } from '../rules/hero.js';
+import { MONSTERS } from '../rules/monsters.js';
 import { MOD_NAMES, SLOTS, info, itemName, mods, price, rarity, sellPrice } from '../rules/items.js';
-import { LEVELS, NPCS, PORTALS, QUESTS, levelAt } from '../rules/places.js';
+import { LEVELS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../rules/places.js';
 import { currentQuest, finishQuest, questReady, takeQuest, travel, useItem } from '../rules/sim.js';
 import { AGATE_HEALTH, FORGE_PRICE, KNIGHT_LEVEL, bedPrice, buy, takeOut, forge, giveAgate, healPrice, knight, learn, refusal, restore, sell, stock, stow } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
@@ -186,7 +187,7 @@ export function createPanels(root, art, maps, hooks) {
       'The big ones wind up before they swing. When the floor lights up, be somewhere else.',
       'The halls are full of walls that aren’t walls. Lean on them.',
       'Swim with your wind up. The sea has sharks, and the sharks have time.',
-      'Stand on a portal ring and it wakes. After that, any ring takes you to any other.',
+      'The ring in the square goes to every other ring, down to the fourth level. It doesn’t ask if you’re ready.',
       'Skeletons don’t mind daggers or arrows much. They mind a mace.',
       'The ring that brings you home will take you back again, if you use a second one here.',
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
@@ -262,10 +263,16 @@ export function createPanels(root, art, maps, hooks) {
   }
 
   function portal(here) {
-    const known = PORTALS.filter((p) => game.portals.has(p.id) && p.id !== here.id);
+    const about = ({ id, at: [x, y] }) => {
+      if (id === 'town') return 'Safe';
+      const near = SPAWNS.filter(({ box: [x0, y0, x1, y1], water }) => !water && x >= x0 && x <= x1 && y >= y0 && y <= y1);
+      const levels = near.flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level));
+      return `${LEVELS[levelAt(x, y)].name}. Monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
+    };
+    const go = (p) => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
     return { title: here.name, body: [
-      el('p', {}, known.length ? 'The ring hums. Where to?' : 'The ring hums, but knows no other yet.'),
-      el('div', { class: 'rows' }, known.map((p) => button(p.name, () => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); })))] };
+      el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
+      el('div', { class: 'rows' }, PORTALS.filter((p) => p.id !== here.id).map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))] };
   }
 
   // ---- the hero ----

@@ -2,7 +2,7 @@
 // each part takes. Needs the packed area. Run: node test/bot.mjs [class] [seed]
 
 import { existsSync, readFileSync } from 'node:fs';
-import { createWorld, distance } from '../game/rules/world.js';
+import { createWorld, distance, furnish } from '../game/rules/world.js';
 import { createGame, currentQuest, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, known, purse } from '../game/rules/combat.js';
@@ -29,7 +29,7 @@ export const hasArea = () => existsSync(AREA);
 
 export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () => {}, spy } = {}) {
   const rng = rngFrom(seed);
-  const area = JSON.parse(readFileSync(AREA));
+  const area = furnish(JSON.parse(readFileSync(AREA)));
   const world = createWorld(area);
   const hero = createHero({ name: 'Bot', cls, stats: rollStats(cls, rng) });
   const game = createGame(world, hero, { random: rng });

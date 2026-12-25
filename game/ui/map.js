@@ -101,7 +101,7 @@ export function createMaps(area) {
       dot(ctx, ...at(x, y), r * 0.8, '#fff');
       if (level === 'island') label(`To ${LEVELS[levelAt(to.x, to.y)].name.toLowerCase()}`, x, y);
     }
-    for (const p of PORTALS) if (levelAt(...p.at) === level && game.portals.has(p.id)) { dot(ctx, ...at(...p.at), r, '#59d8ff'); if (p.id !== 'town') label(p.name, ...p.at); }
+    for (const p of PORTALS) if (levelAt(...p.at) === level && (p.id === 'town' || game.explored[game.world.key(...p.at)])) { dot(ctx, ...at(...p.at), r, '#59d8ff'); label(p.id === 'town' ? 'Teleporter' : p.name, ...p.at); }
     if (canvas.width > 900) for (const n of NPCS) if (levelAt(...n.at) === level && game.explored[game.world.key(...n.front)]) label(n.name.replace(/^.* the /, '').replace(/^./, (c) => c.toUpperCase()), ...n.at);
     const goal = questGoal(game);
     if (goal && levelAt(...goal) === level) { dot(ctx, ...at(...goal), r * 1.2, '#ffe14d'); label('Bounty', ...goal); }

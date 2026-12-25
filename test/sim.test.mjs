@@ -10,7 +10,7 @@ import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, levelAt } from '../game/rules/places.js';
 import { attack, createGame, finishQuest, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { buy, forge, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
-import { DIRS, createWorld, findPath } from '../game/rules/world.js';
+import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
@@ -258,7 +258,7 @@ test('a locker gives back what was put in it', () => {
 // ---- the real island. Skipped where the packed area hasn't been built. ----
 
 const real = { skip: hasArea() ? false : 'needs game/area (see the README)' };
-const load = () => JSON.parse(readFileSync(AREA));
+const load = () => furnish(JSON.parse(readFileSync(AREA)));
 
 test('everyone and everything on the island can be reached', real, () => {
   const world = createWorld(load());
@@ -357,16 +357,25 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(toSave(done).version, 2);
 });
 
-test('the Trog is reached only by way of the Shrine of Bones', real, () => {
-  const world = createWorld(load());
+test('the Trog has a stair and a rope, and each works both ways', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
-  assert.ok(reach(world).has(world.key(...at)));
-  for (const k of [world.key(52, 79), world.key(59, 78)]) {
-    const to = world.stairs.get(k);
-    world.stairs.delete(k);
-    world.stairs.delete(world.key(to.x, to.y));
+  for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
+    const world = createWorld(load());
+    const ways = LINKS.filter(([a]) => a[0] >= 15 && a[0] <= 18 && a[1] >= 78);
+    assert.equal(ways.length, 2);
+    for (const cell of ways.flat()) if (!only.some((c) => c.join() === cell.join())) world.stairs.delete(world.key(...cell));
+    assert.ok(reach(world).has(world.key(...at)), `by ${only[1]}`);
+    assert.deepEqual(world.stairs.get(world.key(...only[0])), { x: only[1][0], y: only[1][1] });
+    assert.deepEqual(world.stairs.get(world.key(...only[1])), { x: only[0][0], y: only[0][1] });
   }
-  assert.ok(!reach(world).has(world.key(...at)));
+});
+
+test('the ring in the square opens on a first visit', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  walkTo(game, { x: 30, y: 17 });
+  let opened;
+  for (let i = 0; i < 200 && !opened; i++) { update(game, 0.05, { dx: 0, dy: 0 }); opened = game.events.find((e) => e.type === 'portal'); }
+  assert.equal(opened?.portal.id, 'town');
 });
 
 test('a bot gets through the first bounty', real, () => {

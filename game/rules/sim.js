@@ -24,7 +24,6 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
-    portals: new Set(['town']),
     slain: new Set(), // bosses killed at least once
     quest: { index: 0, taken: false, count: 0 },
     mark: null, // where a recall ring leads back to
@@ -439,13 +438,7 @@ function arrive(game, { x, y }) {
     if (t.secret && t.solid && (classOf(hero).senses || rng() < 0.1 + hero.now.int * 0.01)) openSecret(game, x + dx, y + dy);
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
-  if (portal && !game.path.length) {
-    if (!game.portals.has(portal.id)) {
-      game.portals.add(portal.id);
-      tell(game, `You woke a portal: ${portal.name}.`, 'good');
-    }
-    if (portal.id !== 'town' || game.portals.size > 1) game.events.push({ type: 'portal', portal });
-  }
+  if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
   return false;
 }
 

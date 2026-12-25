@@ -6,7 +6,8 @@ import { current, fromSave, openCloud, readLocal, readable, toSave, writeLocal }
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, createGame, nextTarget, quaff, rise, talkTo, update, use } from './rules/sim.js';
-import { createWorld, distance } from './rules/world.js';
+import { PORTALS } from './rules/places.js';
+import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
 import { createMaps } from './ui/map.js';
 import { createPanels } from './ui/panels.js';
@@ -38,7 +39,7 @@ async function load() {
       image.src = './area/atlas.png';
     }),
   ]);
-  return { area, atlas };
+  return { area: furnish(area), atlas };
 }
 
 function start(art, revived) {
@@ -153,6 +154,8 @@ function start(art, revived) {
   addEventListener('pointerdown', wakeAudio);
 
   function greet() {
+    const ring = PORTALS.find((p) => p.at[0] === game.me.to.x && p.at[1] === game.me.to.y);
+    if (ring) { release(); panels.show('portal', ring); return; }
     const far = (f) => Math.hypot(f.npc.front[0] - game.me.to.x, f.npc.front[1] - game.me.to.y);
     const near = game.folk.filter((f) => f.npc).sort((a, b) => far(a) - far(b))[0];
     if (near && distance(near.to, game.me.to) <= 6) talkTo(game, near);

@@ -34,7 +34,7 @@ export function toSave(game) {
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...game.me.to }, time: Math.round(game.time), mark: game.mark,
     quest: { ...game.quest }, won: game.won, slain: [...game.slain],
-    portals: [...game.portals], found: [...game.world.found], explored: pack(game.explored),
+    found: [...game.world.found], explored: pack(game.explored),
   };
 }
 
@@ -71,7 +71,7 @@ export function fromSave(area, saved) {
   if (hero.hp <= 0) hero.hp = hero.maxHp;
   const { x, y } = save.pos;
   const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START });
-  Object.assign(game, { time: save.time, mark: save.mark, quest: { ...save.quest }, won: save.won, slain: new Set(save.slain), portals: new Set(save.portals) });
+  Object.assign(game, { time: save.time, mark: save.mark, quest: { ...save.quest }, won: save.won, slain: new Set(save.slain) });
   unpack(save.explored, game.explored);
   if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => m.home && Math.hypot(m.to.x - x, m.to.y - y) > 7);
   look(game);

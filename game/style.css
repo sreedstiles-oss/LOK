@@ -120,6 +120,8 @@ button.tile:hover { background: var(--stone); }
 .reward { color: var(--rare); }
 .rows { display: grid; gap: 8px; margin-bottom: 12px; }
 .line { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+button.ring { text-align: left; }
+.ring small { display: block; font-size: 15px; color: var(--dim); }
 .ability { justify-content: flex-start; }
 .ability .icon { flex: none; width: 34px; height: 34px; padding: 5px; background: #11171a; color: var(--plaster); }
 .ability small { display: block; font-size: 15px; line-height: 1.25; color: var(--dim); }
