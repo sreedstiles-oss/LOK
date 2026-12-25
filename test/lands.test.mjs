@@ -383,3 +383,41 @@ test('the Claws of Asmodeus throw fireballs with some of the blows', real, () =>
   for (let n = 0; n < 300; n++) { heroStrike(game, dummy); fire += game.flames?.length ?? 0; update(game, 0.05, { dx: 0, dy: 0 }); hero.hp = hero.maxHp; }
   assert.ok(fire > 5 && fire < 100, `${fire}`);
 });
+
+test('loading in the middle of a fight brings every boss back, with its wounds, its place and what it dropped', real, () => {
+  const again = (game) => fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  const bosses = setup({ populate: true }).monsters.filter((m) => MONSTERS[m.kind].boss);
+  assert.ok(bosses.some((m) => m.kind === 'asmodeus') && bosses.some((m) => m.kind === 'cursedking'));
+  for (const { kind, home } of bosses) {
+    const game = setup({ populate: true });
+    const find = (g) => g.monsters.filter((m) => m.kind === kind && m.home.x === home.x && m.home.y === home.y);
+    const [boss] = find(game);
+    const side = DIRS.map(([dx, dy]) => ({ x: home.x + dx, y: home.y + dy })).find((c) => game.world.open(c.x, c.y) && !game.world.at(c.x, c.y).air && !game.world.at(c.x, c.y).fire);
+    travel(game, side);
+
+    // Not hunting yet, and with the hero on the very square it stands on.
+    assert.equal(find(again(game)).length, 1, kind);
+    travel(game, home);
+    const crowded = again(game);
+    assert.equal(find(crowded).length, 1, kind);
+    assert.ok(!crowded.occupied(crowded.me.to.x, crowded.me.to.y), kind);
+
+    // In a fight.
+    travel(game, side);
+    boss.state = 'hunt';
+    boss.hp = Math.round(boss.maxHp / 3);
+    const [back] = find(again(game));
+    assert.ok(back && back.hp === boss.hp && back.state === 'hunt', kind);
+    assert.deepEqual(back.to, boss.to, kind);
+
+    // Killed: it stays dead, and its things wait to be picked up. From far away it is back.
+    boss.guarded = false;
+    hurt(game, boss, 1e9);
+    game.monsters = game.monsters.filter((m) => m.hp > 0);
+    const after = again(game);
+    assert.equal(find(after).length, 0, kind);
+    assert.deepEqual(after.loot.map((l) => l.item?.base), game.loot.map((l) => l.item?.base), kind);
+    travel(game, spot(homeOf('axe')));
+    assert.equal(find(again(game)).length, 1, kind);
+  }
+});

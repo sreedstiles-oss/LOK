@@ -280,7 +280,7 @@ function recall(game) {
 }
 
 // Whoever stands where the hero is about to arrive steps aside.
-function makeRoom(game, to) {
+export function makeRoom(game, to) {
   const m = game.occupied(to.x, to.y);
   if (!m) return;
   const free = passable(game, m);

@@ -9,9 +9,10 @@ import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
+import { place } from './rules/movement.js';
 import { isSafe, START } from './rules/places.js';
-import { createGame, look, sendHome } from './rules/sim.js';
-import { createWorld } from './rules/world.js';
+import { createGame, look, makeRoom, sendHome } from './rules/sim.js';
+import { createWorld, distance } from './rules/world.js';
 
 const KEY = 'kesmai-save';
 const VERSION = 2;
@@ -26,8 +27,16 @@ const unpack = (text, into) => {
   for (let i = 0; i < into.length; i++) into[i] = (bits.charCodeAt(i >> 3) >> (i & 7)) & 1;
 };
 
+// The page can be closed or loaded again at any moment, also in the middle of a
+// fight. Then a boss that is hunting the hero keeps its place and its wounds, one
+// just killed stays dead, and what lies on the ground stays there. Further off
+// than this, bosses begin afresh.
+const NEARBY = 16;
+const same = (home) => (m) => m.home?.x === home.x && m.home.y === home.y;
+
 export function toSave(game) {
   const { hero } = game;
+  const here = (at) => distance(at, game.me.to) < NEARBY;
   return {
     version: VERSION, at: Date.now(),
     hero: structuredClone(hero),
@@ -35,6 +44,9 @@ export function toSave(game) {
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
     quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain],
     found: [...game.world.found], explored: pack(game.explored),
+    fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
+    fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
+    loot: structuredClone(game.loot),
   };
 }
 
@@ -91,7 +103,27 @@ export function fromSave(area, saved) {
   sendHome(game);
   unpack(save.explored, game.explored);
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
-  if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => m.home && Math.hypot(m.to.x - x, m.to.y - y) > 7);
+  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]);
+  for (const g of save.fallen ?? []) {
+    game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m)));
+    game.graves.push(g);
+  }
+  // Lesser creatures near the hero step aside for a while, so that nobody wakes
+  // up in a crowd. A boss never does: there is only one of each.
+  if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => {
+    if (MONSTERS[m.kind].boss || Math.hypot(m.to.x - x, m.to.y - y) > 7) return true;
+    game.graves.push({ kind: m.kind, home: m.home, at: game.time + 60 });
+    return false;
+  });
+  for (const m of game.monsters) if (MONSTERS[m.kind].boss && distance(m.to, game.me.to) < NEARBY) {
+    const f = save.fights?.find((o) => o.kind === m.kind && same(o.home)(m));
+    if (f) {
+      Object.assign(m, { hp: Math.min(m.maxHp, f.hp), called: f.called, state: 'hunt' });
+      if (world.open(f.to.x, f.to.y)) place(m, f.to);
+    }
+    Object.assign(m, { swing: 2, special: 4, ram: 3 }); // time to find one's feet
+  }
+  makeRoom(game, game.me.to);
   look(game);
   return game;
 }
