@@ -56,6 +56,23 @@ test('no hidden door stands on the way from the stables to the dark city', real,
   assert.ok(seen.has(world.key(...at('darkcity', 57, 20))), 'the avenue');
 });
 
+test('no bounty or stair of the lands is behind a hidden door', real, () => {
+  const world = createWorld(load());
+  for (const { id } of LANDS) {
+    const pass = (x, y) => !world.at(x, y).solid;
+    const seen = new Set([world.key(...homeOf(id))]), todo = [homeOf(id)];
+    while (todo.length) {
+      const [x, y] = todo.pop();
+      const next = DIRS.slice(0, 4).map(([dx, dy]) => [x + dx, y + dy]).filter((c) => pass(...c));
+      const link = world.stairs.get(world.key(x, y));
+      if (link) next.push([link.x, link.y]);
+      for (const c of next) if (!seen.has(world.key(...c))) { seen.add(world.key(...c)); todo.push(c); }
+    }
+    for (const q of BOUNTIES[id].list) assert.ok(seen.has(world.key(...(q.lair ?? q.at))), `${q.title} of ${id}`);
+    for (const [key, to] of world.stairs) if (landAt(to.x, to.y) === id) assert.ok(seen.has(world.key(to.x, to.y)), `stair ${key} of ${id}`);
+  }
+});
+
 test('every bounty of the lands has its quarry, and pays no less than the one before', real, () => {
   const game = setup({ populate: true, seed: 3 });
   for (const { id } of LANDS) {

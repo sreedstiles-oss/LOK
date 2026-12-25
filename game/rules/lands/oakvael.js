@@ -62,7 +62,7 @@ const surface = plan(92, 58, 33, 'forest');
   // Rager's Lake, and two holes on its east shore.
   p.blob(66, 18, 6, 4, 'lake').box(74, 17, 78, 21, 'grass').box(76, 19, 77, 19, 'air').road([[74, 19], [73, 13]], 2, 'grass');
   // DoomOrc's glade, behind a wall of trees.
-  p.house(40, 45, 63, 56, 'thicket', 'grass', { secrets: [[51, 45]] }).box(50, 43, 53, 44, 'path').put('campfire', [51, 51]).put('cot', [44, 53], [58, 53], [60, 48]).put('table', [48, 49]).sow('bones', 0.05, 'grass', [41, 46, 62, 55]);
+  p.house(40, 45, 63, 56, 'thicket', 'grass', { doors: [[51, 45]] }).box(50, 43, 53, 44, 'path').put('campfire', [51, 51]).put('cot', [44, 53], [58, 53], [60, 48]).put('table', [48, 49]).sow('bones', 0.05, 'grass', [41, 46, 62, 55]);
   // The old order of knights, at the end of a long trail.
   p.house(76, 2, 89, 12, 'thicket', 'grass', { secrets: [[80, 12]] }).house(83, 3, 88, 8, 'log', 'planks', { gaps: [[83, 6]] }).put('table', [87, 7]).put('campfire', [79, 6]).box(79, 13, 82, 15, 'path');
   // The master's house in the south-west, the thieves in the north-west, Berg's Pit beside them.
@@ -151,8 +151,8 @@ const undead = plan(68, 48, 39, 'floor', 'rock');
   p.road([[8, 24], [22, 24]], 2, 'floor').road([[59, 24], [46, 24]], 2, 'floor').road([[25, 6], [34, 14]], 2, 'floor').road([[10, 40], [30, 34]], 2, 'floor');
   // The altar, laid out like a ring of standing stones, and torn open.
   p.blob(34, 23, 13, 10, 'skulls', 0.06).put('stone', [27, 18], [41, 18], [27, 28], [41, 28], [34, 15], [34, 31]).put('skullaltar', [34, 23], [33, 23], [35, 23]).put('fire', [31, 21], [37, 21], [31, 25], [37, 25]).sow('rubble', 0.06, 'skulls').sow('stain', 0.05, 'skulls');
-  // The iron liches keep a room of their own, behind a wall that is not one.
-  p.house(27, 36, 43, 46, 'skull', 'blue', { secrets: [[35, 36]] }).box(34, 32, 36, 35, 'floor').put('bonethrone', [32, 44], [38, 44]).put('fire', [29, 38], [41, 38]).put('coffin', [29, 44], [41, 44]);
+  // The iron liches keep a room of their own, behind a door in the north wall.
+  p.house(27, 36, 43, 46, 'skull', 'blue', { doors: [[35, 36]] }).box(34, 32, 36, 35, 'floor').put('bonethrone', [32, 44], [38, 44]).put('fire', [29, 38], [41, 38]).put('coffin', [29, 44], [41, 44]);
   p.sow('coffin', 0.03, 'floor', [3, 3, 14, 13]).sow('bones', 0.08, 'floor').sow('rubble', 0.04, 'floor').sow('web', 0.03, 'floor').edge('rock');
 }
 
@@ -199,7 +199,7 @@ export default {
           'The air walkers of this town sold the first feather fall boots. Our tanner still does. Buy a pair before you look for the holes in the woods.',
           'East of the graveyard is a hole that drops one floor, to the spiders. By Rager’s Lake there are two: one ends at the Serpent’s Sea, the other at the Troll Temple.',
           'In the south-east of the woods are nine holes in a square. Most of them go all the way down to the dead. Without the right boots, that kills most people.',
-          'DoomOrc lives in the south, behind a wall of trees. One of the trees isn’t much of a tree.',
+          'DoomOrc lives in the south, behind a wall of trees. There is a door in the north side of it.',
           'The wyrms of the wilderness fear silver. The serpent and the iron liches don’t fear a blade unless it glows blue, or is +3 or better.',
           'Stairs run from the ruin in the west of the woods to Spider City, then the Wet Caverns, then the Serpent’s Sea, then the Troll Temple, and there it splits.',
           'Konran owes me for three ales. He went down to look at the Troll Temple and never came back. Look in their prison, in the north-west.',
@@ -346,7 +346,7 @@ export default {
     { kind: 'scorpion', count: 5, level: 15, title: 'Under the ruin', where: 'Spider City, below the ruin in the west of the woods', at: ['oaksurface', 18, 33], lair: ['spidercity', 25, 22],
       ask: 'There’s a ruin in the west of the woods with a stair in it. The first floor down is Spider City. The spiders I can live with, but the scorpions come up at night. Five of them. Carry mugwort.', done: 'Check your boots. No, really. Check them.' },
     { kind: 'doomorc', count: 1, level: 16, title: 'DoomOrc', where: 'A glade in the south of the woods, behind a wall of trees', at: ['oaksurface', 51, 44], lair: ['oaksurface', 51, 53],
-      ask: 'Half orc, half something worse, and the only other archer in Oakvael worth the name. He has a glade due south of the portal, with a wall of trees around it. Part of that wall gives if you lean. He won’t be alone.', done: 'Then I’m the best shot in Oakvael again. Don’t tell anyone how.' },
+      ask: 'Half orc, half something worse, and the only other archer in Oakvael worth the name. He has a glade due south of the portal, with a wall of trees around it. There is a door in the north side. He won’t be alone.', done: 'Then I’m the best shot in Oakvael again. Don’t tell anyone how.' },
     { kind: 'cavernhob', count: 6, level: 17, title: 'The barracks', where: 'The Wet Caverns, below Spider City', at: ['spidercity', 58, 8], lair: ['wetcaverns', 35, 21],
       ask: 'The brotherhood is long dead, but nobody told its soldiers. The hobgoblins still keep their barracks in the Wet Caverns, with spectres to watch them. Six fewer, please.', done: 'They’ll have to move their beds around.' },
     { kind: 'wildwyrm', count: 2, level: 18, title: 'Silver for the wyrms', where: 'The wyrm wilderness. Down the cliff in the burnt woods, then down again', at: ['oaksurface', 86, 38], lair: ['wyrmwilds', 26, 31],
@@ -357,8 +357,8 @@ export default {
       ask: 'There’s an empty hut on our walkway. It’s Konran’s. He went down to the Troll Temple for the brew, and they locked him up. The prison’s in the north-west corner of their city. Get him out.', done: 'He’s home, he’s asleep, and he says this silk is for you. There’s a ninja in Leng who would do a lot for it.' },
     { kind: 'glamuzu', count: 1, level: 19, title: 'The other sheriff', where: 'The hall in the middle of the Troll Temple', at: ['serpentsea', 62, 42], lair: ['trolltemple', 36, 31],
       ask: 'The trolls have a sheriff too. Glamuzu. There’s a deputy with a crossbow, a big hall, the lot. I’m told killing him doesn’t last, but it does ruin his week. One town can’t have two of us.', done: 'I’d have liked to have seen his badge.' },
-    { kind: 'larry', count: 2, level: 20, title: 'Larry and Harvey', where: 'Behind a secret door, south of the Undead Altar', at: ['trolltemple', 5, 40], lair: ['undeadaltar', 35, 41],
-      ask: 'The last thing the brotherhood ever summoned was a pair of iron liches. It’s also what killed the brotherhood. We call them Larry and Harvey, so the children sleep. South of the altar, behind a wall that opens. Your weapon has to glow.', done: 'Both? Both. I’ll tell the children.' },
+    { kind: 'larry', count: 2, level: 20, title: 'Larry and Harvey', where: 'Behind a door, south of the Undead Altar', at: ['trolltemple', 5, 40], lair: ['undeadaltar', 35, 41],
+      ask: 'The last thing the brotherhood ever summoned was a pair of iron liches. It’s also what killed the brotherhood. We call them Larry and Harvey, so the children sleep. South of the altar, behind a door in a wall of skulls. Your weapon has to glow.', done: 'Both? Both. I’ll tell the children.' },
     { kind: 'wendy', count: 1, level: 22, title: 'Wendy, the whirlwind dragon', where: 'The far end of the Reptile Pit, below the Troll Temple', at: ['trolltemple', 5, 44], lair: ['reptilepit', 39, 38], item: { base: 'drakepotion', qty: 1 },
       ask: 'One name left. Next to the stair down to the dead is another, cut by better masons. Knights dug it, to find out who was one. At the bottom is Wendy. She brings her own weather. I’d come along, but somebody has to watch the ropes.', done: 'The wind dropped, all over the woods. We heard it up here. I don’t have a word for what you are, so have this.' },
   ],
