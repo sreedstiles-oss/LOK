@@ -132,12 +132,21 @@ throw nets that hold for a second. Strength or dexterity may shake a net off, an
 whatever cures poison ends all of these but the stun. The numbers are `RAM` and
 `SLOW` in `sim.js` and `NET` in `combat.js`.
 
+Every boss fights in its own way (`game/rules/bosses.js`): charges along a
+marked line, jumps, rings that run outward, breath that sweeps across, pulls,
+webs, bolts to walk between. Whatever strikes the ground marks it first, and can
+be walked away from. As a boss's health falls the fight changes, and most say so.
+The moves come in the same order each time. All of it is new. So is the extra
+health of twelve bosses who used to fall before they could do anything.
+`node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
+how it went.
+
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody
 walks into lava, but whoever is pushed there burns until they step out. His
 fireballs fly straight in every direction, can be walked between, and stop at a
-pillar. The numbers are `FIREBALL` and `LAVA` in `sim.js` and `SHOVE` in
-`combat.js`.
+pillar. The numbers are `LAVA` in `sim.js`, and `SHOVE` and
+`FIREBALL` in `combat.js`.
 
 A boss leaves one find each time, new here, where the original's left several
 things. Six times in ten it is from the boss's own list in `monsters.js`, or else
