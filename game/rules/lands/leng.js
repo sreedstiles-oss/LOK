@@ -60,7 +60,7 @@ const stables = plan(56, 32, 13, 'floor', 'rock');
   p.house(3, 6, 24, 22, 'log', 'dirt', { doors: [[24, 14]] });
   for (let x = 5; x <= 20; x += 5) { p.wall('log', [x, 7, x, 10], [x, 18, x, 21]); p.put('reeds', [x + 2, 8], [x + 3, 20]); }
   p.sow('stones', 0.05, 'dirt');
-  p.house(24, 9, 34, 19, 'dungeon', 'floor', { doors: [[24, 14]], secrets: [[29, 9]] }).put('cot', [26, 11], [26, 17], [32, 17]).put('campfire', [30, 15]);
+  p.house(24, 9, 34, 19, 'dungeon', 'floor', { doors: [[24, 14], [29, 9]] }).put('cot', [26, 11], [26, 17], [32, 17]).put('campfire', [30, 15]);
   p.box(29, 3, 29, 8, 'floor').box(29, 3, 37, 4, 'floor').house(36, 1, 40, 6, 'dungeon', 'floor', { gaps: [[36, 3], [36, 4]] });
   // The ninja's own rooms. Only a heap of bones leads there.
   p.house(38, 11, 54, 30, 'log', 'logs', {}).wall('log', [44, 11, 44, 22], [44, 22, 50, 22]).box(50, 23, 50, 23, 'logs');
@@ -77,8 +77,8 @@ const amber = plan(64, 40, 14, 'cave', 'rock');
   p.caves([2, 2, 30, 20], 'cave', 0.42);
   p.house(5, 4, 17, 13, 'temple', 'temple', { doors: [[17, 9]] }).put('altar', [8, 6]).put('pillar', [7, 11], [12, 11], [12, 6]).box(18, 8, 21, 10, 'cave');
   p.road([[21, 9], [26, 10], [27, 16]], 2, 'cave');
-  // The room of darkness, its secret door, and the stairwell.
-  p.house(24, 15, 32, 21, 'dungeon', 'burnt', { gaps: [[27, 15], [28, 15]], secrets: [[32, 18]] }).box(33, 18, 34, 18, 'floor');
+  // The room of darkness, its door in the east, and the stairwell.
+  p.house(24, 15, 32, 21, 'dungeon', 'burnt', { gaps: [[27, 15], [28, 15]], doors: [[32, 18]] }).box(33, 18, 34, 18, 'floor');
   p.house(35, 14, 43, 22, 'dungeon', 'marble', { gaps: [[35, 18], [43, 18], [39, 22]] }).put('pillar', [37, 16], [41, 16], [37, 20], [41, 20]);
   // Lac d'Leng, and the garden outside the dark tower beyond it.
   p.blob(54, 10, 7, 6, 'lake').box(44, 17, 46, 19, 'cave').road([[46, 18], [47, 14], [48, 11]], 3, 'cave').blob(54, 10, 5, 4, 'lake');
@@ -105,11 +105,11 @@ const city = plan(70, 48, 15, 'torn');
   p.wall('granite', [1, 5, 46, 5]).box(1, 1, 46, 4, 'burnt').sow('bones', 0.08, 'burnt', [1, 1, 46, 4]).put('clear', [1, 5], [46, 5]).box(1, 5, 2, 5, 'torn').box(46, 1, 48, 5, 'torn');
   // The base of the tower, inside its ring of passages.
   p.house(27, 18, 45, 34, 'granite', 'slate', { gaps: [[27, 26], [45, 26], [36, 34]] });
-  p.house(31, 21, 41, 31, 'dragon', 'dirty', { secrets: [[36, 31]] }).put('fire', [33, 23], [39, 23]).put('skullaltar', [36, 23]).put('pillar', [33, 28], [39, 28]);
+  p.house(31, 21, 41, 31, 'dragon', 'dirty', { doors: [[36, 31]] }).put('fire', [33, 23], [39, 23]).put('skullaltar', [36, 23]).put('pillar', [33, 28], [39, 28]);
   // The grand avenue, and the mausoleum at the end of it.
   p.box(52, 14, 63, 32, 'cobble').box(56, 14, 59, 33, 'slab');
   for (let y = 16; y <= 31; y += 3) p.put('pillar', [54, y], [61, y]);
-  p.house(50, 2, 66, 13, 'sooty', 'dirty', { gaps: [[57, 13], [58, 13]], secrets: [[62, 7]] }).wall('sooty', [62, 2, 62, 13]).secrets('sooty', [62, 7]);
+  p.house(50, 2, 66, 13, 'sooty', 'dirty', { gaps: [[57, 13], [58, 13]] }).wall('sooty', [62, 2, 62, 13]).doors('sooty', [62, 7]);
   p.put('coffin', [52, 5], [52, 9], [60, 5], [60, 9]).put('opencoffin', [56, 4]).box(46, 24, 52, 27, 'torn');
   p.edge('greyrock');
 }
@@ -163,7 +163,7 @@ const wilds = plan(74, 50, 18, 'forest');
   p.box(55, 18, 68, 30, 'grass').house(58, 20, 66, 27, 'mountain', 'cave', { gaps: [[58, 24]] }).put('campfire', [64, 22]);
   p.box(24, 40, 36, 48, 'grass').house(27, 41, 34, 47, 'log', 'planks', { doors: [[30, 41]] }).put('table', [28, 45]).put('cot', [33, 45]);
   p.blob(63, 9, 6, 4, 'grass', 0.1).put('stone', [60, 7], [66, 7], [60, 11], [66, 11], [63, 5], [63, 13]);
-  p.house(66, 1, 72, 6, 'mountain', 'cave', { secrets: [[69, 6]] }).box(67, 7, 71, 9, 'grass').box(65, 9, 70, 9, 'grass');
+  p.house(66, 1, 72, 6, 'mountain', 'cave', { doors: [[69, 6]] }).box(67, 7, 71, 9, 'grass').box(65, 9, 70, 9, 'grass');
   // The place where Leng's dungeon opens.
   p.house(50, 38, 60, 46, 'dungeon', 'floor', { gaps: [[50, 42], [55, 38]] }).put('pillar', [52, 40], [58, 40], [52, 44], [58, 44]).box(47, 41, 49, 43, 'forest').road([[47, 42], [38, 32], [34, 28]], 2, 'path', 0.1);
   p.road([[3, 40], [14, 38], [24, 36], [34, 28]], 2, 'path', 0.1).road([[34, 28], [48, 28], [57, 24]], 2, 'path', 0.08).road([[33, 14], [44, 9], [48, 9]], 2, 'path').road([[30, 40], [30, 34]], 2, 'path').box(48, 8, 57, 10, 'vbridge').box(57, 8, 60, 10, 'grass').box(1, 38, 4, 42, 'grass');
@@ -238,11 +238,11 @@ export default {
           'What lives up here shrugs off common steel. Weapons that glow blue bite, and so does anything of +3 or better. Magic always does.',
           'The vampire on top of the tower fears silver and nothing else you can hold. The smith by the west gate has some.',
           'You won’t see the vampire until he’s beside you. Keep your back to a wall and your potion in your hand.',
-          'The way to the dark city: the veil west of town, through the stables, behind the wall in the quarters. Or down the pit in the far north-east.',
+          'The way to the dark city: the veil west of town, through the stables, and out by the north door of the quarters. Or down the pit in the far north-east.',
           'When the wind rises on the plains, look at the ground. It darkens where the storm will strike.',
           'Kosh keeps the ledge over the griffins’ cliffs. Daisy was a kitten next to him.',
           'Follow the Amber River up from the cliffs. It starts in the mountains, and so do most of our troubles.',
-          'The queen’s daughter was taken to the mountains, and shut in behind a wall near the standing stones.',
+          'The queen’s daughter was taken to the mountains, and shut in behind a door near the standing stones.',
         ] },
       ],
     },
@@ -361,8 +361,8 @@ export default {
     { kind: 'cliffgriffin', count: 4, level: 14, title: 'Bred for war', where: 'The cliffs. A rope goes up in the north, east of the rift', at: ['leng', 62, 6], lair: ['cliffs', 26, 8],
       ask: 'The Guild of Sorcerers bred griffins to guard its doors, and set them loose on the cliffs. Cross the bridge, go north, and climb the rope. Four will do.', done: 'My falconer wept. For joy, I think.' },
     { kind: 'sandserpent', count: 1, level: 14, title: 'The sand serpent', where: 'Under the rift. Down the pit in the far north-east, past the Amber stairwell', at: ['leng', 76, 6], lair: ['amber', 12, 31],
-      ask: 'In the far north-east there is a pit. Below it, past a room of darkness and a wall that is a door, stairs of amber stand. South of them you will hear scales on sand. Bring a weapon that glows, or it will not even notice you.', done: 'You heard it, and you went on. I would not have.' },
-    { kind: 'ianta', count: 1, level: 15, title: 'Ianta', where: 'The mountain wilderness, behind a secret door near the standing stones in the north-east', at: ['cliffs', 71, 36], lair: ['wilds', 69, 4], item: { base: 'drakepotion', qty: 1 },
+      ask: 'In the far north-east there is a pit. Below it, past a room of darkness and the door in its east wall, stairs of amber stand. South of them you will hear scales on sand. Bring a weapon that glows, or it will not even notice you.', done: 'You heard it, and you went on. I would not have.' },
+    { kind: 'ianta', count: 1, level: 15, title: 'Ianta', where: 'The mountain wilderness, behind a door near the standing stones in the north-east', at: ['cliffs', 71, 36], lair: ['wilds', 69, 4], item: { base: 'drakepotion', qty: 1 },
       ask: 'My daughter Ianta was taken. They say she is alive, high in the mountain wilderness where the Amber River begins, shut in near a ring of stones. Climb the cliffs, follow the river east, and climb again. Bring her back to me.', done: 'She is thinner, and she talks of nothing but magic. She is home. Take this. It was meant for a king.' },
     { kind: 'shidosha', count: 1, level: 16, title: 'The master of the ninja', where: 'Behind the stables. The veil west of town, then the quarters, and the heap of bones', at: ['leng', 6, 16], lair: ['stables', 50, 16],
       ask: 'The Autocrat trains killers, and Shidosha is their master. Step through the veil west of town. Past the stables are living quarters, and in them a heap of bones that is more than bones.', done: 'I shall sleep with only one guard tonight.' },
@@ -371,6 +371,6 @@ export default {
     { kind: 'lengdrake', count: 1, level: 18, title: 'The hungry drake', where: 'The cave above the glacier, in the west of the mountain wilderness', at: ['wilds', 8, 6], lair: ['drakecave', 38, 15],
       ask: 'He came from Kesmai, long ago, and he has been eating us since. The drake’s cave is above the little glacier, in the west of the wilderness. His breath is lightning, and it stuns.', done: 'So that is what quiet is like.' },
     { kind: 'vlad', count: 1, level: 19, title: 'Vlad', where: 'The top of the dark tower, in the middle of the dark city', at: ['darkcity', 36, 32], lair: ['tower', 36, 22],
-      ask: 'One is left. In the dark city stands a tower, its door hidden in the south wall. At the top lives Vlad. Some say he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
+      ask: 'One is left. In the dark city stands a tower, its door in the south wall. At the top lives Vlad. Some say he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
   ],
 };
