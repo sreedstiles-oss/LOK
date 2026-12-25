@@ -112,10 +112,13 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   const fight = () => {
     const near = foes(game).filter((m) => m.state === 'hunt' || distance(m.to, game.me.to) <= 6);
     if (!near.length) return false;
-    const m = near.find((n) => n.state === 'hunt') ?? near[0];
+    let m = near.find((n) => n.state === 'hunt') ?? near[0];
     const give = game.time + 60;
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
+      // A king's spectres go first: they keep him from harm.
+      const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+      if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
         if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;

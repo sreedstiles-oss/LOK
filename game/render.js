@@ -44,21 +44,21 @@ export function createRenderer(canvas, area, atlas) {
   let shake = 0;
   let view = { scale: 1, left: 0, top: 0 };
 
-  // Someone covered in gold: the same picture in shades of gold.
-  const gilt = new Map();
-  function gilded(sprite) {
-    if (!gilt.has(sprite)) {
+  // The same picture in shades of one colour: someone covered in gold, or long dead.
+  const tints = new Map();
+  function tinted(sprite, light, colour) {
+    if (!tints.has(sprite + colour)) {
       const [sx, sy, w, h] = area.sprites[sprite];
       const plate = Object.assign(document.createElement('canvas'), { width: w, height: h });
       const c = plate.getContext('2d');
       const lay = (how, paint) => { c.globalCompositeOperation = how; if (paint) { c.fillStyle = paint; c.fillRect(0, 0, w, h); } else c.drawImage(atlas, sx, sy, w, h, 0, 0, w, h); };
       lay('source-over');
-      lay('color-dodge', '#8a8a8a'); // the robe is dark
-      lay('color', '#ffb400');
+      lay('color-dodge', light); // the robe is dark
+      lay('color', colour);
       lay('destination-in');
-      gilt.set(sprite, plate);
+      tints.set(sprite + colour, plate);
     }
-    return gilt.get(sprite);
+    return tints.get(sprite + colour);
   }
   // Glints that come and go on the gold.
   function drawGlints(game, m) {
@@ -240,10 +240,20 @@ export function createRenderer(canvas, area, atlas) {
       ctx.fillStyle = 'rgba(200,230,255,.5)';
       ctx.fillRect(x + 10, y - oy + 12 + part, w - 24, 2);
     } else if (m.npc?.gilded) {
-      ctx.drawImage(gilded(m.sprite), x - ox, y - oy);
+      ctx.drawImage(tinted(m.sprite, '#8a8a8a', '#ffb400'), x - ox, y - oy);
       drawGlints(game, m);
     } else {
-      ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.kind && kindOf(m).haunted) ctx.drawImage(tinted(m.sprite, '#7a7a7a', '#5fd0c0'), x - ox, y - oy);
+      else ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.guarded) {
+        // The spectres' hold on their king.
+        const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 5) * 2;
+        ctx.strokeStyle = LOOKS.curse[0];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 27 + beat, 31 + beat, 0, 0, 7);
+        ctx.stroke();
+      }
       if (m.flash > 0) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = 0.8 * alpha;

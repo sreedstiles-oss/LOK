@@ -3,6 +3,9 @@
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
 // iceproof, lightningproof, stuns (when its special lands), needs ('silver' or
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
+// `turns` are the kinds of bolt it throws one after another, even up close.
+// `calls` is the court it raises each time its health falls to one of the shares
+// in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -135,6 +138,8 @@ export const MONSTERS = {
   doomknight: M(123, 'fallen knight', 22, { hp: 1.2, def: 2, opens: true }),
   icepresence: M(66, 'presence of ice', 22, { hp: 1.4, needs: 'glow', magic: 'ice', ranged: 6, dmg: 0.95, iceproof: true, speed: 2 }),
   giantbear: M(24, 'giant bear', 23, { hp: 1.8, dmg: 1.3, like: 'bear' }),
+  // Raised by the cursed king, so there is little to learn from it and nothing to take.
+  throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...undead }),
 
   // 'choice' is one of a list. What they drop follows the original's lists.
   trog: M(57, 'Trog', 7, { boss: true, hp: 3, dmg: 1, xp: 5000, special: 'slam', opens: true, loot: [
@@ -224,6 +229,14 @@ Object.assign(MONSTERS, {
   sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, special: 'breath', stuns: 1.6, speed: 3.4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 5 }, { choice: [{ base: 'dragongloves', plus: 3 }, { base: 'dragondagger', plus: 3 }, { base: 'dragonbow', plus: 3 }, { base: 'dragonstaff', plus: 3 }] },
   ] }),
+  // Reed's idea. Poraph, father of giants, is the original's: he took the castle
+  // from the demon who built it. That he never left it, and all else here, is new.
+  cursedking: M(93, 'Poraph the cursed king', 24, { proper: true, boss: true, haunted: true, hp: 13, dmg: 2.2, def: 1, magic: 'fire', turns: ['fire', 'ice'], ranged: 8, special: 'curse',
+    calls: { kind: 'throneshade', count: 3, at: [0.8, 0.55, 0.3], guarded: 0.4 }, sight: 9, speed: 2.6, ...undead, loot: [
+      { base: 'dragonhelm', plus: 6, name: 'Crown of the cursed king', mods: { str: 3, int: 3, wis: 3, con: 3, hp: 60, fire: 30 } },
+      { base: 'drakepotion', qty: 1 },
+      { choice: [{ base: 'dragonplate', plus: 5 }, { base: 'dragonrobe', plus: 5 }, { base: 'dragonshield', plus: 5 }, { base: 'dragonblade', plus: 5 }, { base: 'dragonmace', plus: 5 }, { base: 'dragonstaff', plus: 5 }, { base: 'dragondagger', plus: 5 }, { base: 'dragongloves', plus: 5 }] },
+    ] }),
   yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, special: 'breath', speed: 3.6, sight: 9, loot: [
     { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Heart of the glacier', mods: { str: 3, con: 3, fire: 40, hp: 40 } },
   ] }),

@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, refresh, rollStats } from '../game/rules/hero.js';
-import { heroStrike } from '../game/rules/combat.js';
+import { addToBag, createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
+import { heroStrike, hurt } from '../game/rules/combat.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, landAt, levelAt } from '../game/rules/places.js';
@@ -236,4 +236,55 @@ test('a teacher who turns someone away says why', () => {
     if (n.upTo) assert.ok(n.beyond, n.name);
     if (n.trade?.cls) assert.ok(n.trade.refuse, n.name);
   }
+});
+
+test('the cursed king throws fire and ice, and hides behind his spectres', real, () => {
+  const game = setup({ populate: true });
+  const king = game.monsters.find((m) => m.kind === 'cursedking');
+  assert.equal(levelAt(king.home.x, king.home.y), 'axe60');
+  assert.ok(LEVELS.axe60);
+  game.monsters = [king];
+  game.near = null;
+  const { hero } = game;
+  while (hero.level < 23) gainXp(hero, xpFor(hero.level));
+  const looks = new Set(), marks = new Set();
+  const run = (seconds) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      hero.hp = hero.maxHp = 1e6;
+      update(game, 0.05, { dx: 0, dy: 0 });
+      for (const s of game.shots) looks.add(s.look);
+      for (const z of game.zones) marks.add(z.look);
+    }
+  };
+  const court = () => game.monsters.filter((m) => m.master === king);
+  travel(game, { x: king.to.x, y: king.to.y + 5 });
+  run(15);
+  for (const look of ['fire', 'ice']) assert.ok(looks.has(look) && marks.has(look), look);
+  assert.equal(court().length, 0);
+
+  king.hp = king.maxHp * 0.7;
+  run(0.2);
+  assert.equal(court().length, 3);
+  const hp = king.hp;
+  hurt(game, king, 100);
+  assert.equal(hp - king.hp, 40);
+
+  // They leave nothing, and the king is open again without them.
+  const loot = game.loot.length;
+  for (const s of court()) hurt(game, s, 1e6);
+  assert.equal(game.loot.length, loot);
+  run(0.2);
+  const now = king.hp;
+  hurt(game, king, 100);
+  assert.equal(now - king.hp, 100);
+
+  // The last of them fall with him, and none of them come back.
+  king.hp = king.maxHp * 0.5;
+  run(0.2);
+  assert.equal(court().length, 3);
+  king.guarded = false;
+  hurt(game, king, 1e6);
+  assert.ok(court().every((m) => m.hp === 0));
+  assert.ok(game.loot.some((l) => l.item?.name === 'Crown of the cursed king'));
+  assert.ok(!game.graves.some((g) => g.kind === 'throneshade'));
 });

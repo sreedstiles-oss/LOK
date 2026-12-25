@@ -76,7 +76,9 @@ they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
 Vulcan), the ice that burns bare feet, and the holes in the woods of Oakvael.
 New: the thirty bounties, all levels and numbers, the two sets of gear named
-Yasnaki and dragonsteel, and the teleporters in the towns. Made simpler: the
+Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
+the castle of Axe Glacier (only that Poraph once took the castle is the
+original's). Made simpler: the
 right weapon is never the only way (others do about a third of the damage), prisoners walk
 home by themselves, the Reptile Pit is open to everyone, and no forge or gate
 asks for a ring, an axe or the right hour. Left out: Oakvael's black fog.

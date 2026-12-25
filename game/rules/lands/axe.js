@@ -173,6 +173,7 @@ export default {
           'Mama fears silver and strong magic, and nothing else. See Silvermoon. Sparky and the Yeti fear any blade that glows, or is +3 or better.',
           'When Sparky breathes in, get out of the line. Whoever lives through it can’t move for a while, and there’s a second breath.',
           'The King Wolf keeps to the caves south of Rose Pass. Only silver cuts him. He swallowed an obsidian egg, and Vulcan, on the mountain top, would dearly like it.',
+          'The great hall of the castle isn’t empty. Poraph, the father of giants, still sits there, and death didn’t improve him. Fire from one hand, ice from the other. When he calls his spectres, deal with them first.',
           'The giant’s stairs are in the west wing of the castle. He sits right above them.',
           'Rose Pass ends in a climb to the frozen river. Follow the ice north and there’s a rope to the top. The caves on either side lead to the woods and to Lockpick Town.',
           'Yoric the Yeti has a dagger that isn’t his. An old knight in Oakvael, Brych, has never got over it.',
@@ -192,6 +193,7 @@ export default {
         { box: [2, 27, 43, 47], packs: 13, kinds: [['snowwolf', 3, 2, 3], ['icehob', 2, 2, 3], ['ogre', 3, 1, 1], ['rockworm', 2, 1, 1], ['icewraith', 1, 1, 2], ['icespectre', 1, 1, 1]] },
         { box: [48, 2, 61, 38], packs: 6, kinds: [['icelizard', 1, 1, 1]] },
       ],
+      bosses: [{ kind: 'cursedking', at: [20, 5] }],
     },
     axe80: {
       name: 'Rose Pass and the giant’s throne', plan: eighty, safe: [[42, 29, 52, 37], [58, 40, 66, 46]],

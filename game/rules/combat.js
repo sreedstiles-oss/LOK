@@ -101,6 +101,7 @@ export function opened(game, skill) {
 
 export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m)) return;
+  if (m.guarded) damage *= kindOf(m).calls.guarded;
   damage = Math.max(1, Math.round(damage));
   m.hp -= damage;
   m.flash = 0.12;
@@ -134,6 +135,10 @@ function kill(game, m) {
   const xp = Math.max(1, Math.round(Math.min(worth, xpFor(hero.level) * (kind.boss ? 0.6 : 0.09))));
   say(game, `You killed ${called(kind)}. ${xp} experience.`);
   reward(game, xp);
+
+  // Those that were called up leave nothing behind, and go when their master does.
+  if (m.master) return;
+  for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; game.events.push({ type: 'corpse', sprite: kindOf(s).sprite, ...position(s) }); }
 
   const at = { x: m.to.x, y: m.to.y };
   const drop = (thing) => game.loot.push({ ...at, ...thing, age: 0 });
@@ -312,9 +317,10 @@ export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
   const kind = kindOf(m);
-  const far = distance(m.to, me.to) > 1;
+  const far = distance(m.to, me.to) > 1 || !!kind.turns;
+  const magic = kind.turns ? kind.turns[(m.turn = (m.turn ?? -1) + 1) % kind.turns.length] : kind.magic;
   if (far) {
-    const look = kind.magic ?? 'arrow';
+    const look = magic ?? 'arrow';
     sound(game, look);
     game.shots.push({ from: position(m), at: position(m), target: me, look, speed: 10, land: () => land() });
   } else {
@@ -330,7 +336,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
-    hurtHero(game, damage, called(kind), far ? kind.magic : null);
+    hurtHero(game, damage, called(kind), far ? magic : null);
     if (kind.poison && rng() < 0.3 && !game.over) {
       if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.`, 'bad');
       hero.status.poison = 8;

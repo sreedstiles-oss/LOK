@@ -638,6 +638,7 @@ function monsterTurn(game, m, dt) {
     if (m.poison?.left <= 0) m.poison = null;
     if (!alive(m)) return;
   }
+  if (kind.calls) court(game, m);
   if (m.stun > 0) { m.stun -= dt; return; }
 
   const d = distance(m.to, me.to);
@@ -745,6 +746,30 @@ function stroll(game, f, dt) {
     (x, y) => !world.at(x, y).water && !world.at(x, y).air && !game.folk.some((o) => o.to.x === x && o.to.y === y))));
 }
 
+// The spectres of a king. Each share of health he loses brings more of them,
+// and a king who has gone back to his throne and healed begins again.
+function court(game, m) {
+  const { calls } = kindOf(m);
+  const standing = game.monsters.filter((s) => s.master === m && alive(s));
+  m.guarded = standing.length > 0;
+  if (m.state !== 'hunt') {
+    m.called = 0;
+    if (standing.length) { game.monsters = game.monsters.filter((s) => s.master !== m); game.near = null; }
+    return;
+  }
+  if (!(m.hp / m.maxHp <= calls.at[m.called ?? 0])) return;
+  m.called = (m.called ?? 0) + 1;
+  for (let n = 0; n < calls.count; n++) {
+    const s = spawnBeside(game, calls.kind, m.to, 3);
+    if (!s) continue;
+    Object.assign(s, { master: m, state: 'hunt', swing: 1.2 });
+    game.events.push({ type: 'burst', ...position(s), radius: 0.9, look: 'curse' });
+  }
+  m.guarded = true;
+  sound(game, 'curse');
+  tell(game, 'Spectres rise around the throne. While they stand, your blows hardly touch the king.', 'bad');
+}
+
 // The heavy hitters mark the ground before the blow lands, so the hero can step away.
 function special(game, m) {
   const { me, rng, world } = game;
@@ -766,6 +791,21 @@ function special(game, m) {
   } else if (kind.special === 'storm') {
     warn(square(me.to, 1), 1.1, 1.6, kind.magic);
     for (let i = 0; i < 2; i++) warn(square({ x: me.to.x + Math.round(rng() * 6 - 3), y: me.to.y + Math.round(rng() * 6 - 3) }, 1), 1.5, 1.6, kind.magic);
+  } else if (kind.special === 'curse') {
+    // Fire along eight lines, or ice where the hero stands and all about. In turn.
+    m.spell = !m.spell;
+    if (m.spell) {
+      warn(DIRS.flatMap(([dx, dy]) => {
+        const line = [];
+        for (let n = 1; n <= 8 && world.open(m.to.x + dx * n, m.to.y + dy * n); n++) line.push({ x: m.to.x + dx * n, y: m.to.y + dy * n });
+        return line;
+      }), 1.3, 2, 'fire');
+    } else {
+      warn(square(me.to, 1), 1.2, 1.6, 'ice');
+      for (let i = 0; i < 4; i++) warn(square({ x: me.to.x + Math.round(rng() * 8 - 4), y: me.to.y + Math.round(rng() * 8 - 4) }, 1), 1.5, 1.6, 'ice');
+    }
+    m.stun = 1;
+    m.special = (m.hp < m.maxHp * 0.3 ? 3 : 4.5) + rng() * 1.5;
   } else if (kind.special === 'breath') {
     // A cone toward the hero, widening with distance.
     const vx = me.to.x - m.to.x, vy = me.to.y - m.to.y, len = Math.hypot(vx, vy) || 1;
