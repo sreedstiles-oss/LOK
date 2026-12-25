@@ -44,7 +44,7 @@ const RETIRED = { balm: 16, mana: 16 };
 
 export function readable(save) {
   return !!save && (save.version === 1 || save.version === VERSION) && !!CLASSES[save.hero?.cls]
-    && [...save.hero.bag, ...Object.values(save.hero.gear), ...(save.hero.locker ?? [])].every((i) => BASES[i.base] || RETIRED[i.base]);
+    && [...save.hero.bag, ...Object.values(save.hero.gear), ...Object.values(save.hero.spare ?? {}), ...(save.hero.locker ?? [])].every((i) => BASES[i.base] || RETIRED[i.base]);
 }
 
 // Version 1's bounties in order, each with the bounty that now stands in its
@@ -75,6 +75,8 @@ export function fromSave(area, saved) {
   delete hero.status?.enchant; // a knight's spell, once
   hero.drakes ??= 0;
   hero.favours ??= [];
+  hero.set ??= 1; // there was once a single weapon set
+  hero.spare ??= {};
   for (const place of ['bag', 'locker']) hero[place] = (hero[place] ?? []).filter((i) => {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];

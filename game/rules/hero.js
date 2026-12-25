@@ -27,7 +27,8 @@ export function createHero({ name, cls, body = 0, stats }) {
     favours: [], // what the old masters of the other lands have done, once each
     locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
-    gear: {}, bag: [make('recall', 1)], status: {}, cooldowns: {},
+    gear: {}, set: 1, spare: {}, // the weapon set in use, and what the other one holds
+    bag: [make('recall', 1)], status: {}, cooldowns: {},
   };
   for (const base of c.gear) hero.gear[BASES[base].slot] = make(base);
   refresh(hero);
@@ -164,6 +165,49 @@ export function unequip(hero, slot) {
   refresh(hero);
   return null;
 }
+
+// ---- the two weapon sets ----
+
+// A set is what the two hands hold. The one in use is in `gear`, the other in
+// `spare`, where it gives nothing and takes no room in the bag.
+function exchange(hero) {
+  for (const slot of ['weapon', 'shield']) {
+    const [mine, other] = [hero.gear[slot], hero.spare[slot]];
+    delete hero.gear[slot];
+    delete hero.spare[slot];
+    if (other) hero.gear[slot] = other;
+    if (mine) hero.spare[slot] = mine;
+  }
+  hero.set = 3 - hero.set;
+}
+export const setOf = (hero, set) => (set === hero.set ? hero.gear : hero.spare);
+
+// A shield, or whatever else the offhand holds, stays there when the other set
+// has nothing of its own for a hand that would be free.
+export const keepsOffhand = ({ gear, spare }) => !!gear.shield && !spare.shield && !(spare.weapon && info(spare.weapon).twoHanded);
+export function swapSets(hero) {
+  const kept = keepsOffhand(hero) && hero.gear.shield;
+  exchange(hero);
+  if (kept) {
+    delete hero.spare.shield;
+    hero.gear.shield = kept;
+  }
+  refresh(hero);
+}
+
+// Changes a set by the same rules, whether or not it is the one in use.
+function within(hero, set, work) {
+  if (set === hero.set) return work();
+  const { hp, mp, st } = hero;
+  exchange(hero);
+  const problem = work();
+  exchange(hero);
+  Object.assign(hero, { hp, mp, st });
+  refresh(hero);
+  return problem;
+}
+export const equipIn = (hero, set, item, slot) => within(hero, set, () => equip(hero, item, slot));
+export const unequipIn = (hero, set, slot) => within(hero, set, () => unequip(hero, slot));
 
 // From the original: 1,600 at level 3, and twice as much for each level after.
 // `hero.xp` counts from the start of the level, so a level takes what it began with.

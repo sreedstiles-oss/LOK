@@ -111,6 +111,11 @@ the original's five spells. The returning hammer and the returning axe can be
 held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe.
 
+There are two weapon sets, each a weapon and an offhand, swapped with one button
+or the X key. The set that is put away takes no room in the bag, gives nothing,
+and can't be sold by mistake. A shield stays on the arm when the other set has
+nothing of its own for a free offhand, so one shield does for both.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
 moves that cost stamina other than kicks, the knight's vow, and most of
 level 4's ordinary monsters are new.

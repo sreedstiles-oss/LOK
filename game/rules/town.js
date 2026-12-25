@@ -160,7 +160,7 @@ export function trade(game, npc) {
   const { needs = [], gold = 0, gives, once, cls, refuse } = npc.trade;
   if (cls && hero.cls !== cls) return refuse;
   if (isDone(hero, npc)) return 'That can be done only once.';
-  const items = needs.map((base) => carried(hero, base) ?? Object.values(hero.gear).find((i) => i?.base === base));
+  const items = needs.map((base) => carried(hero, base) ?? [...Object.values(hero.gear), ...Object.values(hero.spare)].find((i) => i?.base === base));
   if (items.some((i) => !i)) return 'Something is still missing.';
   if (hero.gold < gold) return 'You can’t afford that.';
   const kept = npc.trade.keeps ?? [];
@@ -168,8 +168,7 @@ export function trade(game, npc) {
   if (gives && hero.bag.length >= BAG_SIZE && !spent.some((i) => hero.bag.includes(i) && !(i.qty > 1))) return 'Your bag is full.';
   for (const item of spent) {
     if (takeFromBag(hero, item)) continue;
-    const slot = Object.keys(hero.gear).find((k) => hero.gear[k] === item);
-    delete hero.gear[slot];
+    for (const worn of [hero.gear, hero.spare]) for (const slot of Object.keys(worn)) if (worn[slot] === item) delete worn[slot];
   }
   hero.gold -= gold;
   if (gives) addToBag(hero, structuredClone(gives));

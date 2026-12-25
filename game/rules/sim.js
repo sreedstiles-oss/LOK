@@ -3,7 +3,7 @@
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
-import { addToBag, classOf, refresh, takeFromBag, xpFor } from './hero.js';
+import { addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { NEEDS_TARGET, alive, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, useAbility, wake } from './combat.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -231,6 +231,20 @@ export function quaff(game, base) {
   const item = game.hero.bag.find((i) => i.base === base);
   if (item) useItem(game, item);
   else tell(game, `You have no ${info(make(base)).name.toLowerCase()} left.`, 'dim');
+}
+
+// Takes up the other weapon set. It costs no time: the next blow comes when it would have.
+export function swapWeapons(game) {
+  const { hero } = game;
+  if (game.over) return;
+  if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
+  if (!hero.spare.weapon && !hero.spare.shield && hero.cls !== 'martial') {
+    game.events.push({ type: 'toast', text: `Weapon set ${3 - hero.set} is empty. Fill it from your bag.` });
+    return;
+  }
+  swapSets(hero);
+  sound(game, 'pick');
+  tell(game, `Weapon set ${hero.set}: ${hero.gear.weapon ? itemName(hero.gear.weapon) : 'bare hands'}.`);
 }
 
 function drink(game, id) {

@@ -1,8 +1,8 @@
 // What stays on screen while playing.
 
 import { alive, kindOf, purse } from '../rules/combat.js';
-import { classOf, gateOf, xpFor } from '../rules/hero.js';
-import { POTIONS } from '../rules/items.js';
+import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
+import { POTIONS, info, itemName, rarity } from '../rules/items.js';
 import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
@@ -78,11 +78,32 @@ export function createHud(root, art, maps, act) {
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
     const stair = slot('E', 'stairs', 'Take the stair', () => act.climb(), { class: 'stair' });
+    // Both weapon sets side by side, the one in use lit up. A tap anywhere on it swaps them.
+    const sets = [1, 2].map((set) => ({ set, node: el('span', { class: 'set' }), held: undefined }));
+    const swap = { sets, node: el('button', { class: 'slot swap', title: 'Swap weapon sets (X)', ...press(() => act.swap()) }, sets.map((s) => s.node), el('kbd', {}, 'X')) };
     belt.replaceChildren(
       el('div', { class: 'row' }, slot('Space', 'attack', 'Attack the nearest foe', () => act.attack(), { class: 'main' }).node, slots.map((s) => s.node)),
-      el('div', { class: 'row' }, stair.node, potions.map((p) => p.node)));
+      el('div', { class: 'row' }, stair.node, swap.node, potions.map((p) => p.node)));
     belt.potions = potions;
+    belt.swap = swap;
     belt.stair = stair;
+  }
+
+  function drawSwap({ sets, node }) {
+    const { hero } = game;
+    let stale = false;
+    for (const s of sets) {
+      const item = setOf(hero, s.set).weapon ?? setOf(hero, s.set).shield ?? null, on = s.set === hero.set;
+      if (s.held === item && s.on === on) continue;
+      Object.assign(s, { held: item, on });
+      stale = true;
+      const b = item && info(item);
+      s.node.className = `set ${on ? 'on' : ''} ${item ? rarity(item) : 'none'}`;
+      s.node.replaceChildren(el('b', {}, String(s.set)), item ? icon(b.icon) : hero.cls === 'martial' ? icon('flurry') : '', el('small', {}, b?.silver ? 'Silver' : item?.plus ? `+${item.plus}` : item || hero.cls === 'martial' ? '' : 'Empty'));
+    }
+    if (!stale) return;
+    const name = ({ held }) => (held ? itemName(held) : 'nothing');
+    node.setAttribute('aria-label', `Swap weapons. Set ${hero.set} is in use: ${name(sets[hero.set - 1])}. Set ${3 - hero.set}: ${name(sets[2 - hero.set])}`);
   }
 
   // How far the controls reach in from each side of the screen, in CSS pixels.
@@ -126,6 +147,7 @@ export function createHud(root, art, maps, act) {
       write(p.count, String(n));
       p.node.classList.toggle('dry', !n);
     }
+    drawSwap(belt.swap);
     const stair = stairHere(game);
     belt.stair.node.classList.toggle('away', !stair);
     if (stair) {
