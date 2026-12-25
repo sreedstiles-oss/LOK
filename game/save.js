@@ -88,6 +88,7 @@ export function fromSave(area, saved) {
   Object.assign(game.quests, { kesmai: { ...save.quest } }, structuredClone(save.quests ?? {}));
   sendHome(game);
   unpack(save.explored, game.explored);
+  game.events = game.events.filter((e) => e.type !== 'ring'); // known already
   if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => m.home && Math.hypot(m.to.x - x, m.to.y - y) > 7);
   look(game);
   return game;

@@ -583,6 +583,11 @@ export function look(game) {
   const { world, me: { to }, hero } = game;
   const dark = LEVELS[levelAt(to.x, to.y)].dark;
   game.visible = world.view(to.x, to.y, dark ? (hero.status.light ? 11 : 7) : 13, game.doors);
+  // A ring that is not on the list from the start joins it when it is first seen.
+  for (const p of PORTALS) {
+    const k = world.key(...p.at);
+    if (p.hidden && !game.explored[k] && game.visible.has(k)) game.events.push({ type: 'ring', name: p.name });
+  }
   for (const k of game.visible) game.explored[k] = 1;
 }
 

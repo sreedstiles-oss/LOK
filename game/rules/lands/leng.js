@@ -275,6 +275,7 @@ export default {
     },
     darkcity: {
       name: 'The dark city', dark: true, plan: city,
+      portals: [{ id: 'lengcity', name: 'The avenue in the dark city', at: [50, 26], hidden: true }],
       spawns: [
         { box: [2, 6, 48, 46], packs: 17, kinds: [['guildwraith', 3, 1, 2], ['sorcerer', 3, 1, 2], ['berserker', 1, 1, 2]] },
         { box: [3, 1, 45, 4], packs: 5, kinds: [['bonesoldier', 1, 2, 3]] },
@@ -295,6 +296,7 @@ export default {
     },
     cliffs: {
       name: 'The griffins’ cliffs', plan: cliffs, safe: [[4, 34, 14, 43]],
+      portals: [{ id: 'lengcliffs', name: 'The foot of Kosh’s ledge', at: [56, 24], hidden: true }],
       npcs: [
         { id: 'mugs', name: 'Mugs', sprite: 113, at: [6, 37], front: [7, 38], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'],
           says: 'You made it past the griffins with your purse on. That’s most of the exam.', refuse: 'You’re in the wrong house. Out the way you came, and count your fingers.' },
@@ -307,6 +309,7 @@ export default {
     },
     wilds: {
       name: 'The mountain wilderness', plan: wilds, safe: [[58, 20, 66, 27], [27, 41, 34, 47], [66, 1, 72, 6]],
+      portals: [{ id: 'lengwilds', name: 'The standing stones', at: [63, 9], hidden: true }],
       npcs: [
         { id: 'jimbo', name: 'Jimbo', sprite: 140, at: [63, 24], front: [62, 24], role: 'train', skills: ['hand'], from: 7,
           says: 'Few climb this high. Fewer can still lift their hands. Good.', early: 'You climbed all this way for a first lesson? Neela, in Kesmai, begins with people. I end with them.' },
@@ -333,6 +336,7 @@ export default {
     },
     lengdeep: {
       name: 'The dungeons of Leng', dark: true, plan: deep,
+      portals: [{ id: 'lenghall', name: 'The first hall of the dungeons', at: [11, 6], hidden: true }],
       spawns: [{ packs: 27, kinds: [['lich', 2, 1, 1], ['bonesoldier', 3, 2, 4], ['lengspectre', 2, 1, 2], ['guildwraith', 2, 1, 2], ['stunbull', 1, 1, 1], ['greatwyrm', 0.7, 1, 1]] }],
     },
   },

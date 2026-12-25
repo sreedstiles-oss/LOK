@@ -259,6 +259,7 @@ export default {
     },
     wyrmwilds: {
       name: 'The eastern ledge and the wyrm wilderness', plan: ledge,
+      portals: [{ id: 'oakwyrms', name: 'The foot of the eastern ledge', at: [28, 24], hidden: true }],
       spawns: [
         { box: [14, 2, 42, 14], packs: 4, kinds: [['orcsentry', 1, 1, 2]] },
         { box: [3, 19, 48, 45], packs: 6, kinds: [['wildwyrm', 1, 1, 1]] },
@@ -267,6 +268,7 @@ export default {
     },
     spidercity: {
       name: 'Spider City', dark: true, plan: spiders,
+      portals: [{ id: 'oakspiders', name: 'The stairs out of Spider City', at: [55, 9], hidden: true }],
       spawns: [
         { packs: 26, kinds: [['cityspider', 4, 1, 3], ['scorpion', 3, 1, 2], ['viper', 3, 1, 2], ['cityrat', 2, 2, 4], ['orcsentry', 1, 1, 2], ['caverntroll', 0.5, 1, 1]] },
         { box: [38, 17, 49, 27], packs: 3, kinds: [['cityspider', 1, 3, 3]] },
@@ -281,6 +283,7 @@ export default {
     },
     serpentsea: {
       name: 'The Serpent’s Sea', dark: true, plan: sea,
+      portals: [{ id: 'oaksea', name: 'The shore by the temple stairs', at: [59, 41], hidden: true }],
       spawns: [
         { packs: 13, box: [14, 2, 69, 45], kinds: [['caverntroll', 3, 1, 2], ['cavernspectre', 1, 1, 1], ['cavernhob', 1, 2, 3]] },
         { packs: 7, box: [2, 3, 14, 43], kinds: [['seasorcerer', 3, 1, 2], ['seathaum', 1, 1, 1]] },
@@ -290,6 +293,7 @@ export default {
     },
     trolltemple: {
       name: 'The Troll Temple', dark: true, plan: temple,
+      portals: [{ id: 'oaktemple', name: 'The stairs to the dead', at: [7, 42], hidden: true }],
       npcs: [{ id: 'konran', name: 'Konran', sprite: 192, at: [9, 5], front: [9, 6], role: 'captive',
         words: 'Is that a light? Are you a light? I only came for the brew. Trolls brew a very decent… never mind. If you’ve cleared the way, I can find my own way up. I’ve a bit of silk at home that ought to be yours. The sheriff can hand it over.',
         label: 'Send Konran home', thanks: 'Konran is on his way up. The sheriff of Oakvael will want to know.' }],

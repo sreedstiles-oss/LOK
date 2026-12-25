@@ -216,6 +216,7 @@ function start(art, revived) {
     if (e.type === 'log') hud.say(e.text, e.tone);
     else if (e.type === 'sound') play(e.name);
     else if (e.type === 'toast') hud.toast(e.text);
+    else if (e.type === 'ring') hud.toast('You can come back here from other rings.', e.name);
     else if (e.type === 'found') hud.say(`You pick up: ${itemName(e.item)}.`);
     else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);
     else if (e.type === 'talk') { release(); panels.talk(e.npc); }

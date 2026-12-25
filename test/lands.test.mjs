@@ -73,6 +73,25 @@ test('no bounty or stair of the lands is behind a hidden door', real, () => {
   }
 });
 
+test('a ring out in the lands is news once, when it is first seen, and a save remembers it', real, () => {
+  const rings = PORTALS.filter((p) => p.hidden && ['leng', 'oakvael'].includes(p.land));
+  assert.ok(rings.length >= 10);
+  const news = (g) => g.events.filter((e) => e.type === 'ring').map((e) => e.name);
+  for (const p of rings) {
+    const game = setup(), key = game.world.key(...p.at);
+    assert.ok(!game.explored[key] && !news(game).length, p.name);
+    travel(game, spot(p.at));
+    assert.deepEqual(news(game), [p.name]);
+    game.events.length = 0;
+    travel(game, spot(homeOf(p.land)));
+    travel(game, spot(p.at));
+    assert.deepEqual(news(game), []);
+    const again = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+    assert.ok(again.explored[key]);
+    assert.deepEqual(news(again), []);
+  }
+});
+
 test('every bounty of the lands has its quarry, and pays no less than the one before', real, () => {
   const game = setup({ populate: true, seed: 3 });
   for (const { id } of LANDS) {
