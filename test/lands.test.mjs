@@ -3,14 +3,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, refresh, rollStats } from '../game/rules/hero.js';
-import { heroStrike } from '../game/rules/combat.js';
+import { addToBag, createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
+import { heroStrike, hurt } from '../game/rules/combat.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, landAt, levelAt } from '../game/rules/places.js';
-import { createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS } from '../game/rules/lands/index.js';
+import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
@@ -70,6 +71,25 @@ test('no bounty or stair of the lands is behind a hidden door', real, () => {
     }
     for (const q of BOUNTIES[id].list) assert.ok(seen.has(world.key(...(q.lair ?? q.at))), `${q.title} of ${id}`);
     for (const [key, to] of world.stairs) if (landAt(to.x, to.y) === id) assert.ok(seen.has(world.key(to.x, to.y)), `stair ${key} of ${id}`);
+  }
+});
+
+test('a ring out in the lands is news once, when it is first seen, and a save remembers it', real, () => {
+  const rings = PORTALS.filter((p) => p.hidden && p.land);
+  assert.ok(rings.length >= 12);
+  const news = (g) => g.events.filter((e) => e.type === 'ring').map((e) => e.name);
+  for (const p of rings) {
+    const game = setup(), key = game.world.key(...p.at);
+    assert.ok(!game.explored[key] && !news(game).length, p.name);
+    travel(game, spot(p.at));
+    assert.deepEqual(news(game), [p.name]);
+    game.events.length = 0;
+    travel(game, spot(homeOf(p.land)));
+    travel(game, spot(p.at));
+    assert.deepEqual(news(game), []);
+    const again = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+    assert.ok(again.explored[key]);
+    assert.deepEqual(news(again), []);
   }
 });
 
@@ -216,5 +236,188 @@ test('a teacher who turns someone away says why', () => {
     if (n.from) assert.ok(n.early, n.name);
     if (n.upTo) assert.ok(n.beyond, n.name);
     if (n.trade?.cls) assert.ok(n.trade.refuse, n.name);
+  }
+});
+
+test('the cursed king throws fire and ice, and hides behind his spectres', real, () => {
+  const game = setup({ populate: true });
+  const king = game.monsters.find((m) => m.kind === 'cursedking');
+  assert.equal(levelAt(king.home.x, king.home.y), 'axe60');
+  assert.ok(LEVELS.axe60);
+  game.monsters = [king];
+  game.near = null;
+  const { hero } = game;
+  while (hero.level < 23) gainXp(hero, xpFor(hero.level));
+  const looks = new Set(), marks = new Set();
+  const run = (seconds) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      hero.hp = hero.maxHp = 1e6;
+      update(game, 0.05, { dx: 0, dy: 0 });
+      for (const s of game.shots) looks.add(s.look);
+      for (const z of game.zones) marks.add(z.look);
+    }
+  };
+  const court = () => game.monsters.filter((m) => m.master === king);
+  travel(game, { x: king.to.x, y: king.to.y + 5 });
+  run(15);
+  for (const look of ['fire', 'ice']) assert.ok(looks.has(look) && marks.has(look), look);
+  assert.equal(court().length, 0);
+
+  king.hp = king.maxHp * 0.7;
+  run(0.2);
+  assert.equal(court().length, 3);
+  const hp = king.hp;
+  hurt(game, king, 100);
+  assert.equal(hp - king.hp, 40);
+
+  // They leave nothing, and the king is open again without them.
+  const loot = game.loot.length;
+  for (const s of court()) hurt(game, s, 1e6);
+  assert.equal(game.loot.length, loot);
+  run(0.2);
+  const now = king.hp;
+  hurt(game, king, 100);
+  assert.equal(now - king.hp, 100);
+
+  // The last of them fall with him, and none of them come back.
+  king.hp = king.maxHp * 0.5;
+  run(0.2);
+  assert.equal(court().length, 3);
+  king.guarded = false;
+  hurt(game, king, 1e6);
+  assert.ok(court().every((m) => m.hp === 0));
+  assert.ok(game.loot.some((l) => l.item?.name === 'Crown of the cursed king'));
+  assert.ok(!game.graves.some((g) => g.kind === 'throneshade'));
+});
+
+// The hero and Asmodeus alone on his floor. `act` runs before each step.
+function pit() {
+  const game = setup({ populate: true });
+  const demon = game.monsters.find((m) => m.kind === 'asmodeus');
+  game.monsters = [demon];
+  game.near = null;
+  const { hero } = game;
+  while (hero.level < 23) gainXp(hero, xpFor(hero.level));
+  const run = (seconds, act = () => {}) => {
+    for (let t = 0; t < seconds; t += 0.05) {
+      hero.hp = hero.maxHp;
+      act();
+      game.events.length = 0;
+      update(game, 0.05, { dx: 0, dy: 0 });
+      if (game.over) game.over = null;
+    }
+  };
+  return { game, demon, hero, run };
+}
+
+test('the floor below the Caverns of Doom is full of lava, and every open square of it can be reached', real, () => {
+  const world = createWorld(load()), L = LEVELS.axeabyss;
+  const way = [...world.stairs].find(([k, to]) => levelAt(to.x, to.y) === 'axeabyss');
+  assert.equal(levelAt(way[0] % world.width, Math.floor(way[0] / world.width)), 'axedoom');
+  const { x, y } = way[1], seen = new Set([world.key(x, y)]), todo = [[x, y]];
+  while (todo.length) {
+    const [cx, cy] = todo.pop();
+    for (const [dx, dy] of DIRS) if (world.canStep(cx, cy, dx, dy) && !seen.has(world.key(cx + dx, cy + dy))) { seen.add(world.key(cx + dx, cy + dy)); todo.push([cx + dx, cy + dy]); }
+  }
+  let lava = 0;
+  for (let cy = L.y0; cy <= L.y1; cy++) for (let cx = L.x0; cx <= L.x1; cx++) {
+    if (world.at(cx, cy).lava) lava++;
+    else if (world.open(cx, cy)) assert.ok(seen.has(world.key(cx, cy)), `${cx - L.x0},${cy - L.y0}`);
+  }
+  assert.ok(lava > 500, `${lava}`);
+});
+
+test('Asmodeus throws fireballs every way, and they fly straight until something stops them', real, () => {
+  const { game, demon, run } = pit();
+  travel(game, { x: demon.to.x + 6, y: demon.to.y });
+  const turns = new Set();
+  run(30, () => { for (const s of game.shots) if (s.way) { turns.add(Math.round(Math.atan2(s.way.y, s.way.x) * 4 / Math.PI)); assert.ok(!game.world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque); } });
+  assert.ok(turns.size >= 8, `${turns.size}`);
+});
+
+test('Asmodeus charges, stuns for half a second and pushes the hero into lava, from where there is a way out', real, () => {
+  const { game, demon, run } = pit();
+  const { world, me } = game;
+  travel(game, { x: demon.to.x + 6, y: demon.to.y });
+  let stunned = 0, baths = 0, inside = false;
+  run(60, () => {
+    stunned = Math.max(stunned, me.stun);
+    const now = !me.shoved && world.at(me.to.x, me.to.y).lava;
+    if (now && !inside) {
+      baths++;
+      assert.ok(DIRS.some(([dx, dy]) => world.canStep(me.to.x, me.to.y, dx, dy) && !game.occupied(me.to.x + dx, me.to.y + dy)));
+      // A save made in the lava puts the hero beside it.
+      const { pos } = toSave(game);
+      assert.ok(world.open(pos.x, pos.y) && levelAt(pos.x, pos.y) === 'axeabyss');
+    }
+    inside = now;
+    if (now && !me.stun) travel(game, { x: demon.to.x + 3, y: demon.to.y });
+  });
+  assert.ok(stunned > 0.4 && stunned <= RAM.stun, `${stunned}`);
+  assert.ok(baths >= 2, `${baths}`);
+});
+
+test('lava burns a share of the health every half second', real, () => {
+  const { game, hero } = pit();
+  game.monsters = [];
+  const L = LEVELS.axeabyss;
+  travel(game, { x: L.x0 + 8, y: L.y0 + 6 });
+  place(game.me, { x: L.x0 + 3, y: L.y0 + 3 });
+  hero.hp = hero.maxHp;
+  for (let t = 0; t < 25; t++) update(game, 0.05, { dx: 0, dy: 0 });
+  const lost = 1 - hero.hp / hero.maxHp, once = LAVA.share * (1 - hero.fireproof / 100);
+  assert.ok(Math.abs(lost - 3 * once) < 0.03, `${lost}`);
+});
+
+test('the Claws of Asmodeus throw fireballs with some of the blows', real, () => {
+  const { game, demon, hero } = pit();
+  const claws = MONSTERS.asmodeus.loot[0];
+  hero.gear.hands = structuredClone(claws);
+  refresh(hero);
+  assert.equal(hero.flame, claws.mods.flame);
+  const dummy = spawn(game, 'giantbear', { x: demon.to.x, y: demon.to.y + 2 }, { state: 'idle' });
+  dummy.hp = dummy.maxHp = 1e6;
+  travel(game, { x: dummy.to.x, y: dummy.to.y + 1 });
+  game.monsters = [dummy];
+  let fire = 0;
+  for (let n = 0; n < 300; n++) { heroStrike(game, dummy); fire += game.flames?.length ?? 0; update(game, 0.05, { dx: 0, dy: 0 }); hero.hp = hero.maxHp; }
+  assert.ok(fire > 5 && fire < 100, `${fire}`);
+});
+
+test('loading in the middle of a fight brings every boss back, with its wounds, its place and what it dropped', real, () => {
+  const again = (game) => fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  const bosses = setup({ populate: true }).monsters.filter((m) => MONSTERS[m.kind].boss);
+  assert.ok(bosses.some((m) => m.kind === 'asmodeus') && bosses.some((m) => m.kind === 'cursedking'));
+  for (const { kind, home } of bosses) {
+    const game = setup({ populate: true });
+    const find = (g) => g.monsters.filter((m) => m.kind === kind && m.home.x === home.x && m.home.y === home.y);
+    const [boss] = find(game);
+    const side = DIRS.map(([dx, dy]) => ({ x: home.x + dx, y: home.y + dy })).find((c) => game.world.open(c.x, c.y) && !game.world.at(c.x, c.y).air && !game.world.at(c.x, c.y).fire);
+    travel(game, side);
+
+    // Not hunting yet, and with the hero on the very square it stands on.
+    assert.equal(find(again(game)).length, 1, kind);
+    travel(game, home);
+    const crowded = again(game);
+    assert.equal(find(crowded).length, 1, kind);
+    assert.ok(!crowded.occupied(crowded.me.to.x, crowded.me.to.y), kind);
+
+    // In a fight.
+    travel(game, side);
+    boss.state = 'hunt';
+    boss.hp = Math.round(boss.maxHp / 3);
+    const [back] = find(again(game));
+    assert.ok(back && back.hp === boss.hp && back.state === 'hunt', kind);
+    assert.deepEqual(back.to, boss.to, kind);
+
+    // Killed: it stays dead, and its things wait to be picked up. From far away it is back.
+    boss.guarded = false;
+    hurt(game, boss, 1e9);
+    game.monsters = game.monsters.filter((m) => m.hp > 0);
+    const after = again(game);
+    assert.equal(find(after).length, 0, kind);
+    assert.deepEqual(after.loot.map((l) => l.item?.base), game.loot.map((l) => l.item?.base), kind);
+    travel(game, spot(homeOf('axe')));
+    assert.equal(find(again(game)).length, 1, kind);
   }
 });

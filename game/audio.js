@@ -65,6 +65,7 @@ const SOUNDS = {
   thud: () => { noise(700, 150, 0.14, { loud: 0.6 }); tone(120, 45, 0.16, { loud: 0.5 }); },
   miss: () => noise(900, 2600, 0.13, { loud: 0.14, q: 2 }),
   arrow: () => { noise(2400, 5200, 0.12, { loud: 0.18, q: 3 }); tone(420, 210, 0.07, { type: 'triangle', loud: 0.2 }); },
+  net: () => { noise(1500, 4200, 0.2, { loud: 0.22, q: 2 }); tone(240, 130, 0.12, { type: 'triangle', loud: 0.15, delay: 0.05 }); },
   hurt: () => { tone(190, 90, 0.16, { type: 'sawtooth', loud: 0.22 }); noise(500, 200, 0.1, { loud: 0.3 }); },
   death: () => { tone(210, 45, 0.45, { type: 'sawtooth', loud: 0.18 }); noise(900, 120, 0.35, { loud: 0.25 }); },
   bossdeath: () => { tone(130, 28, 1.6, { type: 'sawtooth', loud: 0.4 }); noise(700, 60, 1.4, { loud: 0.5, type: 'lowpass' }); chime([196, 247, 294, 392], 0.16); },

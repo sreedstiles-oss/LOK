@@ -98,7 +98,9 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   };
   const dodge = () => {
     const { x, y } = game.me.to;
-    const hot = (cx, cy) => game.zones.some((z) => z.cells.some((c) => c.x === cx && c.y === cy));
+    // Marked ground, and where a loose fireball will be in the next half second.
+    const flies = (s, cx, cy) => s.way && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(s.at.x + s.way.x * s.speed * t - cx, s.at.y + s.way.y * s.speed * t - cy) < 0.6);
+    const hot = (cx, cy) => world.at(cx, cy).lava || game.zones.some((z) => z.cells.some((c) => c.x === cx && c.y === cy)) || game.shots.some((s) => flies(s, cx, cy));
     if (!hot(x, y)) return null;
     let best = null;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
@@ -112,10 +114,13 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   const fight = () => {
     const near = foes(game).filter((m) => m.state === 'hunt' || distance(m.to, game.me.to) <= 6);
     if (!near.length) return false;
-    const m = near.find((n) => n.state === 'hunt') ?? near[0];
+    let m = near.find((n) => n.state === 'hunt') ?? near[0];
     const give = game.time + 60;
     while (alive(m) && isVisible(game, m) && game.time < give) {
       care();
+      // A king's spectres go first: they keep him from harm.
+      const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
+      if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
         if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;

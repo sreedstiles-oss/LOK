@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, gainXp, placeFor, refresh, rollStats, unequip } from '../game/rules/hero.js';
-import { hurtHero, known } from '../game/rules/combat.js';
+import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn } from '../game/rules/hero.js';
+import { NET, hurtHero, known, monsterStrike, netResist, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, climb, createGame, finishQuest, quaff, questReady, reach, rise, spawn, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
@@ -316,6 +316,114 @@ test('the vow heals three quarters, cures poison and soaks up a tenth, then has 
   assert.equal(hero.hp, 5);
 });
 
+// How far the hero walks east in a second.
+const stride = (game) => {
+  const from = position(game.me).x;
+  run(game, 1, { dx: 1 });
+  return position(game.me).x - from;
+};
+const wide = Array(5).fill('.'.repeat(40));
+
+test('a giant charges up to three squares, stuns for half a second, and needs five to do it again', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.hp = hero.maxHp = 1e6;
+  const giant = spawn(game, 'giant', { x: 14, y: 2 }, { state: 'hunt', special: 99 });
+  run(game, 0.3);
+  assert.equal(giant.to.x, 11);
+  assert.ok(game.me.stun > 0.3 && game.me.stun <= RAM.stun);
+  run(game, 0.5);
+  assert.equal(game.me.stun, 0);
+  // Out of reach again, it has to walk until the five seconds are over.
+  const again = () => { travel(game, { x: 24, y: 2 }); Object.assign(giant, { from: { x: 28, y: 2 }, to: { x: 28, y: 2 }, t: 0, state: 'hunt' }); };
+  again();
+  run(game, 0.3);
+  assert.ok(giant.to.x >= 27 && !game.me.stun);
+  run(game, 4);
+  again();
+  run(game, 0.3);
+  assert.ok(game.me.stun > 0);
+});
+
+test('a giant five squares away can’t reach the hero with a charge', () => {
+  const { game } = setup(wide, [10, 2]);
+  const giant = spawn(game, 'giant', { x: 15, y: 2 }, { state: 'hunt', special: 99 });
+  run(game, 0.1);
+  assert.ok(!giant.dash && !game.me.stun);
+});
+
+test('every snake, ghoul and spectre has a poison that takes 70% off the hero’s walk, until it ends or is cured', () => {
+  for (const kind of Object.keys(MONSTERS).filter((k) => /cobra|viper|snake|serpent|cecil|ghoul|spectre/.test(k))) {
+    const { game, hero } = setup(wide, [1, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    const m = spawn(game, kind, { x: 1, y: 1 });
+    game.rng = () => 0.1;
+    monsterStrike(game, m);
+    assert.ok(hero.status.poison && hero.status.slow, kind);
+    game.monsters = [];
+    const slow = stride(game);
+    assert.ok(Math.abs(slow - 1.5) < 0.1, `${kind}: ${slow}`);
+    addToBag(hero, make('antidote'));
+    quaff(game, 'antidote');
+    assert.ok(!hero.status.poison && !hero.status.slow);
+    assert.ok(Math.abs(stride(game) - 5) < 0.1);
+  }
+  const { game, hero } = setup(wide, [1, 2]);
+  game.rng = () => 0.1;
+  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }));
+  assert.ok(hero.status.poison && !hero.status.slow);
+});
+
+test('an ice storm slows whoever stands in it, and other storms don’t', () => {
+  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['yoric', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
+    const { game, hero } = setup(wide, [10, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
+    run(game, 0.05);
+    assert.ok(game.zones.length, kind);
+    m.hp = 0;
+    run(game, 1.6);
+    assert.equal(!!hero.status.slow, slows, kind);
+  }
+});
+
+test('a spider’s net holds for a second, but the hero can still fight, shake it off, or cure it', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.hp = hero.maxHp = 1e6;
+  const spider = spawn(game, 'spider', { x: 13, y: 2 });
+  const cast = (roll) => {
+    game.me.loose = 0;
+    game.rng = () => roll;
+    throwNet(game, spider);
+    for (let i = 0; i < 60 && game.shots.length; i++) run(game, 1 / 60);
+  };
+  cast(netResist(hero) - 0.01);
+  assert.ok(!hero.status.net);
+  cast(0.99);
+  assert.equal(hero.status.net, NET.hold);
+  spider.hp = 0;
+  const { x } = position(game.me);
+  run(game, 0.9, { dx: 1 });
+  assert.equal(position(game.me).x, x);
+  run(game, 0.5, { dx: 1 });
+  assert.ok(position(game.me).x > x + 1);
+  cast(0.99);
+  addToBag(hero, make('antidote'));
+  quaff(game, 'antidote');
+  assert.ok(!hero.status.net);
+});
+
+test('both kinds of spider throw nets by themselves, and a pack can’t hold the hero for good', () => {
+  for (const kind of ['spider', 'cityspider']) {
+    const { game, hero } = setup(wide, [10, 2]);
+    hero.hp = hero.maxHp = 1e6;
+    hero.status.focus = 1e6;
+    for (let i = 0; i < 4; i++) spawn(game, kind, { x: 13, y: i }, { state: 'hunt', hp: 1e6, maxHp: 1e6 });
+    let held = 0;
+    for (let t = 0; t < 40; t += 0.1) { run(game, 0.1); if (hero.status.net) held += 0.1; }
+    assert.ok(held > 1 && held < 16, `${kind}: ${held}`);
+  }
+});
+
 test('balm heals a fifth five times, three quarters of a second apart, the elixir fills everything, and both make you wait', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   Object.assign(hero, { hp: 1, mp: 0 });
@@ -365,6 +473,65 @@ test('a returning hammer in the offhand is thrown at whoever the sword can’t r
   const { hero } = setup(['.'], [0, 0], 'wizard');
   addToBag(hero, make('returnaxe'));
   assert.ok(equip(hero, hero.bag.at(-1), 'shield'));
+});
+
+test('two weapon sets: the one put away takes no room, gives nothing, and swaps in at once', () => {
+  const { game, hero } = setup(['...'], [0, 0], 'fighter');
+  swapWeapons(game); // nothing to swap to
+  assert.equal(hero.set, 1);
+  assert.equal(hero.gear.weapon.base, 'shortsword');
+  hero.hp = hero.maxHp - 5;
+  const { ac, hp } = hero, bag = hero.bag.length;
+  addToBag(hero, { base: 'silvermace', mods: { hp: 30, ac: 9 } });
+  const { maxHp } = hero;
+  assert.equal(equipIn(hero, 2, hero.bag.at(-1)), null);
+  assert.equal(hero.bag.length, bag);
+  assert.deepEqual([hero.set, hero.weapon.silver, hero.maxHp, hero.ac, hero.hp], [1, undefined, maxHp, ac, hp]);
+  game.swing = 0.7;
+  swapWeapons(game);
+  assert.deepEqual([hero.set, hero.weapon.silver, hero.maxHp, hero.hp, game.swing], [2, true, maxHp + 30, hp, 0.7]);
+  assert.equal(hero.spare.weapon.base, 'shortsword');
+  game.me.stun = 1;
+  swapWeapons(game);
+  assert.equal(hero.set, 2);
+  game.me.stun = 0;
+  swapWeapons(game);
+  assert.deepEqual([hero.set, hero.gear.weapon.base, hero.gear.shield.base, hero.ac], [1, 'shortsword', 'woodshield', ac]);
+  assert.equal(unequipIn(hero, 2, 'weapon'), null);
+  assert.equal(hero.bag.at(-1).base, 'silvermace');
+  assert.deepEqual(hero.spare, {});
+});
+
+test('one shield does for both sets, but not beside a weapon for two hands or another shield', () => {
+  const { hero } = setup(['.'], [0, 0], 'fighter');
+  const put = (base, set, slot) => { addToBag(hero, make(base)); assert.equal(equipIn(hero, set, hero.bag.at(-1), slot), null); };
+  const hands = () => [hero.gear.weapon?.base, hero.gear.shield?.base];
+  put('silversword', 2);
+  assert.equal(hero.gear.shield.base, 'woodshield');
+  swapSets(hero);
+  assert.deepEqual(hands(), ['silversword', 'woodshield']);
+  swapSets(hero);
+  assert.deepEqual(hands(), ['shortsword', 'woodshield']);
+  put('greatsword', 2);
+  swapSets(hero);
+  assert.deepEqual(hands(), ['greatsword', undefined]);
+  swapSets(hero);
+  assert.deepEqual(hands(), ['shortsword', 'woodshield']);
+  put('silversword', 2);
+  put('returnaxe', 2, 'shield');
+  swapSets(hero);
+  assert.deepEqual(hands(), ['silversword', 'returnaxe']);
+  assert.ok(hero.thrown);
+  swapSets(hero);
+  assert.deepEqual(hands(), ['shortsword', 'woodshield']);
+  // With a full bag, a swap still works, and changing a set says no and leaves both as they were.
+  while (addToBag(hero, make('dagger')));
+  put('dagger', 2);
+  while (addToBag(hero, make('dagger')));
+  assert.ok(unequipIn(hero, 2, 'weapon'));
+  assert.deepEqual([hero.set, hero.spare.weapon.base], [1, 'dagger']);
+  swapSets(hero);
+  assert.deepEqual(hands(), ['dagger', 'returnaxe']);
 });
 
 test('Ironbar turns ore and ytrill into a black broadsword', () => {
@@ -498,6 +665,24 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.ok(done.won && done.quest.index === QUESTS.length && done.slain.has('dragon'));
   assert.ok(readable(toSave(done)));
   assert.equal(toSave(done).version, 2);
+});
+
+test('both weapon sets are saved, and a save from before there were two still loads', real, () => {
+  const area = load();
+  const game = createGame(createWorld(area), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') }), { populate: false });
+  const { hero } = game;
+  addToBag(hero, { base: 'silversword', plus: 2 });
+  equipIn(hero, 2, hero.bag.at(-1));
+  swapSets(hero);
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  assert.ok(readable(save));
+  const again = fromSave(area, save).hero;
+  assert.deepEqual([again.set, again.gear.weapon, again.spare.weapon], [2, { base: 'silversword', plus: 2 }, { base: 'shortsword' }]);
+  assert.ok(!readable({ ...save, hero: { ...save.hero, spare: { weapon: { base: 'nothing' } } } }));
+  delete save.hero.set;
+  delete save.hero.spare;
+  assert.ok(readable(save));
+  assert.deepEqual([fromSave(area, save).hero.set, fromSave(area, save).hero.spare], [1, {}]);
 });
 
 test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {

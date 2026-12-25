@@ -1,16 +1,17 @@
 // What stays on screen while playing.
 
 import { alive, kindOf, purse } from '../rules/combat.js';
-import { classOf, gateOf, xpFor } from '../rules/hero.js';
-import { POTIONS } from '../rules/items.js';
+import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
+import { POTIONS, info, itemName } from '../rules/items.js';
 import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', focus: 'Focus', hidden: 'Hidden',
+  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', focus: 'Focus', hidden: 'Hidden',
   venom: 'Venom', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
 };
+const BAD = new Set(['poison', 'slow', 'net']);
 
 export function createHud(root, art, maps, act) {
   let game = null;
@@ -74,15 +75,30 @@ export function createHud(root, art, maps, act) {
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = classOf(hero).abilities.map((a, i) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
-    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
+    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison and breaks nets'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
     const stair = slot('E', 'stairs', 'Take the stair', () => act.climb(), { class: 'stair' });
+    // Shows the weapon in use and the number of its set.
+    const swap = slot('X', 'attack', 'Swap weapon sets', () => act.swap(), { class: 'small swap', title: 'Swap weapon sets (X)' });
     belt.replaceChildren(
       el('div', { class: 'row' }, slot('Space', 'attack', 'Attack the nearest foe', () => act.attack(), { class: 'main' }).node, slots.map((s) => s.node)),
-      el('div', { class: 'row' }, stair.node, potions.map((p) => p.node)));
+      el('div', { class: 'row' }, stair.node, potions.map((p) => p.node), swap.node));
     belt.potions = potions;
+    belt.swap = swap;
     belt.stair = stair;
+  }
+
+  function drawSwap(swap) {
+    const { hero } = game;
+    const [now, other] = [hero.set, 3 - hero.set].map((set) => setOf(hero, set)).map((held) => held.weapon ?? held.shield);
+    if (swap.set === hero.set && swap.now === now && swap.other === other) return;
+    Object.assign(swap, { set: hero.set, now, other });
+    swap.node.querySelector('.icon').replaceWith(icon(now ? info(now).icon : 'flurry'));
+    swap.node.classList.toggle('second', hero.set === 2);
+    write(swap.count, String(hero.set));
+    const name = (item) => (item ? itemName(item) : 'nothing');
+    swap.node.setAttribute('aria-label', `Swap weapons. Set ${hero.set} is in use: ${name(now)}. Set ${3 - hero.set}: ${name(other)}`);
   }
 
   // How far the controls reach in from each side of the screen, in CSS pixels.
@@ -126,6 +142,7 @@ export function createHud(root, art, maps, act) {
       write(p.count, String(n));
       p.node.classList.toggle('dry', !n);
     }
+    drawSwap(belt.swap);
     const stair = stairHere(game);
     belt.stair.node.classList.toggle('away', !stair);
     if (stair) {
@@ -156,7 +173,7 @@ export function createHud(root, art, maps, act) {
     const sum = active.map((s) => s.text).join();
     if (status.dataset.sum !== sum) {
       status.dataset.sum = sum;
-      status.replaceChildren(...active.map((s) => el('span', { class: s.k === 'poison' ? 'bad' : '' }, s.text)));
+      status.replaceChildren(...active.map((s) => el('span', { class: BAD.has(s.k) ? 'bad' : '' }, s.text)));
     }
     const q = currentQuest(game);
     quest.hidden = !q;

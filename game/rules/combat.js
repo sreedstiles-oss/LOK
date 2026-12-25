@@ -13,6 +13,12 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 export const kindOf = (m) => MONSTERS[m.kind];
 export const alive = (m) => m && m.hp > 0;
 
+// What a cure ends: poison, slowed legs and a spider's net.
+export const ailing = ({ status }) => status.poison > 0 || status.slow > 0 || status.net > 0;
+export function cure(hero) {
+  for (const k of ['poison', 'slow', 'net']) delete hero.status[k];
+}
+
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
 const sound = (game, name) => game.events.push({ type: 'sound', name });
 const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
@@ -64,6 +70,11 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
   sound(game, w.range > 1 && w !== hero.thrown ? 'arrow' : w.blunt ? 'thud' : 'hit');
   learn(game, w.skill, 1, kind.level);
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
+  if (hero.flame && alive(m) && !kind.fireproof && rng() * 100 < hero.flame) {
+    // ESTIMATE: as much as a good blow at the hero's level.
+    sound(game, 'fire');
+    game.flames = [...(game.flames ?? []), { from: position(game.me), at: position(game.me), target: m, look: 'fire', speed: 13, land: () => hurt(game, m, hero.level * between(rng, 2, 3), 'spell') }];
+  }
   return true;
 }
 
@@ -101,6 +112,7 @@ export function opened(game, skill) {
 
 export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m)) return;
+  if (m.guarded) damage *= kindOf(m).calls.guarded;
   damage = Math.max(1, Math.round(damage));
   m.hp -= damage;
   m.flash = 0.12;
@@ -134,6 +146,10 @@ function kill(game, m) {
   const xp = Math.max(1, Math.round(Math.min(worth, xpFor(hero.level) * (kind.boss ? 0.6 : 0.09))));
   say(game, `You killed ${called(kind)}. ${xp} experience.`);
   reward(game, xp);
+
+  // Those that were called up leave nothing behind, and go when their master does.
+  if (m.master) return;
+  for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; game.events.push({ type: 'corpse', sprite: kindOf(s).sprite, ...position(s) }); }
 
   const at = { x: m.to.x, y: m.to.y };
   const drop = (thing) => game.loot.push({ ...at, ...thing, age: 0 });
@@ -183,8 +199,9 @@ export function useAbility(game, ability, target) {
   if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
-  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && hero.status.poison)) return 'You aren’t hurt.';
-  if (ability.kind === 'cleanse' && !hero.status.poison) return 'You aren’t poisoned.';
+  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
+  if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
 
   if (NEEDS_TARGET.has(ability.kind)) {
     if (!alive(target)) return 'No one to use that on.';
@@ -270,7 +287,7 @@ const EFFECTS = {
     const { hero, rng } = game;
     // The original's cure closed 30 to 80% of the wounds, not of all health.
     heal(game, a.wounds ? (hero.maxHp - hero.hp) * between(rng, ...a.wounds) : hero.maxHp * a.share);
-    if (a.cleanses) delete hero.status.poison;
+    if (a.cleanses) cure(hero);
     if (a.ward) {
       hero.status.ward = a.time;
       hero.ward = Math.round(hero.maxHp * a.ward);
@@ -278,7 +295,7 @@ const EFFECTS = {
     }
   },
   cleanse(game) {
-    delete game.hero.status.poison;
+    cure(game.hero);
     sound(game, 'heal');
   },
   buff(game, a) {
@@ -307,19 +324,21 @@ export function heal(game, amount) {
 
 // ---- creatures strike ----
 
+const POISONED = 8; // seconds
 export const armourShare = (hero, level) => clamp((hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0) - level * 0.8) * 0.03, -0.12, 0.62);
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
   const kind = kindOf(m);
-  const far = distance(m.to, me.to) > 1;
+  const far = distance(m.to, me.to) > 1 || !!kind.turns;
+  const magic = kind.turns ? kind.turns[(m.turn = (m.turn ?? -1) + 1) % kind.turns.length] : kind.magic;
   if (far) {
-    const look = kind.magic ?? 'arrow';
+    const look = magic ?? 'arrow';
     sound(game, look);
     game.shots.push({ from: position(m), at: position(m), target: me, look, speed: 10, land: () => land() });
   } else {
     m.lunge = 0.18;
-    land();
+    if (land() && kind.shoves && !(m.shove > 0) && !game.over) { m.shove = SHOVE.every; shove(game, m.to, SHOVE.blow); }
   }
   function land() {
     if (game.over) return;
@@ -330,14 +349,68 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
-    hurtHero(game, damage, called(kind), far ? kind.magic : null);
+    hurtHero(game, damage, called(kind), far ? magic : null);
     if (kind.poison && rng() < 0.3 && !game.over) {
-      if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.`, 'bad');
-      hero.status.poison = 8;
+      if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
+      hero.status.poison = POISONED;
+      if (kind.slows) slowHero(hero, POISONED);
       hero.poison = 0.5 + kind.level * 0.28;
     }
+    return true;
   }
 }
+
+// Pushes the hero away from `from`, a few squares at most. If one of the three
+// ways that lead away ends in lava, it is that one. ESTIMATE: all the numbers.
+export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
+export function shove(game, from, squares) {
+  const { world, me } = game;
+  const at = me.to;
+  if (world.at(at.x, at.y).lava) return; // no deeper
+  const turn = Math.atan2(at.y - from.y, at.x - from.x);
+  const ways = [0, 1, -1].map((n) => {
+    const dx = Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy = Math.round(Math.sin(turn + (n * Math.PI) / 4));
+    const cells = [];
+    let { x, y } = at;
+    while (cells.length < squares) {
+      const t = world.at(x + dx, y + dy);
+      if (dx && dy && !(world.open(x + dx, y) && world.open(x, y + dy))) break;
+      if ((t.solid && !t.lava) || t.air || t.door || game.occupied(x + dx, y + dy)) break;
+      cells.push({ x: (x += dx), y: (y += dy) });
+      if (t.lava) return { cells, lava: true };
+    }
+    return { cells };
+  });
+  const { cells } = ways.filter((w) => w.lava).sort((a, b) => a.cells.length - b.cells.length)[0] ?? ways[0];
+  if (!cells.length) return;
+  me.shoved = [...cells];
+  me.ashore = cells.at(-2) ?? { ...at };
+  game.path = [];
+  if (game.order && game.order.type !== 'attack') game.order = null;
+}
+
+// A spider's net pins the hero for a second. They can still fight, drink and
+// cast. ESTIMATE: the odds of shaking it off, and all but how long it holds.
+export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
+export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
+export function throwNet(game, m) {
+  const { hero, me, rng } = game;
+  sound(game, 'net');
+  game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
+    // A pack can't hold anyone for good: whoever gets loose stays loose for a moment.
+    if (game.over || hero.status.net || game.time < (me.loose ?? 0)) return;
+    if (rng() < netResist(hero)) {
+      float(game, me, 'resisted', 'heal');
+      return;
+    }
+    hero.status.net = NET.hold;
+    me.loose = game.time + NET.hold + NET.grace;
+    float(game, me, 'netted', 'hurt');
+    say(game, `${called(kindOf(m)).replace(/^t/, 'T')} nets you.`, 'bad');
+  } });
+}
+
+export const slowHero = (hero, seconds) => { hero.status.slow = Math.max(hero.status.slow ?? 0, seconds); };
 
 export function hurtHero(game, damage, by, look) {
   const { hero } = game;

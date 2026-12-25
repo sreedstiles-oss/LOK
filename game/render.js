@@ -10,7 +10,7 @@ import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
-  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'],
+  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
 };
 const TONES = {
   hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a',
@@ -44,21 +44,21 @@ export function createRenderer(canvas, area, atlas) {
   let shake = 0;
   let view = { scale: 1, left: 0, top: 0 };
 
-  // Someone covered in gold: the same picture in shades of gold.
-  const gilt = new Map();
-  function gilded(sprite) {
-    if (!gilt.has(sprite)) {
+  // The same picture in shades of one colour: someone covered in gold, or long dead.
+  const tints = new Map();
+  function tinted(sprite, light, colour) {
+    if (!tints.has(sprite + colour)) {
       const [sx, sy, w, h] = area.sprites[sprite];
       const plate = Object.assign(document.createElement('canvas'), { width: w, height: h });
       const c = plate.getContext('2d');
       const lay = (how, paint) => { c.globalCompositeOperation = how; if (paint) { c.fillStyle = paint; c.fillRect(0, 0, w, h); } else c.drawImage(atlas, sx, sy, w, h, 0, 0, w, h); };
       lay('source-over');
-      lay('color-dodge', '#8a8a8a'); // the robe is dark
-      lay('color', '#ffb400');
+      lay('color-dodge', light); // the robe is dark
+      lay('color', colour);
       lay('destination-in');
-      gilt.set(sprite, plate);
+      tints.set(sprite + colour, plate);
     }
-    return gilt.get(sprite);
+    return tints.get(sprite + colour);
   }
   // Glints that come and go on the gold.
   function drawGlints(game, m) {
@@ -232,18 +232,37 @@ export function createRenderer(canvas, area, atlas) {
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
     const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
+    const size = (m.kind && kindOf(m).size) || 1;
+    if (size > 1) {
+      // Larger than life, with its feet where they would have been.
+      ctx.save();
+      ctx.translate(x + T / 2, y + T);
+      ctx.scale(size, size);
+      ctx.translate(-x - T / 2, -y - T);
+      if (m.volley) { const [cx, cy] = centre(p); drawGlow(cx, cy, calm.matches ? 34 : 34 + Math.sin(game.time * 14) * 3); }
+    }
     const at = game.world.at(m.to.x, m.to.y);
-    if (at.water && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
+    if ((at.water || at.lava) && !m.npc && !(m.kind && kindOf(m).swims === 'only')) {
       // Up to the waist in it.
       const part = Math.round(h * 0.6);
       ctx.drawImage(atlas, sx, sy, w, part, x - ox, y - oy + 12, w, part);
-      ctx.fillStyle = 'rgba(200,230,255,.5)';
+      ctx.fillStyle = at.lava ? '#ffe08a' : 'rgba(200,230,255,.5)';
       ctx.fillRect(x + 10, y - oy + 12 + part, w - 24, 2);
     } else if (m.npc?.gilded) {
-      ctx.drawImage(gilded(m.sprite), x - ox, y - oy);
+      ctx.drawImage(tinted(m.sprite, '#8a8a8a', '#ffb400'), x - ox, y - oy);
       drawGlints(game, m);
     } else {
-      ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.kind && kindOf(m).haunted) ctx.drawImage(tinted(m.sprite, '#7a7a7a', '#5fd0c0'), x - ox, y - oy);
+      else ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.guarded) {
+        // The spectres' hold on their king.
+        const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 5) * 2;
+        ctx.strokeStyle = LOOKS.curse[0];
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 27 + beat, 31 + beat, 0, 0, 7);
+        ctx.stroke();
+      }
       if (m.flash > 0) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = 0.8 * alpha;
@@ -251,8 +270,10 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
+    if (size > 1) ctx.restore();
     ctx.globalAlpha = 1;
-    const { shield, ward } = mine ? game.hero.status : {};
+    const { shield, ward, net } = mine ? game.hero.status : {};
+    if (net) drawNet(...centre(p), 28);
     if ((shield || ward) && alpha === 1) {
       const [cx, cy] = centre(p);
       ctx.strokeStyle = ward ? 'rgba(255,216,77,.8)' : 'rgba(176,123,255,.7)';
@@ -261,6 +282,27 @@ export function createRenderer(canvas, area, atlas) {
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
       ctx.stroke();
     }
+  }
+
+  // A spider's net, in the air or over whoever it caught.
+  function drawNet(x, y, r, turn = 0) {
+    const spokes = 8, at = (i, far) => [x + Math.cos(turn + (i / spokes) * Math.PI * 2) * far, y + Math.sin(turn + (i / spokes) * Math.PI * 2) * far];
+    ctx.beginPath();
+    for (let i = 0; i < spokes; i++) {
+      ctx.moveTo(x, y);
+      ctx.lineTo(...at(i, r));
+      // The threads sag towards the middle between two spokes.
+      for (const far of [0.4, 0.7, 1]) {
+        ctx.moveTo(...at(i, r * far));
+        ctx.quadraticCurveTo(...at(i + 0.5, r * far * 0.72), ...at(i + 1, r * far));
+      }
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,.6)';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   }
 
   function drawPortal(game, p) {
@@ -343,6 +385,7 @@ export function createRenderer(canvas, area, atlas) {
 
   function drawShot(s) {
     const [x, y] = centre(s.at);
+    const size = s.way ? 21 : 15;
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
     if (s.icon) {
       ctx.save();
@@ -368,13 +411,15 @@ export function createRenderer(canvas, area, atlas) {
       ctx.stroke();
       return;
     }
-    const g = ctx.createRadialGradient(x, y, 1, x, y, 15);
-    g.addColorStop(0, bright);
+    if (s.look === 'net') { drawNet(x, y, 14, calm.matches ? 0 : Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2); return; }
+    const g = ctx.createRadialGradient(x, y, 1, x, y, size);
+    g.addColorStop(0, s.way ? '#fff3c4' : bright);
+    if (s.way) g.addColorStop(0.25, bright);
     g.addColorStop(0.45, deep);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;
     ctx.beginPath();
-    ctx.arc(x, y, 15, 0, 7);
+    ctx.arc(x, y, size, 0, 7);
     ctx.fill();
   }
 
@@ -433,9 +478,21 @@ export function createRenderer(canvas, area, atlas) {
     ctx.globalAlpha = 1;
   }
 
+  function drawGlow(x, y, r) {
+    const [bright, deep] = LOOKS.fire;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, bright);
+    g.addColorStop(0.5, deep);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 7);
+    ctx.fill();
+  }
+
   function drawHealth(m, chosen) {
-    const p = position(m), { boss } = kindOf(m);
-    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = p.y * T - 12;
+    const p = position(m), { boss, size = 1 } = kindOf(m);
+    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = (p.y + 1 - size) * T - 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(x - 1, y - 1, w + 2, 6);
     ctx.fillStyle = chosen ? '#ff5b45' : '#c23a2b';
@@ -466,9 +523,9 @@ export function createRenderer(canvas, area, atlas) {
   });
   function creatureAt(game, px, py) {
     const x = (px / view.scale + view.left) / T, y = (py / view.scale + view.top) / T;
-    let best = null, near = 0.62;
+    let best = null, near = 1;
     for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
-      const p = position(m), d = Math.hypot(p.x + 0.5 - x, p.y + 0.42 - y);
+      const p = position(m), size = (m.kind && kindOf(m).size) || 1, d = Math.hypot(p.x + 0.5 - x, p.y + 1 - 0.58 * size - y) / (0.62 * size);
       if (d < near && (m.npc || (alive(m) && isVisible(game, m)))) { best = m; near = d; }
     }
     return best;
