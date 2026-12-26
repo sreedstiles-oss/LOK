@@ -5,7 +5,7 @@ import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
 import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
-import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
+import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
@@ -166,7 +166,7 @@ export function createHud(root, art, maps, act) {
     measure();
     write(name, hero.name);
     write(rank, `Level ${hero.level} ${classOf(hero).name.toLowerCase()}`);
-    write(place, `${LEVELS[levelAt(game.me.to.x, game.me.to.y)].name}${game.hard[landOf(game)] ? ' · Hard' : ''}`);
+    write(place, `${placeTitle(levelAt(game.me.to.x, game.me.to.y))}${game.hard[landOf(game)] ? ' · Hard' : ''}`);
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
     const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));

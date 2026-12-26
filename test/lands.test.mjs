@@ -5,9 +5,10 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { heroStrike, hurt } from '../game/rules/combat.js';
+import { landLevels, lordOf } from '../game/rules/hard.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
-import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, landAt, levelAt } from '../game/rules/places.js';
+import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt, landTitle, levelAt, nextLand } from '../game/rules/places.js';
 import { LAVA, RAM, createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS } from '../game/rules/lands/index.js';
@@ -23,6 +24,18 @@ function setup({ cls = 'fighter', populate = false, seed = 2 } = {}) {
   const rng = rngFrom(seed);
   return createGame(createWorld(load()), createHero({ name: 'T', cls, stats: rollStats(cls, rng) }), { populate, random: rng });
 }
+
+test('the acts number every land once, from the easiest to the hardest', () => {
+  const lands = Object.keys(BOUNTIES).sort((a, b) => actOf(a) - actOf(b));
+  assert.deepEqual(lands.map(actOf), lands.map((_, i) => i + 1));
+  const tops = lands.map((land) => MONSTERS[lordOf(land)].level);
+  assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
+  assert.equal(landTitle('leng'), 'Act 2: Leng');
+  assert.equal(nextLand('rift'), null);
+  const game = { hard: {}, hero: { level: 35 } };
+  assert.equal(landLevels(game, 'leng'), 'Levels 9 to 19');
+  assert.equal(landLevels({ ...game, hard: { leng: true } }, 'leng'), 'Levels 32 to 37');
+});
 
 test('each land can be crossed on foot from its own town', real, () => {
   const world = createWorld(load());

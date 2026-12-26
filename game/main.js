@@ -6,10 +6,10 @@ import { createHeroes, newId, openAccount } from './heroes.js';
 import { fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
 import { buttonsOf } from './rules/classes.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
-import { beaten } from './rules/hard.js';
+import { beaten, landLevels } from './rules/hard.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, swapWeapons, talkTo, update, use } from './rules/sim.js';
-import { BOUNTIES, PORTALS } from './rules/places.js';
+import { BOUNTIES, PORTALS, landTitle } from './rules/places.js';
 import { createWorld, distance, furnish } from './rules/world.js';
 import { createHud } from './ui/hud.js';
 import { createMaps } from './ui/map.js';
@@ -110,7 +110,7 @@ function start(art, revived) {
     if (fresh) hud.toast('The sheriff is looking for help.', `Welcome, ${game.hero.name}`);
     // Heroes from before there was a Hard mode hear of it once.
     const open = Object.keys(BOUNTIES).filter((land) => beaten(game, land));
-    if (open.length && !game.hero.toldOfHard) hud.toast(`Lands you’ve beaten can be made harder, for better loot: ${open.map((land) => BOUNTIES[land].name).join(', ')}. See Bounties, or any ring.`, 'Hard mode');
+    if (open.length && !game.hero.toldOfHard) hud.toast(`Lands you’ve beaten can be made harder, for better loot: ${open.map(landTitle).join(', ')}. See Bounties, or any ring.`, 'Hard mode');
     if (open.length) game.hero.toldOfHard = true;
     save(true);
   }
@@ -242,7 +242,7 @@ function start(art, revived) {
     else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);
     else if (e.type === 'talk') { release(); panels.talk(e.npc); }
     else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
-    else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(game.quests[e.land].index || game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`, BOUNTIES[e.land].name); }
+    else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(`${landLevels(game, e.land)}. ${game.quests[e.land].index || game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`}`, landTitle(e.land)); }
     else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
     else if (e.type === 'won') { const winner = game; setTimeout(() => { if (game === winner) panels.show('won'); }, 2500); }
   }
