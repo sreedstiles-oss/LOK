@@ -205,6 +205,20 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
 .choice .stats { grid-template-columns: 1fr; }
 .begin { display: flex; gap: 8px; }
 .begin input { flex: 1; min-height: 44px; padding: 4px 14px; background: #11171a; border: 2px solid var(--edge); }
+/* One row for each hero: press it to play. */
+.heroes { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.heroes li { display: flex; background: var(--stone); border: 2px solid var(--edge); }
+.heroes li:first-child { border-color: var(--plaster); }
+.heroes li:has(.play:hover) { border-color: var(--plaster); }
+.play { flex: 1; display: flex; align-items: center; gap: 12px; padding: 6px 10px 6px 6px; background: none; border: 0; text-align: left; line-height: 1.2; }
+.play .sprite { background: #3f5a35; }
+.play strong { display: block; font-size: 20px; overflow-wrap: anywhere; }
+.play small { font-size: 15px; color: var(--dim); }
+.forget { flex: none; width: 48px; background: none; border: 0; border-left: 2px solid var(--edge); font-size: 24px; color: var(--dim); }
+.forget:hover { color: var(--bad); }
+.heroes .doomed { display: block; padding: 10px 12px 12px; border-color: var(--bad); }
+.doomed .delete { background: #5a1c14; border-color: var(--bad); }
+.looking { font-size: 15px; }
 .hush { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (max-width: 1100px) {
