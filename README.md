@@ -5,7 +5,7 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 ## The game
 
 A single-player game for the browser, in real time instead of rounds: the
-original's six professions, its townsfolk and monsters where it had them, four
+original's six professions and a new one, the summoner, its townsfolk and monsters where it had them, four
 dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie five more
 lands: Leng, Oakvael, Axe Glacier, the UnderKingdom and Rift Glacier. The world waits while a panel is open, and the game saves by itself.
 
@@ -232,6 +232,21 @@ took the place of the original's Light, so wizards always see as far underground
 as Light let them. Fireball opens at magic 3 instead of 6, and Refresh at 6. Magic
 missile sends one more missile for every 5 magic. Nova, around the wizard, took
 the place of Concussion.
+
+The summoner is new altogether, and so are the four creatures: their names, what is
+told of them and their pictures (`tools/draw_summons.py` paints them,
+`game/art.js` adds them to the original sheet at load). Creatures stay until they
+are killed, and all can be out at once. The button that calls one has it do its
+trick while it is there: the cinder hound pounces and sets a foe alight, the
+stoneback bellows and draws everyone near onto itself, the lantern moth stuns with
+a flash. Old Hill walks for 20 seconds. Pressing a foe sends the creatures, and the
+summoner stays six squares back. Foes go for whoever seems nearest, and the
+stoneback seems nearer than it is. A boss hits creatures harder, and every few
+seconds turns on the summoner for a while; only a bellow holds it then. Marked
+ground does nothing to creatures. A creature that falls takes 12 to 20 seconds to
+call again. Old Wenna, at the edge of the wood in town, teaches summoners, and in
+the other lands the wizards' teachers do. The numbers are in `game/rules/allies.js`
+and the summoner's entry in `classes.js`.
 
 There are two weapon sets, each a weapon and an offhand, swapped with one button
 or the X key. The set that is put away takes no room in the bag, gives nothing,

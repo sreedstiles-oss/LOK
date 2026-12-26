@@ -176,7 +176,7 @@ export default {
       npcs: [
         { id: 'chamberlain', name: 'The king’s chamberlain', sprite: 190, at: [35, 13], front: [35, 14], role: 'bounties' },
         { id: 'ukjeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [29, 10], front: [30, 10], role: 'jeweler' },
-        { id: 'ukwizard', name: 'The city’s wizard', sprite: 190, at: [17, 9], front: [18, 9], role: 'train', skills: ['magic'], only: ['wizard'], says: 'We built this whole world out of magic. I can spare you an hour of it.', refuse: 'You’ve no more magic in you than a turnip. Mind the shelf on your way out.' },
+        { id: 'ukwizard', name: 'The city’s wizard', sprite: 190, at: [17, 9], front: [18, 9], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'We built this whole world out of magic. I can spare you an hour of it.', refuse: 'You’ve no more magic in you than a turnip. Mind the shelf on your way out.' },
         { id: 'ukgym', name: 'The gym master', sprite: 188, at: [17, 17], front: [18, 17], role: 'train', skills: ['hand', 'sword', 'dagger', 'mace', 'staff', 'bow'], says: 'You’re tall. That’s a weakness. I’ll show you why.' },
         { id: 'uklockers', name: 'Your locker', sprite: 190, at: [15, 24], front: [17, 24], role: 'locker' },
         { id: 'uktanner', name: 'The tanner', sprite: 188, at: [15, 31], front: [18, 31], role: 'shop', stock: 'hides', deep: 25 },

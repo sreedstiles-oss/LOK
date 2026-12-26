@@ -6,6 +6,7 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { allies, allyAt, gather, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -18,6 +19,7 @@ const SLOW = 0.3; // what is left of a slowed hero's walk
 const SENSES = 3; // how near a thief notices the secret doors in sight. ESTIMATE
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
+const STAY_BACK = 6; // squares between a summoner and whoever they set their creatures on
 const NEAR = 26;
 const ACTIVE = 22; // creatures further away than this stand still
 
@@ -30,6 +32,8 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
     trap: null, // the one a thief has set
     decoy: null, // a thief's likeness, for as long as it stands
+    allies: [], // a summoner's creatures
+    goad: null, // whom they have been set on, and for how long
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
@@ -324,6 +328,7 @@ export function travel(game, to) {
   game.near = null;
   makeRoom(game, to);
   place(game.me, to);
+  gather(game);
   game.path = [];
   game.order = null;
   game.target = null;
@@ -469,6 +474,8 @@ export function update(game, dt, input) {
   moveHero(game, dt, input);
   burn(game, dt);
   heroFights(game);
+  if (game.stale) { game.stale = false; look(game); }
+  allies(game, dt);
   weather(game, dt);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   bands(active, dt);
@@ -613,7 +620,8 @@ function follow(game) {
   if (order?.type === 'attack') {
     const m = game.target;
     if (!alive(m)) { game.order = null; return null; }
-    const reachOf = order.then?.range ?? game.hero.weapon.range;
+    // With creatures to do it, a summoner only comes near enough to see to them.
+    const reachOf = order.then?.range ?? (game.allies.length ? Math.max(STAY_BACK, game.hero.weapon.range) : game.hero.weapon.range);
     if (inReach(game, m, reachOf)) return null;
     const [step] = route(game, m.to);
     return step && !game.occupied(step.x, step.y) ? step : null;
@@ -800,6 +808,8 @@ function monsterTurn(game, m, dt) {
     if (m.poison?.left <= 0) m.poison = null;
     if (!alive(m)) return;
   }
+  smoulders(game, m, dt);
+  if (!alive(m)) return;
   if (kind.calls) court(game, m);
   if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
   if (m.plan && carryOut(game, m, dt)) return;
@@ -837,10 +847,19 @@ function monsterTurn(game, m, dt) {
     return ways[0] ? { ...ways[0], closer: ways[0].n < here } : null;
   };
   m.lured = m.state === 'hunt' && fooled(game, m);
-  if (m.lured) { chaseDecoy(game, m, dt, speed, can); return; }
+  if (m.lured) { chaseOther(game, m, dt, speed, can, game.decoy, () => strikeDecoy(game, m)); return; }
+  m.prey = m.state === 'hunt' ? preyOf(game, m, dt, seesHero) : null;
   if (m.state === 'hunt' && hero.status.hidden && !kind.sniffs) {
     m.dash = 0;
     search(game, m, dt, speed, can);
+    return;
+  }
+  if (m.prey) {
+    // Their great moves are still for the hero.
+    m.dash = 0;
+    if (seesHero && ready(game, m, d)) { begin(game, m); return; }
+    if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
+    chaseOther(game, m, dt, speed, can, m.prey, () => strikeAlly(game, m, m.prey));
     return;
   }
   if (m.state === 'hunt') {
@@ -988,7 +1007,8 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
-      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y)
+      && !allyAt(game, x, y);
   };
 }
 
@@ -1017,14 +1037,14 @@ function wander(game, m, home, roam, can) {
   return options[Math.floor(rng() * options.length)];
 }
 
-// Goes up to the decoy and strikes it, or shoots at it from where it stands.
-function chaseDecoy(game, m, dt, speed, can) {
-  const { world, decoy: { to } } = game, kind = kindOf(m);
+// Goes up to a decoy or a summoner's creature and strikes it, or shoots at it from where it stands.
+function chaseOther(game, m, dt, speed, can, { to }, strike) {
+  const { world } = game, kind = kindOf(m);
   Object.assign(m, { dash: 0, rush: 0, lost: 0, seen: { ...to } });
   const d = distance(m.to, to);
   const beside = d <= 1 && (!d || world.canStep(m.to.x, m.to.y, to.x - m.to.x, to.y - m.to.y));
   if ((beside || d <= kind.ranged) && !isMoving(m)) {
-    if (m.swing <= 0) { m.swing = kind.interval; strikeDecoy(game, m); }
+    if (m.swing <= 0) { m.swing = kind.interval; strike(); }
     return;
   }
   advance(m, dt, speed, () => {
@@ -1220,7 +1240,7 @@ function doors(game, dt, active) {
     if (left > dt) game.doors.set(key, left - dt);
     else { game.doors.delete(key); changed = true; }
   }
-  for (const m of [me, ...active]) {
+  for (const m of [me, ...game.allies, ...active]) {
     for (const cell of [m.from, m.to]) {
       if (!world.at(cell.x, cell.y).door) continue;
       const key = world.key(cell.x, cell.y);

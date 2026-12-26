@@ -1,5 +1,6 @@
 // Connects the page to the game: input, the clock, the panels and saving.
 
+import { joinArt } from './art.js';
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { createHeroes, newId, openAccount } from './heroes.js';
@@ -46,7 +47,7 @@ async function load() {
       image.src = './area/atlas.png';
     }),
   ]);
-  return { area: furnish(area), atlas };
+  return joinArt(furnish(area), atlas);
 }
 
 function browserStore() {

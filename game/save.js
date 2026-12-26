@@ -7,6 +7,7 @@
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
+import { CREATURES, join } from './rules/allies.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
 import { isSafe, START } from './rules/places.js';
@@ -45,6 +46,7 @@ export function toSave(game) {
     fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
     loot: structuredClone(game.loot),
+    allies: game.allies.map(({ ally, hp, left, total }) => ({ ally, hp, ...(left && { left, total }) })),
   };
 }
 
@@ -134,6 +136,7 @@ export function fromSave(area, saved) {
     Object.assign(m, { swing: 2, special: 4, ram: 3 }); // time to find one's feet
   }
   makeRoom(game, game.me.to);
+  for (const { ally, ...rest } of save.allies ?? []) if (CREATURES[ally]) join(game, ally, rest);
   look(game);
   return game;
 }
