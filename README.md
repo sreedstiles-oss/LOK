@@ -205,6 +205,12 @@ the original's five spells. The returning hammer and the returning axe can be
 held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe.
 
+The wizard's Refresh is new. It restores health and mana over a few seconds and
+took the place of the original's Light, so wizards always see as far underground
+as Light let them. Fireball opens at magic 3 instead of 6, and Refresh at 6. Magic
+missile sends one more missile for every 5 magic. Nova, around the wizard, took
+the place of Concussion.
+
 There are two weapon sets, each a weapon and an offhand, swapped with one button
 or the X key. The set that is put away takes no room in the bag, gives nothing,
 and can't be sold by mistake. A shield stays on the arm when the other set has

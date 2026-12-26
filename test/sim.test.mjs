@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet } from '../game/rules/combat.js';
-import { CLASSES } from '../game/rules/classes.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
+import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, sightOf, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
@@ -257,13 +257,13 @@ test('a bounty counts only its own quarry, and pays once', () => {
 test('spells come with magic skill, whatever the level', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   const has = (id) => known(hero).some((a) => a.id === id);
-  assert.ok(has('missile') && !has('fireball'));
+  assert.ok(has('fireball') && !has('refresh'));
   Object.assign(hero, { level: 10, gold: 1e6 });
-  assert.ok(!has('fireball'));
+  assert.ok(!has('refresh'));
   const [oskar, sven] = ['oskar', 'sven'].map((id) => NPCS.find((n) => n.id === id));
   assert.ok(learn(game, sven, 'magic'));
   while (hero.skills.magic.level < 6) assert.equal(learn(game, oskar, 'magic'), null);
-  assert.ok(has('fireball') && !has('icestorm'));
+  assert.ok(has('refresh') && !has('icestorm'));
 });
 
 test('Neela stops at the blue belt, where Phong begins', () => {
@@ -472,6 +472,116 @@ test('balm heals a fifth five times, three quarters of a second apart, the elixi
   hero.hp = 1;
   quaff(game, 'elixir');
   assert.equal(hero.hp, 1);
+});
+
+test('Refresh restores a tenth of health and 15% of mana five times, three quarters of a second apart, and takes 30 seconds', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'wizard');
+  const spell = CLASSES.wizard.abilities.find((a) => a.id === 'refresh');
+  hero.skills.magic.level = 6;
+  Object.assign(hero, { maxHp: 1000, maxMp: 1000, hp: 1000, mp: 1000 });
+  assert.match(useAbility(game, spell), /need/);
+  assert.ok(!hero.cooldowns.refresh);
+  Object.assign(hero, { hp: 100, mp: 0 });
+  game.calm = 0;
+  assert.equal(useAbility(game, spell), null);
+  assert.equal(hero.cooldowns.refresh, 30);
+  const beats = [];
+  for (let t = 0.05; t < 4.8; t += 0.05) {
+    const { hp, mp } = hero;
+    run(game, 0.05);
+    if (hero.hp - hp < 50) continue;
+    beats.push(t);
+    assert.equal(Math.round(hero.hp - hp), 100);
+    assert.ok(hero.mp - mp >= 150 && hero.mp - mp < 153);
+  }
+  assert.deepEqual(beats.map((t) => Math.round(t / 0.75)), [1, 2, 3, 4, 5]);
+  assert.equal(Math.round(hero.hp), 600);
+  assert.ok(!hero.status.refresh);
+  hero.hp = 1;
+  useAbility(game, spell);
+  assert.ok(!hero.status.refresh);
+});
+
+test('buttons run from attacks to buffs, and end with the heal', () => {
+  const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
+  assert.equal(order('knight'), 'power sweep roar brace wind vow');
+  assert.equal(order('martial'), 'kick jumpkick flurry focus');
+  assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
+  assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
+  assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
+});
+
+test('wizards and thieves see further underground without a spell, and nobody else does', () => {
+  for (const cls of Object.keys(CLASSES)) {
+    const { hero } = setup(['.'], [0, 0], cls);
+    assert.equal(sightOf(hero, { dark: true }), ['wizard', 'thief'].includes(cls) ? 11 : 7);
+  }
+});
+
+test('magic missile gains one every 5 magic, one each for the nearest foes and then round again', () => {
+  const missile = CLASSES.wizard.abilities.find((a) => a.id === 'missile');
+  const volley = (magic, xs) => {
+    const { game, hero } = setup(['............'], [0, 0], 'wizard');
+    Object.assign(hero, { mp: 99, maxMp: 99 });
+    hero.skills.magic.level = magic;
+    const foes = xs.map((x) => spawn(game, 'troll', { x, y: 0 }));
+    game.target = foes.at(-1);
+    assert.equal(useAbility(game, missile, game.target), null);
+    return foes.map((m) => game.shots.filter((s) => s.target === m).length);
+  };
+  assert.deepEqual([1, 4, 5, 9, 10, 15].map((magic) => volley(magic, [4])[0]), [1, 1, 2, 2, 3, 4]);
+  assert.deepEqual(volley(5, [6, 2, 4]), [0, 1, 1]);
+  assert.deepEqual(volley(20, [6, 2, 4]), [1, 2, 2]);
+  assert.deepEqual(volley(10, [3, 11]), [3, 0]); // out of range
+});
+
+test('nova does the same damage to all around and stuns them for a second, further off with more magic', () => {
+  const nova = CLASSES.wizard.abilities.find((a) => a.id === 'nova');
+  const reached = (magic, kind = 'troll') => {
+    const { game, hero } = setup(['.......'], [0, 0], 'wizard');
+    Object.assign(hero, { mp: 99, maxMp: 99 });
+    hero.skills.magic.level = magic;
+    const foes = [1, 2, 3, 4, 5, 6].map((x) => spawn(game, kind, { x, y: 0 }));
+    hero.magicPower = 20;
+    foes.forEach((m, i) => Object.assign(m, { hp: 500, maxHp: 1000 * (i + 1) })); // whatever its full health
+    assert.equal(useAbility(game, nova), null);
+    const hit = foes.filter((m) => m.hp === 500 - 20 * nova.power && m.stun === 1);
+    assert.ok(foes.every((m) => hit.includes(m) || (m.hp === 500 && !m.stun)));
+    return hit.length;
+  };
+  assert.deepEqual([8, 9, 10, 19, 20, 30, 37, 38].map((magic) => reached(magic)), [1, 1, 2, 2, 3, 4, 4, 5]);
+  assert.equal(reached(20, 'dragon'), 3); // bosses too
+  const { game, hero } = setup(['....'], [0, 0], 'wizard');
+  hero.skills.magic.level = 8;
+  hero.mp = hero.maxMp = 99;
+  spawn(game, 'troll', { x: 3, y: 0 });
+  assert.match(useAbility(game, nova), /close/);
+  assert.equal(hero.mp, 99);
+});
+
+test('fireball bursts on its target and all eight squares around it', () => {
+  const { game, hero } = setup(['.......', '.......', '.......', '.......', '.......'], [0, 2], 'wizard');
+  hero.mp = hero.maxMp = 99;
+  const foes = [];
+  for (let x = 3; x <= 6; x++) for (let y = 1; y <= 3; y++) foes.push(Object.assign(spawn(game, 'troll', { x, y }), { hp: 1e5, maxHp: 1e5, stun: 9 }));
+  const target = foes.find((m) => m.to.x === 4 && m.to.y === 2);
+  assert.equal(useAbility(game, CLASSES.wizard.abilities.find((a) => a.id === 'fireball'), target), null);
+  run(game, 1);
+  for (const m of foes) assert.equal(m.hp < 1e5, m.to.x <= 5);
+});
+
+test('magic missile takes 10 seconds, and none at all after a kill', () => {
+  const missile = CLASSES.wizard.abilities.find((a) => a.id === 'missile');
+  for (const hp of [1, 1e6]) {
+    const { game, hero } = setup(['......'], [0, 0], 'wizard');
+    const m = spawn(game, 'troll', { x: 4, y: 0 });
+    Object.assign(m, { hp, maxHp: hp });
+    game.target = m;
+    use(game, missile);
+    assert.equal(hero.cooldowns.missile, 10);
+    run(game, 1);
+    assert.equal(hero.cooldowns.missile > 0, hp > 1);
+  }
 });
 
 test('a returning hammer in the offhand is thrown at whoever the sword can’t reach', () => {

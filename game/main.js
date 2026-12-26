@@ -4,6 +4,7 @@ import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { createHeroes, newId, openAccount } from './heroes.js';
 import { fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
+import { buttonsOf } from './rules/classes.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { beaten } from './rules/hard.js';
 import { itemName } from './rules/items.js';
@@ -147,7 +148,7 @@ function start(art, revived) {
   let run = false;
   const playing = () => game && !panels.open && !title.open && !game.over;
   const cast = (i) => {
-    const ability = classOf(game.hero).abilities[i];
+    const ability = buttonsOf(classOf(game.hero))[i];
     if (ability && playing()) use(game, ability);
   };
   addEventListener('keydown', (e) => {

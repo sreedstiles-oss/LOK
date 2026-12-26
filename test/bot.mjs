@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
-import { alive, known, purse } from '../game/rules/combat.js';
+import { alive, inNova, known, purse } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { raises, temper } from '../game/rules/loot.js';
 import { info, make, makeRing, price } from '../game/rules/items.js';
@@ -126,6 +126,8 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
   const care = () => {
     const share = hero.hp / hero.maxHp;
+    const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
+    if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
     const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
     if (share < (cure?.ward ? 0.4 : 0.6) && cure && hero[purse(hero)] >= cure.cost) use(game, cure);
     else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
@@ -162,9 +164,10 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'refresh', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'brace' && !worthBracing(game)) continue;
+        if (a.kind === 'nova' && !inNova(game, a).length) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.id === 'riposte' && distance(m.to, game.me.to) > 2) continue;
         if (a.kind === 'turn' && !MONSTERS[m.kind].undead) continue;

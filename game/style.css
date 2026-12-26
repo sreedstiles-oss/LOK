@@ -247,6 +247,8 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .belt { position: relative; justify-items: stretch; }
   .row { gap: 4px; }
   .row .slot { flex: 1; width: auto; max-width: 56px; height: 48px; padding: 6px 4px; }
+  /* Buffs and heals at the right edge, below the potions. */
+  .row .slot.thumb { margin-left: auto; }
   .slot kbd, .doors kbd { display: none; }
   .doors { position: absolute; right: 0; bottom: 0; gap: 3px; }
   .doors button { width: 37px; height: 48px; padding: 6px 4px; }

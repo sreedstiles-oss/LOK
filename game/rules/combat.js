@@ -1,6 +1,6 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
+import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
@@ -210,7 +210,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
@@ -223,13 +223,16 @@ export function useAbility(game, ability, target) {
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.kind === 'refresh' && hero.hp >= hero.maxHp && hero.mp >= hero.maxMp) return 'You don’t need it now.';
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
   if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
   if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
-  if (NEEDS_TARGET.has(ability.kind)) {
+  if (ability.kind === 'nova' && !inNova(game, ability).length) return 'No one is close enough.';
+  if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
+  if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
     const range = ability.kind === 'strike' ? hero.weapon.range : ability.range;
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
@@ -273,7 +276,50 @@ function stun(game, m, seconds) {
   wake(game, m);
 }
 
+export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
+  && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
+
+// Whom a nova reaches, seen or not.
+const novaReach = (hero, a) => 1 + a.wider.filter((level) => skillLevel(hero, 'magic') >= level).length;
+export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a)).filter((m) => !m.under);
+
+// Whom a volley can reach, nearest first. Of those equally near, the target goes first.
+const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) => isVisible(game, m))
+  .sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to) || (q === target) - (p === target));
+
 const EFFECTS = {
+  nova(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: novaReach(game.hero, a) + 0.5, look: a.look });
+    sound(game, 'boom');
+    const damage = game.hero.magicPower * a.power;
+    for (const m of inNova(game, a)) {
+      hurt(game, m, damage, 'spell');
+      if (!alive(m)) continue;
+      stun(game, m, a.hold);
+      m.stun = Math.max(m.stun, a.hold); // Reed's: bosses too, for all of it
+    }
+  },
+  volley(game, a, target) {
+    const { hero, rng } = game, foes = marks(game, a, target), from = position(game.me);
+    const count = 1 + Math.floor(skillLevel(hero, 'magic') / a.per);
+    sound(game, a.look);
+    for (let i = 0; i < count; i++) {
+      const m = foes[i % foes.length], damage = hero.magicPower * a.power * between(rng, 0.85, 1.15);
+      // They fan out from the hero, each a little slower than the last, so that all can be seen.
+      const turn = (i / count) * 2 * Math.PI, out = count > 1 ? 0.4 : 0;
+      game.shots.push({ from, at: { x: from.x + Math.cos(turn) * out, y: from.y + Math.sin(turn) * out }, target: m, look: a.look, speed: 13 - Math.min(5, i * 0.7),
+        land() {
+          if (!alive(m)) return;
+          if (kindOf(m)[`${a.look}proof`]) { float(game, m, `${a.look}proof`, 'miss'); wake(game, m); return; }
+          hurt(game, m, damage, 'spell');
+          if (!alive(m)) hero.cooldowns[a.id] = 0;
+        } });
+    }
+  },
+  refresh(game, a) {
+    game.hero.status[a.status] = a.time; // `clocks` in sim.js does the rest
+    sound(game, 'heal');
+  },
   strike(game, a, m) {
     for (let i = 0; i < (a.hits ?? 1); i++) if (alive(m) && heroStrike(game, m, a.power) && a.stun) stun(game, m, a.stun);
     game.swing = game.hero.weapon.interval;
@@ -317,7 +363,7 @@ const EFFECTS = {
     const { hero, rng } = game;
     const damage = hero.magicPower * a.power * between(rng, 0.85, 1.15);
     sound(game, a.look);
-    game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, speed: a.look === 'lightning' ? 40 : 13,
+    game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, ball: a.ball, speed: a.look === 'lightning' ? 40 : a.ball ? 10 : 13,
       land() {
         const hit = a.radius ? near(game, m.to, a.radius) : [m];
         if (a.radius) {

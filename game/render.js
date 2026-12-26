@@ -536,7 +536,7 @@ export function createRenderer(canvas, area, atlas) {
 
   function drawShot(s) {
     const [x, y] = centre(s.at);
-    const size = s.way ? 21 : 15;
+    const big = s.way || s.ball, size = s.ball ? 26 : big ? 21 : 15;
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
     if (s.icon) {
       ctx.save();
@@ -564,8 +564,8 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (s.look === 'net') { drawNet(x, y, 14, calm.matches ? 0 : Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2); return; }
     const g = ctx.createRadialGradient(x, y, 1, x, y, size);
-    g.addColorStop(0, s.way && s.look === 'fire' ? '#fff3c4' : bright);
-    if (s.way) g.addColorStop(0.25, bright);
+    g.addColorStop(0, big && s.look === 'fire' ? '#fff3c4' : bright);
+    if (big) g.addColorStop(0.25, bright);
     g.addColorStop(0.45, deep);
     g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g;

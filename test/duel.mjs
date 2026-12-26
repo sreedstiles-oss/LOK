@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'node:fs';
 import { CLASSES } from '../game/rules/classes.js';
-import { alive, known, purse } from '../game/rules/combat.js';
+import { alive, inNova, known, purse } from '../game/rules/combat.js';
 import { dire } from '../game/rules/hard.js';
 import { addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { make, makeRing } from '../game/rules/items.js';
@@ -124,6 +124,8 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
     const step = away();
     if (Math.round(game.time * 20) % 3 === 0) {
       const share = hero.hp / hero.maxHp;
+      const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
+      if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
       const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
       if (cure && share < (cure.ward ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
       else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
@@ -134,8 +136,9 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
-          if (['heal', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
+          if (['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
           if (a.id === 'brace' && !worthBracing(game)) continue;
+          if (a.kind === 'nova' && !inNova(game, a).length) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;
           use(game, a);

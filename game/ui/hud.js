@@ -2,13 +2,14 @@
 
 import { alive, kindOf, purse } from '../rules/combat.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
+import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
 import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
+  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
@@ -73,7 +74,8 @@ export function createHud(root, art, maps, act) {
     log.replaceChildren();
     status.replaceChildren();
     mp.node.hidden = classOf(hero).pool !== 'mana';
-    slots = classOf(hero).abilities.map((a, i) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
+    slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
+      class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
