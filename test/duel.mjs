@@ -26,11 +26,12 @@ const KITS = [
   [20, 3, 'dragonplate', 'dragonshield', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer'],
   [27, 3, 'koboldplate', 'koboldshield', 'koboldhelm', 'koboldgloves', 'koboldboots', 'koboldleggings', 'koboldbracer', 'koboldbracer'],
   [32, 3, 'cloudplate', 'cloudshield', 'cloudhelm', 'cloudgloves', 'cloudboots', 'cloudleggings', 'cloudbracer', 'cloudbracer'],
+  [37, 3, 'sunplate', 'sunshield', 'sunhelm', 'sungloves', 'sunboots', 'sunleggings', 'sunbracer', 'sunbracer'],
 ];
-const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe' };
-const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale' };
-const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow'] };
-const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff'] };
+const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe', sunplate: 'sunrobe' };
+const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale', sunplate: 'sunscale' };
+const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace', 'sunmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow', 'sunbow'] };
+const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger', 'sundagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade', 'sunblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff', 'sunstaff'] };
 
 export function dressed(cls, level, needs) {
   const rng = rngFrom(level);

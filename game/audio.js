@@ -73,6 +73,7 @@ const SOUNDS = {
   force: () => { tone(500, 1200, 0.16, { type: 'triangle', loud: 0.25 }); tone(760, 1700, 0.13, { loud: 0.12, delay: 0.03 }); },
   fire: () => noise(500, 1800, 0.4, { loud: 0.4, q: 0.7 }),
   ice: () => { chime([1760, 2217, 2637], 0.03, 0.1, 'sine'); noise(5000, 7500, 0.25, { loud: 0.12, q: 4 }); },
+  dark: () => { tone(120, 38, 0.8, { type: 'sine', loud: 0.35 }); noise(260, 60, 0.7, { loud: 0.3 }); },
   curse: () => { tone(330, 150, 0.35, { type: 'square', loud: 0.1 }); tone(347, 142, 0.35, { type: 'square', loud: 0.1 }); },
   lightning: () => { noise(6000, 400, 0.35, { loud: 0.6, q: 0.5 }); tone(90, 40, 0.4, { type: 'sawtooth', loud: 0.2 }); },
   boom: () => { noise(900, 60, 0.5, { loud: 0.7, type: 'lowpass' }); tone(100, 32, 0.45, { loud: 0.5 }); },

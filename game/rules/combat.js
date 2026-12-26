@@ -609,7 +609,7 @@ export function hurtHero(game, damage, by, look) {
   const { hero } = game;
   if (game.over) return;
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
-  if (look === 'curse') damage *= 1 - hero.deathproof / 100;
+  if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
   if (hero.status.brace) damage *= BRACED;
   damage = Math.max(1, Math.round(damage));
   game.calm = 0;

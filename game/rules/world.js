@@ -4,19 +4,31 @@
 import { ADDED, FALLS, GAPS, LINKS } from './places.js';
 import { FIRST_ROW, HEIGHT, rows } from './lands/index.js';
 import { LEGEND, ROWS, TOP } from './underworld.js';
+import { SPRITES, TILES } from '../art/sheet.js';
 
 export const DIRS = [
   [0, -1], [1, 0], [0, 1], [-1, 0],
   [1, -1], [1, 1], [-1, 1], [-1, -1],
 ];
 const WATER = /^(Water$|Clear fresh water|Dark and cloudy water)/;
-const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite/; // blocks the way but not the view
+const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite|Brazier/; // blocks the way but not the view
+
+const OWN = 20000; // the first number of the game's own tiles, past all of the original's
 
 export const distance = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
 
 // The original map with the game's own additions: tiles laid over it, and the
 // underworld and the other lands in new rows below it.
-export function furnish(area) {
+// The game's own pictures are on a sheet of their own, which the page joins to the
+// original's, `below` so many pixels.
+export function furnish(original, below = 0) {
+  const own = Object.fromEntries(TILES.map((t, i) => [OWN + i, t])), numberOf = (name) => OWN + TILES.findIndex((t) => t.name === name);
+  const lower = ([x, y, ...rest]) => [x, y + below, ...rest];
+  const area = {
+    ...original,
+    sprites: { ...original.sprites, ...Object.fromEntries(Object.entries(SPRITES).map(([id, s]) => [id, lower(s)])) },
+    tiles: { ...original.tiles, ...Object.fromEntries(Object.entries(own).map(([id, t]) => [id, { ...t, sprite: lower(t.sprite), ...(t.opensTo && { opensTo: numberOf(t.opensTo) }), ...(t.foundAs && { foundAs: numberOf(t.foundAs) }) }])) },
+  };
   const stacks = [...area.stacks], cells = area.cells.map((row) => [...row]);
   // Some of the original's names have a space too many.
   const tidy = (name) => name.replace(/\s+/g, ' ').trim();
@@ -52,9 +64,10 @@ export function createWorld(area, links = LINKS) {
       opaque: blockers.some((t) => !LOW.test(t.name)),
       water: !blockers.length && some((t) => WATER.test(t.name)),
       door: some((t) => t.opensTo),
-      trees: some((t) => /Tree$/.test(t.name)),
+      trees: some((t) => /Tree$|Palm$/.test(t.name)),
       fire: some((t) => t.name === 'Fire'),
       lava: some((t) => t.name === 'Lava'),
+      mire: some((t) => t.name === 'Quicksand'),
       ice: some((t) => t.name === 'Ice'),
       secret: some((t) => t.foundAs),
     };
@@ -89,7 +102,7 @@ export function createWorld(area, links = LINKS) {
   // How much a route avoids a cell. Fire and water are only used on purpose.
   const cost = (x, y) => {
     const t = at(x, y);
-    return t.fire ? 40 : t.water ? 5 : t.trees ? 1.4 : 1;
+    return t.fire ? 40 : t.water ? 5 : t.mire ? 3 : t.trees ? 1.4 : 1;
   };
 
   // A straight look from one cell to another. `doors` are the ones standing open.

@@ -207,7 +207,28 @@ export const MONSTERS = {
   cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   cryptarcher: M(10, 'crypt archer', 33, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   cloudspirit: M(45, 'cloud spirit', 34, { hp: 1, dmg: 0.9, magic: 'lightning', ranged: 6, lightningproof: true, treasure: 'spearhead', odds: 0.4 }),
+
+  // The Ouradh Desert. All of them are new, pictures too.
+  senncroc: M(1003, 'crocodile of the Senn', 35, { hp: 1.3, dmg: 1.1, swims: true, speed: 3, like: 'senncroc' }),
+  raider: M(1005, 'river raider', 35, { hp: 0.9, dmg: 0.9, opens: true, speed: 3.2 }),
+  raiderbow: M(1006, 'raider archer', 35, { hp: 0.75, dmg: 0.75, ...archer, opens: true, like: 'raider' }),
+  sandcaller: M(1007, 'sand caller', 36, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'raider' }),
+  jackal: M(1001, 'jackal', 35, { hp: 0.75, dmg: 0.8, speed: 4.4 }),
+  glassscorpion: M(1002, 'glass scorpion', 36, { hp: 1.2, dmg: 1, def: 1, ...venom, like: 'scorpion' }),
+  sandling: M(1021, 'sandling', 36, { hp: 1.3, dmg: 1.1, unseen: true, charges: true, speed: 3 }),
+  wrapped: M(1008, 'wrapped dead', 36, { hp: 1.5, dmg: 1.1, drains: true, speed: 2.1, ...undead }),
+  tombbow: M(1009, 'tomb archer', 36, { hp: 0.8, dmg: 0.75, ...archer, like: 'wrapped', ...undead }),
+  wakingstatue: M(1011, 'waking statue', 37, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, sight: 4 }),
+  noonguard: M(1013, 'guard of noon', 38, { hp: 1.2, dmg: 1.05, def: 2, treasure: 'sunshard', odds: 0.3, ...undead }),
+  noonbow: M(1006, 'archer of noon', 37, { hp: 0.8, dmg: 0.75, ...archer, like: 'noonguard', tint: ['#7a7a7a', '#ffd34d'], ...undead }),
+  noonpriest: M(1014, 'priest of noon', 38, { hp: 0.95, dmg: 0.95, magic: 'fire', ranged: 7, ...undead }),
+  unlit: M(1017, 'unlit', 39, { hp: 1, dmg: 1.1, unseen: true, drains: true, speed: 3.6, ...undead }),
+  unlitbow: M(1017, 'unlit archer', 38, { hp: 0.8, dmg: 0.75, ...archer, like: 'unlit', ...undead }),
+  creeper: M(1018, 'pit crawler', 39, { hp: 1.4, dmg: 1.05, nets: true, ...venom, speed: 3.2, treasure: 'blackglass', odds: 0.3 }),
   // Called up in the middle of a fight, like the king's spectres.
+  patient: M(1008, 'patient of Odrun', 36, { hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
+  queenshade: M(1015, 'mirage of the queen', 37, { hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, tint: ['#8a8a8a', '#ffe9a0'], ...undead }),
+  sunmote: M(1020, 'scrap of noon', 38, { hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
   cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
@@ -407,6 +428,32 @@ Object.assign(MONSTERS, {
     ] }),
 });
 
+// The lords of the Ouradh Desert, all new.
+Object.assign(MONSTERS, {
+  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15, dmg: 1.75, speed: 3.6, sight: 8, loot: [
+    { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 4 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 3, name: 'Patience’s hide', mods: { con: 6, hp: 80 } }, deepset(['sunboots', 'sungloves', 'sunleggings'], 2),
+  ] }),
+  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 15, dmg: 1.75, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
+    { base: 'thesskbow', plus: 4 }, { base: 'ring', name: 'Ring of still sand', mods: { str: 8, dex: 8, hp: 80 } }, { base: 'drakepotion', qty: 1 }, deepset(['sunbracer', 'sunleggings', 'sunhelm'], 3),
+  ] }),
+  odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 13, dmg: 1.5, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
+    calls: { kind: 'patient', count: 3, at: [0.7, 0.35], guarded: 0.45, says: 'Odrun rings a small bell, and three of his patients sit up. While they stand, less than half of every blow reaches him.' }, loot: [
+      { base: 'amulet', name: 'Odrun’s bell', mods: { con: 8, death: 30, hp: 100, regen: 4 } }, { base: 'drakepotion', qty: 1 }, deepset(['sundagger', 'sunstaff', 'sunmace'], 4), deepset(['sunrobe', 'sunplate', 'sunscale'], 3),
+    ] }),
+  doorkeeper: M(1012, 'Doorkeeper', 38, { boss: true, size: 1.8, rams: true, shoves: true, hp: 18, dmg: 1.95, def: 2, needs: 'glow', fireproof: true, interval: 2.2, stuns: 1.1, speed: 2.6, sight: 8, loot: [
+    { base: 'doormaul', plus: 5 }, { base: 'sunshield', plus: 5, name: 'The door in its chest', mods: { con: 6, hp: 80, fire: 25 } }, { base: 'drakepotion', qty: 1 }, deepset(['sunplate', 'sunhelm', 'sungloves', 'sunboots'], 4),
+  ] }),
+  ismerai: M(1015, 'Queen Ismerai', 39, { proper: true, boss: true, size: 1.35, hp: 15, dmg: 1.6, def: 1, needs: 'glow', magic: 'fire', fireproof: true, ranged: 8, opens: true, speed: 3.4, sight: 10, ...undead,
+    calls: { kind: 'queenshade', count: 3, at: [0.66, 0.3], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
+      { base: 'mirage', plus: 5 }, { base: 'noonstaff', plus: 5 }, { base: 'ring', name: 'The queen’s seal', mods: { str: 9, dex: 9, int: 9, wis: 9, fire: 25 } }, { base: 'drakepotion', qty: 1 }, deepset(['sunrobe', 'sunbow', 'sunblade', 'sunbracer'], 5),
+    ] }),
+  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 22, dmg: 1.8, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
+    calls: { kind: 'sunmote', count: 3, at: [0.75, 0.45], guarded: 0.45, says: 'Scraps of noon tear loose and circle the Hollow Sun. While they burn, less than half of every blow reaches it.' }, loot: [
+      { base: 'nooncrown', plus: 7 }, { base: 'ring', name: 'Ring of the hollow sun', mods: { str: 11, dex: 11, int: 11, wis: 11, hp: 100, flame: 8 } }, { base: 'sunscale', plus: 8, name: 'Mantle of midday', mods: { con: 10, hp: 140, fire: 40 } }, { base: 'drakepotion', qty: 3 },
+      deepset(['sunplate', 'sunrobe', 'sunblade', 'sunmace', 'sundagger', 'sunstaff', 'sunbow', 'sunshield'], 8),
+    ] }),
+});
+
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // Whether killing one of these counts towards a bounty on `quarry`.
 export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === quarry;
@@ -414,7 +461,7 @@ export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === q
 // The small fry roam in bands that share a cell, and so do all archers. Trolls
 // and wyverns keep near each other, as the original's did. Everyone else, such
 // as ghouls and spectres, goes alone. Reed's, from memory of the original.
-const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior']);
+const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider']);
 const PACKS = new Set(['troll', 'wyvern']);
 export function roams(id) {
   const { like = id, archer } = MONSTERS[id];

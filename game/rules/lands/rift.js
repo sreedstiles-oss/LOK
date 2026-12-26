@@ -247,6 +247,8 @@ export default {
     },
     riftclouds: {
       name: 'The clouds', plan: clouds,
+      // New: whoever has beaten her can go straight on to the desert.
+      portals: [{ id: 'riftsky', name: 'The ring behind Lucy', at: [6, 39], hidden: true, to: 'tamarisk' }],
       spawns: [
         { box: [14, 3, 60, 18], packs: 6, kinds: [['cloudspirit', 3, 1, 1], ['darkling', 1, 1, 1]] },
         { box: [48, 20, 77, 54], packs: 9, kinds: [['cloudspirit', 3, 1, 2], ['darkling', 1, 1, 1]] },

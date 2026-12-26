@@ -10,7 +10,7 @@ import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
-  lightning: ['#ffffff', '#9fd0ff'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
+  lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
 const TONES = {
@@ -494,6 +494,8 @@ export function createRenderer(canvas, area, atlas) {
   }
 
   function drawZones(game) {
+    // The only places left where the light still falls.
+    for (const { x, y } of game.pools ?? []) drawGlow(...centre({ x, y }), 88, 'holy');
     for (const z of game.zones) {
       const colour = z.look === 'steel' ? '#e0654a' : (LOOKS[z.look] ?? LOOKS.steel)[1]; // grey is lost on snow and on stone
       if (z.burning) { drawEmbers(game, z); continue; }

@@ -11,9 +11,10 @@ import oakvael from './oakvael.js';
 import axe from './axe.js';
 import underkingdom from './underkingdom.js';
 import rift from './rift.js';
+import ouradh from './ouradh.js';
 
 // Add new lands at the end: a land's place on the map depends on those before it.
-export const LANDS = [leng, oakvael, axe, underkingdom, rift];
+export const LANDS = [leng, oakvael, axe, underkingdom, rift, ouradh];
 
 export const WIDTH = 145;
 export const FIRST_ROW = 118; // right below the underworld
@@ -23,9 +24,11 @@ const STAIRS = {
   rope: ['Rope Climb Down (south)', 'Climb up rope (north)'],
   pit: ['Pit', 'Climb up rope (north)'],
   gate: ['Moongate portal (horz) Palette animating, pale wh', 'Moongate portal (horz) Palette animating, pale wh'],
+  trail: ['Worn cobbled stone road.', 'Worn cobbled stone road.'], // on from one stretch of open country to the next
+  well: ['The Well of Noon', 'Climb up rope (north)'],
   bones: ['Floor littered with crushed and splintered bones.', 'Floor littered with crushed and splintered bones.'],
 };
-const FLAT = new Set(['stair', 'pit']); // drawn in place of the ground
+const FLAT = new Set(['stair', 'pit', 'trail']); // drawn in place of the ground
 
 export const rows = []; // rows[y][x] is a list of tile names, where a land has drawn something
 export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {} };

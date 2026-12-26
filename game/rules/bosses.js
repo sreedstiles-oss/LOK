@@ -218,6 +218,38 @@ export const FIGHTS = {
     { at: 0.7, says: 'Lucy lets go of the ground.', moves: [['pounce', { times: 2, r: 2, delay: 1.1 }], ['stripes', { times: 3 }], ['breath'], ['wheel', { arms: 3 }]] },
     { at: 0.4, says: 'Lucy draws the whole sky in and holds it.', every: [3.5, 5], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['sweep', { twice: true }], ['firestorm', { n: 10, times: 3 }], ['pounce', { times: 3 }], ['rings', { rings: 5, stamp: true }]] },
   ] },
+
+  // The Ouradh Desert.
+  patience: { every: [4.5, 6], reach: 7, acts: [
+    { moves: [['charge', { squares: 7, dazed: 2 }], ['burrow', { times: 2 }]] },
+    { at: 0.6, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3 }], ['pull', { r: 1, look: 'steel' }], ['cleave', { back: true }]] },
+    { at: 0.3, says: 'Old Patience has waited long enough.', every: [3.5, 5], moves: [['charge', { squares: 7, times: 3, delay: 0.85, dazed: 2 }], ['quake', { rings: 4 }], ['burrow', { times: 3 }]] },
+  ] },
+  thessk: { every: [4.5, 6], reach: 8, acts: [
+    { moves: [['burrow', { times: 3 }], ['quake', { rings: 4 }]] },
+    { at: 0.6, says: 'The whole bowl begins to slide towards Thessk.', moves: [['pull', { r: 2, delay: 1.4, look: 'steel' }], ['burrow', { times: 3 }], ['rain', { n: 6, look: 'steel' }]] },
+    { at: 0.3, says: 'Thessk goes down, and the sand goes still.', every: [3.5, 5], moves: [['burrow', { times: 5, delay: 0.95 }], ['quake', { rings: 6 }], ['pull', { r: 2, delay: 1.4, look: 'steel' }]] },
+  ] },
+  odrun: { every: [4.5, 6], reach: 8, acts: [
+    { moves: [['noose', { look: 'curse' }], ['rain', { n: 3, stays: 4 }]] },
+    { at: 0.6, says: 'Master Odrun turns a page, and reads out your name.', moves: [['hunt', { n: 5 }], ['noose', { times: 2, look: 'curse' }], ['fan', { shots: 5, times: 2, look: 'steel', speed: 6 }]] },
+    { at: 0.3, says: 'Master Odrun closes the book.', every: [3.5, 5], moves: [['noose', { times: 3, look: 'curse' }], ['blink'], ['rain', { n: 6, stays: 4 }], ['pull', { r: 1 }]] },
+  ] },
+  doorkeeper: { every: [5, 6.5], reach: 8, acts: [
+    { moves: [['cleave', { len: 4, back: true }], ['quake', { rings: 5 }]] },
+    { at: 0.65, says: 'The door in the Doorkeeper’s chest opens, and light comes out.', moves: [['breath', { look: 'fire' }], ['charge', { squares: 8, dazed: 2.5 }], ['sundial', { look: 'fire', gap: 0.36 }]] },
+    { at: 0.3, says: 'The Doorkeeper shuts every way out but one.', every: [4, 5.5], moves: [['wave', { look: 'fire', times: 2 }], ['quake', { rings: 6, power: 1.6 }], ['breath', { look: 'fire', stays: 3 }], ['charge', { squares: 8, times: 2, dazed: 2.5 }]] },
+  ] },
+  ismerai: { every: [4.5, 6], reach: 9, acts: [
+    { moves: [['sundial'], ['fan', { shots: 5, times: 2 }], ['blink', { look: 'fire' }]] },
+    { at: 0.66, says: 'Ismerai opens her hand, and the light goes round.', moves: [['sundial', { turns: 2 }], ['blink', { look: 'fire' }], ['hunt', { n: 5 }], ['cross', { times: 2, look: 'fire' }]] },
+    { at: 0.3, says: 'Ismerai looks ninety years older, and furious.', every: [3.5, 5], moves: [['sundial', { turns: 2, gap: 0.28 }], ['rings', { rings: 3, stamp: true }], ['blink', { look: 'fire' }], ['firestorm', { n: 8 }]] },
+  ] },
+  hollowsun: { every: [4.5, 6], reach: 11, acts: [
+    { moves: [['eclipse'], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
+    { at: 0.7, says: 'The Hollow Sun shuts one eye, and the walls come closer.', moves: [['eclipse', { times: 2 }], ['sundial', { turns: 2 }], ['pull', { r: 2, delay: 1.4 }], ['rings', { rings: 4 }]] },
+    { at: 0.35, says: 'The Hollow Sun remembers what it was, and hates it.', every: [3.5, 4.5], moves: [['eclipse', { times: 3 }], ['wheel', { arms: 4 }], ['sundial', { turns: 2, gap: 0.28 }], ['firestorm', { n: 10, times: 3 }], ['rings', { rings: 5, stamp: true }]] },
+  ] },
 };
 
 // On Hard, the one move more that each has. It can be got away from like all the
@@ -236,6 +268,8 @@ const LEARNED = {
   carfel: ['cross', { times: 2 }], swordmaster: ['pounce', { times: 2, look: 'steel' }], kinglurker: ['hunt', { n: 4, look: 'curse', delay: 1.6 }],
   overlord: ['sweep', { twice: true }], pazuzu: ['rings', { rings: 3 }], riftdragon: ['wave', { times: 2 }],
   titan: ['stripes', { times: 3, look: 'steel' }], riftdrake: ['pounce', { times: 2 }], apparition: ['sweep'], lucy: ['wave', { times: 2 }],
+  patience: ['wave', { look: 'steel' }], thessk: ['stripes', { times: 3, look: 'steel' }], odrun: ['cross', { times: 2, look: 'curse' }],
+  doorkeeper: ['rings', { rings: 3 }], ismerai: ['sweep', { twice: true }], hollowsun: ['stripes', { times: 4, look: 'dark' }],
 };
 const SHORTER = 0.8, SOONER = 0.1; // the pauses between moves, and how much earlier a fight changes
 const HARD_FIGHTS = Object.fromEntries(Object.entries(FIGHTS).map(([kind, fight]) => {
@@ -412,6 +446,34 @@ const MOVES = {
     });
     root(times * beat);
   },
+  // Two hands of light, opposite each other, that go round the boss like a
+  // clock's. Keep ahead of one, or step in behind it.
+  sundial(f, { turns = 1, delay = 1.2, gap = 0.32, power = 1.6, look, long = 8 }) {
+    const { game: { me, rng, world }, m, later, mark, root } = f, parts = 8;
+    const near = round(m.to, long).filter((c) => (c.x !== m.to.x || c.y !== m.to.y) && Math.hypot(c.x - m.to.x, c.y - m.to.y) <= long + 0.3 && world.sees(m.to.x, m.to.y, c.x, c.y));
+    // They start across from the hero, who so has time to see which way they go.
+    const from = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x) + Math.PI / 2, side = rng() < 0.5 ? 1 : -1, half = Math.PI;
+    const hour = (c) => Math.floor(((((Math.atan2(c.y - m.to.y, c.x - m.to.x) - from) * side) % half) + half) % half / (half / parts));
+    for (let n = 0; n < parts * turns; n++) later(n * gap, () => mark(near.filter((c) => hour(c) === n % parts), delay, power, look, { stuns: 0, slows: false }));
+    root(delay + parts * turns * gap);
+  },
+  // Everything in sight goes dark but a few pools of light. One of them is always
+  // within three steps of the hero. Get into it.
+  eclipse(f, { times = 1, pools = 3, delay = 2.3, power = 2.6, look = 'dark' }) {
+    const { about, game, m, later, mark, root } = f, { me, rng, world } = game, beat = delay + 0.6;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const fits = (c) => f.mayStand(c, true) && distance(c, m.to) > 1 && about(c, 1).filter((o) => world.open(o.x, o.y)).length >= 6;
+      const close = round(me.to, 3).filter((c) => distance(c, me.to) >= 2 && fits(c) && world.sees(me.to.x, me.to.y, c.x, c.y) && !between(me.to, c).some((o) => (o.x === m.to.x && o.y === m.to.y) || !world.open(o.x, o.y)));
+      const far = round(m.to, 7).filter((c) => distance(c, me.to) > 4 && fits(c) && world.sees(m.to.x, m.to.y, c.x, c.y));
+      const lit = [close[Math.floor(rng() * close.length)] ?? { ...me.to }];
+      while (lit.length < pools && far.length) lit.push(far[Math.floor(rng() * far.length)]);
+      const safe = (c) => lit.some((p) => distance(p, c) <= 1);
+      const cells = new Map([...round(m.to, 9).filter((c) => world.sees(m.to.x, m.to.y, c.x, c.y)), ...about(me.to, 4)].filter((c) => !safe(c)).map((c) => [world.key(c.x, c.y), c]));
+      mark([...cells.values()], delay, power, look, { stuns: 0, slows: false });
+      for (const p of lit) game.pools.push({ ...p, left: delay + 0.3, of: m });
+    });
+    root(times * beat);
+  },
   // Four lines like a cross, then the four between.
   cross(f, { times = 2, delay = 1.1, gap = 0.85, power = 1.6, look = 'steel' }) {
     const { m, later, mark, root, game: { me } } = f;
@@ -493,6 +555,11 @@ const MOVES = {
   },
 };
 
+// The cells a straight walk from one to the other goes through.
+function between(a, b) {
+  const steps = distance(a, b);
+  return Array.from({ length: Math.max(0, steps - 1) }, (_, i) => ({ x: Math.round(a.x + ((b.x - a.x) * (i + 1)) / steps), y: Math.round(a.y + ((b.y - a.y) * (i + 1)) / steps) }));
+}
 function cone({ game: { world, me }, m }, len) {
   const vx = me.to.x - m.to.x, vy = me.to.y - m.to.y, far = Math.hypot(vx, vy) || 1;
   return round(m.to, len).filter((c) => {

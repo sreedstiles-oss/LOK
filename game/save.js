@@ -5,7 +5,7 @@
 // saves still load: `current` turns one into version 2.
 
 import { CLASSES } from './rules/classes.js';
-import { FIRST_LEVEL, refresh, xpFor } from './rules/hero.js';
+import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
@@ -103,6 +103,8 @@ export function fromSave(area, saved) {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];
   });
+  // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
+  if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
   if (hero.hp <= 0) hero.hp = hero.maxHp;
   const { x, y } = save.pos;

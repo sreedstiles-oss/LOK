@@ -14,6 +14,7 @@ const WALK = 5; // cells per second
 const RUN = 1.5;
 const SWIM = 0.5;
 const SHADOWS = 0.06; // share of all health that closes each second while hidden. ESTIMATE
+const MIRE = 0.45; // what quicksand leaves of a walk, for whoever isn't light as a feather. ESTIMATE
 const SLOW = 0.3; // what is left of a slowed hero's walk
 const SENSES = 3; // how near a thief notices the secret doors in sight. ESTIMATE
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
@@ -29,6 +30,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
     trap: null, // the one a thief has set
+    pools: [], // where the light still falls while the Hollow Sun is dark
     decoy: null, // a thief's likeness, for as long as it stands
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
@@ -328,6 +330,7 @@ export function travel(game, to) {
   game.order = null;
   game.target = null;
   game.shots = [];
+  game.pools = [];
   game.zones = [];
   game.me.shoved = null;
   for (const m of game.monsters) if (m.state === 'hunt') { m.state = 'home'; drop(m); }
@@ -566,7 +569,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : 1) * (hero.status.speed ? 1.5 : 1);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -680,6 +683,7 @@ function arrive(game, { x, y }) {
   const drop = world.falls.get(world.key(x, y));
   if (drop) { fall(game, drop); return true; }
   look(game);
+  if (world.at(x, y).mire && !hero.feather && !(game.sunk > game.time)) { game.sunk = game.time + 60; tell(game, 'Quicksand. It pulls at your legs.', 'bad'); }
   mine(game, x, y);
   collect(game, { x, y });
   const { senses } = classOf(hero), far = senses ? SENSES : 1;
@@ -1181,6 +1185,7 @@ function shots(game, dt) {
 
 function zones(game, dt) {
   const { me } = game;
+  game.pools = game.pools.filter((p) => (p.left -= dt) > 0 && alive(p.of));
   game.zones = game.zones.filter((z) => {
     if (z.of && !alive(z.of)) return false; // a boss's marks go with it
     const within = z.cells.some((c) => c.x === me.to.x && c.y === me.to.y);

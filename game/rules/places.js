@@ -243,7 +243,7 @@ export const BOUNTIES = {
 // The lands are numbered as acts, from the easiest to the hardest. The numbers
 // are only shown. Nothing is stored or worked out by them, and any act can be
 // visited at any time. Every new land needs a place in this list.
-const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift'];
+const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;

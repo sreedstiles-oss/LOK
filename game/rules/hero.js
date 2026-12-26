@@ -7,9 +7,9 @@ export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
 // knight who comes through the reptile pit. ESTIMATE: Difrod's, and what the
 // kobold king's potion gives. In the original that one gave mana only.
-export const FAVOURS = { gorfwylltra: { hp: 16 }, difrod: { hp: 24 }, kookoo: { hp: 20, mp: 20 } };
+export const FAVOURS = { gorfwylltra: { hp: 16 }, difrod: { hp: 24 }, kookoo: { hp: 20, mp: 20 }, haru: { hp: 30, mp: 30 } };
 export const FIRST_LEVEL = 3; // where the original's characters began
-export const MAX_LEVEL = 35;
+export const MAX_LEVEL = 40;
 export const LOCKER_SIZE = 48;
 
 export function rollStats(cls, rng = Math.random) {

@@ -10,7 +10,7 @@ export function stock(game, npc) {
   const shops = (game.shops ??= {});
   const s = shops[npc.id];
   if (!s || s.level !== hero.level || game.time - s.at > 600) {
-    shops[npc.id] = { level: hero.level, at: game.time, goods: stockFor(npc.stock, npc.deep ? Math.max(npc.deep, hero.level) : hero.level, game.rng, npc.sells, !!npc.deep) };
+    shops[npc.id] = { level: hero.level, at: game.time, goods: stockFor(npc.stock, npc.deep ? Math.max(npc.deep, hero.level) : hero.level, game.rng, npc.sells, npc.deep) };
   }
   return shops[npc.id].goods;
 }
@@ -33,10 +33,10 @@ export function sell(game, item) {
 }
 // The jewelers sell a ring unseen: which one, and how good, is luck. `tier` is
 // the row of POINTS in items.js. Reed set the prices of Kesmai and Leng.
-// ESTIMATE: those of the other four.
+// ESTIMATE: those of the other five.
 export const JEWELERS = {
   kesmai: { price: 5000, tier: 1 }, leng: { price: 10000, tier: 2 }, oakvael: { price: 15000, tier: 3 }, axe: { price: 20000, tier: 4 },
-  underkingdom: { price: 25000, tier: 5 }, rift: { price: 30000, tier: 6 },
+  underkingdom: { price: 25000, tier: 5 }, rift: { price: 30000, tier: 6 }, ouradh: { price: 35000, tier: 7 },
 };
 // Returns the ring, or why there is none.
 export function gamble(game, land) {

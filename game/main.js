@@ -33,20 +33,26 @@ const KEYS = {
 const PANEL_KEYS = { KeyI: 'bag', KeyB: 'bag', KeyC: 'person', KeyM: 'map', KeyJ: 'quest', Escape: 'menu' };
 const POTION_KEYS = { KeyQ: 'balm', KeyR: 'elixir', KeyF: 'antidote', KeyT: 'recall' };
 
+const picture = (src) => new Promise((resolve, reject) => {
+  const image = new Image();
+  image.onload = () => resolve(image);
+  image.onerror = () => reject(new Error(`${src} did not load`));
+  image.src = src;
+});
 async function load() {
-  const [area, atlas] = await Promise.all([
+  const [area, original, own] = await Promise.all([
     fetch('./area/area.json').then((r) => {
       if (!r.ok) throw new Error(`area.json: ${r.status}`);
       return r.json();
     }),
-    new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('atlas.png did not load'));
-      image.src = './area/atlas.png';
-    }),
+    picture('./area/atlas.png'), picture('./art/sheet.png'),
   ]);
-  return { area: furnish(area), atlas };
+  // Both sheets as one, so that nobody has to ask which a picture is on.
+  const atlas = Object.assign(document.createElement('canvas'), { width: original.width, height: original.height + own.height });
+  const ctx = atlas.getContext('2d');
+  ctx.drawImage(original, 0, 0);
+  ctx.drawImage(own, 0, original.height);
+  return { area: furnish(area, original.height), atlas };
 }
 
 function browserStore() {
