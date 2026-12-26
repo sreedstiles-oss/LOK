@@ -247,7 +247,7 @@ export default {
       critters: [[7, 64, 23, 3], [92, 60, 32, 6]],
       spawns: [
         { box: [2, 2, 74, 56], packs: 26, kinds: WOODS },
-        { box: [68, 16, 88, 56], packs: 9, kinds: [['orcsentry', 3, 1, 3], ['oakgriffin', 1, 1, 1]] },
+        { box: [68, 16, 88, 56], packs: 14, kinds: [['orcsentry', 3, 1, 3], ['orcarcher', 2, 1, 3], ['oakgriffin', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'doomorc', at: [51, 53], guards: ['orcarcher', 4] }],
       falls: [
@@ -261,7 +261,7 @@ export default {
       name: 'The eastern ledge and the wyrm wilderness', plan: ledge,
       portals: [{ id: 'oakwyrms', name: 'The foot of the eastern ledge', at: [28, 24], hidden: true }],
       spawns: [
-        { box: [14, 2, 42, 14], packs: 4, kinds: [['orcsentry', 1, 1, 2]] },
+        { box: [14, 2, 42, 14], packs: 6, kinds: [['orcsentry', 2, 1, 2], ['orcarcher', 1, 1, 2]] },
         { box: [3, 19, 48, 45], packs: 6, kinds: [['wildwyrm', 1, 1, 1]] },
         { box: [3, 19, 48, 45], packs: 5, kinds: [['scorpion', 1, 1, 2]] },
       ],
@@ -285,7 +285,7 @@ export default {
       name: 'The Serpent’s Sea', dark: true, plan: sea,
       portals: [{ id: 'oaksea', name: 'The shore by the temple stairs', at: [59, 41], hidden: true }],
       spawns: [
-        { packs: 13, box: [14, 2, 69, 45], kinds: [['caverntroll', 3, 1, 2], ['cavernspectre', 1, 1, 1], ['cavernhob', 1, 2, 3]] },
+        { packs: 17, box: [14, 2, 69, 45], kinds: [['caverntroll', 3, 1, 2], ['cavernspectre', 1, 1, 1], ['cavernhob', 1, 2, 3], ['cavernarcher', 1.5, 1, 3]] },
         { packs: 7, box: [2, 3, 14, 43], kinds: [['seasorcerer', 3, 1, 2], ['seathaum', 1, 1, 1]] },
         { packs: 7, box: [18, 8, 62, 40], water: true, kinds: [['seasnake', 1, 1, 1]] },
       ],
@@ -298,7 +298,7 @@ export default {
         words: 'Is that a light? Are you a light? I only came for the brew. Trolls brew a very decent… never mind. If you’ve cleared the way, I can find my own way up. I’ve a bit of silk at home that ought to be yours. The sheriff can hand it over.',
         label: 'Send Konran home', thanks: 'Konran is on his way up. The sheriff of Oakvael will want to know.' }],
       spawns: [
-        { box: [2, 19, 69, 47], packs: 17, kinds: [['templetroll', 4, 1, 2], ['templearcher', 2, 2, 3], ['cavernhob', 2, 2, 3], ['seasorcerer', 1, 1, 1]] },
+        { box: [2, 19, 69, 47], packs: 19, kinds: [['templetroll', 4, 1, 2], ['templearcher', 3, 1, 3], ['cavernhob', 2, 2, 3], ['seasorcerer', 1, 1, 1]] },
         { box: [21, 3, 52, 17], packs: 8, kinds: [['templetroll', 2, 1, 2], ['seasorcerer', 2, 1, 2], ['seathaum', 2, 1, 2]] },
         { box: [3, 3, 15, 13], packs: 2, kinds: [['templetroll', 1, 1, 2]] },
         { box: [54, 2, 69, 34], packs: 4, kinds: [['templearcher', 1, 2, 3], ['templetroll', 1, 1, 2]] },

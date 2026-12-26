@@ -171,22 +171,22 @@ export const SPAWNS = [
   { box: [121, 5, 141, 34], packs: 11, kinds: [['wyvern', 2, 1, 1], ['grizzly', 2, 1, 1], ['tiger', 1, 1, 1], ['wyvern', 0.5, 3, 3]] },
   { box: [47, 4, 125, 40], packs: 14, water: true, kinds: [['shark', 2, 1, 1], ['piranha', 1, 3, 3]] },
   // Level 1: skeletons and kobolds, now and then an orc or a troll, rarely a wight.
-  { box: [3, 46, 33, 60], packs: 16, kinds: [['kobold', 5, 2, 3], ['koboldthrower', 2, 1, 2], ['skeleton', 3, 1, 2]] },
-  { box: [3, 61, 33, 82], packs: 16, kinds: [['skeleton', 5, 1, 3], ['kobold', 3, 2, 4], ['goblin', 2, 1, 2], ['orc', 1, 1, 1], ['troll', 0.3, 1, 1], ['wight', 0.3, 1, 1]] },
+  { box: [3, 46, 33, 60], packs: 20, kinds: [['kobold', 5, 2, 3], ['koboldthrower', 1, 1, 2], ['koboldarcher', 2, 1, 2], ['skeleton', 3, 1, 2], ['skeletonarcher', 1.5, 1, 2]] },
+  { box: [3, 61, 33, 82], packs: 22, kinds: [['skeleton', 5, 1, 3], ['skeletonarcher', 2.5, 1, 3], ['kobold', 3, 2, 4], ['koboldarcher', 1.5, 1, 3], ['goblin', 2, 1, 2], ['orc', 1, 1, 1], ['troll', 0.3, 1, 1], ['wight', 0.3, 1, 1]] },
   // Level 2: goblins and orcs, some of them casters, and skeletons in threes.
-  { box: [38, 46, 70, 66], packs: 18, kinds: [['goblin', 3, 1, 4], ['goblinmage', 1, 1, 1], ['orc', 4, 1, 3], ['orcmage', 1, 1, 1], ['skeleton', 3, 3, 3], ['wight', 1.5, 1, 1], ['troll', 0.7, 1, 1]] },
-  { box: [38, 67, 70, 82], packs: 14, kinds: [['orc', 2, 2, 4], ['wight', 2, 1, 2], ['hobgoblin', 2, 1, 1], ['troll', 1, 1, 1], ['gargoyle', 1, 1, 1], ['wraith', 0.7, 1, 1], ['skeleton', 1, 3, 3]] },
+  { box: [38, 46, 70, 66], packs: 24, kinds: [['goblin', 3, 1, 4], ['goblinmage', 1, 1, 1], ['goblinarcher', 1.5, 1, 3], ['orc', 4, 1, 3], ['orcmage', 1, 1, 1], ['orcbow', 1.5, 1, 3], ['skeleton', 3, 3, 3], ['skeletonarcher', 1.5, 2, 3], ['wight', 1.5, 1, 1], ['troll', 0.7, 1, 1]] },
+  { box: [38, 67, 70, 82], packs: 16, kinds: [['orc', 2, 2, 4], ['orcbow', 1.5, 1, 3], ['wight', 2, 1, 2], ['hobgoblin', 2, 1, 1], ['troll', 1, 1, 1], ['gargoyle', 1, 1, 1], ['wraith', 0.7, 1, 1], ['skeleton', 1, 3, 3]] },
   // Level 3: the same again but tougher, with salamanders. Nothing swims in the lake.
   { box: [75, 50, 77, 53], packs: 1, kinds: [['troll', 1, 1, 1], ['gargoyle', 1, 1, 1]] },
-  { box: [73, 46, 105, 66], packs: 17, kinds: [['orcveteran', 3, 1, 3], ['goblinveteran', 2, 2, 4], ['hobgoblin', 3, 1, 3], ['hobmage', 1, 1, 1], ['wight', 1, 1, 2], ['troll', 2, 1, 1], ['gargoyle', 2, 1, 1]] },
-  { box: [73, 67, 105, 82], packs: 13, kinds: [['hobgoblin', 2, 3, 3], ['hobmage', 1, 1, 1], ['troll', 2, 1, 2], ['salamander', 2, 1, 1], ['wraith', 2, 1, 1], ['gargoyle', 2, 1, 1], ['minotaur', 1, 1, 1]] },
+  { box: [73, 46, 105, 66], packs: 20, kinds: [['orcveteran', 3, 1, 3], ['goblinveteran', 2, 2, 4], ['hobgoblin', 3, 1, 3], ['hobmage', 1, 1, 1], ['hobarcher', 2.5, 1, 3], ['wight', 1, 1, 2], ['troll', 2, 1, 1], ['gargoyle', 2, 1, 1]] },
+  { box: [73, 67, 105, 82], packs: 15, kinds: [['hobgoblin', 2, 3, 3], ['hobmage', 1, 1, 1], ['hobarcher', 2, 1, 3], ['troll', 2, 1, 2], ['salamander', 2, 1, 1], ['wraith', 2, 1, 1], ['gargoyle', 2, 1, 1], ['minotaur', 1, 1, 1]] },
   // Level 4. ESTIMATE: only its ghouls and Daisy are on record. The rest are
   // the strongest of the kinds that Kesmai is known to have had.
-  { box: [110, 46, 141, 63], packs: 14, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 3, 1, 1], ['spectre', 1.5, 1, 1], ['salamander', 1, 1, 1]] },
-  { box: [110, 64, 141, 82], packs: 15, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 2, 1, 2], ['spectre', 2, 1, 1], ['wraith', 2, 1, 2], ['salamander', 1, 1, 2]] },
+  { box: [110, 46, 141, 63], packs: 17, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 3, 1, 1], ['bonearcher', 2, 1, 3], ['spectre', 1.5, 1, 1], ['salamander', 1, 1, 1]] },
+  { box: [110, 64, 141, 82], packs: 18, kinds: [['trollveteran', 3, 1, 2], ['minotaur', 2, 1, 2], ['bonearcher', 2, 1, 3], ['spectre', 2, 1, 1], ['wraith', 2, 1, 2], ['salamander', 1, 1, 2]] },
   // The underworld. Which creatures live where is from players' maps of it.
   { box: [2, 89, 34, 98], packs: 5, kinds: [['spirit', 2, 1, 2], ['cobra', 1, 1, 1]] },
-  { box: [2, 104, 19, 115], packs: 5, kinds: [['spirit', 3, 1, 3], ['cobra', 1, 1, 1]] },
+  { box: [2, 104, 19, 115], packs: 8, kinds: [['spirit', 3, 1, 3], ['deadarcher', 2, 1, 3], ['cobra', 1, 1, 1]] },
   { box: [2, 99, 53, 103], packs: 5, water: true, kinds: [['hippo', 1, 1, 1]] },
   { box: [20, 104, 35, 114], packs: 6, kinds: [['blackcroc', 1, 1, 2]] },
   { box: [36, 90, 50, 98], packs: 4, kinds: [['sandwyrm', 1, 1, 1]] },

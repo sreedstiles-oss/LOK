@@ -2,7 +2,7 @@
 
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
-import { MONSTERS, base, called, countsAs } from './monsters.js';
+import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
@@ -45,10 +45,12 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     events: [],
     over: null, won: false,
   };
-  // Asked for very often, and nearly always about cells near the hero, so those
-  // who are far away are left out of the search there.
-  game.occupied = (x, y) => (game.near && Math.abs(x - game.me.to.x) <= NEAR && Math.abs(y - game.me.to.y) <= NEAR ? game.near : game.monsters)
-    .find((m) => alive(m) && m.to.x === x && m.to.y === y);
+  game.occupied = (x, y) => who(game, x, y).find((m) => alive(m) && m.to.x === x && m.to.y === y);
+  // Whether `m` could stand there as well. Only a band shares a cell.
+  game.taken = (x, y, m) => {
+    const there = crowd(game, x, y).filter((o) => o !== m);
+    return there.length > 0 && !(m?.band && there.length < BAND && there.every((o) => o.band === m.band));
+  };
   game.onKill = (kind, m) => countKill(game, kind, m);
   if (populate) fill(game);
   look(game);
@@ -56,6 +58,14 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
 }
 
 // ---- filling the world ----
+
+// Those who could be at a cell. Asked for very often, and nearly always about
+// cells near the hero, so those who are far away are left out of the search there.
+const who = (game, x, y) => (game.near && Math.abs(x - game.me.to.x) <= NEAR && Math.abs(y - game.me.to.y) <= NEAR ? game.near : game.monsters);
+
+// How many can share a cell. Those who do are a band: they roam, wake and fight together.
+export const BAND = 3;
+const crowd = (game, x, y) => who(game, x, y).filter((m) => alive(m) && m.to.x === x && m.to.y === y);
 
 function fill(game) {
   const { world, rng } = game;
@@ -83,9 +93,12 @@ function fill(game) {
       const spot = cells[Math.floor(rng() * cells.length)];
       const size = least + Math.floor(rng() * (most - least + 1));
       const near = cells.filter((c) => distance(c, spot) <= 2);
-      for (let n = 0; n < size; n++) {
-        const home = near[Math.floor(rng() * near.length)];
-        if (!game.occupied(home.x, home.y)) spawn(game, kind, home);
+      const way = roams(kind), room = way === 'band' ? BAND : 1;
+      // More than fit on one cell come as several bands.
+      for (let left = size; left > 0; left -= room) {
+        const from = way === 'alone' && left < size ? cells : near;
+        const home = from[Math.floor(rng() * from.length)], band = way === 'band' ? { band: {} } : {};
+        if (!game.occupied(home.x, home.y)) for (let n = 0; n < Math.min(left, room); n++) spawn(game, kind, home, band);
       }
     }
   }
@@ -298,11 +311,11 @@ function recall(game) {
 
 // Whoever stands where the hero is about to arrive steps aside.
 export function makeRoom(game, to) {
-  const m = game.occupied(to.x, to.y);
-  if (!m) return;
-  const free = passable(game, m);
-  const spot = DIRS.map(([dx, dy]) => ({ x: to.x + dx, y: to.y + dy, dx, dy })).find((c) => game.world.canStep(to.x, to.y, c.dx, c.dy) && free(c.x, c.y));
-  place(m, spot ?? m.home);
+  for (const m of crowd(game, to.x, to.y)) {
+    const free = passable(game, m);
+    const spot = DIRS.map(([dx, dy]) => ({ x: to.x + dx, y: to.y + dy, dx, dy })).find((c) => game.world.canStep(to.x, to.y, c.dx, c.dy) && free(c.x, c.y));
+    place(m, spot ?? m.home);
+  }
 }
 
 export function travel(game, to) {
@@ -458,6 +471,7 @@ export function update(game, dt, input) {
   heroFights(game);
   weather(game, dt);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
+  bands(active, dt);
   for (const m of active) if (alive(m)) monsterTurn(game, m, dt);
   trap(game, dt);
   for (const f of game.folk) if (f.home) stroll(game, f, dt);
@@ -575,8 +589,7 @@ function steer(game, dx, dy, dt) {
   const { world, me: { to: { x, y } } } = game;
   for (const [sx, sy] of [[dx, dy], [dx, 0], [0, dy]]) {
     if (!(sx || sy) || !world.canStep(x, y, sx, sy)) continue;
-    const m = game.occupied(x + sx, y + sy);
-    if (m) { game.target = m; continue; }
+    if (facing(game, x + sx, y + sy)) continue;
     game.pushing = 0;
     return { x: x + sx, y: y + sy };
   }
@@ -586,6 +599,13 @@ function steer(game, dx, dy, dt) {
     if (game.pushing > 0.3) { game.pushing = 0; openSecret(game, x + dx, y + dy); }
   }
   return null;
+}
+
+// Whoever stands in the way becomes the target, unless one of them is already.
+function facing(game, x, y) {
+  const m = game.occupied(x, y);
+  if (m && !(alive(game.target) && game.target.to.x === x && game.target.to.y === y)) game.target = m;
+  return m;
 }
 
 function follow(game) {
@@ -602,7 +622,7 @@ function follow(game) {
   if (step) {
     if (!game.occupied(step.x, step.y)) return game.path.shift();
     const goal = game.path.at(-1);
-    game.target = game.occupied(step.x, step.y);
+    facing(game, step.x, step.y);
     if (distance(me.to, goal) > 1) {
       const again = route(game, goal);
       if (again[0] && !game.occupied(again[0].x, again[0].y)) { game.path = again; return game.path.shift(); }
@@ -849,6 +869,7 @@ function monsterTurn(game, m, dt) {
     if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
     // One who can both throw and charge comes closer once the charge is ready.
     const stalks = kind.rams && kind.ranged && !wading && m.ram <= 0 && !!chase()?.closer;
+    if (kind.archer && m.band && seesHero && skirmish(game, m, dt, speed, can, d)) return;
     const far = kind.ranged && d > 1 && d <= kind.ranged && !stalks;
     const beside = touching();
     if (seesHero && (far || beside) && !isMoving(m)) {
@@ -883,8 +904,81 @@ function monsterTurn(game, m, dt) {
   }
 
   // Idle: a few steps near home, then a rest.
+  // The first of a band leads, and the others keep up.
+  const { lead } = m.band ?? {};
+  if (lead && lead !== m && lead.state === 'idle') {
+    advance(m, dt, speed * 0.4, () => stepTo(game, m, lead.to, can));
+    return;
+  }
   m.wait -= dt;
   advance(m, dt, speed * 0.4, () => (m.wait > 0 ? null : wander(game, m, m.home, kind.boss ? 1 : 3, can)));
+}
+
+// The next cell on the way to `goal`, if there is one and it is free.
+function stepTo(game, m, goal, can) {
+  if (!distance(m.to, goal)) return null;
+  const { world } = game, { swims } = kindOf(m);
+  const [step] = findPath(world, m.to, goal, (x, y) => (!!world.at(x, y).water && !swims ? 500 : game.taken(x, y, m) ? 4 : 0), 400);
+  return step && can(step.x, step.y) ? step : null;
+}
+
+// ---- bands ----
+
+// Where each stands who shares a cell, by how many they are.
+const PLACES = [[[0, 0]], [[-0.23, -0.05], [0.23, 0.05]], [[0, -0.22], [-0.27, 0.08], [0.27, 0.08]]];
+const SNUG = 0.85; // and how large they are drawn
+function bands(active, dt) {
+  const mates = new Map(), cells = new Map();
+  const put = (map, key, m) => (map.has(key) ? map.get(key).push(m) : map.set(key, [m]));
+  for (const m of active) if (m.band) { put(mates, m.band, m); put(cells, `${m.to.x},${m.to.y}`, m); }
+  for (const [band, all] of mates) {
+    band.lead = all[0];
+    band.count = all.length;
+    // They shoot before they run for the first time.
+    band.hop = all.some((m) => m.state === 'hunt') ? Math.max(0, (band.hop ?? HOP.first) - dt) : HOP.first;
+  }
+  // They shift over smoothly as others come and go.
+  const ease = Math.min(1, dt * 8);
+  for (const all of cells.values()) all.forEach((m, i) => {
+    const [x, y] = PLACES[Math.min(all.length, BAND) - 1][Math.min(i, BAND - 1)];
+    m.off ??= { x, y };
+    m.off.x += (x - m.off.x) * ease;
+    m.off.y += (y - m.off.y) * ease;
+    m.snug = (m.snug ?? 1) + ((all.length > 1 ? SNUG : 1) - (m.snug ?? 1)) * ease;
+  });
+}
+
+// Archers don't stand still. Every few shots the whole band runs to another
+// spot in sight of the hero, further off if it can, and shoots again from
+// there. They are slower than the hero and can't back off without end.
+// ESTIMATE: all the numbers.
+export const HOP = { first: 1.8, every: [2.6, 4.2], cells: 3, near: 3, close: 2, time: 2.2 };
+function skirmish(game, m, dt, speed, can, d) {
+  const { world, me, rng } = game, kind = kindOf(m), { band } = m;
+  if (band.lead === m && band.hop <= 0) {
+    band.hop = HOP.every[0] + rng() * (HOP.every[1] - HOP.every[0]);
+    const spots = [];
+    for (let y = m.to.y - HOP.cells; y <= m.to.y + HOP.cells; y++) for (let x = m.to.x - HOP.cells; x <= m.to.x + HOP.cells; x++) {
+      const far = distance({ x, y }, me.to);
+      if ((x === m.to.x && y === m.to.y) || far < HOP.near || far > kind.ranged || !can(x, y) || world.at(x, y).door
+        || !world.sees(x, y, me.to.x, me.to.y, game.doors)) continue;
+      spots.push({ x, y, worth: rng() * 3 + (d <= HOP.close ? far : 0) });
+    }
+    spots.sort((a, b) => b.worth - a.worth);
+    // Some spots are near only as the crow flies.
+    const spot = spots.slice(0, 4).find((s) => {
+      const way = findPath(world, m.to, s, (x, y) => (can(x, y) ? 0 : 50), 150);
+      return way.length <= HOP.cells + 1 && way.at(-1)?.x === s.x && way.at(-1).y === s.y && way.every((c) => can(c.x, c.y));
+    });
+    band.spot = spot ? { x: spot.x, y: spot.y, until: game.time + HOP.time } : null;
+  }
+  const goal = band.spot?.until > game.time ? band.spot : null;
+  const step = () => (goal ? stepTo(game, m, goal, can) : null);
+  if (isMoving(m)) { advance(m, dt, speed, step); return true; }
+  let next = step();
+  if (!next) return false; // whoever is there, or stuck, shoots
+  advance(m, dt, speed, () => { const cell = next ?? step(); next = null; return cell; });
+  return true;
 }
 
 function passable(game, m) {
@@ -894,7 +988,7 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
-      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
   };
 }
 
@@ -1146,7 +1240,7 @@ function graves(game) {
     // A lord killed on the other side of Hard mode is up on this one.
     if (LAIRED.has(g.kind) && !!g.hard !== !!game.hard[landAt(g.home.x, g.home.y)]) return game.time < g.at;
     if (game.time < g.at || distance(g.home, game.me.to) < 16) return true;
-    if (!game.occupied(g.home.x, g.home.y)) spawn(game, g.kind, g.home);
+    if (!game.taken(g.home.x, g.home.y, g)) spawn(game, g.kind, g.home, g.band && { band: g.band });
     return false;
   });
   game.loot = game.loot.filter((l) => game.time - (l.since ??= game.time) < 600);

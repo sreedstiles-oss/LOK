@@ -3,6 +3,7 @@
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
 // iceproof, lightningproof, stuns (when its special lands), slows (its poison
 // weighs on the legs; ice storms and icy breath always do), nets (throws webs), rams (a short dash that stuns),
+// archer (carries a bow, and moves to another spot every few shots),
 // shoves (pushes the hero back, into lava if there is any), needs ('silver' or
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
 // `turns` are the kinds of bolt it throws one after another, even up close.
@@ -15,23 +16,29 @@
 //
 // From the original: the kinds, their order of danger, how they fight, the
 // Trog's experience and damage, and what the named ones carry. ESTIMATE: all
-// levels, health and damage. No source gives them.
+// levels, health and damage. No source gives them. The archers below level 12 and
+// those among the skeletons are Reed's wish, from memory of the original.
 
 const M = (sprite, name, level, extra = {}) => ({ sprite, name, level, hp: 1, dmg: 1, def: 0, speed: 2.6, interval: 1.6, sight: 7, ...extra });
 const undead = { undead: true, opens: true };
+const archer = { archer: true, ranged: 7 };
 const venom = { poison: true, slows: true };
 
 export const MONSTERS = {
   kobold: M(1, 'kobold', 3, { opens: true }),
   koboldthrower: M(1, 'kobold thrower', 3, { hp: 0.8, dmg: 0.75, ranged: 5, opens: true, like: 'kobold' }),
+  koboldarcher: M(1, 'kobold archer', 3, { hp: 0.75, dmg: 0.7, ...archer, ranged: 6, opens: true, like: 'kobold' }),
   boar: M(3, 'boar', 3, { hp: 1.05, speed: 3 }),
   bee: M(185, 'bee', 3, { hp: 0.5, dmg: 0.5, poison: true, speed: 3.6 }),
   skeleton: M(10, 'skeleton', 4, { hp: 0.95, bones: true, ...undead }),
+  skeletonarcher: M(10, 'skeleton archer', 4, { hp: 0.75, dmg: 0.7, ...archer, bones: true, like: 'skeleton', ...undead }),
   goblin: M(2, 'goblin', 4, { opens: true }),
   goblinmage: M(2, 'goblin caster', 5, { hp: 0.7, dmg: 0.9, magic: 'fire', ranged: 6, opens: true, like: 'goblin' }),
+  goblinarcher: M(2, 'goblin archer', 5, { hp: 0.7, dmg: 0.75, ...archer, opens: true, like: 'goblin' }),
   piranha: M(64, 'piranha', 4, { hp: 0.5, dmg: 0.7, swims: 'only', speed: 3.8 }),
   orc: M(9, 'orc', 5, { hp: 1.1, opens: true }),
   orcmage: M(9, 'orc caster', 6, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 6, opens: true, like: 'orc' }),
+  orcbow: M(9, 'orc archer', 6, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
   wolf: M(5, 'wolf', 5, { hp: 0.8, dmg: 0.85, speed: 4 }),
   spider: M(25, 'spider', 5, { hp: 0.8, dmg: 0.8, poison: true, nets: true, speed: 3.4 }),
   bear: M(24, 'bear', 5, { hp: 1.35, dmg: 1.05 }),
@@ -39,8 +46,9 @@ export const MONSTERS = {
   crocodile: M(15, 'crocodile', 6, { hp: 1.2, swims: true, speed: 2.8 }),
   hobgoblin: M(20, 'hobgoblin', 7, { opens: true }),
   hobmage: M(20, 'hobgoblin caster', 8, { hp: 0.8, dmg: 0.95, magic: 'ice', ranged: 6, opens: true, like: 'hobgoblin' }),
+  hobarcher: M(20, 'hobgoblin archer', 8, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'hobgoblin' }),
   goblinveteran: M(209, 'goblin veteran', 7, { hp: 0.9, opens: true, like: 'goblin' }),
-  centaur: M(42, 'centaur', 7, { ranged: 6, dmg: 0.8, speed: 3.6 }),
+  centaur: M(42, 'centaur', 7, { ...archer, ranged: 6, dmg: 0.8, speed: 3.6 }),
   shark: M(6, 'shark', 7, { swims: 'only', speed: 4 }),
   tiger: M(16, 'tiger', 7, { hp: 0.9, speed: 4.2 }),
   gargoyle: M(18, 'gargoyle', 8, { def: 2, hp: 0.9, poison: true, swims: true, speed: 4 }),
@@ -55,6 +63,7 @@ export const MONSTERS = {
   ghoul: M(19, 'ghoul', 10, { ...venom, unseen: true, speed: 3.2, treasure: 'returnhammer', ...undead }),
   trollveteran: M(197, 'troll veteran', 11, { hp: 1.25, dmg: 1.05, def: 1, opens: true, like: 'troll' }),
   spectre: M(13, 'spectre', 11, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, ...venom, ...undead }),
+  bonearcher: M(10, 'skeleton sharpshooter', 11, { hp: 0.8, dmg: 0.8, ...archer, bones: true, like: 'skeleton', ...undead }),
 
   // The underworld's own. The kinds are the original's.
   rat: M(75, 'rat', 8, { hp: 0.6, dmg: 0.7, speed: 3.8 }),
@@ -64,6 +73,7 @@ export const MONSTERS = {
   deadtiger: M(16, 'grey tiger', 10, { hp: 0.9, speed: 4.2, like: 'tiger' }),
   hippo: M(91, 'hippo', 11, { hp: 1.5, dmg: 1.3, swims: 'only', speed: 2.4, interval: 2 }),
   mummy: M(195, 'mummy', 11, { hp: 1.3, speed: 2, ...undead }),
+  deadarcher: M(10, 'dead archer', 10, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   sandwyrm: M(79, 'sandwyrm', 11, { hp: 1.3, def: 1, charges: true }),
   demon: M(27, 'demon', 12, { hp: 1.2, def: 1, magic: 'fire', ranged: 5, dmg: 0.9, fireproof: true }),
 
@@ -71,14 +81,15 @@ export const MONSTERS = {
   hyena: M(68, 'hyena', 10, { hp: 0.85, dmg: 0.85, speed: 4 }),
   chaosduck: M(7, 'chaotic duck', 9, { hp: 0.4, dmg: 0.4, speed: 3.6 }),
   manticora: M(48, 'manticora', 12, { hp: 1.2, poison: true, speed: 3.2 }),
-  lengcentaur: M(42, 'centaur archer', 12, { ranged: 7, dmg: 0.85, speed: 3.6, like: 'centaur' }),
+  lengcentaur: M(42, 'centaur archer', 12, { ...archer, dmg: 0.85, speed: 3.6, like: 'centaur' }),
   lengshark: M(6, 'lake shark', 12, { swims: 'only', speed: 4, like: 'shark' }),
   hobveteran: M(20, 'hobgoblin veteran', 12, { hp: 0.95, opens: true, like: 'hobgoblin' }),
   bonesoldier: M(10, 'skeleton soldier', 12, { hp: 0.9, bones: true, like: 'skeleton', ...undead }),
+  bonebow: M(10, 'skeleton bow guard', 12, { hp: 0.75, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   cliffgriffin: M(23, 'war griffin', 13, { hp: 1.05, swims: true, speed: 4.2, like: 'griffin' }),
   lengtiger: M(16, 'mountain tiger', 13, { hp: 0.95, speed: 4.2, like: 'tiger' }),
   berserker: M(204, 'berserker', 13, { hp: 0.95, opens: true, speed: 3 }),
-  berserkarcher: M(100, 'berserker archer', 13, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'berserker' }),
+  berserkarcher: M(100, 'berserker archer', 13, { hp: 0.8, dmg: 0.8, ...archer, opens: true, like: 'berserker' }),
   sorcerer: M(205, 'guild sorcerer', 13, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 6, opens: true }),
   guildwraith: M(11, 'guild wraith', 13, { speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
   lengspectre: M(13, 'pale spectre', 14, { unseen: true, magic: 'curse', ranged: 6, dmg: 0.85, hp: 0.9, like: 'spectre', ...venom, ...undead }),
@@ -94,13 +105,14 @@ export const MONSTERS = {
   oakbear: M(24, 'oak bear', 15, { hp: 1.4, dmg: 1.15, like: 'bear' }),
   oakgriffin: M(23, 'forest griffin', 15, { swims: true, speed: 4.2, like: 'griffin' }),
   orcsentry: M(9, 'orc sentry', 15, { hp: 1.05, opens: true, like: 'orc' }),
-  orcarcher: M(9, 'orc archer', 15, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'orc' }),
+  orcarcher: M(9, 'orc archer', 15, { hp: 0.8, dmg: 0.8, ...archer, opens: true, like: 'orc' }),
   cityspider: M(25, 'great spider', 15, { hp: 0.8, dmg: 0.8, poison: true, nets: true, speed: 3.6, like: 'spider' }),
   scorpion: M(52, 'scorpion', 16, { hp: 1.1, dmg: 0.95, def: 1, poison: true }),
   viper: M(8, 'viper', 15, { hp: 0.7, dmg: 0.8, ...venom, speed: 4, like: 'cobra' }),
   cityrat: M(75, 'tomb rat', 14, { hp: 0.55, dmg: 0.6, speed: 3.8, like: 'rat' }),
   cavernhob: M(20, 'cavern hobgoblin', 16, { hp: 0.95, opens: true, like: 'hobgoblin' }),
   cavernmage: M(20, 'hobgoblin mage', 17, { hp: 0.75, dmg: 0.9, magic: 'ice', ranged: 6, opens: true }),
+  cavernarcher: M(20, 'cavern archer', 16, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'hobgoblin' }),
   caverntroll: M(21, 'cavern troll', 17, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
   cavernspectre: M(13, 'cavern spectre', 17, { magic: 'curse', ranged: 6, dmg: 0.85, hp: 0.9, like: 'spectre', ...venom, ...undead }),
   wildwyrm: M(55, 'wilderness wyrm', 18, { hp: 1.6, dmg: 1.2, def: 1, needs: 'silver', like: 'greatwyrm' }),
@@ -108,7 +120,7 @@ export const MONSTERS = {
   seasorcerer: M(205, 'sorcerer of the sea', 18, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'sorcerer' }),
   seathaum: M(206, 'dark thaumaturge', 18, { hp: 0.95, dmg: 0.9, magic: 'curse', ranged: 6, opens: true, like: 'sorcerer' }),
   templetroll: M(197, 'temple troll', 18, { hp: 1.3, dmg: 1.1, def: 1, opens: true, like: 'troll' }),
-  templearcher: M(9, 'temple archer', 17, { hp: 0.8, dmg: 0.75, ranged: 7, opens: true, like: 'orc' }),
+  templearcher: M(9, 'temple archer', 17, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
   altarwight: M(12, 'altar wight', 18, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   altarwraith: M(11, 'altar wraith', 19, { hp: 1.1, def: 1, speed: 3.4, like: 'wraith', ...undead }),
   altarspectre: M(13, 'altar spectre', 19, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, like: 'spectre', ...venom, ...undead }),
@@ -122,6 +134,7 @@ export const MONSTERS = {
   // Axe Glacier. The kinds and where they live are the original's.
   icegoblin: M(209, 'glacier goblin', 16, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
   iceorc: M(9, 'glacier orc', 17, { hp: 1.05, opens: true, like: 'orc' }),
+  icearcher: M(9, 'glacier archer', 17, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
   icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   icewyvern: M(17, 'snow wyvern', 18, { def: 2, speed: 3.6, like: 'wyvern' }),
   icewraith: M(11, 'frozen wraith', 18, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
@@ -139,6 +152,7 @@ export const MONSTERS = {
   stormhand: M(187, 'follower of lightning', 21, { hp: 0.9, dmg: 1.05, interval: 1.1, speed: 4.4, magic: 'lightning', lightningproof: true, opens: true }),
   yaswarrior: M(204, 'Yasnaki warrior', 21, { hp: 1.1, opens: true, speed: 3 }),
   yasmage: M(205, 'Yasnaki mage', 21, { hp: 0.85, dmg: 0.95, magic: 'fire', ranged: 7, opens: true, like: 'yaswarrior' }),
+  yasarcher: M(204, 'mountain archer', 21, { hp: 0.85, dmg: 0.8, ...archer, opens: true, like: 'yaswarrior' }),
   yasassassin: M(207, 'Yasnaki assassin', 22, { hp: 0.9, dmg: 1.15, unseen: true, speed: 3.8, opens: true, like: 'yaswarrior' }),
   doomdemon: M(27, 'demon of Doom', 22, { hp: 1.3, def: 1, magic: 'fire', ranged: 5, dmg: 0.95, fireproof: true, like: 'demon' }),
   doomknight: M(123, 'fallen knight', 22, { hp: 1.2, def: 2, opens: true }),
@@ -152,12 +166,13 @@ export const MONSTERS = {
   lurker: M(198, 'lurker', 25, { hp: 1.1, swims: 'only', poison: true, speed: 3.4 }),
   sentrygoblin: M(209, 'goblin sentry', 25, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
   sentryorc: M(9, 'orc sentry of the king', 25, { hp: 1.05, opens: true, like: 'orc' }),
+  sentryarcher: M(209, 'goblin bow sentry', 25, { hp: 0.75, dmg: 0.75, ...archer, opens: true, like: 'goblin' }),
   lightninghob: M(20, 'lightning hobgoblin', 26, { hp: 0.8, dmg: 0.9, magic: 'lightning', ranged: 7, lightningproof: true, opens: true, like: 'hobgoblin' }),
   lightningtroll: M(21, 'lightning troll', 26, { hp: 1.2, dmg: 0.95, magic: 'lightning', ranged: 6, lightningproof: true, opens: true, like: 'troll' }),
   hammertroll: M(197, 'hammer troll', 26, { hp: 1.25, ranged: 5, dmg: 0.95, opens: true, like: 'troll' }),
   quickhob: M(20, 'quick hobgoblin', 27, { hp: 0.95, dmg: 0.8, interval: 0.8, speed: 3.6, opens: true, like: 'hobgoblin' }),
   goblinwizard: M(2, 'goblin wizard', 26, { hp: 0.55, dmg: 0.6, magic: 'fire', ranged: 7, opens: true, like: 'goblin' }),
-  junglearcher: M(9, 'jungle archer', 26, { hp: 0.8, dmg: 0.8, ranged: 7, opens: true, like: 'orc' }),
+  junglearcher: M(9, 'jungle archer', 26, { hp: 0.8, dmg: 0.8, ...archer, opens: true, like: 'orc' }),
   jungletroll: M(21, 'jungle troll', 26, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
   junglebull: M(26, 'jungle minotaur', 27, { hp: 1.3, dmg: 1.1, charges: true, opens: true, like: 'minotaur' }),
   goblinfist: M(209, 'goblin martial artist', 27, { hp: 1.2, dmg: 0.85, interval: 0.8, speed: 4.2, charges: true, opens: true }),
@@ -169,6 +184,7 @@ export const MONSTERS = {
   deepghoul: M(19, 'Yasnaki ghoul', 29, { ...venom, speed: 3.4, like: 'ghoul', ...undead }),
   deepbanshee: M(62, 'Yasnaki banshee', 29, { hp: 0.5, dmg: 0.7, magic: 'curse', ranged: 7, speed: 3.6, like: 'banshee', ...undead }),
   deepskeleton: M(10, 'Yasnaki skeleton', 29, { bones: true, like: 'skeleton', ...undead }),
+  deeparcher: M(10, 'drowned archer', 29, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   councilmummy: M(195, 'mummy of the council', 30, { hp: 1.7, dmg: 1.05, needs: 'glow', drains: true, speed: 2.1, like: 'mummy', ...undead }),
   councilshade: M(62, 'shade of the council', 30, { hp: 0.6, dmg: 0.5, magic: 'curse', ranged: 6, speed: 3.2, ...undead }),
 
@@ -177,6 +193,7 @@ export const MONSTERS = {
   shade: M(82, 'shade', 29, { hp: 0.8, dmg: 0.85, magic: 'curse', ranged: 6, speed: 3.4, ...undead }),
   shadow: M(83, 'shadow', 29, { unseen: true, dmg: 1.05, speed: 3.8 }),
   houseghoul: M(19, 'house ghoul', 30, { ...venom, speed: 3.4, like: 'ghoul', ...undead }),
+  housearcher: M(10, 'skeleton of the house', 30, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   rifttroll: M(21, 'rift troll', 30, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
   riftogre: M(71, 'rift ogre', 30, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true, like: 'ogre' }),
   riftwolf: M(5, 'rift wolf', 30, { hp: 0.75, dmg: 0.8, speed: 4.4, like: 'wolf' }),
@@ -188,6 +205,7 @@ export const MONSTERS = {
   golem: M(67, 'golem', 33, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, treasure: 'crystalshaft', odds: 0.3 }),
   ironwraith: M(11, 'iron wraith', 33, { hp: 1.2, def: 2, speed: 3.2, drains: true, like: 'wraith', ...undead }),
   cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  cryptarcher: M(10, 'crypt archer', 33, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   cloudspirit: M(45, 'cloud spirit', 34, { hp: 1, dmg: 0.9, magic: 'lightning', ranged: 6, lightningproof: true, treasure: 'spearhead', odds: 0.4 }),
   // Called up in the middle of a fight, like the king's spectres.
   cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
@@ -392,6 +410,16 @@ Object.assign(MONSTERS, {
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // Whether killing one of these counts towards a bounty on `quarry`.
 export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === quarry;
+
+// The small fry roam in bands that share a cell, and so do all archers. Trolls
+// and wyverns keep near each other, as the original's did. Everyone else, such
+// as ghouls and spectres, goes alone. Reed's, from memory of the original.
+const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior']);
+const PACKS = new Set(['troll', 'wyvern']);
+export function roams(id) {
+  const { like = id, archer } = MONSTERS[id];
+  return archer || FODDER.has(like) ? 'band' : PACKS.has(like) ? 'pack' : 'alone';
+}
 
 // Above level 25 a level takes twice as many foes and bounties. ESTIMATE.
 export const pay = (level) => (level > 25 ? 0.5 : 1);

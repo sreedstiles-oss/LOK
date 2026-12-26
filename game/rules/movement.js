@@ -5,10 +5,11 @@
 export const mover = (sprite, x, y) => ({ sprite, from: { x, y }, to: { x, y }, t: 0 });
 export const isMoving = (m) => m.from.x !== m.to.x || m.from.y !== m.to.y;
 
+// `off` is how far from the middle someone stands who shares a cell.
 export function position(m) {
   return {
-    x: m.from.x + (m.to.x - m.from.x) * m.t,
-    y: m.from.y + (m.to.y - m.from.y) * m.t,
+    x: m.from.x + (m.to.x - m.from.x) * m.t + (m.off?.x ?? 0),
+    y: m.from.y + (m.to.y - m.from.y) * m.t + (m.off?.y ?? 0),
   };
 }
 

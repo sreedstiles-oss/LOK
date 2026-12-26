@@ -161,7 +161,7 @@ export function wake(game, m) {
   m.state = 'hunt';
   m.lost = 0;
   for (const mate of game.monsters)
-    if (mate !== m && mate.state === 'idle' && distance(mate.to, m.to) <= 4 && kindOf(mate).level <= kindOf(m).level + 1
+    if (mate !== m && mate.state === 'idle' && distance(mate.to, m.to) <= 4 && ((m.band && mate.band === m.band) || kindOf(mate).level <= kindOf(m).level + 1)
         && game.world.sees(m.to.x, m.to.y, mate.to.x, mate.to.y, game.doors)) {
       mate.state = 'hunt';
       mate.lost = 0;
@@ -189,7 +189,12 @@ function kill(game, m) {
   const at = { x: m.to.x, y: m.to.y };
   for (const thing of spoils(game, kind)) game.loot.push({ ...at, ...thing, age: 0 });
   game.onKill?.(m.kind, m);
-  if (m.home) game.graves.push({ kind: m.kind, home: m.home, at: game.time + (kind.boss ? 1200 : between(rng, 150, 240)), ...(m.hard && { hard: true }) });
+  if (m.home) {
+    const back = game.time + (kind.boss ? 1200 : between(rng, 150, 240));
+    // Those who went together come back together.
+    if (m.band) for (const g of game.graves) if (g.band === m.band) g.at = back;
+    game.graves.push({ kind: m.kind, home: m.home, at: back, ...(m.band && { band: m.band }), ...(m.hard && { hard: true }) });
+  }
   if (m.kind === 'dragon' && !game.won) {
     game.won = true;
     game.events.push({ type: 'won' });

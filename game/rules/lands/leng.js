@@ -192,7 +192,7 @@ const deep = plan(64, 46, 20, 'floor', 'rock');
   p.edge('rock');
 }
 
-const DEEP = [['lich', 2, 1, 1], ['bonesoldier', 3, 2, 4], ['lengspectre', 2, 1, 2], ['guildwraith', 2, 1, 2], ['stunbull', 1, 1, 1], ['greatwyrm', 0.7, 1, 1]];
+const DEEP = [['lich', 2, 1, 1], ['bonesoldier', 3, 2, 4], ['bonebow', 2, 2, 3], ['lengspectre', 2, 1, 2], ['guildwraith', 2, 1, 2], ['stunbull', 1, 1, 1], ['greatwyrm', 0.7, 1, 1]];
 const FEED = [['hyena', 4, 2, 2], ['sandwyrm', 3, 1, 1], ['manticora', 2, 1, 1]];
 
 export default {
@@ -225,7 +225,7 @@ export default {
       ],
       critters: [[59, 28, 20, 5], [60, 35, 25, 5], [59, 22, 26, 4], [96, 29, 31, 4]],
       spawns: [
-        { box: [2, 2, 45, 55], packs: 17, kinds: [...FEED, ['lengcentaur', 1, 1, 1]] },
+        { box: [2, 2, 45, 55], packs: 17, kinds: [...FEED, ['lengcentaur', 1, 1, 2]] },
         { box: [54, 2, 82, 54], packs: 15, kinds: [['hyena', 2, 2, 2], ['sandwyrm', 3, 1, 2], ['manticora', 3, 1, 1], ['lengcentaur', 1, 1, 2]] },
       ],
       bosses: [{ kind: 'bridgetroll', at: [55, 25] }],
@@ -269,7 +269,7 @@ export default {
         { id: 'lengghost', name: 'The confessor ghost', sprite: 14, at: [14, 6], front: [14, 7], role: 'heal' },
       ],
       spawns: [
-        { box: [18, 2, 31, 21], packs: 4, kinds: [['guildwraith', 1, 1, 1], ['bonesoldier', 2, 1, 3]] },
+        { box: [18, 2, 31, 21], packs: 5, kinds: [['guildwraith', 1, 1, 1], ['bonesoldier', 2, 1, 3], ['bonebow', 1, 1, 3]] },
         { box: [44, 14, 62, 26], packs: 3, kinds: [['guildwraith', 1, 1, 2]] },
         { box: [46, 3, 61, 17], packs: 4, water: true, kinds: [['lengshark', 1, 1, 1]] },
         { box: [22, 24, 42, 34], packs: 2, kinds: [['sandwyrm', 1, 1, 2]] },
@@ -281,7 +281,7 @@ export default {
       portals: [{ id: 'lengcity', name: 'The avenue in the dark city', at: [50, 26], hidden: true }],
       spawns: [
         { box: [2, 6, 48, 46], packs: 17, kinds: [['guildwraith', 3, 1, 2], ['sorcerer', 3, 1, 2], ['berserker', 1, 1, 2]] },
-        { box: [3, 1, 45, 4], packs: 5, kinds: [['bonesoldier', 1, 2, 3]] },
+        { box: [3, 1, 45, 4], packs: 8, kinds: [['bonesoldier', 2, 2, 3], ['bonebow', 1, 2, 3]] },
         { box: [48, 14, 67, 46], packs: 7, kinds: [['guildwraith', 2, 1, 1], ['sorcerer', 2, 1, 2], ['lengspectre', 2, 1, 1]] },
         { box: [51, 3, 61, 12], packs: 1, kinds: [['statue', 1, 1, 1]] },
         { box: [32, 22, 40, 30], packs: 2, kinds: [['lich', 1, 1, 1]] },
@@ -292,7 +292,7 @@ export default {
       spawns: [
         { box: [2, 2, 21, 15], packs: 4, kinds: [['lich', 1, 1, 1], ['lengspectre', 1, 1, 1]] },
         { box: [26, 2, 45, 15], packs: 5, kinds: [['lich', 1, 1, 1], ['berserker', 2, 2, 2]] },
-        { box: [2, 20, 21, 33], packs: 5, kinds: [['sorcerer', 2, 1, 2], ['berserkarcher', 2, 1, 2]] },
+        { box: [2, 20, 21, 33], packs: 5, kinds: [['sorcerer', 2, 1, 2], ['berserkarcher', 2, 1, 3]] },
         { box: [26, 24, 45, 33], packs: 3, kinds: [['towersalamander', 1, 1, 1], ['lich', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'vlad', at: [36, 22], guards: ['cliffgriffin', 2] }],
@@ -306,7 +306,7 @@ export default {
       ],
       spawns: [
         { box: [10, 2, 48, 30], packs: 12, kinds: [['cliffgriffin', 4, 1, 2], ['hobveteran', 2, 2, 3], ['berserker', 1, 3, 3]] },
-        { box: [16, 28, 72, 44], packs: 11, kinds: [['berserker', 3, 2, 3], ['berserkarcher', 1, 1, 2], ['cliffgriffin', 1, 1, 1], ['hobveteran', 1, 2, 3]] },
+        { box: [16, 28, 72, 44], packs: 13, kinds: [['berserker', 3, 2, 3], ['berserkarcher', 2, 1, 3], ['cliffgriffin', 1, 1, 1], ['hobveteran', 1, 2, 3]] },
       ],
       bosses: [{ kind: 'kosh', at: [62, 7] }],
     },
@@ -328,7 +328,7 @@ export default {
       critters: [[7, 50, 13, 4], [7, 47, 12, 4]],
       spawns: [
         { box: [20, 2, 72, 48], packs: 18, kinds: [['lengtiger', 3, 1, 1], ['chaosduck', 1, 2, 3], ['berserker', 1, 2, 3], ['cliffgriffin', 1, 1, 1], ['hobveteran', 2, 2, 3]] },
-        { box: [2, 14, 30, 48], packs: 7, kinds: [['lengtiger', 2, 1, 2], ['berserkarcher', 1, 2, 2]] },
+        { box: [2, 14, 30, 48], packs: 7, kinds: [['lengtiger', 2, 1, 2], ['berserkarcher', 1, 2, 3]] },
         { box: [2, 2, 20, 13], packs: 2, kinds: [['stunbull', 1, 1, 1]] },
       ],
     },
@@ -340,7 +340,7 @@ export default {
     lengdeep: {
       name: 'The dungeons of Leng', dark: true, plan: deep,
       portals: [{ id: 'lenghall', name: 'The first hall of the dungeons', at: [11, 6], hidden: true }],
-      spawns: [{ box: [1, 1, 62, 29], packs: 21, kinds: DEEP }, { box: [1, 30, 34, 44], packs: 6, kinds: DEEP }],
+      spawns: [{ box: [1, 1, 62, 29], packs: 25, kinds: DEEP }, { box: [1, 30, 34, 44], packs: 7, kinds: DEEP }],
       bosses: [{ kind: 'autocrat', at: [54, 37], guards: ['lich', 2] }],
     },
   },
