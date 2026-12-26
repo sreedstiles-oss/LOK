@@ -111,6 +111,12 @@ Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom an
 of a +6 strength ring is the original's, and the others follow from it. The odds,
 the strengths and the prices from Oakvael on are estimates.
 
+Bracers can shorten stuns and raise a stat besides, which is new: the bull's
+strength, the cat's dexterity, the bear's constitution, the owl's intelligence and
+wisdom. From level 8 on, half of the bracers that are found are of this kind, and
+every armourer keeps two. They give 10 to 22%, the Autocrat's own 25%, and all of
+it adds up with death rings to 75% at most. The numbers are `STEADY` in `items.js`.
+
 The UnderKingdom and Rift Glacier are for heroes who have finished the others, and
 take them from level 25 to the cap of 35. From the sources: the kobold city and
 its king, the jungles, the princess and Googog's key, the Troll King, Carfel,
@@ -141,6 +147,10 @@ The moves come in the same order each time. All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.
+
+The Autocrat of Leng is new as a foe. He sits in the dungeons under the mountain
+wilderness, is a step harder than Vlad, and is the queen's eleventh bounty. Vlad
+stays the lord whose fall opens Hard mode (`lord` in `lands/leng.js`).
 
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody

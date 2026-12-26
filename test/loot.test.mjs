@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addToBag, createHero, refresh, rollStats, skillCap } from '../game/rules/hero.js';
 import { CLASSES } from '../game/rules/classes.js';
-import { BASES, info, itemName, make, makeRing, mods } from '../game/rules/items.js';
+import { BASES, info, itemName, make, makeRing, mods, stockFor } from '../game/rules/items.js';
 import { TEMPER, raises, spoils, suits, temper, wanted } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { NPCS } from '../game/rules/places.js';
@@ -114,4 +114,28 @@ test('rings and amulets grow in the one power that is chosen', () => {
   assert.equal(mods(given).dex, 5);
   assert.equal(BASES.hummingbirdamulet.mods.dex, 4);
   assert.ok(!listed.tempered);
+});
+
+test('bracers against stuns: two at every armourer from level 8, for different heroes, and they add up to 75% with a death ring', () => {
+  const { hero } = setup(), rng = rngFrom(3);
+  for (const level of [8, 16, 24]) for (let n = 0; n < 50; n++) {
+    const steady = stockFor('armoury', level, rng).filter((i) => mods(i).stun);
+    assert.ok(steady.length >= 2 && steady[0].name !== steady[1].name);
+    for (const i of steady) assert.ok(info(i).slot === 'wrist' && i.grade && Object.keys(i.mods).length >= 2, itemName(i));
+  }
+  assert.ok(!stockFor('armoury', 5, rng).some((i) => mods(i).stun));
+  const lords = MONSTERS.autocrat.loot[0].choice;
+  Object.assign(hero.gear, { wrist: lords[0], wrist2: lords[1] });
+  refresh(hero);
+  assert.deepEqual([hero.stunproof, hero.deathproof], [50, 0]);
+  hero.gear.ring = makeRing('deathring', 'legend', 2);
+  refresh(hero);
+  assert.equal(hero.stunproof, 75);
+});
+
+test('the Autocrat’s bracers are often what he leaves, and never one for casters to a hero who isn’t', () => {
+  const game = setup();
+  let bracers = 0;
+  for (let n = 0; n < 1000; n++) for (const i of itemsOf(spoils(game, MONSTERS.autocrat))) if (/Autocrat’s bracer/.test(i.name)) { bracers++; assert.ok(!mods(i).int); }
+  assert.ok(bracers > 150, String(bracers));
 });

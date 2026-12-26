@@ -8,8 +8,9 @@ import { info } from './items.js';
 import { MONSTERS, base } from './monsters.js';
 import { BOSSES, BOUNTIES, landAt } from './places.js';
 
-// The lord a land ends with is the quarry of its last bounty.
-export const lordOf = (land) => BOUNTIES[land].list.at(-1).kind;
+// The lord a land ends with is the quarry of its last bounty, unless the land
+// names another. Leng does: the Autocrat came later, and is there for whoever wants more.
+export const lordOf = (land) => BOUNTIES[land].lord ?? BOUNTIES[land].list.at(-1).kind;
 export const lordsOf = Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land,
   [...new Set(BOSSES.filter((b) => landAt(...b.at) === land && MONSTERS[b.kind].boss).map((b) => b.kind))]]));
 export const beaten = (game, land) => game.slain.has(lordOf(land)) || (land === 'kesmai' && game.won);
@@ -46,7 +47,7 @@ export function hardKind(id, level) {
 
 // How good gear of a level is. It follows the steps from one steel to the next in items.js.
 const worth = (level) => 3 + 0.6 * level + 0.022 * level * level;
-const MOST = { fire: 60, death: 60, flame: 40 };
+const MOST = { fire: 60, death: 60, stun: 35, flame: 40 };
 const raised = (mods, by) => Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Math.max(v, Math.min(MOST[k] ?? Infinity, Math.round(v * by)))]));
 
 // Makes a find dire: whatever it was made of, it is as good as something of

@@ -95,7 +95,7 @@ export function createPanels(root, art, maps, hooks) {
     if (at < 0) trial.bag.length = Math.min(trial.bag.length, BAG_SIZE - 3), trial.bag.push(mine);
     if (equip(trial, mine)) return [];
     const dps = (h) => { const d = weaponDamage(h); return ((d.min + d.max) / 2 / h.weapon.interval) * Math.min(0.97, 0.8 + (attackRating(h) - h.level) * 0.035); };
-    return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% death protection', trial.deathproof - hero.deathproof]]
+    return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof]]
       .filter(([, d]) => Math.abs(d) >= 0.1)
       .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now`));
   }
@@ -456,6 +456,7 @@ export function createPanels(root, art, maps, hooks) {
           t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
           c.parries && cell(guard.counter ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
+          hero.stunproof > 0 && cell('Stun resistance', `${hero.stunproof}%`),
           c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
       el('div', {},
         el('h3', {}, 'Skills'),

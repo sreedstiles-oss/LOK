@@ -41,6 +41,8 @@ export function suits(hero, item) {
   if (canHold(hero, item)) return true;
   if (b.needsMods || b.power) return !!c.magicStat || Object.keys(mods(item)).some((k) => !['int', 'wis', 'mp', 'magic'].includes(k));
   if (!canWear(hero, item) || (b.icon === 'robe' && !c.magicStat)) return false;
+  // An owl's bracer is no find for someone who casts nothing.
+  if (b.slot === 'wrist' && !c.magicStat && item.mods?.int && !item.mods.str) return false;
   if (b.slot !== 'weapon') return true;
   const best = Math.max(...Object.keys(hero.skills).filter((s) => s !== 'magic').map((s) => skillLevel(hero, s)));
   return hero.cls !== 'martial' && !!hero.skills[b.skill] && skillLevel(hero, b.skill) >= best / 2;

@@ -79,6 +79,11 @@ export const FIGHTS = {
     { at: 0.6, says: 'Vlad comes apart into mist, and is behind you.', moves: [['blink'], ['fan', { shots: 5 }], ['blink'], ['cross']] },
     { at: 0.25, says: 'Vlad is starving.', every: [3.5, 5], moves: [['blink'], ['rings', { rings: 3 }], ['blink'], ['hunt', { n: 5 }]] },
   ] },
+  autocrat: { every: [4, 5.5], reach: 9, acts: [
+    { moves: [['noose'], ['hunt', { n: 4 }], ['blink']] },
+    { at: 0.66, says: 'The Autocrat says a word, and the floor of the hall lights up.', moves: [['noose', { times: 2 }], ['stripes', { times: 3 }], ['blink'], ['fan', { shots: 5, times: 2 }]] },
+    { at: 0.3, says: 'The Autocrat says his own name.', every: [3.5, 4.5], moves: [['noose', { times: 3 }], ['pull', { r: 2, delay: 1.4 }], ['rings', { rings: 3 }], ['blink']] },
+  ] },
 
   // Oakvael.
   doomorc: { every: [4, 5.5], reach: 8, acts: [
@@ -221,7 +226,7 @@ const LEARNED = {
   trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
   ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
   bridgetroll: ['rain', { n: 5, look: 'steel' }], sandserpent: ['quake', { rings: 4 }], shidosha: ['cross', { times: 2 }],
-  kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }],
+  kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }], autocrat: ['sweep', { twice: true }],
   doomorc: ['hunt', { n: 4, look: 'steel' }], cecil: ['wave', { look: 'curse' }], pesclanor: ['stripes', { times: 3 }],
   glamuzu: ['pounce', { times: 2, look: 'steel' }], driizalu: ['cross', { times: 2 }], larry: ['pull', { r: 1, look: 'curse' }],
   harvey: ['stripes', { times: 3 }], pitwyrm: ['quake', { rings: 3 }], wendy: ['rings', { rings: 3 }],
@@ -425,6 +430,21 @@ const MOVES = {
       mark(about(m.to, r), delay, power, look, { stuns: 0 });
     });
     root(0.45 + delay);
+  },
+  // A ring of runes around the hero, that closes inward and stuns whoever is still
+  // inside. It has one way out, a different one each time.
+  noose(f, { times = 1, r = 3, delay = 1.15, gap = 0.2, power = 1.5, look }) {
+    const { about, game, later, mark, root } = f, { me, rng, world } = game, beat = delay + r * gap;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const at = { ...me.to };
+      const long = ([dx, dy]) => { let s = 0; while (s < r && world.canStep(at.x + dx * s, at.y + dy * s, dx, dy) && !game.occupied(at.x + dx * (s + 1), at.y + dy * (s + 1))) s++; return s; };
+      const ways = DIRS.map((d) => [d, long(d)]), most = Math.max(...ways.map(([, s]) => s));
+      const free = ways.filter(([, s]) => s === most), [[dx, dy]] = free[Math.floor(rng() * free.length)];
+      const out = (c) => { const x = c.x - at.x, y = c.y - at.y; return x * dx + y * dy > 0 && Math.abs(x * dy - y * dx) < 1; };
+      const cells = about(at, r).filter((c) => !out(c));
+      for (let d = r; d >= 1; d--) mark(cells.filter((c) => (d === 1 ? distance(c, at) <= 1 : distance(c, at) === d)), delay + (r - d) * gap, power, look, { stuns: f.stuns, slows: false });
+    });
+    root(times * beat);
   },
   // Webs on the floor. They hold whoever walks into one.
   webs(f, { n = 4, delay = 1 }) {
