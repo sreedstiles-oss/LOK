@@ -92,6 +92,7 @@ export function fromSave(area, saved) {
   const hero = structuredClone(save.hero);
   hero.cooldowns ??= {};
   for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
+  if (hero.status?.venom && !hero.coats) delete hero.status.venom; // it once lasted by the clock
   delete hero.status?.enchant; // a knight's spell, once
   hero.drakes ??= 0;
   hero.favours ??= [];

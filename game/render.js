@@ -271,6 +271,16 @@ export function createRenderer(canvas, area, atlas) {
       const paint = m.kind && (kindOf(m).tint ?? (kindOf(m).haunted && HAUNTED));
       if (paint) ctx.drawImage(tinted(m.sprite, ...paint), x - ox, y - oy);
       else ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
+      if (m.poison) {
+        // One green drop for each dose.
+        const [cx, cy] = centre(p);
+        ctx.fillStyle = TONES.poison;
+        for (let n = 0; n < m.poison.doses; n++) {
+          ctx.beginPath();
+          ctx.arc(cx + (n - (m.poison.doses - 1) / 2) * 11, cy + 33, 4, 0, 7);
+          ctx.fill();
+        }
+      }
       if (m.guarded) {
         // The spectres' hold on their king.
         const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 5) * 2;

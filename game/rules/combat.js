@@ -1,6 +1,6 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, gainXp, gateOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
+import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
@@ -52,11 +52,23 @@ export function unhide(hero) {
 const AMBUSH = { dagger: { power: 4 }, mace: { power: 3, stun: 2.5 } };
 const CRITICAL = { odds: 0.06, power: 1.8, reload: 0.25 };
 
+// What a coated weapon does. An arrow is worth two doses and slows. Up close
+// each hit adds a dose, up to three. ESTIMATE: all of it.
+export const VENOM = { time: 4, doses: 3, slow: 0.5, slowBoss: 0.8 };
+function poison(game, m, w) {
+  const { hero } = game, arrow = w.kind === 'bow';
+  if (kindOf(m).undead) { float(game, m, 'immune', 'miss'); return; }
+  const doses = Math.min(VENOM.doses, Math.max(arrow ? 2 : 1, (m.poison?.doses ?? 0) + (arrow ? 0 : 1)));
+  m.poison = { doses, dps: doses * (0.5 + hero.level * 0.4), left: VENOM.time, tick: m.poison?.tick ?? 0 };
+  if (arrow) m.slowed = VENOM.time;
+  if (--hero.coats <= 0) delete hero.status.venom;
+}
+
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
 export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false) {
   const { hero, rng } = game;
   const kind = kindOf(m);
-  const ambush = hero.status.hidden && (AMBUSH[w.skill] ?? { power: 3 });
+  const ambush = hero.status.hidden && (AMBUSH[w.kind] ?? { power: 3 });
   if (ambush) {
     unhide(hero);
     power *= ambush.power;
@@ -82,8 +94,8 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
   const c = classOf(hero), lucky = !ambush && rng() < (c.crit ?? CRITICAL.odds), big = ambush || lucky;
   if (lucky) damage *= CRITICAL.power;
   // The next shot is ready at once.
-  if (big && c.reloads && w.skill === 'bow') game.swing = Math.min(game.swing, CRITICAL.reload);
-  if (hero.status.venom) m.poison = { dps: 1 + hero.level * 0.8, left: 6 };
+  if (big && c.reloads && w.kind === 'bow') game.swing = Math.min(game.swing, CRITICAL.reload);
+  if (hero.status.venom) poison(game, m, w);
   sound(game, w.range > 1 && w !== hero.thrown ? 'arrow' : w.blunt ? 'thud' : 'hit');
   learn(game, w.skill, 1, kind.level);
   if (big) float(game, m, 'critical', 'big');
@@ -308,6 +320,7 @@ const EFFECTS = {
   },
   buff(game, a) {
     game.hero.status[a.status] = a.time;
+    if (a.coats) game.hero.coats = a.coats;
     game.events.push({ type: 'burst', ...position(game.me), radius: 0.8, look: 'holy' });
     sound(game, 'holy');
     if (a.status === 'hidden') {
@@ -348,18 +361,19 @@ export function armourShare(hero, level) {
   return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
 }
 
-// Whether the hero turns a blow aside: some of those struck up close, for a
-// thief, by the weapon in the main hand, and all that are aimed at one who is set to riposte. Whoever is next to
-// the hero gets a blow back at once.
+// Whether the hero turns a blow aside: some of them, for a thief, by what
+// the hands hold, and all that are aimed at one who is set to riposte. Whoever is next to
+// the hero gets a blow back at once, from a weapon made for it.
 function parries(game, m) {
   const { hero, me, rng } = game;
   const beside = distance(m.to, me.to) <= 1;
   if (me.stun > 0) return false;
-  if (!hero.status.riposte && !(beside && rng() < (classOf(hero).parry?.[hero.weapon.skill] ?? 0))) return false;
-  float(game, me, 'parried', 'heal');
+  const { odds, far, counter } = guardOf(hero);
+  if (!hero.status.riposte && rng() >= (beside ? odds : far)) return false;
+  float(game, me, !beside ? 'dodged' : counter ? 'parried' : 'blocked', 'heal');
   sound(game, 'miss');
   // A blow back would give away a hero who is hidden.
-  if (beside && alive(m) && !hero.status.hidden) heroStrike(game, m, 1, hero.weapon, true);
+  if (counter && beside && alive(m) && !hero.status.hidden) heroStrike(game, m, 1, counter, true);
   return true;
 }
 

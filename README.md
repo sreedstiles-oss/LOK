@@ -164,12 +164,17 @@ hides them from those next to them too. Foes search where they last saw the thie
 after six seconds go home and heal. Meanwhile the thief's wounds close and running is
 free. The next blow is a sure critical, and only then does the cooldown begin: a dagger does
 four times its damage, a mace three times and stuns, anything else three times. Also new:
-a thief parries a third of the blows struck up close with a dagger or a mace, a quarter
-with a sword, a staff or bare hands, none with a bow, and answers each with a blow that
-can't miss. Thieves land criticals more often than others (15%), and one from a bow or a
-crossbow reloads it at once. Riposte
+a thief can hold a dagger in either hand. With one, or with a mace in the main hand, they
+parry a third of the blows struck up close (nearly half with two daggers) and answer each
+with a blow that can't miss. A returning hammer or axe blocks as many, and arrows and bolts
+too, but doesn't answer. Any other weapon blocks a quarter, and a bow none. Thieves land
+criticals more often than others (15%), and one from a bow or a crossbow reloads it at
+once. Venom is the original's, but there it came at magic 11. Here it coats the weapon for
+six hits: arrows slow and poison for four seconds, and up close the poison builds up to
+three times over. Riposte
 parries everything aimed at them for three seconds. Marked ground hurts all the
-same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js`, `AMBUSH` and `CRITICAL` in `combat.js`, and the
+same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js`, `AMBUSH`, `CRITICAL` and
+`VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
 thief's entry in `classes.js`.
 
 Fighters and knights can brace (new): for one second they take 60% less damage

@@ -9,7 +9,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
-  venom: 'Venom', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
+  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 
@@ -167,7 +167,7 @@ export function createHud(root, art, maps, act) {
     write(place, `${LEVELS[levelAt(game.me.to.x, game.me.to.y)].name}${game.hard[landOf(game)] ? ' · Hard' : ''}`);
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
-    const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
+    const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();

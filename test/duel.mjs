@@ -41,12 +41,14 @@ export function dressed(cls, level, needs) {
   if (cls === 'thief' && process.env.WITH) hero.skills[process.env.WITH] = { level: level + 1, xp: 0 };
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
+  // OFF=returnhammer, or whatever else, goes in the offhand.
   // WITH=mace or WITH=bow gives a thief that instead of a dagger.
   const arm = cls === 'thief' && process.env.WITH ? (needs === 'silver' && process.env.WITH === 'mace' ? 'silvermace' : THIEF[process.env.WITH][tier]) : needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
   for (const base of [arm, ...kit]) {
     if ((caster || cls === 'thief') && /shield/.test(base)) continue;
     addToBag(hero, { ...make((caster ? CLOTH[base] : cls === 'thief' && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
   }
+  if (process.env.OFF && cls === 'thief') { addToBag(hero, { ...make(process.env.OFF), plus }); equip(hero, hero.bag.at(-1), 'shield'); }
   // DIRE=1 is a hero who has been at it for a while: dire gear, tempered twice.
   if (process.env.DIRE) {
     for (const [slot, item] of Object.entries(hero.gear)) { hero.gear[slot] = dire(item, level + 2, rng); hero.gear[slot].plus += 2; }

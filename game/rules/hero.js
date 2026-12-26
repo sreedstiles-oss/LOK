@@ -83,18 +83,19 @@ export function refresh(hero) {
   const martial = hero.cls === 'martial';
   const held = (item) => {
     const w = info(item);
-    return { name: w.name, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
+    return { name: w.name, kind: w.skill, returns: !!w.offhand, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
   };
   const { weapon, shield, hands } = hero.gear;
   const fist = hands ? info(hands).fist ?? 0 : 0;
   hero.weapon = weapon ? held(weapon)
     : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hands?.plus ?? 0, blunt: true, ...bareHands(hero), edge: martial ? c.edge : 0.6 };
-  // What the other hand can throw. It goes by whichever is better, its own
+  // What the other hand holds, and throws if it comes back. It goes by whichever is better, its own
   // skill or that of the weapon in the main hand. ESTIMATE: four fifths of its damage.
-  hero.thrown = shield && info(shield).slot === 'weapon' ? { ...held(shield), icon: info(shield).icon } : null;
-  if (hero.thrown) {
-    hero.thrown.edge *= 0.8;
-    if (skillLevel(hero, hero.weapon.skill) > skillLevel(hero, hero.thrown.skill)) hero.thrown.skill = hero.weapon.skill;
+  hero.off = shield && info(shield).slot === 'weapon' ? { ...held(shield), icon: info(shield).icon } : null;
+  hero.thrown = hero.off?.range > 1 ? hero.off : null;
+  if (hero.off) {
+    hero.off.edge *= 0.8;
+    if (skillLevel(hero, hero.weapon.skill) > skillLevel(hero, hero.off.skill)) hero.off.skill = hero.weapon.skill;
   }
 }
 
@@ -123,8 +124,22 @@ export function canWear(hero, item) {
   return true;
 }
 
-// Whether it can go in the other hand, where a shield would, to be thrown.
-export const canHold = (hero, item) => !!info(item).offhand && !!classOf(hero).offhand;
+// Whether it can go in the other hand, where a shield would: to be thrown, or, for a thief's dagger, to parry with.
+export const canHold = (hero, item) => {
+  const b = info(item), c = classOf(hero);
+  return (!!b.offhand && !!c.offhand) || (b.skill === 'dagger' && !!c.daggers);
+};
+
+// How a thief turns blows aside, by what the hands hold. ESTIMATE: the odds. A
+// dagger in either hand strikes back, and so does a mace in the main hand. A
+// hammer or an axe that returns only blocks, but stops arrows and bolts too.
+export function guardOf(hero) {
+  const { weapon, off } = hero, held = [weapon, off].filter(Boolean);
+  if (!classOf(hero).parries) return { odds: 0, far: 0, counter: null };
+  const returning = held.some((w) => w.returns && w.kind === 'mace'), daggers = held.filter((w) => w.kind === 'dagger');
+  const counter = daggers[0] ?? (weapon.kind === 'mace' && !weapon.returns ? weapon : null);
+  return { odds: daggers.length > 1 ? 0.45 : counter || returning ? 0.35 : weapon.kind === 'bow' ? 0 : 0.25, far: returning ? 0.35 : 0, counter };
+}
 
 export function addToBag(hero, item) {
   if (info(item).stack) {
