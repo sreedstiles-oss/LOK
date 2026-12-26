@@ -240,6 +240,16 @@ export const BOUNTIES = {
   },
   ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
 };
+// The lands are numbered as acts, from the easiest to the hardest. The numbers
+// are only shown. Nothing is stored or worked out by them, and any act can be
+// visited at any time. Every new land needs a place in this list.
+const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift'];
+export const actOf = (land) => ACTS.indexOf(land) + 1;
+export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
+export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;
+export const byAct = (a, b) => actOf(a) - actOf(b);
+// A level with its act, such as "Act 1 · Dungeon, level 2".
+export const placeTitle = (level) => `Act ${actOf(LEVELS[level].land ?? 'kesmai')} · ${LEVELS[level].name}`;
 // ESTIMATE: half a level's experience for a hero of the bounty's level, a quarter above level 25.
 for (const { list } of Object.values(BOUNTIES)) for (const q of list) {
   q.gold ??= 2000 + 100 * Math.round(0.04 * q.level ** 2) * 5;

@@ -2,7 +2,7 @@
 
 import { CLASSES, SKILLS, STATS } from '../rules/classes.js';
 import { FIRST_LEVEL, rollStats } from '../rules/hero.js';
-import { LEVELS, levelAt } from '../rules/places.js';
+import { placeTitle, levelAt } from '../rules/places.js';
 import { el, icon, sprite } from './dom.js';
 
 export function createTitle(root, art, { onstart, oncontinue, ondelete }) {
@@ -50,7 +50,7 @@ export function createTitle(root, art, { onstart, oncontinue, ondelete }) {
         el('button', { class: 'action delete', onclick: () => { doomed = null; heroes = ondelete(id); making = !heroes.length; draw(); } }, 'Delete')));
     return el('li', {},
       el('button', { class: 'play', onclick: () => { hide(); oncontinue(save); } }, sprite(art, k.sprites[h.body], 1),
-        el('span', {}, el('strong', {}, h.name), el('small', {}, `Level ${h.level} ${k.name.toLowerCase()}, ${LEVELS[levelAt(save.pos.x, save.pos.y)].name}`))),
+        el('span', {}, el('strong', {}, h.name), el('small', {}, `Level ${h.level} ${k.name.toLowerCase()}, ${placeTitle(levelAt(save.pos.x, save.pos.y))}`))),
       el('button', { class: 'forget', 'aria-label': `Delete ${h.name}`, onclick: () => { doomed = id; draw(); } }, '×'));
   }
   function show(list, wait = false) {

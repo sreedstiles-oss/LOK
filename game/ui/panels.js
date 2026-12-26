@@ -3,11 +3,11 @@
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
-import { beaten, hardLevel, lordOf, lordsOf } from '../rules/hard.js';
+import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
 import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
-import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, levelAt } from '../rules/places.js';
+import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
 import { currentQuest, finishQuest, free, landOf, questReady, setHard, takeQuest, travel, useItem } from '../rules/sim.js';
 import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
@@ -372,8 +372,8 @@ export function createPanels(root, art, maps, hooks) {
     else now = [el('h3', {}, q.title), el('p', { class: near ? 'speech' : '' }, q.ask), el('p', { class: 'reward' }, `${q.where}. ${q.count > 1 ? `${game.quest.count} of ${q.count} so far.` : ''}`)];
     // What is still open in the other lands.
     const others = near ? [] : Object.entries(BOUNTIES).filter(([land]) => land !== landOf(game) && game.quests[land].taken)
-      .map(([land, { name, list }]) => { const { index, count } = game.quests[land], o = list[index]; return el('p', { class: 'dim' }, `In ${name}: ${o.title}${count >= o.count ? ', done' : o.count > 1 ? `, ${count} of ${o.count}` : ''}.`); });
-    return { title: near ? giver : `Bounties in ${here.name}`, body: [now, past > 0 && el('p', { class: 'dim' }, `${past} of ${here.list.length} bounties done in ${here.name}. ${hero.name} is getting a name.`), others, hardWay(landOf(game))] };
+      .map(([land, { list }]) => { const { index, count } = game.quests[land], o = list[index]; return el('p', { class: 'dim' }, `${landTitle(land)}. ${o.title}${count >= o.count ? ', done' : o.count > 1 ? `, ${count} of ${o.count}` : ''}.`); });
+    return { title: near ? giver : `Bounties in ${landTitle(landOf(game))}`, body: [now, past > 0 && el('p', { class: 'dim' }, `${past} of ${here.list.length} bounties done in ${here.name}. ${hero.name} is getting a name.`), others, hardWay(landOf(game))] };
   }
 
   // ---- hard mode ----
@@ -381,39 +381,41 @@ export function createPanels(root, art, maps, hooks) {
   const nameOf = (kind) => MONSTERS[kind].name.replace(/^./, (c) => c.toUpperCase());
   // The way to the panel below, wherever there is something to choose there.
   const hardWay = (land) => Object.keys(BOUNTIES).some((l) => beaten(game, l)) && el('div', { class: 'actions' },
-    button(game.hard[land] ? `Hard mode: on in ${BOUNTIES[land].name}` : 'Hard mode', () => show('hard'), { class: 'action hardway' }));
+    button(game.hard[land] ? `Hard mode: on in ${landTitle(land)}` : 'Hard mode', () => show('hard'), { class: 'action hardway' }));
   function hard() {
     const lands = Object.entries(BOUNTIES), open = lands.filter(([id]) => beaten(game, id)), shut = lands.filter(([id]) => !beaten(game, id));
     return { title: 'Hard mode', body: [
       el('p', {}, 'A land you’ve beaten can be made harder, and back again. Its creatures rise to your level, its lords grow past it and fight with one move more, and each leaves a tempering potion and something dire: better than any other gear, and fit for ten potions instead of five.'),
-      open.map(([id, { name }]) => {
-        const on = !!game.hard[id], lords = lordsOf[id], done = lords.filter((k) => game.hardSlain.has(k));
+      open.map(([id]) => {
+        const name = landTitle(id), on = !!game.hard[id], lords = lordsOf[id], done = lords.filter((k) => game.hardSlain.has(k));
         return el('section', { class: on ? 'land on' : 'land' },
           el('div', { class: 'head' }, el('h3', {}, name),
             button(on ? 'On' : 'Off', () => { const problem = setHard(game, id, !on); if (problem) hooks.toast(problem); else hooks.sound(on ? 'pick' : 'roar'); redo(); }, { class: 'action switch', role: 'switch', 'aria-checked': String(on), 'aria-label': `Hard mode in ${name}` })),
           el('p', { class: 'dim' }, `${nameOf(lordOf(id))} ${on ? 'is' : 'would be'} level ${hardLevel(lordOf(id), id, game.hero.level)}. ${done.length} of ${lords.length} lords beaten on Hard.`),
           el('p', { class: 'lords' }, lords.map((k) => el('span', { class: game.hardSlain.has(k) ? 'done' : '' }, `${game.hardSlain.has(k) ? '✓ ' : ''}${nameOf(k)}`))));
       }),
-      shut.length > 0 && el('p', { class: 'dim' }, `Not beaten yet: ${shut.map(([id, { name }]) => `${name} (${nameOf(lordOf(id))})`).join(', ')}.`)] };
+      shut.length > 0 && el('p', { class: 'dim' }, `Not beaten yet: ${shut.map(([id]) => `${landTitle(id)} (${nameOf(lordOf(id))})`).join(', ')}.`)] };
   }
 
   function groups(here, ways) {
-    const made = ways.find((p) => p.id === here.to), out = made ? [['This ring was made for', [made]]] : [];
     const landOfRing = (p) => p.land ?? 'kesmai', own = landOfRing(here);
+    const made = ways.find((p) => p.id === here.to), out = made ? [[`This ring was made for ${landTitle(landOfRing(made))}`, [made]]] : [];
     // From town to town first: on a phone the rest is a long way down.
     const towns = ways.filter((p) => p !== made && landOfRing(p) !== own && (p.town || p.id === 'town'));
-    if (towns.length) out.push(['Other lands', towns]);
-    for (const land of [own, ...Object.keys(BOUNTIES).filter((l) => l !== own)]) {
+    towns.sort((a, b) => byAct(landOfRing(a), landOfRing(b)));
+    if (towns.length) out.push(['The other acts', towns.map((p) => ({ ...p, name: landTitle(landOfRing(p)), act: true }))]);
+    for (const land of [own, ...Object.keys(BOUNTIES).filter((l) => l !== own).sort(byAct)]) {
       const list = ways.filter((p) => p !== made && !towns.includes(p) && landOfRing(p) === land);
-      if (list.length) out.push([BOUNTIES[land].name, list]);
+      if (list.length) out.push([`${landTitle(land)}${land === own ? ', where you are' : ''}`, list]);
     }
     return out;
   }
   function portal(here) {
-    const about = ({ id, town, at: [x, y] }) => {
+    const about = ({ id, town, act, at: [x, y] }) => {
+      if (act) return `${landLevels(game, landAt(x, y))}${game.hard[landAt(x, y)] ? ' on Hard' : ''}. You arrive in town, where it’s safe`;
       if (id === 'town') return 'Safe';
       if (id === 'under') return 'The underworld. Safe in the temple, monsters of level 8 to 12 outside it';
-      if (id === 'grave') return 'Kesmai, in the wild east of the island';
+      if (id === 'grave') return 'In the wild east of the island';
       const beyond = !!LEVELS[levelAt(x, y)].land;
       // A town with no creatures of its own speaks for the level right below it.
       const level = beyond && town ? SPAWNS.map((s) => levelAt(s.box[0], s.box[1])).find((l) => LEVELS[l].land === LEVELS[levelAt(x, y)].land) : levelAt(x, y);
@@ -480,13 +482,13 @@ export function createPanels(root, art, maps, hooks) {
     }).filter((id) => id !== 'inn' || here === 'inn');
     const landOfLevel = (id) => LEVELS[id].land ?? 'kesmai';
     if (!been.includes(shown) || !box.classList.contains('map')) shown = here;
-    const lands = [...new Set(been.map(landOfLevel))], levels = been.filter((id) => landOfLevel(id) === landOfLevel(shown));
+    const lands = [...new Set(been.map(landOfLevel))].sort(byAct), levels = been.filter((id) => landOfLevel(id) === landOfLevel(shown));
     const tabs = (ids, name, on, pick) => ids.length > 1 && el('div', { class: 'tabs' }, ids.map((id) => el('button', { class: on(id) ? 'on' : '', 'aria-pressed': String(on(id)), onclick: () => { shown = pick(id); redo(); } }, name(id))));
     const canvas = el('canvas', { class: 'atlas', 'aria-label': `Map of ${LEVELS[shown].name.toLowerCase()}` });
     canvas.width = LEVELS[shown].x1 - LEVELS[shown].x0 < 100 ? 1000 : 1450;
     maps.large(canvas, game, shown);
     return { title: LEVELS[shown].name, wide: true, body: [
-      tabs(lands, (id) => BOUNTIES[id].name, (id) => id === landOfLevel(shown), (id) => (landOfLevel(here) === id ? here : been.find((l) => landOfLevel(l) === id))),
+      tabs(lands, landTitle, (id) => id === landOfLevel(shown), (id) => (landOfLevel(here) === id ? here : been.find((l) => landOfLevel(l) === id))),
       tabs(levels, (id) => LEVELS[id].name, (id) => id === shown, (id) => id),
       el('div', { class: shown === 'island' ? 'sheet long' : 'sheet' }, canvas),
       el('p', { class: 'dim' }, 'White dots are stairs, blue is you, yellow is your bounty.')] };
@@ -523,7 +525,7 @@ export function createPanels(root, art, maps, hooks) {
     return { title: 'Daisy is dead', body: [
       el('div', { class: 'portrait' }, sprite(art, 28, 3)),
       el('p', {}, `${game.hero.name} came out of the great hall alive, ${h ? `${h} ${h === 1 ? 'hour' : 'hours'} and ` : ''}${m} minutes after setting out. No one else ever has.`),
-      el('p', {}, 'Her treasure is on the floor behind you, with an agate gem in it. Harriette, in the far north-east, will teach a knight something for that. And there are other lands now: the ring in the town square leads there. Or stay: Kesmai can now be played on Hard, from Bounties or the ring.'),
+      el('p', {}, 'Her treasure is on the floor behind you, with an agate gem in it. Harriette, in the far north-east, will teach a knight something for that. That was Act 1. Act 2 is Leng, for levels 9 to 19, and the ring in the town square leads there. Or stay: Kesmai can now be played on Hard, from Bounties or the ring.'),
       el('div', { class: 'actions' }, button('Pick up the treasure', close, { class: 'action main' }))] };
   }
 

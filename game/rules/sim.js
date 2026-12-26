@@ -1,6 +1,6 @@
 // The game, advanced by real time instead of rounds.
 
-import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, levelAt } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, landTitle, levelAt, nextLand } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
@@ -359,11 +359,11 @@ function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
     const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
     game.slain.add(kind);
-    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${BOUNTIES[land].name} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.` });
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}.` : ''}` });
     if (m?.hard && !game.hardSlain.has(kind)) {
       game.hardSlain.add(kind);
       const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;
-      game.events.push({ type: 'toast', text: n === lords.length ? `Every lord of ${BOUNTIES[land].name} has fallen on Hard.` : `${n} of ${lords.length} lords of ${BOUNTIES[land].name} beaten on Hard.` });
+      game.events.push({ type: 'toast', text: n === lords.length ? `Every lord of ${landTitle(land)} has fallen on Hard.` : `${n} of ${lords.length} lords of ${landTitle(land)} beaten on Hard.` });
     }
   }
   for (const land of Object.keys(BOUNTIES)) {
