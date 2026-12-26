@@ -47,14 +47,19 @@ export function unhide(hero) {
   if (hide) hero.cooldowns[hide.id] = hide.cooldown;
 }
 
-// Damage from one weapon blow. `power` multiplies it.
-export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
+// The first blow out of the shadows never misses, and what it does goes by the
+// weapon. ESTIMATE: all of it. `stun` is in seconds, and less for bosses.
+const AMBUSH = { dagger: { power: 4 }, mace: { power: 3, stun: 2.5 } };
+const CRITICAL = { odds: 0.06, power: 1.8, reload: 0.25 };
+
+// Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
+export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false) {
   const { hero, rng } = game;
   const kind = kindOf(m);
-  let sure = false;
-  if (hero.status.hidden) {
+  const ambush = hero.status.hidden && (AMBUSH[w.skill] ?? { power: 3 });
+  if (ambush) {
     unhide(hero);
-    power *= 3;
+    power *= ambush.power;
     sure = true;
   }
   if (w !== hero.thrown) game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
@@ -74,12 +79,16 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon) {
     if (!(m.told > game.time)) { m.told = game.time + 8; say(game, `Your ${w.name.toLowerCase()} barely bites. ${NEEDS[kind.needs]}`, 'bad'); }
   }
   if (w.bane === m.kind) damage *= 1.5;
-  const big = rng() < 0.06;
-  if (big) damage *= 1.8;
+  const c = classOf(hero), lucky = !ambush && rng() < (c.crit ?? CRITICAL.odds), big = ambush || lucky;
+  if (lucky) damage *= CRITICAL.power;
+  // The next shot is ready at once.
+  if (big && c.reloads && w.skill === 'bow') game.swing = Math.min(game.swing, CRITICAL.reload);
   if (hero.status.venom) m.poison = { dps: 1 + hero.level * 0.8, left: 6 };
   sound(game, w.range > 1 && w !== hero.thrown ? 'arrow' : w.blunt ? 'thud' : 'hit');
   learn(game, w.skill, 1, kind.level);
+  if (big) float(game, m, 'critical', 'big');
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
+  if (ambush?.stun && alive(m)) { stun(game, m, ambush.stun); float(game, m, 'stunned', 'spell'); }
   if (hero.flame && alive(m) && !kind.fireproof && rng() * 100 < hero.flame) {
     // ESTIMATE: as much as a good blow at the hero's level.
     sound(game, 'fire');
@@ -339,18 +348,18 @@ export function armourShare(hero, level) {
   return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
 }
 
-// Whether the hero turns a blow aside: a quarter of those struck up close, for a
-// thief, and all that are aimed at one who is set to riposte. Whoever is next to
+// Whether the hero turns a blow aside: some of those struck up close, for a
+// thief, by the weapon in the main hand, and all that are aimed at one who is set to riposte. Whoever is next to
 // the hero gets a blow back at once.
 function parries(game, m) {
   const { hero, me, rng } = game;
   const beside = distance(m.to, me.to) <= 1;
   if (me.stun > 0) return false;
-  if (!hero.status.riposte && !(beside && hero.weapon.range <= 1 && rng() < (classOf(hero).parry ?? 0))) return false;
+  if (!hero.status.riposte && !(beside && rng() < (classOf(hero).parry?.[hero.weapon.skill] ?? 0))) return false;
   float(game, me, 'parried', 'heal');
   sound(game, 'miss');
   // A blow back would give away a hero who is hidden.
-  if (beside && alive(m) && !hero.status.hidden) heroStrike(game, m);
+  if (beside && alive(m) && !hero.status.hidden) heroStrike(game, m, 1, hero.weapon, true);
   return true;
 }
 

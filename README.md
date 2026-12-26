@@ -162,10 +162,14 @@ A thief goes unseen with Hide in shadows until they strike, as in the original,
 where it had no time limit. New here: it works anywhere, not only beside a wall, and
 hides them from those next to them too. Foes search where they last saw the thief, and
 after six seconds go home and heal. Meanwhile the thief's wounds close and running is
-free. The next blow does triple damage, and only then does the cooldown begin. Also new:
-a thief parries a quarter of the blows struck up close and answers each, and Riposte
-does so with everything aimed at them for three seconds. Marked ground hurts all the
-same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js` and the
+free. The next blow is a sure critical, and only then does the cooldown begin: a dagger does
+four times its damage, a mace three times and stuns, anything else three times. Also new:
+a thief parries a third of the blows struck up close with a dagger or a mace, a quarter
+with a sword, a staff or bare hands, none with a bow, and answers each with a blow that
+can't miss. Thieves land criticals more often than others (15%), and one from a bow or a
+crossbow reloads it at once. Riposte
+parries everything aimed at them for three seconds. Marked ground hurts all the
+same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js`, `AMBUSH` and `CRITICAL` in `combat.js`, and the
 thief's entry in `classes.js`.
 
 Fighters and knights can brace (new): for one second they take 60% less damage

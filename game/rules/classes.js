@@ -53,12 +53,12 @@ export const CLASSES = {
     ],
   },
   thief: {
-    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true, parry: 0.25,
+    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true, parry: { dagger: 0.35, mace: 0.35, sword: 0.25, staff: 0.25, hand: 0.25 }, crit: 0.15, reloads: true,
     gate: 'magic', magicStat: 'int', start: { dagger: 3, magic: 2 }, gear: ['dagger', 'leather'],
-    text: 'Goes unseen, heals in the shadows, and strikes out of them. Turns a quarter of all blows aside and answers them. Notices secret doors.',
+    text: 'Goes unseen, heals in the shadows, and strikes out of them. With a dagger or a mace, turns a third of all blows aside and hits back. With a bow, a critical hit reloads at once. Notices secret doors.',
     abilities: [
       A('hide', 'Hide in shadows', 'hide', 1, 3, 10, 'buff', { status: 'hidden', time: 3600, after: true,
-        text: 'You go unseen until you strike. Your wounds close, running costs nothing, and your first blow does triple damage. Foes search for 6 seconds, then give up.' }),
+        text: 'You go unseen until you strike. Your wounds close, running costs nothing, and your first blow is a sure critical: a dagger does four times its damage, a mace three times and stuns, a bow three times and reloads at once. Foes search for 6 seconds, then give up.' }),
       A('riposte', 'Riposte', 'riposte', 2, 5, 14, 'buff', { status: 'riposte', time: 3, text: 'For 3 seconds you turn aside every blow, arrow and bolt, and strike back at whoever is next to you. Marked ground still hurts.' }),
       A('secrets', 'Find secret doors', 'secrets', 3, 4, 3, 'reveal', { range: 7, text: 'Opens every secret door within 7 squares.' }),
       A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison and breaks nets.' }),

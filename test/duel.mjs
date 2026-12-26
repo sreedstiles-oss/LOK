@@ -29,6 +29,7 @@ const KITS = [
 ];
 const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe' };
 const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale' };
+const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow'] };
 const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff'] };
 
 export function dressed(cls, level, needs) {
@@ -37,9 +38,11 @@ export function dressed(cls, level, needs) {
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
   if (cls === 'knight') hero.cls = 'knight';
   const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
+  if (cls === 'thief' && process.env.WITH) hero.skills[process.env.WITH] = { level: level + 1, xp: 0 };
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
-  const arm = needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
+  // WITH=mace or WITH=bow gives a thief that instead of a dagger.
+  const arm = cls === 'thief' && process.env.WITH ? (needs === 'silver' && process.env.WITH === 'mace' ? 'silvermace' : THIEF[process.env.WITH][tier]) : needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
   for (const base of [arm, ...kit]) {
     if ((caster || cls === 'thief') && /shield/.test(base)) continue;
     addToBag(hero, { ...make((caster ? CLOTH[base] : cls === 'thief' && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));

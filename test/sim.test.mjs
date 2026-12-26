@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
+import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
+import { BRACED, NET, SHOVE, heroStrike, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -886,9 +886,11 @@ test('riposte turns every blow and arrow aside and answers those who are near', 
   assert.ok(hero.hp < hero.maxHp, 'not while stunned');
 });
 
-test('a thief parries about a quarter of the blows struck up close, and nobody else does', () => {
-  for (const [cls, low, high] of [['thief', 0.2, 0.3], ['fighter', 0, 0]]) {
+test('a thief parries by the weapon in hand, and nobody else does', () => {
+  for (const [cls, arm, low, high] of [['thief', 'dagger', 0.3, 0.4], ['thief', 'mace', 0.3, 0.4], ['thief', 'longsword', 0.2, 0.3], ['thief', 'crossbow', 0, 0], ['fighter', 'mace', 0, 0]]) {
     const { game, hero } = setup(OPEN, [10, 7], cls);
+    hero.gear.weapon = make(arm);
+    refresh(hero);
     const m = spawn(game, 'orc', { x: 11, y: 7 });
     let parried = 0;
     for (let i = 0; i < 2000; i++) {
@@ -898,6 +900,46 @@ test('a thief parries about a quarter of the blows struck up close, and nobody e
       monsterStrike(game, m);
       if (game.events.some((e) => e.text === 'parried')) parried++;
     }
-    assert.ok(parried / 2000 >= low && parried / 2000 <= high, `${cls} ${parried}`);
+    assert.ok(parried / 2000 >= low && parried / 2000 <= high, `${cls} ${arm} ${parried}`);
+  }
+});
+
+test('the first blow from hiding never misses, and goes by the weapon', () => {
+  for (const [arm, stunned, times] of [['dagger', false, 4], ['mace', true, 3], ['crossbow', false, 3]]) {
+    let total = 0, plain = 0;
+    for (let i = 0; i < 300; i++) {
+      const { game, hero } = setup(['....'], [0, 0], 'thief');
+      hero.gear.weapon = make(arm);
+      refresh(hero);
+      const m = spawn(game, 'orc', { x: 1, y: 0 });
+      Object.assign(m, { hp: 9999, maxHp: 9999 });
+      game.rng = rngFrom(i);
+      hero.status.hidden = 60;
+      game.swing = 1.6;
+      assert.ok(heroStrike(game, m));
+      total += 9999 - m.hp;
+      assert.equal(m.stun > 0, stunned);
+      assert.equal(game.swing < 0.5, arm === 'crossbow', 'a critical reloads a bow, and only a bow');
+      const d = weaponDamage(hero);
+      plain += (d.min + d.max) / 2;
+    }
+    assert.ok(Math.abs(total / plain - times) < 0.3, `${arm} ${total / plain}`);
+  }
+});
+
+test('a critical reloads a thief’s crossbow at once, and nobody else’s', () => {
+  for (const [cls, odds] of [['thief', 0.15], ['fighter', 0]]) {
+    const { game, hero } = setup(['........'], [0, 0], cls);
+    hero.gear.weapon = make('crossbow');
+    refresh(hero);
+    const m = spawn(game, 'orc', { x: 5, y: 0 });
+    let hits = 0, quick = 0;
+    for (let i = 0; i < 3000; i++) {
+      Object.assign(m, { hp: 9999, maxHp: 9999 });
+      game.swing = 1.6;
+      if (heroStrike(game, m)) hits++;
+      if (game.swing < 0.5) quick++;
+    }
+    assert.ok(Math.abs(quick / hits - odds) < 0.03, `${cls} ${quick / hits}`);
   }
 });
