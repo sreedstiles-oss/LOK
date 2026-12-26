@@ -2,7 +2,7 @@
 
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS } from '../rules/classes.js';
-import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
+import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
 import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
@@ -71,7 +71,8 @@ export function createPanels(root, art, maps, hooks) {
       line(`Uses ${SKILLS[b.skill].toLowerCase()} (yours is ${skillLevel(game.hero, b.skill)})`);
       if (b.range) line(`Reaches ${b.range} squares`);
       if (b.twoHanded) line('Needs both hands');
-      if (canHold(game.hero, item)) line('Held in the offhand, you throw it at whoever your other weapon can’t reach');
+      if (canHold(game.hero, item) && !b.offhand) line('Held in the offhand, it parries and strikes back');
+      if (canHold(game.hero, item) && b.offhand) line('Held in the offhand, you throw it at whoever your other weapon can’t reach');
       if (b.glow || item.plus >= 3) line('Glows blue: bites what common steel can’t');
     if (b.silver) line('Silver: hurts the undead more');
     }
@@ -444,7 +445,7 @@ export function createPanels(root, art, maps, hooks) {
 
   function person() {
     const { hero } = game;
-    const c = classOf(hero), d = weaponDamage(hero), t = hero.thrown && weaponDamage(hero, hero.thrown), gate = gateOf(hero);
+    const c = classOf(hero), d = weaponDamage(hero), guard = guardOf(hero), t = hero.thrown && weaponDamage(hero, hero.thrown), gate = gateOf(hero);
     const cell = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
     return { title: hero.name, wide: true, body: el('div', { class: 'split even' },
       el('div', {},
@@ -454,6 +455,7 @@ export function createPanels(root, art, maps, hooks) {
           cell('Damage', `${Math.round(d.min)} to ${Math.round(d.max)}`), cell('Blow every', `${hero.weapon.interval} s`),
           t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
+          c.parries && cell(guard.counter ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
           c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
       el('div', {},
         el('h3', {}, 'Skills'),

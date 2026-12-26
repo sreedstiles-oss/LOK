@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
+import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
+import { BRACED, NET, SHOVE, heroStrike, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -886,18 +886,109 @@ test('riposte turns every blow and arrow aside and answers those who are near', 
   assert.ok(hero.hp < hero.maxHp, 'not while stunned');
 });
 
-test('a thief parries about a quarter of the blows struck up close, and nobody else does', () => {
-  for (const [cls, low, high] of [['thief', 0.2, 0.3], ['fighter', 0, 0]]) {
+test('a thief parries by what the hands hold, and strikes back with a dagger or a mace', () => {
+  // main hand, offhand, odds up close, odds from afar, whether it strikes back
+  for (const [cls, main, off, odds, far, answers] of [
+    ['thief', 'dagger', null, 0.35, 0, true], ['thief', 'mace', null, 0.35, 0, true], ['thief', 'longsword', 'dagger', 0.35, 0, true],
+    ['thief', 'dagger', 'dagger', 0.45, 0, true], ['thief', 'returnaxe', null, 0.35, 0.35, false], ['thief', 'longsword', 'returnhammer', 0.35, 0.35, false],
+    ['thief', 'dagger', 'returnhammer', 0.35, 0.35, true], ['thief', 'longsword', null, 0.25, 0, false], ['thief', 'crossbow', null, 0, 0, false], ['fighter', 'mace', null, 0, 0, false]]) {
     const { game, hero } = setup(OPEN, [10, 7], cls);
-    const m = spawn(game, 'orc', { x: 11, y: 7 });
-    let parried = 0;
-    for (let i = 0; i < 2000; i++) {
-      Object.assign(hero, { hp: hero.maxHp });
-      Object.assign(m, { hp: 9999, maxHp: 9999 });
-      game.events.length = 0;
-      monsterStrike(game, m);
-      if (game.events.some((e) => e.text === 'parried')) parried++;
+    hero.gear.weapon = make(main);
+    if (off) { addToBag(hero, make(off)); assert.equal(equip(hero, hero.bag.at(-1), 'shield'), null); }
+    refresh(hero);
+    for (const [x, want] of [[11, odds], [16, far]]) {
+      const m = spawn(game, 'orc', { x, y: 7 });
+      let turned = 0, answered = 0;
+      for (let i = 0; i < 2000; i++) {
+        hero.hp = hero.maxHp;
+        Object.assign(m, { hp: 9999, maxHp: 9999 });
+        game.events.length = 0;
+        game.shots = [];
+        monsterStrike(game, m);
+        for (const s of game.shots) s.land();
+        if (game.events.some((e) => ['parried', 'blocked', 'dodged'].includes(e.text))) turned++;
+        if (m.hp < 9999) answered++;
+      }
+      assert.ok(Math.abs(turned / 2000 - want) < 0.04, `${cls} ${main} ${off} ${x} ${turned}`);
+      assert.equal(answered, answers && x === 11 ? turned : 0, `${cls} ${main} ${off}`);
     }
-    assert.ok(parried / 2000 >= low && parried / 2000 <= high, `${cls} ${parried}`);
   }
+  const { hero } = setup(OPEN, [10, 7]);
+  addToBag(hero, make('dagger'));
+  assert.notEqual(equip(hero, hero.bag.at(-1), 'shield'), null, 'only thieves hold a dagger there');
+});
+
+test('the first blow from hiding never misses, and goes by the weapon', () => {
+  for (const [arm, stunned, times] of [['dagger', false, 4], ['mace', true, 3], ['crossbow', false, 3]]) {
+    let total = 0, plain = 0;
+    for (let i = 0; i < 300; i++) {
+      const { game, hero } = setup(['....'], [0, 0], 'thief');
+      hero.gear.weapon = make(arm);
+      refresh(hero);
+      const m = spawn(game, 'orc', { x: 1, y: 0 });
+      Object.assign(m, { hp: 9999, maxHp: 9999 });
+      game.rng = rngFrom(i);
+      hero.status.hidden = 60;
+      game.swing = 1.6;
+      assert.ok(heroStrike(game, m));
+      total += 9999 - m.hp;
+      assert.equal(m.stun > 0, stunned);
+      assert.equal(game.swing < 0.5, arm === 'crossbow', 'a critical reloads a bow, and only a bow');
+      const d = weaponDamage(hero);
+      plain += (d.min + d.max) / 2;
+    }
+    assert.ok(Math.abs(total / plain - times) < 0.3, `${arm} ${total / plain}`);
+  }
+});
+
+test('a critical reloads a thief’s crossbow at once, and nobody else’s', () => {
+  for (const [cls, odds] of [['thief', 0.15], ['fighter', 0]]) {
+    const { game, hero } = setup(['........'], [0, 0], cls);
+    hero.gear.weapon = make('crossbow');
+    refresh(hero);
+    const m = spawn(game, 'orc', { x: 5, y: 0 });
+    let hits = 0, quick = 0;
+    for (let i = 0; i < 3000; i++) {
+      Object.assign(m, { hp: 9999, maxHp: 9999 });
+      game.swing = 1.6;
+      if (heroStrike(game, m)) hits++;
+      if (game.swing < 0.5) quick++;
+    }
+    assert.ok(Math.abs(quick / hits - odds) < 0.03, `${cls} ${quick / hits}`);
+  }
+});
+
+test('a coated weapon poisons six hits: arrows slow, daggers build it up, the undead don’t mind', () => {
+  const coated = (arm, kind) => {
+    const { game, hero } = setup(OPEN, [10, 7], 'thief');
+    hero.gear.weapon = make(arm);
+    hero.skills.magic.level = 4;
+    refresh(hero);
+    hero.mp = 99;
+    use(game, ability('thief', 'venom'));
+    assert.equal(hero.coats, 6);
+    const m = spawn(game, kind, { x: 11, y: 7 }, { hp: 9999, maxHp: 9999 });
+    return { game, hero, m, hit: () => heroStrike(game, m, 1, hero.weapon, true) };
+  };
+  const bow = coated('crossbow', 'orc');
+  bow.hit();
+  assert.ok(bow.m.slowed > 0 && bow.m.poison.doses === 2);
+  bow.game.swing = 99;
+  const { hp } = bow.m;
+  travel(bow.game, { x: 25, y: 7 });
+  bow.m.stun = 9;
+  run(bow.game, 3.9);
+  const ticks = (hp - bow.m.hp) / Math.round(bow.m.poison.dps);
+  assert.equal(ticks, 3);
+  run(bow.game, 0.3);
+  assert.equal((hp - bow.m.hp) / Math.round(2 * (0.5 + bow.hero.level * 0.4)), 4, 'four seconds, four ticks');
+  assert.ok(!bow.m.poison && !bow.m.slowed);
+
+  const knife = coated('dagger', 'orc');
+  for (let n = 1; n <= 6; n++) { knife.hit(); assert.equal(knife.m.poison.doses, Math.min(3, n)); }
+  assert.ok(!knife.m.slowed && !knife.hero.status.venom);
+
+  const bones = coated('dagger', 'skeleton');
+  bones.hit();
+  assert.ok(!bones.m.poison && bones.hero.coats === 6);
 });

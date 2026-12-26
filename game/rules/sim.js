@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, stunHero, throwNet, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, stunHero, throwNet, useAbility, wake } from './combat.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -760,12 +760,13 @@ function monsterTurn(game, m, dt) {
   m.ram = Math.max(0, (m.ram ?? 0) - dt);
   m.shove = Math.max(0, (m.shove ?? 0) - dt);
   m.net = Math.max(0, (m.net ?? rng() * 3) - dt); // so that a pack doesn't throw as one
+  m.slowed = Math.max(0, (m.slowed ?? 0) - dt);
   m.flash = Math.max(0, (m.flash ?? 0) - dt);
   m.lunge = Math.max(0, (m.lunge ?? 0) - dt);
   if (m.poison) {
     m.poison.left -= dt;
     m.poison.tick = (m.poison.tick ?? 0) + dt;
-    if (m.poison.tick >= 1) { m.poison.tick = 0; hurt(game, m, m.poison.dps, 'poison'); }
+    if (m.poison.tick >= 1 - 1e-9) { m.poison.tick -= 1; hurt(game, m, m.poison.dps, 'poison'); }
     if (m.poison?.left <= 0) m.poison = null;
     if (!alive(m)) return;
   }
@@ -791,7 +792,7 @@ function monsterTurn(game, m, dt) {
   }
 
   const can = passable(game, m);
-  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1);
+  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1) * (m.slowed > 0 ? (kind.boss ? VENOM.slowBoss : VENOM.slow) : 1);
   if (m.state !== 'hunt') m.dash = 0;
   // The hero, if the next cell is theirs to be struck in.
   const touching = () => distance(m.to, me.to) === 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y);
