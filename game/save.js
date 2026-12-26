@@ -94,6 +94,7 @@ export function fromSave(area, saved) {
   for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
   if (hero.status?.venom && !hero.coats) delete hero.status.venom; // it once lasted by the clock
   delete hero.status?.enchant; // a knight's spell, once
+  delete hero.status?.feather; // and a thief's
   hero.drakes ??= 0;
   hero.favours ??= [];
   hero.set ??= 1; // there was once a single weapon set

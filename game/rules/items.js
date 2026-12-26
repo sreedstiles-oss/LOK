@@ -162,7 +162,7 @@ export const BASES = {
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
   hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
 
-  antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison and breaks nets.' },
+  antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
   recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
 
   ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },

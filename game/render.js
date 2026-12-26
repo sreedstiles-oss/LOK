@@ -1,7 +1,7 @@
 // Draws the game. It reads the rules' state and never changes it. Effects such
 // as damage numbers live here, fed by the rules' events.
 
-import { alive, kindOf } from './rules/combat.js';
+import { TRAP, alive, kindOf } from './rules/combat.js';
 import { armed, currentQuest, isVisible, questReady, sightOf } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
@@ -85,7 +85,7 @@ export function createRenderer(canvas, area, atlas) {
       add(0.9, { lift: stacked * 14 });
     } else if (e.type === 'corpse') add(5);
     else if (e.type === 'burst') add(0.45);
-    else if (e.type === 'streak') add(0.25);
+    else if (e.type === 'streak' || e.type === 'fan') add(0.25);
     else if (e.type === 'blast') add(0.4);
     else if (e.type === 'swing' && !e.ranged) add(0.16);
     else if (e.type === 'swing') add(0.2, { type: 'streak', look: 'arrow' });
@@ -143,6 +143,7 @@ export function createRenderer(canvas, area, atlas) {
     }
     for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     for (const at of MINES) if (seen(...at) && armed(game, world.key(...at))) drawMine(game, at);
+    if (game.trap && seen(game.trap.x, game.trap.y)) drawTrap(game, game.trap);
     drawZones(game);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -164,7 +165,7 @@ export function createRenderer(canvas, area, atlas) {
 
     // Whoever is between two cells is drawn with the one nearer the viewer.
     const people = new Map();
-    for (const m of [...game.folk, ...game.monsters, me]) {
+    for (const m of [...game.folk, ...game.monsters, ...(game.decoy ? [game.decoy] : []), me]) {
       if (m !== me && !seen(m.to.x, m.to.y)) continue;
       const p = position(m), key = world.key(Math.ceil(p.x), Math.ceil(p.y));
       if (!people.has(key)) people.set(key, []);
@@ -176,7 +177,9 @@ export function createRenderer(canvas, area, atlas) {
         for (const m of people.get(world.key(x, y)) ?? []) drawMover(game, m);
       }
 
-    // Show the hero faintly through whatever is in front.
+    // Show the hero, the decoy and the trap faintly through whatever is in front.
+    if (game.trap && seen(game.trap.x, game.trap.y)) drawTrap(game, game.trap, 0.45);
+    if (game.decoy && seen(game.decoy.to.x, game.decoy.to.y)) drawMover(game, game.decoy, 0.45);
     if (!game.over) drawMover(game, me, 0.45);
 
     if (dark) {
@@ -239,11 +242,13 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (m.lunge > 0) {
       const push = Math.sin((m.lunge / 0.18) * Math.PI) * 9;
-      const d = Math.hypot(game.me.to.x - p.x, game.me.to.y - p.y) || 1;
-      x += ((game.me.to.x - p.x) / d) * push;
-      y += ((game.me.to.y - p.y) / d) * push;
+      const foe = (m.lured && game.decoy) || game.me;
+      const d = Math.hypot(foe.to.x - p.x, foe.to.y - p.y) || 1;
+      x += ((foe.to.x - p.x) / d) * push;
+      y += ((foe.to.y - p.y) / d) * push;
     }
     if (mine && game.over) return;
+    if (m === game.decoy) drawTimer(p, m.left / m.total);
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
@@ -332,6 +337,18 @@ export function createRenderer(canvas, area, atlas) {
     }
   }
 
+  // Under the decoy: which of the two it is, and how long it will stand.
+  function drawTimer(p, share) {
+    const [x, y] = centre(p);
+    ctx.lineWidth = 4;
+    for (const [colour, part] of [['rgba(0,0,0,.6)', 1], [LOOKS.curse[0], share]]) {
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, 27, 13, 0, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
   // A spider's net, in the air or over whoever it caught.
   function drawNet(x, y, r, turn = 0) {
     const spokes = 8, at = (i, far) => [x + Math.cos(turn + (i / spokes) * Math.PI * 2) * far, y + Math.sin(turn + (i / spokes) * Math.PI * 2) * far];
@@ -407,6 +424,29 @@ export function createRenderer(canvas, area, atlas) {
     ctx.beginPath();
     ctx.arc(cx, cy, 5, 0, 7);
     ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // The thief's own trap: pale until it is ready, then ringed.
+  function drawTrap(game, { x, y, age }, alpha = 1) {
+    const [cx, cy] = centre({ x, y }), ready = age >= TRAP.ready;
+    ctx.globalAlpha = alpha * (ready ? 1 : 0.5);
+    if (ready) {
+      ctx.strokeStyle = LOOKS.fire[0];
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 24 + (calm.matches ? 0 : Math.sin(game.time * 5) * 2), 0, 7);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.translate(cx - 18, cy - 18);
+    ctx.scale(36 / 512, 36 / 512);
+    ctx.strokeStyle = '#000';
+    ctx.lineWidth = 50;
+    ctx.stroke(shape('trap'));
+    ctx.fillStyle = '#fff';
+    ctx.fill(shape('trap'));
+    ctx.restore();
     ctx.globalAlpha = 1;
   }
 
@@ -576,6 +616,21 @@ export function createRenderer(canvas, area, atlas) {
       ctx.moveTo(ax + (bx - ax) * t, ay + (by - ay) * t);
       ctx.lineTo(bx, by);
       ctx.stroke();
+    } else if (e.type === 'fan') {
+      // Knives fly out all the way round.
+      const [x, y] = centre(e), far = (0.5 + e.radius * t) * T;
+      ctx.globalAlpha = 1 - t * 0.5;
+      for (const [colour, width] of [['#000', 7], ['#fff', 4]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        for (let n = 0; n < 12; n++) {
+          const dx = Math.cos((n / 6) * Math.PI), dy = Math.sin((n / 6) * Math.PI);
+          ctx.moveTo(x + dx * far, y + dy * far);
+          ctx.lineTo(x + dx * (far + 16), y + dy * (far + 16));
+        }
+        ctx.stroke();
+      }
     } else if (e.type === 'swing') {
       const [ax, ay] = centre(e.from), [bx, by] = centre(e.to);
       const a = Math.atan2(by - ay, bx - ax);

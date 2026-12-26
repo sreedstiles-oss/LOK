@@ -34,6 +34,8 @@ export function createHero({ name, cls, body = 0, stats }) {
     bag: [make('recall', 1)], status: {}, cooldowns: {},
   };
   for (const base of c.gear) hero.gear[BASES[base].slot] = make(base);
+  if (c.off) hero.gear.shield = make(c.off);
+  if (c.spare) hero.spare.weapon = make(c.spare);
   refresh(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
   return hero;
@@ -73,8 +75,8 @@ export function refresh(hero) {
   hero.fireproof = Math.min(75, total.fire);
   hero.deathproof = Math.min(75, total.death);
   hero.flame = total.flame;
-  hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
-  hero.night = Object.values(hero.gear).some((item) => item && info(item).night);
+  hero.feather = !!c.feather || Object.values(hero.gear).some((item) => item && info(item).feather);
+  hero.night = !!c.night || Object.values(hero.gear).some((item) => item && info(item).night);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);
   hero.st = Math.min(hero.st ?? hero.maxSt, hero.maxSt);
