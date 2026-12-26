@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -28,6 +28,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     time: 0, calm: 10, swing: 0, pushing: 0, landed: -1,
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
+    trap: null, // the one a thief has set
     decoy: null, // a thief's likeness, for as long as it stands
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
@@ -459,6 +460,7 @@ export function update(game, dt, input) {
   weather(game, dt);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   for (const m of active) if (alive(m)) monsterTurn(game, m, dt);
+  trap(game, dt);
   for (const f of game.folk) if (f.home) stroll(game, f, dt);
   shots(game, dt);
   zones(game, dt);
@@ -630,9 +632,8 @@ export function climb(game) {
 export const FALL = { damage: 50, stun: 3 };
 function fall(game, { to, floors }) {
   const { hero, me } = game;
-  const soft = hero.feather || hero.status.feather;
   travel(game, b2(to));
-  if (soft) {
+  if (hero.feather) {
     tell(game, 'You drift down, light as a feather.', 'good');
     sound(game, 'miss');
     return;

@@ -162,7 +162,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'decoy', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'brace' && !worthBracing(game)) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
