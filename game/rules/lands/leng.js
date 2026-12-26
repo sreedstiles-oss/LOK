@@ -3,7 +3,7 @@
 //
 // From players' descriptions: the places and how they lie to each other, who
 // lives where, the lairs and what most of their owners carry. New: every map,
-// the bounties, and the teleporter in the town.
+// the bounties, the teleporter in the town, and the Autocrat's seat in the dungeons.
 
 import { plan } from './draw.js';
 
@@ -192,11 +192,13 @@ const deep = plan(64, 46, 20, 'floor', 'rock');
   p.edge('rock');
 }
 
+const DEEP = [['lich', 2, 1, 1], ['bonesoldier', 3, 2, 4], ['lengspectre', 2, 1, 2], ['guildwraith', 2, 1, 2], ['stunbull', 1, 1, 1], ['greatwyrm', 0.7, 1, 1]];
 const FEED = [['hyena', 4, 2, 2], ['sandwyrm', 3, 1, 1], ['manticora', 2, 1, 1]];
 
 export default {
   id: 'leng', name: 'Leng', rose: 'Compass Rose (Leng)', home: ['leng', 29, 27], giver: 'queen', call: 'the queen of Leng',
   find: 'The queen of Leng has work for you. Her throne room is in the south-west corner of the town.',
+  lord: 'vlad', // the Autocrat comes after him, for whoever wants more
   over: 'You have done more for Leng than its Autocrat ever did. There is nothing left to ask.',
   levels: {
     leng: {
@@ -243,6 +245,7 @@ export default {
           'When the wind rises on the plains, look at the ground. It darkens where the storm will strike.',
           'Kosh keeps the ledge over the griffins’ cliffs. Daisy was a kitten next to him.',
           'Follow the Amber River up from the cliffs. It starts in the mountains, and so do most of our troubles.',
+          'They speak of an Autocrat in the dungeons under the wilderness, whose word leaves people standing like posts. Look for bracers of the bull, the cat, the bear or the owl. The smith keeps a pair, and they shorten a stun.',
           'The queen’s daughter was taken to the mountains, and shut in behind a door near the standing stones.',
         ] },
       ],
@@ -337,7 +340,8 @@ export default {
     lengdeep: {
       name: 'The dungeons of Leng', dark: true, plan: deep,
       portals: [{ id: 'lenghall', name: 'The first hall of the dungeons', at: [11, 6], hidden: true }],
-      spawns: [{ packs: 27, kinds: [['lich', 2, 1, 1], ['bonesoldier', 3, 2, 4], ['lengspectre', 2, 1, 2], ['guildwraith', 2, 1, 2], ['stunbull', 1, 1, 1], ['greatwyrm', 0.7, 1, 1]] }],
+      spawns: [{ box: [1, 1, 62, 29], packs: 21, kinds: DEEP }, { box: [1, 30, 34, 44], packs: 6, kinds: DEEP }],
+      bosses: [{ kind: 'autocrat', at: [54, 37], guards: ['lich', 2] }],
     },
   },
   links: [
@@ -376,6 +380,9 @@ export default {
     { kind: 'lengdrake', count: 1, level: 18, title: 'The hungry drake', where: 'The cave above the glacier, in the west of the mountain wilderness', at: ['wilds', 8, 6], lair: ['drakecave', 38, 15],
       ask: 'He came from Kesmai, long ago, and he has been eating us since. The drake’s cave is above the little glacier, in the west of the wilderness. His breath is lightning, and it stuns.', done: 'So that is what quiet is like.' },
     { kind: 'vlad', count: 1, level: 19, title: 'Vlad', where: 'The top of the dark tower, in the middle of the dark city', at: ['darkcity', 36, 32], lair: ['tower', 36, 22],
-      ask: 'One is left. In the dark city stands a tower, its door in the south wall. At the top lives Vlad. Some say he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
+      ask: 'In the dark city stands a tower, its door in the south wall. At the top lives Vlad. Some say he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
+    { kind: 'autocrat', count: 1, level: 20, title: 'The name nobody says', where: 'The dungeons of Leng, in the great hall in the south-east. The stair is in the ruin in the south-east of the mountain wilderness', at: ['wilds', 55, 42], lair: ['lengdeep', 54, 37],
+      item: { base: 'dragonbracer', plus: 3, name: 'Queen’s bracer', mods: { stun: 20, con: 3, hp: 30 } },
+      ask: 'I was wrong about Vlad. The orders still come. The Autocrat never lived in that tower. He sits under the mountains, in the oldest dungeons we have, before an altar of skulls in the south-east. When runes close around you, one side stays open. Find it, or you will not move again. I will give you the bracer my guards wear against him.', done: 'Then nobody rules Leng but me. I had not thought about what comes next.' },
   ],
 };

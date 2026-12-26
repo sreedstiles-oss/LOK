@@ -589,7 +589,7 @@ export function caught(game, by) {
 export function stunHero(game, seconds) {
   const { hero, me } = game;
   if (hero.status.brace) return false;
-  me.stun = Math.max(me.stun, seconds * (1 - hero.deathproof / 100));
+  me.stun = Math.max(me.stun, seconds * (1 - hero.stunproof / 100));
   return true;
 }
 

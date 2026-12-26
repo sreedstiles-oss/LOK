@@ -194,6 +194,8 @@ export const MONSTERS = {
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
+  // Bones that get up for the Autocrat.
+  boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
   carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.3, dmg: 0.45, speed: 4.2, tint: ['#5a5a5a', '#5a6cff'] }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
@@ -229,6 +231,9 @@ export const MONSTERS = {
   ] }),
 };
 
+const BRACERS = { choice: [['might', { str: 5, hp: 40 }], ['grace', { dex: 5, hp: 40 }], ['lore', { int: 5, wis: 5, mp: 40 }], ['stone', { con: 5, hp: 40, regen: 2 }]]
+  .map(([of, gives]) => ({ base: 'dragonbracer', plus: 4, name: `Autocrat’s bracer of ${of}`, mods: { stun: 25, ...gives } })) };
+
 // The lords of the other lands. From the original: where each lies, how it
 // fights, what weapon it takes, and most of what it carries.
 Object.assign(MONSTERS, {
@@ -249,6 +254,15 @@ Object.assign(MONSTERS, {
   vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, opens: true, speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the Autocrat', mods: { str: 2, wis: 2, int: 2, hp: 30, regen: 2 } }, { choice: [{ base: 'yasshield', plus: 3 }, { base: 'yasblade', plus: 3 }, { base: 'yasdagger', plus: 3 }, { base: 'yasstaff', plus: 3 }] },
   ] }),
+  // The original's players told of him: the sorcerer over all others in the Guild,
+  // who rules Leng and whose name nobody says. That he sits in its dungeons, how he
+  // fights and what he leaves is new. He stuns, and his bracers are against that.
+  autocrat: M(205, 'Autocrat', 21, { boss: true, size: 1.4, tint: ['#8a8a8a', '#c9a0ff'], hp: 12.5, dmg: 1.85, def: 1, magic: 'lightning', ranged: 8, stuns: 1.2, opens: true, speed: 3, sight: 9,
+    calls: { kind: 'boneguard', count: 3, at: [0.75, 0.4], guarded: 0.5, says: 'The Autocrat lifts a hand, and the bones on the floor get up. While they stand, half of every blow goes through him.' }, loot: [
+      BRACERS, BRACERS,
+      { base: 'ring', name: 'Signet of the Autocrat', mods: { str: 3, dex: 3, int: 3, wis: 3, hp: 40, stun: 10 } },
+      { choice: ['dragonplate', 'dragonrobe', 'wyrmhide', 'dragonshield', 'dragonblade', 'dragondagger', 'dragonmace', 'dragonstaff', 'dragonbow'].map((base) => ({ base, plus: 3 })) },
+    ] }),
 });
 
 Object.assign(MONSTERS, {

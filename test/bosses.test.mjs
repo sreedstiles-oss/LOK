@@ -175,3 +175,18 @@ test('the Rat King’s rats come when he is hurt, and don’t shield him', real,
   assert.ok(game.monsters.some((m) => m.master === boss));
   assert.ok(!boss.guarded);
 });
+
+test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {
+  const stay = (stunproof) => {
+    const { game, boss, hero, run } = stage('autocrat');
+    hero.stunproof = stunproof;
+    begin(game, boss, ['noose']);
+    const open = (r) => { for (let x = -r; x <= r; x++) for (let y = -r; y <= r; y++) if (Math.max(Math.abs(x), Math.abs(y)) === r && !game.zones.some((z) => z.cells.some((c) => c.x === game.me.to.x + x && c.y === game.me.to.y + y))) return true; return false; };
+    assert.ok(open(1) && open(2) && open(3));
+    let stun = 0;
+    run(3, () => { stun = Math.max(stun, game.me.stun); });
+    return stun;
+  };
+  const [bare, braced] = [stay(0), stay(50)];
+  assert.ok(bare > 1 && Math.abs(braced - bare / 2) < 0.05, `${bare} ${braced}`);
+});

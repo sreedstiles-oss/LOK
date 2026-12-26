@@ -238,7 +238,7 @@ export const BOUNTIES = {
     find: 'The sheriff has a bounty for you. The office is behind the gym, east of the town square. Its door is on the north side.',
     over: 'Nothing left on my list. If you want more, take the ring in the square to another land. They have worse things there than we ever did.',
   },
-  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, list: parts.quests[land.id] }])),
+  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
 };
 // ESTIMATE: half a level's experience for a hero of the bounty's level, a quarter above level 25.
 for (const { list } of Object.values(BOUNTIES)) for (const q of list) {

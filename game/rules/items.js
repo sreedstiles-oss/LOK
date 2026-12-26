@@ -192,7 +192,7 @@ export const POTIONS = {
 
 export const MOD_NAMES = {
   str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom',
-  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice', death: '% protection from death magic and stuns',
+  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice', death: '% protection from death magic and stuns', stun: '% stun resistance',
   flame: '% chance that a blow throws a fireball',
 };
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
@@ -230,7 +230,7 @@ export function price(item) {
   const b = info(item);
   // From the original: a +6 strength ring cost 6,000. ESTIMATE: the rest follow its square.
   if (b.power) return Math.round((500 / 3) * pointsOf(item) ** 2);
-  const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : 70), 0);
+  const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : k === 'stun' ? 40 : 70), 0);
   return Math.round((b.price + extra) * (1 + 0.6 * (item.plus ?? 0)));
 }
 // Dik was known for selling at three times what he paid, and here every shop does.
@@ -256,6 +256,7 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
   if (!options.length) return null;
   const [base, b] = pick(rng, options);
   if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : level < 28 ? 2 : 4);
+  if (b.slot === 'wrist' && level >= STEADY.from && rng() < STEADY.odds) return steadyBracer(rng, base, level, luck);
   const item = { base };
   if (!b.needsMods) {
     const plus = Math.min(level > 25 ? 7 : 5, Math.floor(rng() ** 2 * (1 + level / 3) + luck));
@@ -264,6 +265,23 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
   const count = b.needsMods ? 1 + (rng() < 0.15 + luck * 0.3 ? 1 : 0) : rng() < 0.12 + luck * 0.3 ? 1 : 0;
   if (count) item.mods = randomMods(rng, level, count);
   return item;
+}
+
+// ---- bracers against stuns ----
+
+// Reed's idea: bracers that shorten stuns and raise a stat besides. They turn up
+// wherever bracers do, and every armourer keeps two. What they give adds up with
+// a death ring's, to 75% at most (see hero.js). ESTIMATE: all of it.
+export const STEADY = { from: 8, odds: 0.5, stun: { plain: 10, fine: 14, rare: 18, legend: 22 } };
+const BEASTS = { bull: ['str'], cat: ['dex'], bear: ['con'], owl: ['int', 'wis'] };
+
+export function steadyBracer(rng, base, level, luck = 0, beast = pick(rng, Object.keys(BEASTS))) {
+  const grade = rollGrade(rng), rank = Object.keys(ODDS).indexOf(grade), n = 1 + Math.floor(level / 8) + rank;
+  const plus = Math.min(level > 25 ? 7 : 5, Math.floor(rng() ** 2 * (1 + level / 3) + luck));
+  return {
+    base, grade, name: `${BASES[base].name} of the ${beast}`, ...(plus && { plus }),
+    mods: { stun: STEADY.stun[grade], ...Object.fromEntries(BEASTS[beast].map((k) => [k, n])), ...(rank && { hp: rank * 6 }) },
+  };
 }
 
 // ---- rings of one power ----
@@ -282,9 +300,12 @@ export function makeRing(base, grade, tier) {
   const { power } = BASES[base], n = POINTS[grade][tier];
   return { base, grade, mods: { [power]: power === 'death' ? n * DEATH : n } };
 }
-export function randomRing(rng, tier) {
+function rollGrade(rng) {
   let roll = rng();
-  const grade = Object.keys(ODDS).find((g) => (roll -= ODDS[g]) < 0) ?? 'plain';
+  return Object.keys(ODDS).find((g) => (roll -= ODDS[g]) < 0) ?? 'plain';
+}
+export function randomRing(rng, tier) {
+  const grade = rollGrade(rng);
   return makeRing(pick(rng, POWERS), grade, tier);
 }
 
@@ -305,5 +326,12 @@ export function stockFor(kind, level, rng, always = [], deep = false) {
     .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))
     .map(([base]) => ({ base }));
   const special = Array.from({ length: 4 }, () => randomGear(rng, level + 1, { luck: 0.6, only: wanted }));
-  return [...always.map((base) => ({ base })), ...plain, ...special];
+  const steady = [];
+  if (kind === 'armoury' && level >= STEADY.from) {
+    // Of the best make in the shop, and for two different kinds of hero.
+    const best = plain.filter(({ base }) => BASES[base].slot === 'wrist').sort((a, b) => BASES[b.base].level - BASES[a.base].level)[0];
+    const beasts = Object.keys(BEASTS), first = Math.floor(rng() * beasts.length);
+    if (best) for (const n of [first, first + 1 + Math.floor(rng() * (beasts.length - 1))]) steady.push(steadyBracer(rng, best.base, level, 0, beasts[n % beasts.length]));
+  }
+  return [...always.map((base) => ({ base })), ...plain, ...steady, ...special];
 }
