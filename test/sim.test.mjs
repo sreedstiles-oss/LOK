@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, sightOf, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
@@ -472,6 +472,40 @@ test('balm heals a fifth five times, three quarters of a second apart, the elixi
   hero.hp = 1;
   quaff(game, 'elixir');
   assert.equal(hero.hp, 1);
+});
+
+test('Refresh restores a tenth of health and 15% of mana five times, three quarters of a second apart, and takes 30 seconds', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'wizard');
+  const spell = CLASSES.wizard.abilities.find((a) => a.id === 'refresh');
+  Object.assign(hero, { maxHp: 1000, maxMp: 1000, hp: 1000, mp: 1000 });
+  assert.match(useAbility(game, spell), /need/);
+  assert.ok(!hero.cooldowns.refresh);
+  Object.assign(hero, { hp: 100, mp: 0 });
+  game.calm = 0;
+  assert.equal(useAbility(game, spell), null);
+  assert.equal(hero.cooldowns.refresh, 30);
+  const beats = [];
+  for (let t = 0.05; t < 4.8; t += 0.05) {
+    const { hp, mp } = hero;
+    run(game, 0.05);
+    if (hero.hp - hp < 50) continue;
+    beats.push(t);
+    assert.equal(Math.round(hero.hp - hp), 100);
+    assert.ok(hero.mp - mp >= 150 && hero.mp - mp < 153);
+  }
+  assert.deepEqual(beats.map((t) => Math.round(t / 0.75)), [1, 2, 3, 4, 5]);
+  assert.equal(Math.round(hero.hp), 600);
+  assert.ok(!hero.status.refresh);
+  hero.hp = 1;
+  useAbility(game, spell);
+  assert.ok(!hero.status.refresh);
+});
+
+test('a wizard sees further underground without a spell, and nobody else does', () => {
+  for (const cls of Object.keys(CLASSES)) {
+    const { hero } = setup(['.'], [0, 0], cls);
+    assert.equal(sightOf(hero, { dark: true }), cls === 'wizard' ? 11 : 7);
+  }
 });
 
 test('a returning hammer in the offhand is thrown at whoever the sword can’t reach', () => {

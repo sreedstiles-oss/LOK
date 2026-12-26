@@ -223,6 +223,7 @@ export function useAbility(game, ability, target) {
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.kind === 'refresh' && hero.hp >= hero.maxHp && hero.mp >= hero.maxMp) return 'You don’t need it now.';
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
   if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
   if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
@@ -250,6 +251,10 @@ function stun(game, m, seconds) {
 }
 
 const EFFECTS = {
+  refresh(game, a) {
+    game.hero.status[a.status] = a.time; // `clocks` in sim.js does the rest
+    sound(game, 'heal');
+  },
   strike(game, a, m) {
     for (let i = 0; i < (a.hits ?? 1); i++) if (alive(m) && heroStrike(game, m, a.power) && a.stun) stun(game, m, a.stun);
     game.swing = game.hero.weapon.interval;

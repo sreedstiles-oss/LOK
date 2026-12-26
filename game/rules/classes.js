@@ -8,7 +8,8 @@
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
 // left fighters with nothing but blows, and a thief's parry, riposte, decoy and
-// healing in the shadows. A knight is a fighter with one ability
+// healing in the shadows, and the wizard's Refresh, which took the place of Light:
+// wizards always see that far (`night`). A knight is a fighter with one ability
 // more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
@@ -70,12 +71,13 @@ export const CLASSES = {
   },
   wizard: {
     name: 'Wizard', main: 'int', sprites: [37, 38], hp: 36, hpPer: 9, mp: 8, mpPer: 7, pool: 'mana', edge: 0.85,
-    gate: 'magic', magicStat: 'int', start: { staff: 2, magic: 3 }, gear: ['staff', 'robe'],
-    text: 'Fire, ice and force from a distance. Keep out of reach.',
+    gate: 'magic', magicStat: 'int', night: true, start: { staff: 2, magic: 3 }, gear: ['staff', 'robe'],
+    text: 'Fire, ice and force from a distance. Keep out of reach. Sees further underground than others.',
     abilities: [
       A('missile', 'Magic missile', 'missile', 1, 3, 1.1, 'bolt', { power: 1.85, range: 8, look: 'force', text: 'Strikes one foe from a distance.' }),
       A('shield', 'Shield', 'magicshield', 3, 4, 10, 'buff', { status: 'shield', time: 60, text: 'Turns many blows aside for a minute.' }),
-      A('light', 'Light', 'light', 3, 3, 5, 'buff', LIGHT),
+      A('refresh', 'Refresh', 'refresh', 3, 0, 30, 'refresh', { status: 'refresh', time: 3.75, every: 0.75, health: 0.1, mana: 0.15,
+        text: 'Restores 10% of your health and 15% of your mana every ¾ second, five times. Ready again after 30 seconds.' }),
       A('fireball', 'Fireball', 'fireball', 6, 5, 4, 'bolt', { power: 2.4, range: 8, radius: 1, look: 'fire', text: 'Bursts on a foe and burns those around it.' }),
       A('icestorm', 'Ice storm', 'icestorm', 7, 6, 7, 'bolt', { power: 2.2, range: 8, radius: 2, look: 'ice', text: 'Hail on everything within 2 squares of your target.' }),
       A('concussion', 'Concussion', 'concussion', 8, 10, 8, 'bolt', { power: 3.6, range: 8, radius: 1, look: 'force', text: 'A blast that shakes a foe and those beside it.' }),
