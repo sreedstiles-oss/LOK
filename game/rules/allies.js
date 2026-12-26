@@ -1,13 +1,16 @@
-// The summoner's creatures: what they do by themselves, what the summoner can
-// have them do, and how foes go for them.
+// The summoner's spirits: what calls them, what they do by themselves, what kills
+// them, and the spells that they make together.
 //
-// All of it is new: the creatures, their names and what is told of them are the
-// game's own, and every number is an ESTIMATE, tuned with bots.
+// The idea is Reed's: weak spirits with a part each, paid for with health, which
+// give some of it back as a shield when they go, and which are worth most in
+// combination. The names, what is told of them and the spells are the game's
+// own. Every number but the price and the shield is an ESTIMATE, tuned with bots.
 //
-// A creature stays until it is killed or its time is up. It follows the summoner
-// and goes for whoever they are after. Its blows count as magic, so no foe needs
-// silver for them. Marked ground is for the hero to walk out of, and does
-// nothing to creatures. The hero walks right past them, but foes can't.
+// A spirit stays until something kills it, and nearly anything does: each has
+// kinds of damage that end it at one touch. Its blows count as magic, so no foe
+// needs silver for them. Spirits take up no room (Reed's wish):
+// the hero, foes and other spirits walk straight through them. They keep a cell to
+// themselves when there is one, only so that they can be seen.
 
 import { alive, heal, hurt, isVisible, kindOf, learn, near, stun, wake } from './combat.js';
 import { base } from './monsters.js';
@@ -20,23 +23,29 @@ const float = (game, who, text, tone) => game.events.push({ type: 'float', ...po
 const sound = (game, name) => game.events.push({ type: 'sound', name });
 const burst = (game, at, radius, look) => game.events.push({ type: 'burst', x: at.x, y: at.y, radius, look });
 
-// `hp` is a share of the summoner's own health, `takes` what is left of a blow
-// that lands, `power` multiplies the summoner's magic power, and `draws` is how
-// many squares nearer it seems to a foe who is choosing whom to go for. `back`
-// is how long it takes to call one again that was killed.
+// `hp` is a share of the summoner's own health, `takes` what is left of a kind of
+// damage, `fears` the kinds that end it at once, `power` multiplies the
+// summoner's magic power, and `draws` is how many squares nearer it seems to a
+// foe who is choosing whom to go for. Kinds of damage: `blow` for whatever comes
+// from up close and `steel` for ground that shakes, or else the look of the shot
+// or the marked ground.
 export const CREATURES = {
-  hound: { name: 'cinder hound', sprite: 2011, hp: 0.9, takes: 0.7, power: 0.6, interval: 1, speed: 5.2, draws: 0.5, back: 12 },
-  stoneback: { name: 'stoneback', sprite: 2012, hp: 1.8, takes: 0.55, power: 0.5, interval: 1.8, speed: 3.6, draws: 2.5, back: 20 },
-  moth: { name: 'lantern moth', sprite: 2013, hp: 0.6, takes: 0.7, power: 0.45, interval: 1.4, speed: 4.6, range: 6, draws: -2, back: 16, aloft: true },
-  hill: { name: 'Old Hill', sprite: 2014, hp: 4, takes: 0.4, power: 1.1, interval: 2.2, speed: 2.8, draws: 4, back: 60, size: 1.5, quake: { radius: 2, hold: 0.6 } },
+  cairn: { name: 'Cairn', role: 'tank', sprite: 2011, hp: 0.25, takes: { blow: 0.5, arrow: 0.35, steel: 0.7 }, fears: ['ice', 'lightning'], power: 0.25, interval: 1.6, speed: 4, draws: 3 },
+  bramble: { name: 'Bramble', role: 'range', sprite: 2012, hp: 0.16, takes: {}, fears: ['fire'], power: 0.36, interval: 1.2, speed: 4.4, range: 6, draws: -1, look: 'thorn' },
+  wisp: { name: 'Wisp', role: 'magic', sprite: 2013, hp: 0.12, takes: {}, fears: ['arrow', 'force'], power: 0.5, interval: 2, speed: 5, range: 6, draws: -1, look: 'spirit', splash: 1, aloft: true },
+  bell: { name: 'Bell', role: 'buff', sprite: 2014, hp: 0.14, takes: {}, fears: ['blow', 'curse'], speed: 4.4, draws: -2, aloft: true },
 };
-const FAR = 10; // further from the summoner than this, a creature comes back at once
-const WATCH = 8; // how near a foe has to come before the creatures go for it by themselves
-const GOAD = { time: 4, power: 1.35 };
-const FRENZY = { strikes: 1.6, speed: 1.4 };
+const PRICE = 0.08; // of the health the summoner has at that moment. Reed's
+const SHIELD = { share: 0.3, time: 15, most: 0.5 }; // Reed's: 30% of what was paid. ESTIMATE: how long it lasts, and the most of all health it adds up to
+const MOST = { first: 4, more: [15, 30] }; // how many at once, and the magic that allows one more
+const TOLL = { power: 1.25, mends: 0.005 }; // a Bell makes the others hit harder, and closes this share of the summoner's wounds each second
+const FAR = 10; // further from the summoner than this, a spirit comes back at once
+const WATCH = 8; // how near a foe has to come before they go for it by themselves
 const ALIGHT = { time: 4, power: 0.3 };
-const HEALS = { fight: 0.005, rest: 0.08 }; // the share of its health that comes back each second
+const HEALS = { fight: 0, rest: 0.08 }; // the share of its health that comes back each second
 
+export const mostOf = (hero) => MOST.first + MOST.more.filter((n) => (hero.skills.magic?.level ?? 0) >= n).length;
+export const countOf = (game, id) => game.allies.filter((a) => a.ally === id).length;
 export const creatureOf = (game, id) => game.allies.find((a) => a.ally === id) ?? null;
 const healthOf = (game, id) => Math.round(game.hero.maxHp * CREATURES[id].hp);
 
@@ -46,7 +55,7 @@ const footing = (game, x, y) => {
   const t = game.world.at(x, y);
   return !t.solid && !t.fire && !t.lava && !t.air;
 };
-export const allyAt = (game, x, y) => game.allies.some((a) => a.to.x === x && a.to.y === y);
+const allyAt = (game, x, y) => game.allies.some((a) => a.to.x === x && a.to.y === y);
 const free = (game, x, y) => footing(game, x, y) && !game.occupied(x, y) && !allyAt(game, x, y) && !(game.me.to.x === x && game.me.to.y === y);
 
 // The nearest free cell that can be walked to from `at`, two steps off at most.
@@ -73,7 +82,7 @@ export function gather(game) {
 }
 export function join(game, id, more = {}) {
   const about = CREATURES[id], maxHp = healthOf(game, id), at = room(game, game.me.to) ?? game.me.to;
-  const a = { ...mover(about.sprite, at.x, at.y), ally: id, size: about.size, aloft: about.aloft, hp: maxHp, maxHp, swing: 0.4, ...more };
+  const a = { ...mover(about.sprite, at.x, at.y), ally: id, size: about.size, aloft: about.aloft, hp: maxHp, maxHp, swing: 0.4, paid: 0, wait: 0.5, ...more };
   game.allies.push(a);
   return a;
 }
@@ -81,8 +90,9 @@ export function join(game, id, more = {}) {
 // ---- what they do by themselves ----
 
 export function allies(game, dt) {
+  const { hero } = game;
+  if (countOf(game, 'bell')) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * TOLL.mends * dt);
   for (const a of [...game.allies]) allyTurn(game, a, dt);
-  if (game.goad && (game.goad.left -= dt) <= 0) game.goad = null;
 }
 
 const canReach = (game, a, m, range) => {
@@ -95,7 +105,6 @@ function foeFor(game, a) {
   const { me, target, order } = game;
   if (isSafe(me.to.x, me.to.y)) return null;
   const fair = (m) => alive(m) && !m.under && distance(m.to, me.to) <= FAR && !isSafe(m.to.x, m.to.y);
-  if (game.goad && fair(game.goad.at)) return game.goad.at;
   if (fair(target) && (target.state === 'hunt' || order?.type === 'attack')) return target;
   if (a.foe?.state === 'hunt' && fair(a.foe)) return a.foe;
   return (game.near ?? game.monsters).filter((m) => m.state === 'hunt' && fair(m) && distance(m.to, me.to) <= WATCH
@@ -104,34 +113,43 @@ function foeFor(game, a) {
 }
 
 function allyTurn(game, a, dt) {
-  const about = CREATURES[a.ally], { me, hero, world } = game, wild = hero.status.frenzy > 0;
+  const about = CREATURES[a.ally], { me, world } = game;
   // They grow with the summoner.
   const most = healthOf(game, a.ally);
   if (most !== a.maxHp) { a.hp *= most / a.maxHp; a.maxHp = most; }
-  for (const k of ['swing', 'flash', 'lunge', 'guard']) a[k] = Math.max(0, (a[k] ?? 0) - dt);
-  if (a.left && (a.left -= dt) <= 0) { leave(game, a); return; }
+  for (const k of ['swing', 'flash', 'lunge', 'wait']) a[k] = Math.max(0, (a[k] ?? 0) - dt);
   a.hp = Math.min(a.maxHp, a.hp + a.maxHp * (game.calm > 5 ? HEALS.rest : HEALS.fight) * dt);
   if (distance(a.to, me.to) > FAR) { returnTo(game, a); return; }
 
-  const foe = a.foe = foeFor(game, a), range = about.range ?? 1;
+  // A Bell has no blow of its own. It keeps by the summoner and rings.
+  const foe = a.foe = about.power ? foeFor(game, a) : null, range = about.range ?? 1;
   if (foe && !isMoving(a) && canReach(game, a, foe, range)) {
     if (a.swing <= 0) {
-      a.swing = (about.interval * between(game.rng, 0.9, 1.1)) / (wild ? FRENZY.strikes : 1);
+      a.swing = about.interval * between(game.rng, 0.9, 1.1);
       strike(game, a, foe);
     }
     return;
   }
-  const goal = foe ?? me, close = foe ? range : 2;
-  // On the way back to the summoner they keep up, even with one who runs.
-  const speed = foe ? about.speed * (wild ? FRENZY.speed : 1) : Math.max(about.speed, 5.2) * (distance(a.to, me.to) > 4 ? 1.6 : 1);
+  const goal = foe ?? me, close = foe ? range : ROAM, away = distance(a.to, me.to);
+  // On the way back to the summoner they keep up, even with one who runs. With
+  // nothing to do they drift about.
+  const speed = foe ? about.speed : away > ROAM ? 5.2 * (away > 4 ? 1.6 : 1) : 1.8;
   advance(a, dt, speed, () => {
     if (!distance(a.to, me.to)) return isMoving(me) ? null : room(game, a.to); // out from under the summoner's feet
-    if (foe ? canReach(game, a, foe, close) : distance(a.to, me.to) <= close) return null;
-    const [step] = findPath(world, a.to, goal.to, (x, y) => (footing(game, x, y) ? (free(game, x, y) ? 0 : 6) : 500), 500);
-    if (step && footing(game, step.x, step.y) && !game.occupied(step.x, step.y) && !allyAt(game, step.x, step.y) && distance(step, me.to)) return step;
+    if (foe ? canReach(game, a, foe, close) : distance(a.to, me.to) <= close) return foe ? null : drift(game, a);
+    const [step] = findPath(world, a.to, goal.to, (x, y) => (footing(game, x, y) ? (free(game, x, y) ? 0 : 1) : 500), 500);
+    if (step && footing(game, step.x, step.y)) return step;
     if (!foe && !step) returnTo(game, a);
     return null;
   });
+}
+const ROAM = 3;
+function drift(game, a) {
+  if (a.wait > 0) return null;
+  a.wait = between(game.rng, 0.3, 2.2);
+  const ways = DIRS.map(([dx, dy]) => ({ x: a.to.x + dx, y: a.to.y + dy, dx, dy }))
+    .filter((c) => game.world.canStep(a.to.x, a.to.y, c.dx, c.dy) && !game.world.at(c.x, c.y).water && free(game, c.x, c.y) && distance(c, game.me.to) <= ROAM);
+  return ways[Math.floor(game.rng() * ways.length)] ?? null;
 }
 function returnTo(game, a) {
   burst(game, position(a), 0.7, 'spirit');
@@ -141,50 +159,51 @@ function returnTo(game, a) {
 }
 
 const harm = (game, a, m, power) => {
-  const { hero, rng } = game, { level } = kindOf(m);
+  const { hero, rng } = game;
   if (!alive(m)) return;
-  // The blow teaches the summoner a little too.
-  learn(game, 'magic', 0.25, level);
-  hurt(game, m, hero.magicPower * power * (game.goad?.at === m ? GOAD.power : 1) * between(rng, 0.85, 1.15), a.ally === 'moth' ? 'spell' : 'hit');
+  // What they do teaches the summoner a little too.
+  learn(game, 'magic', 0.25, kindOf(m).level);
+  hurt(game, m, hero.magicPower * power * (countOf(game, 'bell') ? TOLL.power : 1) * between(rng, 0.85, 1.15), CREATURES[a.ally].splash ? 'spell' : 'hit');
 };
 function strike(game, a, m) {
-  const about = CREATURES[a.ally];
-  if (about.quake) {
-    burst(game, position(a), about.quake.radius + 0.5, 'steel');
-    sound(game, 'boom');
-    for (const foe of near(game, a.to, about.quake.radius)) {
-      if (foe.under) continue;
-      harm(game, a, foe, about.power);
-      if (alive(foe)) stun(game, foe, about.quake.hold);
-    }
+  const { range, look, power, splash } = CREATURES[a.ally];
+  if (!range) {
+    a.lunge = 0.18;
+    sound(game, 'thud');
+    harm(game, a, m, power);
     return;
   }
-  if (about.range) {
-    sound(game, 'force');
-    game.shots.push({ from: position(a), at: position(a), target: m, look: 'holy', speed: 12, land: () => harm(game, a, m, about.power) });
-    return;
-  }
-  a.lunge = 0.18;
-  sound(game, a.ally === 'hound' ? 'hit' : 'thud');
-  harm(game, a, m, about.power);
+  sound(game, splash ? 'force' : 'arrow');
+  game.shots.push({ from: position(a), at: position(a), target: m, look, speed: 12, land() {
+    if (splash) burst(game, position(m), 0.8, look);
+    for (const foe of splash ? near(game, m.to, splash) : [m]) if (!foe.under) harm(game, a, foe, foe === m ? power : power * 0.5);
+  } });
 }
 
-function leave(game, a) {
-  burst(game, position(a), 1, 'spirit');
+// A spirit goes back where it came from, and some of what it cost comes back as
+// a shield. The shield is not health, so it pays for nothing.
+function leave(game, a, quiet = false) {
+  burst(game, position(a), 0.9, 'spirit');
   game.allies = game.allies.filter((o) => o !== a);
   for (const m of game.monsters) if (m.prey === a) m.prey = null;
+  if (a.paid) ward(game, a.paid * SHIELD.share, quiet);
+}
+function ward(game, amount, quiet = false) {
+  const { hero } = game, before = hero.status.ward ? hero.ward : 0;
+  hero.ward = Math.max(before, Math.min(Math.round(hero.maxHp * SHIELD.most), before + Math.max(1, Math.round(amount))));
+  hero.status.ward = Math.max(hero.status.ward ?? 0, SHIELD.time);
+  if (!quiet && hero.ward > before) float(game, game.me, `+${hero.ward - before} shield`, 'heal');
 }
 
 // ---- how foes see them ----
 
 const LOOKS_AGAIN = 0.4; // how often a foe thinks about whom to go for, in seconds
 const SIGHT = 9;
-// A boss isn't so easily drawn off the summoner, and hits creatures harder. After
-// `patience` seconds with them it goes for the summoner for `turn` seconds, and
-// then only a bellow holds it.
-const BOSS = { nearer: 2.5, power: 3.2, patience: 4, turn: 8 };
+// A boss isn't so easily drawn off the summoner. After `patience` seconds with
+// spirits it goes for the summoner for `turn` seconds.
+const BOSS = { nearer: 2.5, patience: 3, turn: 7 };
 // Whom of them a creature goes for instead of the hero, or null. Those next to
-// it come first, and one who has been bellowed at has no choice.
+// it come first.
 export function preyOf(game, m, dt, seesHero) {
   if (!game.allies.length) return null;
   const { world, me } = game, here = (a) => game.allies.includes(a);
@@ -217,33 +236,37 @@ const heed = (game, m, who, seconds) => {
   m.heed = { who, left: kindOf(m).boss ? seconds * 0.5 : seconds };
 };
 
+// Damage of some kind to one of them, from a foe or from marked ground.
+export function hurtAlly(game, a, damage, look) {
+  if (!game.allies.includes(a)) return;
+  const { name, takes, fears } = CREATURES[a.ally], ends = fears.includes(look);
+  damage = ends ? a.hp : Math.max(1, Math.round(damage * (takes[look] ?? 1)));
+  a.hp -= damage;
+  a.flash = 0.12;
+  if (!ends) float(game, a, String(damage), 'ally');
+  sound(game, 'thud');
+  if (a.hp > 0) return;
+  float(game, a, ends ? 'undone' : 'gone', 'ally');
+  leave(game, a);
+  game.events.push({ type: 'log', text: `${name} has gone back under the hills.`, tone: 'dim' });
+}
 // A foe's plain blow or shot at one of them.
 export function strikeAlly(game, m, a, power = 1) {
-  const kind = kindOf(m), { rng } = game;
+  const kind = kindOf(m), { rng } = game, near = distance(m.to, a.to) <= 1 && !kind.turns;
+  const look = near ? 'blow' : kind.magic ?? kind.turns?.[0] ?? 'arrow';
   const land = () => {
     if (!game.allies.includes(a)) return;
     game.calm = 0;
-    a.foe ??= m; // it has seen who did that
     if (rng() > 0.85) { float(game, a, 'miss', 'miss'); return; }
-    const damage = Math.max(1, Math.round(base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power * (kind.boss ? BOSS.power : 1) * CREATURES[a.ally].takes * (a.guard > 0 ? 0.5 : 1)));
-    a.hp -= damage;
-    a.flash = 0.12;
-    float(game, a, String(damage), 'ally');
-    sound(game, 'thud');
-    if (a.hp > 0) return;
-    const { name, back } = CREATURES[a.ally];
-    leave(game, a);
-    sound(game, 'death');
-    game.hero.cooldowns[a.ally] = Math.max(game.hero.cooldowns[a.ally] ?? 0, back);
-    game.events.push({ type: 'log', text: `${name.startsWith('Old') ? name : `Your ${name}`} has gone back under the hills.`, tone: 'bad' });
+    hurtAlly(game, a, base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power, look);
+    a.foe ??= m; // it has seen who did that
   };
-  if (distance(m.to, a.to) <= 1 && !kind.turns) { m.lunge = 0.18; land(); return; }
-  const look = kind.magic ?? kind.turns?.[0] ?? 'arrow';
+  if (near) { m.lunge = 0.18; land(); return; }
   sound(game, look);
   game.shots.push({ from: position(m), at: position(m), target: a, look, speed: 10, land });
 }
 
-// Whoever the hound has set alight burns for a while.
+// Whoever has been set alight burns for a while.
 export function smoulders(game, m, dt) {
   if (!m.alight) return;
   m.alight.left -= dt;
@@ -254,88 +277,127 @@ export function smoulders(game, m, dt) {
   if (due) hurt(game, m, dps, 'spell');
 }
 
-// ---- what the summoner can have them do ----
+// ---- the spells they make together ----
 
-const TRICKS = {
-  hound: { range: 7, act(game, a, m) {
-    const spot = distance(a.to, m.to) <= 1 ? a.to : DIRS.map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy, dx, dy }))
-      .filter((c) => game.world.canStep(m.to.x, m.to.y, c.dx, c.dy) && free(game, c.x, c.y)).sort((p, q) => distance(p, a.to) - distance(q, a.to))[0];
-    if (spot) {
-      game.events.push({ type: 'streak', from: position(a), to: spot, look: 'fire' });
-      place(a, spot);
-    }
-    a.lunge = 0.18;
-    burst(game, position(m), 0.9, 'fire');
-    sound(game, 'fire');
-    if (!kindOf(m).fireproof) m.alight = { left: ALIGHT.time, tick: 0, dps: game.hero.magicPower * ALIGHT.power };
-    harm(game, a, m, 1.8);
-  } },
-  stoneback: { act(game, a) {
-    burst(game, position(a), 4.5, 'steel');
-    sound(game, 'roar');
-    a.guard = 5;
-    for (const m of near(game, a.to, 4)) { heed(game, m, a, 5); float(game, m, '!', 'big'); }
-  } },
-  moth: { range: 8, act(game, a, m) {
-    burst(game, position(m), 1.8, 'holy');
-    sound(game, 'holy');
-    for (const foe of near(game, m.to, 1)) {
-      if (foe.under) continue;
-      harm(game, a, foe, 0.9);
-      if (alive(foe)) stun(game, foe, 2);
-    }
-  } },
+// One for every combination of parts, by who takes part. The richest that the
+// spirits present allow is the one that is ready, and it uses up one of each.
+// `at` is where it falls: around the summoner, or on a foe. `power` multiplies
+// magic power, `stun` is in seconds, `heal` and `ward` are shares of the
+// summoner's health, and `bolts` go to the nearest foes one after another.
+export const SPELLS = {
+  'cairn+bramble': { name: 'Thorn ring', icon: 'thornring', at: 'me', r: 2, power: 2.4, stun: 1, look: 'thorn', text: 'thorns all round you, that hurt and hold' },
+  'cairn+wisp': { name: 'Falling stone', icon: 'fallingstone', at: 'foe', r: 1, power: 3.4, stun: 1, look: 'steel', text: 'a burning rock on your target, that stuns' },
+  'cairn+bell': { name: 'Standing stones', icon: 'standingstones', at: 'me', r: 1, power: 1.2, stun: 1, ward: 0.15, look: 'holy', text: 'a shield worth 15% of your health' },
+  'bramble+wisp': { name: 'Fire thorns', icon: 'firethorns', at: 'me', bolts: 5, power: 1.1, burns: true, look: 'fire', text: 'five bolts at the nearest foes, that set them alight' },
+  'bramble+bell': { name: 'Green hour', icon: 'greenhour', at: 'foe', r: 0, power: 2.4, heal: 0.12, look: 'thorn', text: 'takes life from your target and restores 12% of your health' },
+  'wisp+bell': { name: 'Long note', icon: 'longnote', at: 'me', r: 4, power: 1.6, stun: 2, look: 'spirit', text: 'a note that stuns everyone within 4 squares' },
+  'cairn+bramble+wisp': { name: 'Rockslide', icon: 'rockslide', at: 'foe', r: 2, power: 5, stun: 1.5, look: 'steel', text: 'half a hillside on your target and all around it' },
+  'cairn+bramble+bell': { name: 'Hedge wall', icon: 'hedgewall', at: 'me', r: 3, power: 3.4, stun: 1, heal: 0.1, ward: 0.1, look: 'thorn', text: 'a hedge that hurts everyone within 3 squares, heals and shields you' },
+  'cairn+wisp+bell': { name: 'Moonrise', icon: 'moonrise', at: 'me', r: 4, power: 4, stun: 2, ward: 0.12, look: 'holy', text: 'cold light on everyone within 4 squares, and a shield' },
+  'bramble+wisp+bell': { name: 'Wildfire', icon: 'wildfire', at: 'foe', r: 2, power: 4.6, burns: true, heal: 0.12, look: 'fire', text: 'burns your target and all around it, and heals you' },
+  'cairn+bramble+wisp+bell': { name: 'The hill wakes', icon: 'hill', at: 'me', r: 5, power: 7.5, stun: 2.5, heal: 0.15, ward: 0.15, look: 'steel', hill: true, text: 'the hill itself gets up. Everyone within 5 squares is hurt badly and stunned, and you are healed and shielded' },
 };
-// Whom a trick is for: the target, or else whoever the creature is fighting, or else the nearest in sight.
-const aim = (game, a, target) => [target, a.foe, ...near(game, a.to, TRICKS[a.ally].range).filter((m) => isVisible(game, m)).sort((p, q) => distance(p.to, a.to) - distance(q.to, a.to))]
-  .find((m) => alive(m) && !m.under && canReach(game, a, m, TRICKS[a.ally].range)) ?? null;
+const CAST = 8; // squares
+
+// The spell that is ready, or null.
+export function spellReady(game) {
+  const key = Object.keys(CREATURES).filter((id) => countOf(game, id)).join('+');
+  return SPELLS[key] ?? null;
+}
+// The target if it can be seen and reached, or else the nearest foe.
+function markFor(game, target) {
+  const all = near(game, game.me.to, CAST).filter((m) => isVisible(game, m));
+  return all.includes(target) ? target : all.sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to))[0] ?? null;
+}
+const reached = (game, spell, target) => {
+  if (spell.bolts) return near(game, game.me.to, CAST).filter((m) => isVisible(game, m)).sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to));
+  const at = spell.at === 'me' ? game.me : markFor(game, target);
+  return at ? near(game, at.to, spell.r).filter((m) => !m.under) : [];
+};
+
+// They come round again soon, so a boss shakes them off in half the time.
+const holds = (game, m, seconds) => stun(game, m, kindOf(m).boss ? seconds / 2 : seconds);
+const RALLY = { reach: 3, power: 0.8, stun: 2 };
+const close = (game) => near(game, game.me.to, RALLY.reach).filter((m) => !m.under).sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to));
 
 // Why an ability of the summoner's can't be used now, or null.
 export function balks(game, ability, target) {
   const { hero } = game;
   if (ability.kind === 'call') {
-    const a = creatureOf(game, ability.id);
-    if (a && ability.time) return 'It is up and walking already.';
-    if (a && TRICKS[a.ally].range && !aim(game, a, target)) return 'No one is close enough to it.';
+    if (game.allies.length >= mostOf(hero)) return `No more than ${mostOf(hero)} will come at once.`;
+    if (hero.hp < 2) return 'You have no health to give.';
   }
-  if (['frenzy', 'trade'].includes(ability.kind) && !game.allies.length) return 'You have no creature with you.';
-  if (ability.kind === 'mend' && hero.hp >= hero.maxHp && game.allies.every((a) => a.hp >= a.maxHp)) return 'No one is hurt.';
+  if (['rally', 'trade'].includes(ability.kind) && !game.allies.length) return 'You have no spirit with you.';
+  if (ability.kind === 'unite') {
+    const spell = spellReady(game);
+    if (!spell) return 'It takes two different spirits.';
+    if (!reached(game, spell, target).length && !(spell.heal && hero.hp < hero.maxHp)) return 'No one is close enough.';
+  }
   return null;
 }
 
 export const PACT = {
-  goad(game, a, m) {
-    const damage = game.hero.magicPower * a.power * between(game.rng, 0.85, 1.15);
-    game.goad = { at: m, left: GOAD.time };
+  call(game, ability) {
+    const { hero } = game, paid = Math.min(hero.hp - 1, Math.max(1, Math.round(hero.hp * PRICE)));
+    hero.hp -= paid;
+    float(game, game.me, `-${paid}`, 'ally');
+    const a = join(game, ability.id, { paid });
+    burst(game, a.to, 0.9, 'spirit');
     sound(game, 'force');
-    game.shots.push({ from: position(game.me), at: position(game.me), target: m, look: 'spirit', speed: 14, land: () => hurt(game, m, damage, 'spell') });
   },
-  call(game, ability, target) {
-    const a = creatureOf(game, ability.id);
-    if (a) { TRICKS[a.ally].act(game, a, aim(game, a, target)); return; }
-    const come = join(game, ability.id, ability.time ? { left: ability.time, total: ability.time } : {});
-    // Its trick is ready almost at once.
-    if (!ability.time) game.hero.cooldowns[ability.id] = 1;
-    burst(game, come.to, 1.2, 'spirit');
-    sound(game, ability.time ? 'secret' : 'portal');
-  },
-  mend(game, ability) {
-    const { hero } = game;
-    if (hero.hp < hero.maxHp) heal(game, hero.maxHp * ability.share);
-    else sound(game, 'heal');
-    for (const a of game.allies) {
-      const before = a.hp;
-      a.hp = Math.min(a.maxHp, a.hp + a.maxHp * ability.creatures);
-      if (a.hp - before >= 1) float(game, a, `+${Math.round(a.hp - before)}`, 'heal');
-      burst(game, position(a), 0.7, 'holy');
+  unite(game, ability, target) {
+    const { hero, me, rng } = game, spell = spellReady(game), foes = reached(game, spell, target);
+    const at = spell.at === 'me' ? position(me) : position(markFor(game, target) ?? me);
+    // One of each goes into it, and gives its shield like any that goes.
+    for (const id of Object.keys(CREATURES)) {
+      const a = creatureOf(game, id);
+      if (!a) continue;
+      game.events.push({ type: 'streak', from: position(a), to: at, look: 'spirit' });
+      leave(game, a, true);
     }
+    const land = (m, power) => {
+      if (!alive(m)) return;
+      if (kindOf(m)[`${spell.look}proof`]) { float(game, m, `${spell.look}proof`, 'miss'); wake(game, m); return; }
+      if (spell.burns) m.alight = { left: ALIGHT.time, tick: 0, dps: hero.magicPower * ALIGHT.power };
+      hurt(game, m, hero.magicPower * power * between(rng, 0.85, 1.15), 'big');
+      if (spell.stun && alive(m)) holds(game, m, spell.stun);
+    };
+    if (spell.bolts) {
+      for (let i = 0; i < spell.bolts && foes.length; i++) {
+        const m = foes[i % foes.length], turn = (i / spell.bolts) * 2 * Math.PI;
+        game.shots.push({ from: at, at: { x: at.x + Math.cos(turn) * 0.4, y: at.y + Math.sin(turn) * 0.4 }, target: m, look: spell.look, speed: 13 - i * 0.7, land: () => land(m, spell.power) });
+      }
+      sound(game, 'fire');
+    } else {
+      burst(game, at, spell.r + 0.5, spell.look);
+      sound(game, 'boom');
+      for (const m of foes) land(m, spell.power);
+    }
+    if (spell.hill) game.events.push({ type: 'rise', sprite: 2015, x: at.x, y: at.y - 1 });
+    if (spell.heal) heal(game, hero.maxHp * spell.heal);
+    if (spell.ward) ward(game, hero.maxHp * spell.ward);
+    float(game, me, spell.name, 'spell');
   },
-  frenzy(game, ability) {
-    game.hero.status.frenzy = ability.time;
-    for (const a of game.allies) { burst(game, position(a), 0.9, 'fire'); a.swing = Math.min(a.swing, 0.2); }
+  // Every spirit rushes to the summoner's side and throws itself at one of the
+  // foes who are closest: a Cairn and a Bell stun, a Bramble and a Wisp hurt.
+  rally(game) {
+    const foes = close(game);
+    const before = game.allies.map((a) => position(a));
+    gather(game);
+    burst(game, position(game.me), 1.8, 'spirit');
     sound(game, 'roar');
+    game.allies.forEach((a, i) => {
+      game.events.push({ type: 'streak', from: before[i], to: position(a), look: 'spirit' });
+      const still = foes.filter(alive), m = still[i % still.length];
+      if (!m) return;
+      a.foe = m;
+      a.lunge = 0.18;
+      const stuns = ['tank', 'buff'].includes(CREATURES[a.ally].role);
+      harm(game, a, m, stuns ? RALLY.power / 2 : RALLY.power * 1.5);
+      if (stuns && alive(m)) { holds(game, m, RALLY.stun); float(game, m, 'stunned', 'spell'); }
+    });
   },
-  // Changes places with whichever creature stands best: far from foes and off marked ground.
+  // Changes places with whichever spirit stands best: far from foes and off marked ground.
   trade(game) {
     const { me, hero } = game, from = { ...me.to };
     const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= FAR);

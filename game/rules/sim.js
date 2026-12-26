@@ -6,7 +6,7 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
-import { allies, allyAt, gather, preyOf, smoulders, strikeAlly } from './allies.js';
+import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -34,8 +34,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     trap: null, // the one a thief has set
     pools: [], // where the light still falls while the Hollow Sun is dark
     decoy: null, // a thief's likeness, for as long as it stands
-    allies: [], // a summoner's creatures
-    goad: null, // whom they have been set on, and for how long
+    allies: [], // a summoner's spirits
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
@@ -1011,8 +1010,7 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
-      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y)
-      && (m.state === 'home' || !allyAt(game, x, y)); // whoever has given up walks home past them, or would stand there for good
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
   };
 }
 
@@ -1216,6 +1214,7 @@ function zones(game, dt) {
     if (z.nets) { sound(game, 'net'); return z.burning; }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
+    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
     if (within) {
       hurtHero(game, z.damage, z.by, z.look);
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }

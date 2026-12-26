@@ -8,7 +8,7 @@ import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, inNova, known, purse } from '../game/rules/combat.js';
-import { balks, creatureOf } from '../game/rules/allies.js';
+import { balks, countOf } from '../game/rules/allies.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { raises, temper } from '../game/rules/loot.js';
 import { info, make, makeRing, price } from '../game/rules/items.js';
@@ -58,18 +58,20 @@ export function lurker(game) {
   };
 }
 
-// What a summoner sees to: calling the creatures, mending them, and getting away.
+// How a summoner plays: calls whoever is missing while there is health to spare,
+// unites them when a good spell is ready, and calls them in when it gets close.
 export function herd(game) {
-  const { hero, me } = game, can = (id) => known(hero).find((a) => a.id === id && !(hero.cooldowns[id] > 0) && hero.mp >= a.cost);
+  const { hero, me } = game, can = (id) => known(hero).find((a) => a.id === id && !(hero.cooldowns[id] > 0) && hero.mp >= a.cost && !balks(game, a, game.target));
   if (hero.cls !== 'summoner' || me.stun > 0) return;
   const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 9), share = hero.hp / hero.maxHp;
-  if (can('mend') && (share < 0.6 || game.allies.some((a) => a.hp < a.maxHp * 0.5))) use(game, can('mend'));
-  if (can('trade') && share < 0.6 && hunters.some((m) => distance(m.to, me.to) <= 1 && !m.prey)) use(game, can('trade'));
-  for (const id of ['hound', 'stoneback', 'moth']) if (can(id) && !creatureOf(game, id)) { use(game, can(id)); return; }
+  const beside = hunters.filter((m) => distance(m.to, me.to) <= 2);
+  const spirits = ['cairn', 'bramble', 'wisp', 'bell'], open = spirits.filter((id) => known(hero).some((a) => a.id === id)), kinds = spirits.filter((id) => countOf(game, id));
+  if (hunters.length && can('unite') && (kinds.length >= Math.min(3, open.length) || share < 0.45)) use(game, can('unite'));
+  if (beside.length && can('rally')) use(game, can('rally'));
+  if (can('trade') && share < 0.5 && beside.some((m) => !m.prey)) use(game, can('trade'));
+  if (share > (hunters.length ? 0.4 : 0.8)) for (const id of open.sort((a, b) => countOf(game, a) - countOf(game, b))) if (can(id)) { use(game, can(id)); return; }
 }
-// Whether an ability would only be a wasted press just now.
-export const idle = (game, a, m) => ['mend', 'trade'].includes(a.kind) || !!balks(game, a, m) || (a.id === 'hill' && !MONSTERS[m.kind].boss)
-  || (a.kind === 'frenzy' && !MONSTERS[m.kind].boss && game.monsters.filter((n) => n.state === 'hunt').length < 3);
+export const idle = (game, a) => ['call', 'unite', 'rally', 'trade'].includes(a.kind); // `herd` sees to these
 
 class OutOfTime extends Error {}
 
