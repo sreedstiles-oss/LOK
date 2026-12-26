@@ -165,7 +165,7 @@ export default {
         { id: 'riftfurs', name: 'The furrier', sprite: 60, at: [67, 48], front: [67, 45], role: 'shop', stock: 'hides', deep: 30, sells: ['furboots'] },
         { id: 'riftbows', name: 'The bowyer', sprite: 85, at: [69, 48], front: [69, 45], role: 'shop', stock: 'bows', deep: 30 },
         { id: 'riftherbs', name: 'The apothecary', sprite: 60, at: [75, 48], front: [75, 45], role: 'shop', stock: 'potions' },
-        { id: 'riftwizard', name: 'The hermit wizard', sprite: 153, at: [77, 48], front: [77, 45], role: 'train', skills: ['magic'], only: ['wizard'], says: 'I came for the silence. Very well. Show me your lightning, quietly.', refuse: 'You’ve no gift for it. Buy a potion and shut the door.' },
+        { id: 'riftwizard', name: 'The hermit wizard', sprite: 153, at: [77, 48], front: [77, 45], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came for the silence. Very well. Show me your lightning, quietly.', refuse: 'You’ve no gift for it. Buy a potion and shut the door.' },
         { id: 'difrod', name: 'Difrod', sprite: 131, at: [78, 10], front: [77, 10], role: 'favour',
           trade: { needs: ['titanheart'], once: true, cls: 'knight', label: 'Give the Titan’s heart', done: 'Your health is 24 higher, for good.',
             refuse: 'I teach knights, and nobody else. It isn’t personal. The rope behind me goes up to the glacier.',

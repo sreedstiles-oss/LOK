@@ -17,6 +17,7 @@ const PICKS = {
   missile: 'missile-swarm', magicshield: 'magic-shield', fireball: 'fireball', icespear: 'ice-spear', firestorm: 'fire-zone',
   curse: 'evil-hand', stun: 'star-swirl', turn: 'holy-symbol', lightning: 'lightning-storm', death: 'death-skull',
   icestorm: 'ice-bolt', nova: 'beams-aura', recall: 'engagement-ring', ore: 'ore', ytrill: 'crystal-cluster', agate: 'gems',
+  goad: 'pointing', hound: 'wolf-howl', stoneback: 'tortoise', moth: 'butterfly', hill: 'rock-golem', trade: 'body-swapping', frenzy: 'claw-slashes',
   bag: 'knapsack', person: 'character', map: 'treasure-map', quest: 'scroll-unfurled', menu: 'cog', attack: 'crossed-swords', run: 'run', stairs: 'stairs',
 };
 

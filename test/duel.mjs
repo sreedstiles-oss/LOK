@@ -14,7 +14,7 @@ import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { AREA, lurker, rngFrom, worthBracing } from './bot.mjs';
+import { AREA, herd, idle, lurker, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
 
@@ -125,6 +125,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
     const step = away();
     if (Math.round(game.time * 20) % 3 === 0) {
       const share = hero.hp / hero.maxHp;
+      herd(game);
       const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
       if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
       const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
@@ -137,7 +138,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
-          if (['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
+          if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
           if (a.id === 'brace' && !worthBracing(game)) continue;
           if (a.kind === 'nova' && !inNova(game, a).length) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
@@ -145,7 +146,8 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
           use(game, a);
           break;
         }
-        if (game.order?.type !== 'attack' || game.target !== m) { const then = game.order?.then; attack(game, m); if (then) game.order.then = then; }
+        if (game.allies.length) { game.target = m; if (distance(m.to, game.me.to) > 7) { if (!game.order) attack(game, m); } else if (!game.order?.then) game.order = null; }
+        else if (game.order?.type !== 'attack' || game.target !== m) { const then = game.order?.then; attack(game, m); if (then) game.order.then = then; }
       }
       else if (!boss.under && !step) walkTo(game, boss.to);
       input = step ?? { dx: 0, dy: 0 };

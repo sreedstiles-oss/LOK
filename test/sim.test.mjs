@@ -1337,7 +1337,7 @@ test('every land has archers, and bands of three on one cell', real, () => {
     const k = `${m.to.x},${m.to.y}`;
     cells.set(k, [...(cells.get(k) ?? []), m]);
   }
-  assert.deepEqual([...lands].sort(), ['axe', 'kesmai', 'leng', 'oakvael', 'rift', 'underkingdom']);
+  assert.deepEqual([...lands].sort(), ['axe', 'kesmai', 'leng', 'oakvael', 'ouradh', 'rift', 'underkingdom']);
   const sizes = [...cells.values()].map((c) => c.length);
   assert.equal(Math.max(...sizes), 3);
   assert.ok(sizes.filter((n) => n === 3).length > 40);

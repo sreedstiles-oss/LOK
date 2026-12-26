@@ -347,7 +347,7 @@ const STOCK = {
 export function stockFor(kind, level, rng, always = [], deep = 0) {
   if (kind === 'potions') return ['antidote', 'recall'].map((id) => make(id));
   const wanted = (b) => STOCK[kind](b) && (!b.deep || deep >= (b.deep === true ? 1 : b.deep));
-  if (!deep) level = Math.min(level, 24); // the other shops have nothing better to offer
+  level = Math.min(level, !deep ? 24 : deep < 35 ? 35 : 40); // none of them has anything better to offer
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
   const plain = Object.entries(BASES)
     .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))

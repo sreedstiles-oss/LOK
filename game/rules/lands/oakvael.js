@@ -215,7 +215,7 @@ export default {
       name: 'The treetops', plan: canopy, safe: [[0, 0, 35, 21]],
       npcs: [
         { id: 'oakghost', name: 'The confessor ghost', sprite: 14, at: [5, 11], front: [5, 10], role: 'heal' },
-        { id: 'ozkin', name: 'Ozkin', sprite: 149, at: [15, 11], front: [15, 10], role: 'train', skills: ['magic'], only: ['wizard'],
+        { id: 'ozkin', name: 'Ozkin', sprite: 149, at: [15, 11], front: [15, 10], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'],
           says: 'I moved up here for the quiet. Then the ghost moved in.', refuse: 'No magic in you at all. How restful. Mind the edge.' },
         { id: 'grizlad', name: 'Grizlad', sprite: 106, at: [27, 9], front: [27, 10], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
           says: 'If you can fight up here, you can fight anywhere. Don’t step back.' },

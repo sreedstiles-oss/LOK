@@ -430,10 +430,10 @@ Object.assign(MONSTERS, {
 
 // The lords of the Ouradh Desert, all new.
 Object.assign(MONSTERS, {
-  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15, dmg: 1.75, speed: 3.6, sight: 8, loot: [
+  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 14, dmg: 1.75, speed: 3.6, sight: 8, loot: [
     { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 4 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 3, name: 'Patience’s hide', mods: { con: 6, hp: 80 } }, deepset(['sunboots', 'sungloves', 'sunleggings'], 2),
   ] }),
-  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 15, dmg: 1.75, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
+  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 13, dmg: 1.75, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
     { base: 'thesskbow', plus: 4 }, { base: 'ring', name: 'Ring of still sand', mods: { str: 8, dex: 8, hp: 80 } }, { base: 'drakepotion', qty: 1 }, deepset(['sunbracer', 'sunleggings', 'sunhelm'], 3),
   ] }),
   odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 13, dmg: 1.5, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
@@ -447,7 +447,7 @@ Object.assign(MONSTERS, {
     calls: { kind: 'queenshade', count: 3, at: [0.66, 0.3], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
       { base: 'mirage', plus: 5 }, { base: 'noonstaff', plus: 5 }, { base: 'ring', name: 'The queen’s seal', mods: { str: 9, dex: 9, int: 9, wis: 9, fire: 25 } }, { base: 'drakepotion', qty: 1 }, deepset(['sunrobe', 'sunbow', 'sunblade', 'sunbracer'], 5),
     ] }),
-  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 22, dmg: 1.8, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
+  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 20, dmg: 1.65, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
     calls: { kind: 'sunmote', count: 3, at: [0.75, 0.45], guarded: 0.45, says: 'Scraps of noon tear loose and circle the Hollow Sun. While they burn, less than half of every blow reaches it.' }, loot: [
       { base: 'nooncrown', plus: 7 }, { base: 'ring', name: 'Ring of the hollow sun', mods: { str: 11, dex: 11, int: 11, wis: 11, hp: 100, flame: 8 } }, { base: 'sunscale', plus: 8, name: 'Mantle of midday', mods: { con: 10, hp: 140, fire: 40 } }, { base: 'drakepotion', qty: 3 },
       deepset(['sunplate', 'sunrobe', 'sunblade', 'sunmace', 'sundagger', 'sunstaff', 'sunbow', 'sunshield'], 8),

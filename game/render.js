@@ -11,10 +11,11 @@ import { ICONS } from './ui/icons.js';
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
+  spirit: ['#e6fff6', '#3fc7a0'], // a summoner's doing
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
 const TONES = {
-  hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a',
+  hit: '#ffffff', big: '#ffe14d', spell: '#c9b6ff', poison: '#a5e36b', miss: '#b9c2c4', hurt: '#ff6b57', heal: '#8dff9a', ally: '#ffb59a',
 };
 export const RARITY = { plain: '#e9edee', fine: '#7ec8ff', rare: '#ffd84d', legend: '#ff9a5c' };
 
@@ -165,7 +166,7 @@ export function createRenderer(canvas, area, atlas) {
 
     // Whoever is between two cells is drawn with the one nearer the viewer.
     const people = new Map();
-    for (const m of [...game.folk, ...game.monsters, ...(game.decoy ? [game.decoy] : []), me]) {
+    for (const m of [...game.folk, ...game.monsters, ...game.allies, ...(game.decoy ? [game.decoy] : []), me]) {
       if (m !== me && !seen(m.to.x, m.to.y)) continue;
       const p = position(m), key = world.key(Math.ceil(p.x - (m.off?.x ?? 0)), Math.ceil(p.y - (m.off?.y ?? 0)));
       if (!people.has(key)) people.set(key, []);
@@ -177,9 +178,10 @@ export function createRenderer(canvas, area, atlas) {
         for (const m of people.get(world.key(x, y)) ?? []) drawMover(game, m);
       }
 
-    // Show the hero, the decoy and the trap faintly through whatever is in front.
+    // Show the hero, the creatures, the decoy and the trap faintly through whatever is in front.
     if (game.trap && seen(game.trap.x, game.trap.y)) drawTrap(game, game.trap, 0.45);
     if (game.decoy && seen(game.decoy.to.x, game.decoy.to.y)) drawMover(game, game.decoy, 0.45);
+    for (const a of game.allies) if (seen(a.to.x, a.to.y)) drawMover(game, a, 0.45);
     if (!game.over) drawMover(game, me, 0.45);
 
     if (dark) {
@@ -200,6 +202,7 @@ export function createRenderer(canvas, area, atlas) {
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
+    for (const a of game.allies) if (seen(a.to.x, a.to.y)) drawHealth(a, false);
     for (const f of game.folk) if (f.npc && seen(f.to.x, f.to.y)) drawFolkMark(game, f);
 
     const goal = game.path.at(-1);
@@ -230,7 +233,7 @@ export function createRenderer(canvas, area, atlas) {
     ctx.fill();
   }
 
-  const sizeOf = (m) => ((m.kind && kindOf(m).size) || 1) * (m.snug ?? 1);
+  const sizeOf = (m) => ((m.kind && kindOf(m).size) || m.size || 1) * (m.snug ?? 1);
 
   function drawMover(game, m, alpha = 1) {
     if (m.under) { drawUnder(game, m); return; }
@@ -244,13 +247,15 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (m.lunge > 0) {
       const push = Math.sin((m.lunge / 0.18) * Math.PI) * 9;
-      const foe = (m.lured && game.decoy) || game.me;
+      const foe = (m.lured && game.decoy) || m.prey || (m.ally && m.foe) || game.me;
       const d = Math.hypot(foe.to.x - p.x, foe.to.y - p.y) || 1;
       x += ((foe.to.x - p.x) / d) * push;
       y += ((foe.to.y - p.y) / d) * push;
     }
     if (mine && game.over) return;
-    if (m === game.decoy) drawTimer(p, m.left / m.total);
+    if (m === game.decoy || (m.ally && m.left)) drawTimer(p, m.left / m.total);
+    if (m.aloft) y -= 8 + (calm.matches ? 0 : Math.sin(game.time * 5) * 3);
+    if (m.ally && alpha === 1 && game.hero.status.frenzy) { ctx.globalAlpha = 0.6; drawGlow(...centre(p), calm.matches ? 30 : 30 + Math.sin(game.time * 12) * 3); }
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
@@ -287,6 +292,10 @@ export function createRenderer(canvas, area, atlas) {
           ctx.arc(cx + (n - (m.poison.doses - 1) / 2) * 11, cy + 33, 4, 0, 7);
           ctx.fill();
         }
+      }
+      if (m.alight) {
+        const [cx, cy] = centre(p);
+        for (let n = -1; n < 2; n++) drawGlow(cx + n * 11, cy + 14 - (calm.matches ? 0 : ((game.time * 2 + n / 3 + 1) % 1) * 12), 9);
       }
       if (m.guarded) {
         // The spectres' hold on their king.
@@ -343,7 +352,7 @@ export function createRenderer(canvas, area, atlas) {
   // None of the pictures has a bow, so an archer's is drawn over it: held out
   // towards the hero in a fight, and with an arrow on it when the next shot is due.
   function drawBow(game, m, x, y) {
-    const hunts = m.state === 'hunt', foe = (m.lured && game.decoy) || game.me, p = position(m);
+    const hunts = m.state === 'hunt', foe = (m.lured && game.decoy) || m.prey || game.me, p = position(m);
     const turn = hunts ? Math.atan2(foe.to.y - p.y, foe.to.x - p.x) : 0.5;
     const drawn = hunts && !isMoving(m) && !(m.stun > 0) ? Math.max(0, 1 - m.swing / 0.8) * 8 : 0;
     ctx.save();
@@ -687,11 +696,11 @@ export function createRenderer(canvas, area, atlas) {
   }
 
   function drawHealth(m, chosen) {
-    const p = position(m), { boss } = kindOf(m), size = sizeOf(m);
+    const p = position(m), boss = !m.ally && kindOf(m).boss, size = sizeOf(m);
     const w = boss ? 60 : m.snug < 0.95 ? 24 : 38, x = (p.x + 0.5) * T - w / 2, y = (p.y + 1 - size) * T - 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(x - 1, y - 1, w + 2, 6);
-    ctx.fillStyle = chosen ? '#ff5b45' : '#c23a2b';
+    ctx.fillStyle = m.ally ? '#7be08a' : chosen ? '#ff5b45' : '#c23a2b';
     ctx.fillRect(x, y, (w * m.hp) / m.maxHp, 4);
   }
 

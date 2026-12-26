@@ -1,5 +1,6 @@
 // Connects the page to the game: input, the clock, the panels and saving.
 
+import { joinArt } from './art.js';
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { createHeroes, newId, openAccount } from './heroes.js';
@@ -47,12 +48,12 @@ async function load() {
     }),
     picture('./area/atlas.png'), picture('./art/sheet.png'),
   ]);
-  // Both sheets as one, so that nobody has to ask which a picture is on.
+  // Every sheet as one, so that nobody has to ask which a picture is on.
   const atlas = Object.assign(document.createElement('canvas'), { width: original.width, height: original.height + own.height });
   const ctx = atlas.getContext('2d');
   ctx.drawImage(original, 0, 0);
   ctx.drawImage(own, 0, original.height);
-  return { area: furnish(area, original.height), atlas };
+  return joinArt(furnish(area, original.height), atlas);
 }
 
 function browserStore() {

@@ -14,10 +14,10 @@ const town = plan(76, 56, 91, 'dune');
 {
   const p = town;
   p.sow('creosote', 0.03, 'dune').sow('stones', 0.015, 'dune');
-  p.box(60, 0, 75, 55, 'grass').blob(70, 28, 8, 40, 'water', 0.03).sow('reeds', 0.16, 'grass').sow('palm', 0.08, 'grass');
+  p.box(60, 0, 75, 55, 'grass').blob(70, 28, 8, 40, 'water', 0.03).sow('palm', 0.1, 'grass');
   p.box(3, 53, 40, 54, 'alfalfa').box(10, 51, 34, 52, 'grass').sow('palm', 0.08, 'grass', [8, 50, 40, 53]);
   p.house(4, 8, 58, 50, 'mudbrick', 'dune', { gaps: [[29, 8], [30, 8], [31, 8], [58, 26], [58, 27], [58, 28]] });
-  p.road([[30, 3], [30, 26]], 3, 'slabs').road([[8, 27], [59, 27]], 3, 'slabs').box(20, 22, 40, 32, 'slabs').box(26, 23, 34, 31, 'paving');
+  p.road([[30, 3], [30, 26]], 3, 'slabs').road([[8, 27], [59, 27]], 3, 'slabs').box(20, 22, 40, 32, 'slabs');
   p.box(59, 26, 65, 28, 'planks');
   // North of the street: the armourer, the bowyer, the house of the sick, the gym, the lockers.
   for (const x of [7, 17, 36, 47]) p.house(x, 12, x + 8, 20, 'mudbrick', 'planks', { doors: [[x + 4, 20]] }).box(x + 4, 21, x + 4, 26, 'slabs');
@@ -25,6 +25,7 @@ const town = plan(76, 56, 91, 'dune');
   p.put('ring', [38, 17], [42, 17]).box(48, 16, 54, 16, 'counter');
   // South of it: the inn, the apothecary, the furrier, the wizard, the glassmaker.
   for (const x of [7, 17, 27, 37, 47]) p.house(x, 36, x + 8, 44, 'mudbrick', 'planks', { doors: [[x + 4, 36]] }).box(x + 4, 28, x + 4, 35, 'slabs').box(x + 1, 40, x + 7, 40, 'counter');
+  p.box(26, 23, 34, 31, 'paving');
   p.put('cask', [8, 43], [9, 43]).put('table', [9, 38]).put('shelf', [18, 43], [19, 43], [24, 43], [38, 43], [39, 43], [44, 43]).put('campfire', [48, 43]).put('barrel', [28, 43], [34, 43]);
   p.put('palm', [22, 24], [38, 24], [22, 31], [38, 31], [12, 24], [50, 31], [12, 31], [48, 24], [10, 47], [20, 47], [34, 47], [44, 47], [54, 47]).put('fountain', [36, 29]).put('brazier', [26, 23], [34, 23]);
   p.edge('cliff').box(60, 1, 74, 54, 'clear');
@@ -38,7 +39,7 @@ const river = plan(92, 58, 92, 'dune');
 {
   const p = river;
   p.sow('creosote', 0.03, 'dune').sow('stones', 0.03, 'dune');
-  p.road([[2, 30], [20, 24], [40, 30], [60, 24], [74, 34], [89, 30]], 17, 'grass').sow('palm', 0.09, 'grass').sow('reeds', 0.2, 'grass').sow('tallgrass', 0.12, 'grass');
+  p.road([[2, 30], [20, 24], [40, 30], [60, 24], [74, 34], [89, 30]], 17, 'grass').sow('palm', 0.12, 'grass').sow('reeds', 0.03, 'grass');
   p.road([[1, 30], [20, 24], [40, 30], [60, 24], [74, 34], [90, 30]], 9, 'water');
   p.blob(74, 34, 11, 8, 'water', 0.08).blob(74, 33, 6, 4, 'mud', 0.04).put('reeds', [70, 31], [79, 34], [72, 36]).blob(30, 27, 3, 2, 'mud', 0.05).blob(50, 26, 3, 2, 'mud', 0.05);
   // Two ways over: the old bridge, and a ford of mud banks.
@@ -61,7 +62,7 @@ const dunes = plan(84, 60, 93, 'dune');
   p.house(38, 40, 48, 47, 'noon', 'paving', { gaps: [[38, 43], [38, 44], [43, 40], [44, 40], [48, 46], [41, 47], [42, 47]] }).put('statue', [41, 42]).put('rubble', [45, 45], [40, 45], [46, 42]);
   p.house(62, 34, 70, 40, 'noon', 'paving', { gaps: [[62, 37], [65, 34], [66, 34], [70, 39], [67, 40], [68, 40]] }).put('rubble', [64, 36], [68, 38]).put('obelisk', [58, 37], [74, 37], [20, 48], [34, 30]);
   // Thessk's bowl: nothing grows there, and nothing stands.
-  p.blob(58, 20, 11, 8, 'sand', 0.05).sow('bones', 0.06, 'sand');
+  p.blob(58, 20, 11, 8, 'dune', 0.05).sow('bones', 0.06, 'dune', [48, 13, 68, 27]);
   // The cliff in the north-west, and the door in it.
   p.box(1, 1, 24, 6, 'cliff').box(9, 6, 19, 13, 'paving').put('statue', [10, 8], [18, 8], [10, 12], [18, 12]).box(12, 5, 16, 7, 'paving').wall('noon', [11, 4, 17, 4], [11, 5, 11, 7], [17, 5, 17, 7]);
   p.road([[6, 54], [14, 46], [28, 34], [40, 26], [48, 22]], 3, 'dune').road([[28, 34], [18, 22], [14, 12]], 3, 'dune').road([[68, 18], [76, 10], [78, 8]], 3, 'dune').road([[40, 26], [52, 38], [64, 50]], 3, 'dune').road([[52, 38], [76, 34], [78, 8]], 3, 'dune');
@@ -156,7 +157,7 @@ export default {
         { id: 'suninn', name: 'The innkeeper', sprite: 1032, at: [11, 42], front: [11, 39], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
         { id: 'sunherbs', name: 'The apothecary', sprite: 1033, at: [21, 42], front: [21, 39], role: 'shop', stock: 'potions' },
         { id: 'sunfurs', name: 'The tentmaker', sprite: 1031, at: [31, 42], front: [31, 39], role: 'shop', stock: 'hides', deep: 35 },
-        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [41, 42], front: [41, 39], role: 'train', skills: ['magic'], only: ['wizard'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, across the street. He’ll shout. You’ll like it.' },
+        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [41, 42], front: [41, 39], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, across the street. He’ll shout. You’ll like it.' },
         { id: 'glassmaker', name: 'Sefa the glassmaker', sprite: 1034, at: [51, 42], front: [51, 39], role: 'favour',
           trade: { needs: ['blackglass', 'sunshard'], gives: { base: 'noonlantern' }, label: 'Give the black glass and the splinter', done: 'The Noon Lantern is yours. Wear it as an amulet.',
             lacking: 'I can make a lamp that burns in the pit, where no other does. It wants glass from down there, the crawlers carry it in their backs. And it wants a splinter of old noon to burn. The queen’s guards wear one each. Bring me both.',
