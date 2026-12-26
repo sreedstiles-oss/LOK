@@ -202,8 +202,8 @@ export default {
       ],
       critters: [[59, 47, 30, 6], [60, 59, 22, 6], [97, 52, 32, 4]],
       spawns: [
-        { box: [2, 34, 23, 50], packs: 8, kinds: [['iceorc', 3, 2, 3], ['icegoblin', 3, 2, 3], ['icewight', 1, 1, 1], ['icewraith', 1, 1, 1], ['icewyvern', 1, 1, 1]] },
-        { box: [2, 7, 34, 34], packs: 6, kinds: [['iceorc', 2, 1, 2], ['icegoblin', 1, 2, 2], ['snowwolf', 1, 2, 2]] },
+        { box: [2, 34, 23, 50], packs: 10, kinds: [['iceorc', 3, 2, 3], ['icearcher', 2, 1, 3], ['icegoblin', 3, 2, 3], ['icewight', 1, 1, 1], ['icewraith', 1, 1, 1], ['icewyvern', 1, 1, 1]] },
+        { box: [2, 7, 34, 34], packs: 8, kinds: [['iceorc', 2, 1, 2], ['icearcher', 1, 1, 2], ['icegoblin', 1, 2, 2], ['snowwolf', 1, 2, 2]] },
       ],
     },
     axe60: {
@@ -224,7 +224,7 @@ export default {
         { box: [23, 3, 33, 17], packs: 3, kinds: [['giantaxe', 1, 1, 2], ['giantmage', 1, 1, 1]] },
         { box: [44, 3, 56, 16], packs: 5, kinds: [['darkpriest', 2, 1, 2], ['giantaxe', 1, 1, 2]] },
         { box: [63, 4, 70, 14], packs: 2, kinds: [['stormhand', 1, 2, 2]] },
-        { box: [2, 21, 56, 36], packs: 6, kinds: [['snowwolf', 2, 2, 3], ['icewyvern', 1, 1, 1], ['iceorc', 1, 2, 3]] },
+        { box: [2, 21, 56, 36], packs: 8, kinds: [['snowwolf', 2, 2, 3], ['icewyvern', 1, 1, 1], ['iceorc', 1, 2, 3], ['icearcher', 1, 1, 3]] },
         { box: [3, 35, 26, 47], packs: 7, kinds: [['icehob', 2, 2, 3], ['ogre', 1, 1, 1], ['icewraith', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'giant', at: [9, 9], guards: ['giantaxe', 2] }, { kind: 'kingwolf', at: [29, 32], guards: ['snowwolf', 3] }],
@@ -262,9 +262,9 @@ export default {
       ],
       critters: [[60, 60, 40, 5], [59, 50, 37, 4]],
       spawns: [
-        { box: [33, 4, 74, 23], packs: 12, kinds: [['yaswarrior', 3, 1, 2], ['yasmage', 2, 1, 1], ['yasassassin', 1, 1, 1]] },
+        { box: [33, 4, 74, 23], packs: 16, kinds: [['yaswarrior', 3, 1, 2], ['yasarcher', 2, 1, 3], ['yasmage', 2, 1, 1], ['yasassassin', 1, 1, 1]] },
         { box: [2, 2, 32, 26], packs: 7, kinds: [['snowwolf', 2, 2, 3], ['yaswarrior', 1, 1, 2], ['icewyvern', 1, 1, 1]] },
-        { box: [5, 29, 27, 44], packs: 7, kinds: [['yaswarrior', 2, 1, 2], ['yasmage', 2, 1, 2], ['darkpriest', 1, 1, 1]] },
+        { box: [5, 29, 27, 44], packs: 9, kinds: [['yaswarrior', 2, 1, 2], ['yasarcher', 1.5, 1, 3], ['yasmage', 2, 1, 2], ['darkpriest', 1, 1, 1]] },
       ],
     },
     axetop: {

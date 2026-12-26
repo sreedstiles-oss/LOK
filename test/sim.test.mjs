@@ -5,7 +5,7 @@ import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollSt
 import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
-import { MONSTERS } from '../game/rules/monsters.js';
+import { MONSTERS, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
 import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, sightOf, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
@@ -1232,4 +1232,115 @@ test('a fan of knives strikes everyone close by, with poison, and surely from hi
   assert.deepEqual(foes.map((m) => m.poison?.doses), [1, 1, 1, undefined]);
   assert.equal(hero.coats, 3);
   assert.ok(!hero.status.hidden);
+});
+
+// ---- bands and archers ----
+
+const FIELD = Array.from({ length: 15 }, () => '.'.repeat(21));
+const bandOf = (game, kind, count, at, extra = {}) => {
+  const band = {};
+  return Array.from({ length: count }, () => spawn(game, kind, at, { band, ...extra }));
+};
+
+test('only a band shares a cell, three at most, and never with a stranger', () => {
+  const { game } = setup(FIELD, [1, 1]);
+  const [a, b, c] = bandOf(game, 'kobold', 3, { x: 10, y: 7 });
+  const { band } = a, stranger = spawn(game, 'kobold', { x: 11, y: 7 }), boss = spawn(game, 'trog', { x: 12, y: 7 });
+  assert.equal(game.taken(10, 7, c), false);
+  assert.equal(game.taken(10, 7, { band }), true, 'a fourth');
+  b.hp = 0;
+  assert.equal(game.taken(10, 7, { band }), false, 'room once one has fallen');
+  assert.equal(game.taken(10, 7, stranger), true);
+  assert.equal(game.taken(10, 7, boss), true);
+  assert.equal(game.taken(11, 7, a), true);
+});
+
+test('a band roams together, and never more than three stand on a cell', () => {
+  const { game } = setup(FIELD, [0, 0]);
+  game.hero.status.hidden = 1e9;
+  const all = bandOf(game, 'orc', 3, { x: 14, y: 9 });
+  let together = 0, moved = 0;
+  for (let i = 0; i < 1800; i++) {
+    run(game, 1 / 30, {}, 1 / 30);
+    if (all.every((m) => distance(m.to, all[0].to) <= 1)) together++;
+    if (all[0].to.x !== 14 || all[0].to.y !== 9) moved++;
+  }
+  assert.ok(together > 1700, `${together}`);
+  assert.ok(moved > 200, `${moved}`);
+});
+
+test('waking one of a band wakes them all, and those who share a cell stand apart', () => {
+  const { game } = setup(FIELD, [1, 1]);
+  const all = bandOf(game, 'kobold', 3, { x: 16, y: 12 });
+  run(game, 1);
+  const spots = new Set(all.map((m) => `${position(m).x.toFixed(1)},${position(m).y.toFixed(1)}`));
+  if (all.every((m) => distance(m.to, all[0].to) === 0)) assert.equal(spots.size, 3);
+  heroStrike(game, all[0], 0.01, undefined, true);
+  assert.ok(all.every((m) => m.state === 'hunt'));
+});
+
+test('archers shoot, run to another spot in sight and shoot again, and can still be caught', () => {
+  for (const count of [1, 3]) {
+    const { game } = setup(FIELD, [3, 7]);
+    game.hero.maxHp = game.hero.hp = 1e6;
+    game.hero.regen = 0;
+    const all = bandOf(game, 'skeletonarcher', count, { x: 9, y: 7 }, { state: 'hunt', hp: 1e6, maxHp: 1e6 });
+    const spots = new Set();
+    let arrows = 0;
+    for (let i = 0; i < 900; i++) {
+      run(game, 1 / 30, {}, 1 / 30);
+      for (const e of game.events.splice(0)) if (e.type === 'sound' && e.name === 'arrow') arrows++;
+      if (all.every((m) => !isMoving(m))) spots.add(`${all[0].to.x},${all[0].to.y}`);
+      assert.ok(all.every((m) => distance(m.to, game.me.to) >= 1));
+    }
+    assert.ok(spots.size >= 4, `${count}: ${spots.size} spots`);
+    assert.ok(arrows >= count * 6, `${count}: ${arrows} arrows`);
+    // A hero who goes after them gets there.
+    attack(game, all[0]);
+    let beside = 0;
+    for (let i = 0; i < 600; i++) {
+      run(game, 1 / 30, {}, 1 / 30);
+      if (distance(all[0].to, game.me.to) <= 1) beside++;
+    }
+    assert.ok(beside > 200, `${count}: ${beside}`);
+  }
+});
+
+test('a sweep strikes everyone on a cell', () => {
+  const { game } = setup(FIELD, [9, 7]);
+  const all = bandOf(game, 'troll', 3, { x: 10, y: 7 }, { hp: 1e5, maxHp: 1e5, stun: 9 });
+  game.hero.level = 20;
+  refresh(game.hero);
+  game.hero.st = game.hero.maxSt;
+  const sweep = CLASSES.fighter.abilities.find((a) => a.kind === 'sweep');
+  for (let i = 0; i < 12; i++) { game.hero.cooldowns = {}; game.hero.st = game.hero.maxSt; use(game, sweep); }
+  assert.ok(all.every((m) => m.hp < m.maxHp));
+});
+
+test('a band that has fallen comes back as one', () => {
+  const { game } = setup([...FIELD.map((r) => r + '.'.repeat(30))], [2, 2]);
+  const all = bandOf(game, 'kobold', 3, { x: 45, y: 7 });
+  for (const m of [...all]) { heroStrike(game, m, 1e6, undefined, true); game.time += 20; }
+  assert.equal(new Set(game.graves.map((g) => g.at)).size, 1);
+  game.time = game.graves[0].at + 1;
+  run(game, 0.1);
+  assert.equal(game.monsters.length, 3);
+  assert.ok(game.monsters.every((m) => m.band === game.monsters[0].band && m.to.x === 45));
+});
+
+test('every land has archers, and bands of three on one cell', real, () => {
+  const world = createWorld(furnish(JSON.parse(readFileSync(AREA))));
+  const game = createGame(world, createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(3)) }), { random: rngFrom(3) });
+  const lands = new Set(), cells = new Map();
+  for (const m of game.monsters) {
+    if (MONSTERS[m.kind].archer) lands.add(landAt(m.to.x, m.to.y));
+    const k = `${m.to.x},${m.to.y}`;
+    cells.set(k, [...(cells.get(k) ?? []), m]);
+  }
+  assert.deepEqual([...lands].sort(), ['axe', 'kesmai', 'leng', 'oakvael', 'rift', 'underkingdom']);
+  const sizes = [...cells.values()].map((c) => c.length);
+  assert.equal(Math.max(...sizes), 3);
+  assert.ok(sizes.filter((n) => n === 3).length > 40);
+  for (const all of cells.values()) if (all.length > 1) assert.ok(all.every((m) => m.band && m.band === all[0].band), all[0].kind);
+  for (const kind of ['ghoul', 'spectre', 'wraith', 'wight', 'minotaur', 'deepghoul', 'icespectre']) assert.equal(roams(kind), 'alone', kind);
 });

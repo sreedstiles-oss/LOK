@@ -223,7 +223,7 @@ export default {
         { id: 'ukstores', name: 'The storekeeper', sprite: 1, at: [4, 26], front: [6, 26], role: 'shop', stock: 'weapons', deep: 25 },
       ],
       critters: [[190, 31, 25, 5], [188, 12, 25, 5], [188, 32, 40, 4], [1, 12, 39, 4]],
-      spawns: [{ box: [44, 3, 65, 45], packs: 7, kinds: [['sentryorc', 2, 1, 2], ['sentrygoblin', 2, 2, 3]] }],
+      spawns: [{ box: [44, 3, 65, 45], packs: 10, kinds: [['sentryorc', 2, 1, 2], ['sentrygoblin', 2, 2, 3], ['sentryarcher', 2, 1, 3]] }],
     },
     ukjungle: {
       name: 'The goblin jungle', tint: 'rgba(20, 60, 30, .16)', plan: goblins,
@@ -245,7 +245,7 @@ export default {
       portals: [{ id: 'ukcourt', name: 'The Troll King’s courtyard', at: [46, 29], hidden: true }],
       spawns: [
         { box: [3, 3, 53, 52], packs: 15, kinds: [['trollsentry', 3, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
-        { box: [55, 3, 89, 52], packs: 9, kinds: [['trollsentry', 2, 1, 2], ['sentryorc', 1, 2, 3], ['quickhob', 2, 1, 2]] },
+        { box: [55, 3, 89, 52], packs: 11, kinds: [['trollsentry', 2, 1, 2], ['sentryorc', 1, 2, 3], ['sentryarcher', 1, 2, 3], ['quickhob', 2, 1, 2]] },
       ],
     },
     ukpalace: {
@@ -304,7 +304,7 @@ export default {
       portals: [{ id: 'uklair', name: 'The Overlord’s ring', at: [82, 26], hidden: true, to: 'rifttown' }],
       mines: [[36, 26], [40, 25], [43, 27], [46, 26], [49, 25], [51, 27], [54, 26], [57, 25], [59, 27], [61, 26]],
       spawns: [
-        { box: [3, 3, 32, 44], packs: 11, kinds: [['councilmummy', 1, 1, 1]] },
+        { box: [3, 3, 32, 44], packs: 17, kinds: [['councilmummy', 2, 1, 1], ['deeparcher', 1, 1, 3]] },
         { box: [38, 17, 61, 23], packs: 2, kinds: [['deepbanshee', 1, 1, 1]] }, { box: [38, 29, 61, 35], packs: 2, kinds: [['councilmummy', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'overlord', at: [77, 26] }],

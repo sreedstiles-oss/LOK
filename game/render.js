@@ -167,7 +167,7 @@ export function createRenderer(canvas, area, atlas) {
     const people = new Map();
     for (const m of [...game.folk, ...game.monsters, ...(game.decoy ? [game.decoy] : []), me]) {
       if (m !== me && !seen(m.to.x, m.to.y)) continue;
-      const p = position(m), key = world.key(Math.ceil(p.x), Math.ceil(p.y));
+      const p = position(m), key = world.key(Math.ceil(p.x - (m.off?.x ?? 0)), Math.ceil(p.y - (m.off?.y ?? 0)));
       if (!people.has(key)) people.set(key, []);
       people.get(key).push(m);
     }
@@ -230,6 +230,8 @@ export function createRenderer(canvas, area, atlas) {
     ctx.fill();
   }
 
+  const sizeOf = (m) => ((m.kind && kindOf(m).size) || 1) * (m.snug ?? 1);
+
   function drawMover(game, m, alpha = 1) {
     if (m.under) { drawUnder(game, m); return; }
     const p = position(m);
@@ -253,9 +255,9 @@ export function createRenderer(canvas, area, atlas) {
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
     const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
-    const size = (m.kind && kindOf(m).size) || 1;
-    if (size > 1) {
-      // Larger than life, with its feet where they would have been.
+    const size = sizeOf(m);
+    if (size !== 1) {
+      // Larger than life, or smaller to share a cell, with its feet where they would have been.
       ctx.save();
       ctx.translate(x + T / 2, y + T);
       ctx.scale(size, size);
@@ -302,7 +304,8 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
-    if (size > 1) ctx.restore();
+    if (kindOf(m)?.archer) drawBow(game, m, x, y);
+    if (size !== 1) ctx.restore();
     ctx.globalAlpha = 1;
     const { shield, ward, net, brace, riposte } = mine ? game.hero.status : {};
     if (net) drawNet(...centre(p), 28);
@@ -335,6 +338,31 @@ export function createRenderer(canvas, area, atlas) {
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
       ctx.stroke();
     }
+  }
+
+  // None of the pictures has a bow, so an archer's is drawn over it: held out
+  // towards the hero in a fight, and with an arrow on it when the next shot is due.
+  function drawBow(game, m, x, y) {
+    const hunts = m.state === 'hunt', foe = (m.lured && game.decoy) || game.me, p = position(m);
+    const turn = hunts ? Math.atan2(foe.to.y - p.y, foe.to.x - p.x) : 0.5;
+    const drawn = hunts && !isMoving(m) && !(m.stun > 0) ? Math.max(0, 1 - m.swing / 0.8) * 8 : 0;
+    ctx.save();
+    ctx.translate(x + T / 2 + Math.cos(turn) * 15, y + T / 2 + 5 + Math.sin(turn) * 15);
+    ctx.rotate(turn);
+    ctx.scale(0.75, 0.75);
+    ctx.lineCap = 'round';
+    const limbs = new Path2D('M-4 -17 Q9 -11 7 0 Q9 11 -4 17'), string = new Path2D(`M-4 -17 L${-4 - drawn} 0 L-4 17`);
+    const line = (path, colour, width) => { ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke(path); };
+    line(limbs, '#000', 7);
+    line(string, '#000', 3);
+    line(limbs, '#c98a45', 3.5);
+    line(string, '#f4ead0', 1.2);
+    if (drawn) {
+      const arrow = new Path2D(`M${-4 - drawn} 0 L${15 - drawn} 0`);
+      line(arrow, '#000', 4.5);
+      line(arrow, LOOKS.arrow[0], 2);
+    }
+    ctx.restore();
   }
 
   // Under the decoy: which of the two it is, and how long it will stand.
@@ -657,8 +685,8 @@ export function createRenderer(canvas, area, atlas) {
   }
 
   function drawHealth(m, chosen) {
-    const p = position(m), { boss, size = 1 } = kindOf(m);
-    const w = boss ? 60 : 38, x = (p.x + 0.5) * T - w / 2, y = (p.y + 1 - size) * T - 12;
+    const p = position(m), { boss } = kindOf(m), size = sizeOf(m);
+    const w = boss ? 60 : m.snug < 0.95 ? 24 : 38, x = (p.x + 0.5) * T - w / 2, y = (p.y + 1 - size) * T - 12;
     ctx.fillStyle = '#000';
     ctx.fillRect(x - 1, y - 1, w + 2, 6);
     ctx.fillStyle = chosen ? '#ff5b45' : '#c23a2b';
@@ -691,7 +719,7 @@ export function createRenderer(canvas, area, atlas) {
     const x = (px / view.scale + view.left) / T, y = (py / view.scale + view.top) / T;
     let best = null, near = 1;
     for (const m of [...game.monsters, ...game.folk.filter((f) => f.npc)]) {
-      const p = position(m), size = (m.kind && kindOf(m).size) || 1, d = Math.hypot(p.x + 0.5 - x, p.y + 1 - 0.58 * size - y) / (0.62 * size);
+      const p = position(m), size = sizeOf(m), d = Math.hypot(p.x + 0.5 - x, p.y + 1 - 0.58 * size - y) / (0.62 * size);
       if (d < near && (m.npc || (alive(m) && isVisible(game, m)))) { best = m; near = d; }
     }
     return best;

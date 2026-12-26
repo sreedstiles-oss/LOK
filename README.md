@@ -143,6 +143,14 @@ throw nets that hold for a second. Strength or dexterity may shake a net off, an
 whatever cures poison ends all of these but the stun. The numbers are `RAM` and
 `SLOW` in `sim.js` and `NET` in `combat.js`.
 
+Small fry go in bands of up to three that share a cell: they roam, wake, fight and
+come back together, and a blow that takes in a cell strikes them all. Ghouls,
+spectres and the other big ones go alone; trolls and wyverns keep near each other
+without sharing a cell. `roams` in `monsters.js` says who does what. Archers, new
+in every land, shoot from up to seven squares and run to another spot in sight
+every few seconds. They are slower than the hero. The numbers are `HOP` in
+`sim.js`, and their bows are drawn in `render.js`, as no picture has one.
+
 Every boss fights in its own way (`game/rules/bosses.js`): charges along a
 marked line, jumps, rings that run outward, breath that sweeps across, pulls,
 webs, bolts to walk between. Whatever strikes the ground marks it first, and can

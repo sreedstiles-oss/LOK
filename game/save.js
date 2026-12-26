@@ -122,7 +122,7 @@ export function fromSave(area, saved) {
   // up in a crowd. A boss never does: there is only one of each.
   if (!isSafe(x, y)) game.monsters = game.monsters.filter((m) => {
     if (MONSTERS[m.kind].boss || Math.hypot(m.to.x - x, m.to.y - y) > 7) return true;
-    game.graves.push({ kind: m.kind, home: m.home, at: game.time + 60 });
+    game.graves.push({ kind: m.kind, home: m.home, at: game.time + 60, ...(m.band && { band: m.band }) });
     return false;
   });
   for (const m of game.monsters) if (MONSTERS[m.kind].boss && distance(m.to, game.me.to) < NEARBY) {

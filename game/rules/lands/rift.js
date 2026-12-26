@@ -198,9 +198,9 @@ export default {
       portals: [{ id: 'riftmansion', name: 'The haunted mansion', at: [21, 25], hidden: true }],
       spawns: [
         { box: [2, 12, 20, 47], packs: 5, kinds: [['shade', 1, 1, 1], ['houseghoul', 2, 1, 2]] },
-        { box: [25, 4, 70, 20], packs: 9, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2]] },
+        { box: [25, 4, 70, 20], packs: 12, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] },
         { box: [28, 22, 70, 28], packs: 3, kinds: [['shade', 2, 1, 1], ['shadow', 1, 1, 1]] },
-        { box: [25, 30, 70, 45], packs: 8, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2]] },
+        { box: [25, 30, 70, 45], packs: 10, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] },
       ],
     },
     riftcellar: {
@@ -240,7 +240,7 @@ export default {
       npcs: [{ id: 'riftspirit', name: 'The lawful spirit', sprite: 14, at: [31, 56], front: [32, 56], role: 'heal' }],
       spawns: [
         { box: [6, 24, 26, 48], packs: 8, kinds: [['golem', 2, 1, 1], ['ironwraith', 2, 1, 2]] },
-        { box: [43, 24, 63, 48], packs: 8, kinds: [['golem', 2, 1, 1], ['ironwraith', 2, 1, 2], ['cryptwight', 1, 1, 2]] },
+        { box: [43, 24, 63, 48], packs: 10, kinds: [['golem', 2, 1, 1], ['ironwraith', 2, 1, 2], ['cryptwight', 1, 1, 2], ['cryptarcher', 1.5, 1, 3]] },
         { box: [33, 21, 36, 46], packs: 3, kinds: [['cryptwight', 1, 1, 1], ['ironwraith', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'apparition', at: [34, 9] }],
