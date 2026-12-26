@@ -280,7 +280,7 @@ export const isVisible = (game, m) => !m.under && game.visible.has(game.world.ke
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
 // Whom a nova reaches, seen or not.
-const novaReach = (hero, a) => Math.min(a.most, 1 + Math.floor(skillLevel(hero, 'magic') / a.per));
+const novaReach = (hero, a) => 1 + a.wider.filter((level) => skillLevel(hero, 'magic') >= level).length;
 export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a)).filter((m) => !m.under);
 
 // Whom a volley can reach, nearest first. Of those equally near, the target goes first.

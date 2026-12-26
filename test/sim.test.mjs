@@ -549,7 +549,7 @@ test('nova does the same damage to all around and stuns them for a second, furth
     assert.ok(foes.every((m) => hit.includes(m) || (m.hp === 500 && !m.stun)));
     return hit.length;
   };
-  assert.deepEqual([8, 9, 10, 19, 20, 30, 40].map((magic) => reached(magic)), [1, 1, 2, 2, 3, 4, 5]);
+  assert.deepEqual([8, 9, 10, 19, 20, 30, 37, 38].map((magic) => reached(magic)), [1, 1, 2, 2, 3, 4, 4, 5]);
   assert.equal(reached(20, 'dragon'), 3); // bosses too
   const { game, hero } = setup(['....'], [0, 0], 'wizard');
   hero.skills.magic.level = 8;
