@@ -257,13 +257,13 @@ test('a bounty counts only its own quarry, and pays once', () => {
 test('spells come with magic skill, whatever the level', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   const has = (id) => known(hero).some((a) => a.id === id);
-  assert.ok(has('missile') && !has('fireball'));
+  assert.ok(has('fireball') && !has('refresh'));
   Object.assign(hero, { level: 10, gold: 1e6 });
-  assert.ok(!has('fireball'));
+  assert.ok(!has('refresh'));
   const [oskar, sven] = ['oskar', 'sven'].map((id) => NPCS.find((n) => n.id === id));
   assert.ok(learn(game, sven, 'magic'));
   while (hero.skills.magic.level < 6) assert.equal(learn(game, oskar, 'magic'), null);
-  assert.ok(has('fireball') && !has('icestorm'));
+  assert.ok(has('refresh') && !has('icestorm'));
 });
 
 test('Neela stops at the blue belt, where Phong begins', () => {
@@ -477,6 +477,7 @@ test('balm heals a fifth five times, three quarters of a second apart, the elixi
 test('Refresh restores a tenth of health and 15% of mana five times, three quarters of a second apart, and takes 30 seconds', () => {
   const { game, hero } = setup(['.'], [0, 0], 'wizard');
   const spell = CLASSES.wizard.abilities.find((a) => a.id === 'refresh');
+  hero.skills.magic.level = 6;
   Object.assign(hero, { maxHp: 1000, maxMp: 1000, hp: 1000, mp: 1000 });
   assert.match(useAbility(game, spell), /need/);
   assert.ok(!hero.cooldowns.refresh);
@@ -501,10 +502,41 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
   assert.ok(!hero.status.refresh);
 });
 
-test('a wizard sees further underground without a spell, and nobody else does', () => {
+test('wizards and thieves see further underground without a spell, and nobody else does', () => {
   for (const cls of Object.keys(CLASSES)) {
     const { hero } = setup(['.'], [0, 0], cls);
-    assert.equal(sightOf(hero, { dark: true }), cls === 'wizard' ? 11 : 7);
+    assert.equal(sightOf(hero, { dark: true }), ['wizard', 'thief'].includes(cls) ? 11 : 7);
+  }
+});
+
+test('magic missile gains one every 5 magic, one each for the nearest foes and then round again', () => {
+  const missile = CLASSES.wizard.abilities.find((a) => a.id === 'missile');
+  const volley = (magic, xs) => {
+    const { game, hero } = setup(['............'], [0, 0], 'wizard');
+    Object.assign(hero, { mp: 99, maxMp: 99 });
+    hero.skills.magic.level = magic;
+    const foes = xs.map((x) => spawn(game, 'troll', { x, y: 0 }));
+    game.target = foes.at(-1);
+    assert.equal(useAbility(game, missile, game.target), null);
+    return foes.map((m) => game.shots.filter((s) => s.target === m).length);
+  };
+  assert.deepEqual([1, 4, 5, 9, 10, 15].map((magic) => volley(magic, [4])[0]), [1, 1, 2, 2, 3, 4]);
+  assert.deepEqual(volley(5, [6, 2, 4]), [0, 1, 1]);
+  assert.deepEqual(volley(20, [6, 2, 4]), [1, 2, 2]);
+  assert.deepEqual(volley(10, [3, 11]), [3, 0]); // out of range
+});
+
+test('magic missile takes 10 seconds, and none at all after a kill', () => {
+  const missile = CLASSES.wizard.abilities.find((a) => a.id === 'missile');
+  for (const hp of [1, 1e6]) {
+    const { game, hero } = setup(['......'], [0, 0], 'wizard');
+    const m = spawn(game, 'troll', { x: 4, y: 0 });
+    Object.assign(m, { hp, maxHp: hp });
+    game.target = m;
+    use(game, missile);
+    assert.equal(hero.cooldowns.missile, 10);
+    run(game, 1);
+    assert.equal(hero.cooldowns.missile > 0, hp > 1);
   }
 });
 

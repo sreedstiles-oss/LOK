@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -182,8 +182,7 @@ export function actAt(game, cell) {
 }
 
 // Some creatures can't be made out until they are close.
-export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
-  && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
+export { isVisible };
 
 export function foes(game) {
   return game.monsters.filter((m) => alive(m) && isVisible(game, m) && distance(m.to, game.me.to) <= 10)

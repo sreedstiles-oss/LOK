@@ -1,6 +1,6 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, weaponDamage, xpFor } from './hero.js';
+import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
@@ -210,7 +210,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
@@ -230,7 +230,8 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
-  if (NEEDS_TARGET.has(ability.kind)) {
+  if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
+  if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
     const range = ability.kind === 'strike' ? hero.weapon.range : ability.range;
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
@@ -274,7 +275,31 @@ function stun(game, m, seconds) {
   wake(game, m);
 }
 
+export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
+  && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
+
+// Whom a volley can reach, nearest first. Of those equally near, the target goes first.
+const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) => isVisible(game, m))
+  .sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to) || (q === target) - (p === target));
+
 const EFFECTS = {
+  volley(game, a, target) {
+    const { hero, rng } = game, foes = marks(game, a, target), from = position(game.me);
+    const count = 1 + Math.floor(skillLevel(hero, 'magic') / a.per);
+    sound(game, a.look);
+    for (let i = 0; i < count; i++) {
+      const m = foes[i % foes.length], damage = hero.magicPower * a.power * between(rng, 0.85, 1.15);
+      // They fan out from the hero, each a little slower than the last, so that all can be seen.
+      const turn = (i / count) * 2 * Math.PI, out = count > 1 ? 0.4 : 0;
+      game.shots.push({ from, at: { x: from.x + Math.cos(turn) * out, y: from.y + Math.sin(turn) * out }, target: m, look: a.look, speed: 13 - Math.min(5, i * 0.7),
+        land() {
+          if (!alive(m)) return;
+          if (kindOf(m)[`${a.look}proof`]) { float(game, m, `${a.look}proof`, 'miss'); wake(game, m); return; }
+          hurt(game, m, damage, 'spell');
+          if (!alive(m)) hero.cooldowns[a.id] = 0;
+        } });
+    }
+  },
   refresh(game, a) {
     game.hero.status[a.status] = a.time; // `clocks` in sim.js does the rest
     sound(game, 'heal');
