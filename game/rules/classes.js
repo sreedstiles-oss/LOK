@@ -10,7 +10,7 @@
 // left fighters with nothing but blows, a thief's parry, riposte, decoy, trap,
 // knives and healing in the shadows, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
-// grows, and Fireball at the level that was Light's. A knight is a fighter with one ability
+// grows, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
 // more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
@@ -78,11 +78,12 @@ export const CLASSES = {
       A('missile', 'Magic missile', 'missile', 1, 3, 10, 'volley', { power: 1.85, range: 8, look: 'force', per: 5,
         text: 'One missile, and one more for every 5 magic. They go for the nearest foes, one each, and then round again. Ready again after 10 seconds, or at once if a missile kills.' }),
       A('shield', 'Shield', 'magicshield', 3, 4, 10, 'buff', { status: 'shield', time: 60, text: 'Turns many blows aside for a minute.' }),
-      A('fireball', 'Fireball', 'fireball', 3, 5, 4, 'bolt', { power: 2.4, range: 8, radius: 1, look: 'fire', text: 'Bursts on a foe and burns those around it.' }),
+      A('fireball', 'Fireball', 'fireball', 3, 5, 4, 'bolt', { power: 2.4, range: 8, radius: 1, look: 'fire', ball: true, text: 'A ball of fire that bursts on a foe and burns everyone on the eight squares around it.' }),
       A('refresh', 'Refresh', 'refresh', 6, 0, 30, 'refresh', { status: 'refresh', time: 3.75, every: 0.75, health: 0.1, mana: 0.15,
         text: 'Restores 10% of your health and 15% of your mana every ¾ second, five times. Ready again after 30 seconds.' }),
       A('icestorm', 'Ice storm', 'icestorm', 7, 6, 7, 'bolt', { power: 2.2, range: 8, radius: 2, look: 'ice', text: 'Hail on everything within 2 squares of your target.' }),
-      A('concussion', 'Concussion', 'concussion', 8, 10, 8, 'bolt', { power: 3.6, range: 8, radius: 1, look: 'force', text: 'A blast that shakes a foe and those beside it.' }),
+      A('nova', 'Nova', 'nova', 8, 10, 8, 'nova', { power: 3, hold: 1, per: 10, most: 5, look: 'force',
+        text: 'Bursts around you. Every foe it reaches takes the same damage and is stunned for 1 second. It reaches 1 square, and one more at magic 10, 20, 30 and 40.' }),
       A('icespear', 'Ice spear', 'icespear', 14, 14, 5, 'bolt', { power: 5.5, range: 8, look: 'ice', text: 'One heavy strike.' }),
       A('firestorm', 'Firestorm', 'firestorm', 15, 16, 10, 'bolt', { power: 4, range: 8, radius: 2, look: 'fire', text: 'Burns everything within 2 squares of your target.' }),
     ],

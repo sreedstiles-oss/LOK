@@ -230,6 +230,7 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
+  if (ability.kind === 'nova' && !inNova(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
   if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
@@ -278,11 +279,26 @@ function stun(game, m, seconds) {
 export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
+// Whom a nova reaches, seen or not.
+const novaReach = (hero, a) => Math.min(a.most, 1 + Math.floor(skillLevel(hero, 'magic') / a.per));
+export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a)).filter((m) => !m.under);
+
 // Whom a volley can reach, nearest first. Of those equally near, the target goes first.
 const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) => isVisible(game, m))
   .sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to) || (q === target) - (p === target));
 
 const EFFECTS = {
+  nova(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: novaReach(game.hero, a) + 0.5, look: a.look });
+    sound(game, 'boom');
+    const damage = game.hero.magicPower * a.power;
+    for (const m of inNova(game, a)) {
+      hurt(game, m, damage, 'spell');
+      if (!alive(m)) continue;
+      stun(game, m, a.hold);
+      m.stun = Math.max(m.stun, a.hold); // Reed's: bosses too, for all of it
+    }
+  },
   volley(game, a, target) {
     const { hero, rng } = game, foes = marks(game, a, target), from = position(game.me);
     const count = 1 + Math.floor(skillLevel(hero, 'magic') / a.per);
@@ -347,7 +363,7 @@ const EFFECTS = {
     const { hero, rng } = game;
     const damage = hero.magicPower * a.power * between(rng, 0.85, 1.15);
     sound(game, a.look);
-    game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, speed: a.look === 'lightning' ? 40 : 13,
+    game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, ball: a.ball, speed: a.look === 'lightning' ? 40 : a.ball ? 10 : 13,
       land() {
         const hit = a.radius ? near(game, m.to, a.radius) : [m];
         if (a.radius) {

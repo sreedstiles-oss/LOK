@@ -507,7 +507,7 @@ test('buttons run from attacks to buffs, and end with the heal', () => {
   assert.equal(order('knight'), 'power sweep roar brace wind vow');
   assert.equal(order('martial'), 'kick jumpkick flurry focus');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
-  assert.equal(order('wizard'), 'missile fireball icestorm concussion icespear firestorm shield refresh');
+  assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
   assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
 });
 
@@ -533,6 +533,41 @@ test('magic missile gains one every 5 magic, one each for the nearest foes and t
   assert.deepEqual(volley(5, [6, 2, 4]), [0, 1, 1]);
   assert.deepEqual(volley(20, [6, 2, 4]), [1, 2, 2]);
   assert.deepEqual(volley(10, [3, 11]), [3, 0]); // out of range
+});
+
+test('nova does the same damage to all around and stuns them for a second, further off with more magic', () => {
+  const nova = CLASSES.wizard.abilities.find((a) => a.id === 'nova');
+  const reached = (magic, kind = 'troll') => {
+    const { game, hero } = setup(['.......'], [0, 0], 'wizard');
+    Object.assign(hero, { mp: 99, maxMp: 99 });
+    hero.skills.magic.level = magic;
+    const foes = [1, 2, 3, 4, 5, 6].map((x) => spawn(game, kind, { x, y: 0 }));
+    hero.magicPower = 20;
+    foes.forEach((m, i) => Object.assign(m, { hp: 500, maxHp: 1000 * (i + 1) })); // whatever its full health
+    assert.equal(useAbility(game, nova), null);
+    const hit = foes.filter((m) => m.hp === 500 - 20 * nova.power && m.stun === 1);
+    assert.ok(foes.every((m) => hit.includes(m) || (m.hp === 500 && !m.stun)));
+    return hit.length;
+  };
+  assert.deepEqual([8, 9, 10, 19, 20, 30, 40].map((magic) => reached(magic)), [1, 1, 2, 2, 3, 4, 5]);
+  assert.equal(reached(20, 'dragon'), 3); // bosses too
+  const { game, hero } = setup(['....'], [0, 0], 'wizard');
+  hero.skills.magic.level = 8;
+  hero.mp = hero.maxMp = 99;
+  spawn(game, 'troll', { x: 3, y: 0 });
+  assert.match(useAbility(game, nova), /close/);
+  assert.equal(hero.mp, 99);
+});
+
+test('fireball bursts on its target and all eight squares around it', () => {
+  const { game, hero } = setup(['.......', '.......', '.......', '.......', '.......'], [0, 2], 'wizard');
+  hero.mp = hero.maxMp = 99;
+  const foes = [];
+  for (let x = 3; x <= 6; x++) for (let y = 1; y <= 3; y++) foes.push(Object.assign(spawn(game, 'troll', { x, y }), { hp: 1e5, maxHp: 1e5, stun: 9 }));
+  const target = foes.find((m) => m.to.x === 4 && m.to.y === 2);
+  assert.equal(useAbility(game, CLASSES.wizard.abilities.find((a) => a.id === 'fireball'), target), null);
+  run(game, 1);
+  for (const m of foes) assert.equal(m.hp < 1e5, m.to.x <= 5);
 });
 
 test('magic missile takes 10 seconds, and none at all after a kill', () => {
