@@ -34,6 +34,8 @@ export function createHero({ name, cls, body = 0, stats }) {
     bag: [make('recall', 1)], status: {}, cooldowns: {},
   };
   for (const base of c.gear) hero.gear[BASES[base].slot] = make(base);
+  if (c.off) hero.gear.shield = make(c.off);
+  if (c.spare) hero.spare.weapon = make(c.spare);
   refresh(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
   return hero;

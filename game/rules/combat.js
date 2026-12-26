@@ -5,7 +5,7 @@ import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
-import { position } from './movement.js';
+import { mover, position } from './movement.js';
 import { distance, DIRS } from './world.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
@@ -17,8 +17,11 @@ export const alive = (m) => m && m.hp > 0;
 
 // What a cure ends: poison, slowed legs and a spider's net.
 export const ailing = ({ status }) => status.poison > 0 || status.slow > 0 || status.net > 0;
+// For a moment afterwards none of them takes hold again.
+export const IMMUNE = 3;
 export function cure(hero) {
   for (const k of ['poison', 'slow', 'net']) delete hero.status[k];
+  hero.status.immune = IMMUNE;
 }
 
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
@@ -74,6 +77,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
     power *= ambush.power;
     sure = true;
   }
+  m.wise = game.decoy; // whoever is struck knows where the hero is
   if (w !== hero.thrown) game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
   wake(game, m);
   if (!sure && rng() > heroHitChance(game, m, w)) {
@@ -334,10 +338,14 @@ const EFFECTS = {
       }
     }
   },
-  reveal(game, a) {
-    const n = game.reveal(a.range);
-    say(game, n ? `You find ${n === 1 ? 'a secret door' : `${n} secret doors`}.` : 'No secret doors nearby.');
-    sound(game, 'holy');
+  decoy(game, a) {
+    const { me } = game, { x, y } = position(me);
+    game.decoy = { ...mover(me.sprite, Math.round(x), Math.round(y)), left: a.time, total: a.time };
+    // Going on with a fight would give the game away.
+    game.target = null;
+    game.order = null;
+    game.events.push({ type: 'burst', x, y, radius: 0.9, look: 'curse' });
+    sound(game, 'force');
   },
 };
 
@@ -350,6 +358,23 @@ export function heal(game, amount) {
 }
 
 // ---- creatures strike ----
+
+// Whether a creature that hunts the hero takes the decoy for them. ESTIMATE.
+export const DECOY = { range: 9, boss: 2 };
+export function fooled(game, m) {
+  const { decoy } = game, kind = kindOf(m);
+  return !!decoy && m.wise !== decoy && !kind.sniffs && !(kind.boss && decoy.total - decoy.left >= DECOY.boss)
+    && distance(m.to, decoy.to) <= DECOY.range && game.world.sees(m.to.x, m.to.y, decoy.to.x, decoy.to.y, game.doors);
+}
+// A blow or a shot at the decoy, which does it no harm.
+export function strikeDecoy(game, m) {
+  const { decoy } = game, kind = kindOf(m);
+  const hit = () => { decoy.flash = 0.12; sound(game, 'thud'); };
+  if (distance(m.to, decoy.to) <= 1) { m.lunge = 0.18; hit(); return; }
+  const look = kind.magic ?? kind.turns?.[0] ?? 'arrow';
+  sound(game, look);
+  game.shots.push({ from: position(m), at: position(m), target: decoy, look, speed: 10, land: hit });
+}
 
 const POISONED = 8; // seconds
 const DRAIN = 0.12;
@@ -406,6 +431,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       hero.mp = Math.max(0, hero.mp - hero.maxMp * DRAIN);
     }
     if (kind.poison && rng() < 0.3 && !game.over) {
+      if (hero.status.immune) { float(game, me, 'resisted', 'heal'); return true; }
       if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
       hero.status.poison = POISONED;
       if (kind.slows) slowHero(hero, POISONED);
@@ -463,7 +489,7 @@ export function caught(game, by) {
   const { hero, me, rng } = game;
   // A pack can't hold anyone for good: whoever gets loose stays loose for a moment.
   if (game.over || hero.status.net || game.time < (me.loose ?? 0)) return;
-  if (rng() < netResist(hero)) {
+  if (hero.status.immune || rng() < netResist(hero)) {
     float(game, me, 'resisted', 'heal');
     me.loose = game.time + 0.5;
     return;
@@ -482,7 +508,11 @@ export function stunHero(game, seconds) {
   return true;
 }
 
-export const slowHero = (hero, seconds) => { hero.status.slow = Math.max(hero.status.slow ?? 0, seconds); };
+export function slowHero(hero, seconds) {
+  if (hero.status.immune) return false;
+  hero.status.slow = Math.max(hero.status.slow ?? 0, seconds);
+  return true;
+}
 
 export const BRACED = 0.4; // what is left of the damage to a hero who has braced
 export function hurtHero(game, damage, by, look) {

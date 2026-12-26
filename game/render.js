@@ -164,7 +164,7 @@ export function createRenderer(canvas, area, atlas) {
 
     // Whoever is between two cells is drawn with the one nearer the viewer.
     const people = new Map();
-    for (const m of [...game.folk, ...game.monsters, me]) {
+    for (const m of [...game.folk, ...game.monsters, ...(game.decoy ? [game.decoy] : []), me]) {
       if (m !== me && !seen(m.to.x, m.to.y)) continue;
       const p = position(m), key = world.key(Math.ceil(p.x), Math.ceil(p.y));
       if (!people.has(key)) people.set(key, []);
@@ -176,7 +176,8 @@ export function createRenderer(canvas, area, atlas) {
         for (const m of people.get(world.key(x, y)) ?? []) drawMover(game, m);
       }
 
-    // Show the hero faintly through whatever is in front.
+    // Show the hero, and the decoy, faintly through whatever is in front.
+    if (game.decoy && seen(game.decoy.to.x, game.decoy.to.y)) drawMover(game, game.decoy, 0.45);
     if (!game.over) drawMover(game, me, 0.45);
 
     if (dark) {
@@ -239,11 +240,13 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (m.lunge > 0) {
       const push = Math.sin((m.lunge / 0.18) * Math.PI) * 9;
-      const d = Math.hypot(game.me.to.x - p.x, game.me.to.y - p.y) || 1;
-      x += ((game.me.to.x - p.x) / d) * push;
-      y += ((game.me.to.y - p.y) / d) * push;
+      const foe = (m.lured && game.decoy) || game.me;
+      const d = Math.hypot(foe.to.x - p.x, foe.to.y - p.y) || 1;
+      x += ((foe.to.x - p.x) / d) * push;
+      y += ((foe.to.y - p.y) / d) * push;
     }
     if (mine && game.over) return;
+    if (m === game.decoy) drawTimer(p, m.left / m.total);
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
@@ -328,6 +331,18 @@ export function createRenderer(canvas, area, atlas) {
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(cx, cy, 30 + Math.sin(game.time * 4), 0, 7);
+      ctx.stroke();
+    }
+  }
+
+  // Under the decoy: which of the two it is, and how long it will stand.
+  function drawTimer(p, share) {
+    const [x, y] = centre(p);
+    ctx.lineWidth = 4;
+    for (const [colour, part] of [['rgba(0,0,0,.6)', 1], [LOOKS.curse[0], share]]) {
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, 27, 13, 0, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2);
       ctx.stroke();
     }
   }

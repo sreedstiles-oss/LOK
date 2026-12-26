@@ -27,6 +27,7 @@ export function rngFrom(seed) {
 
 // How a thief lives: hides when it goes badly, keeps away from everyone while the
 // wounds close, and strikes from the shadows before they give up looking.
+// While hiding has to wait, a decoy buys time to get away instead.
 // Returns which way to go, or null when it is time to fight.
 export function lurker(game) {
   const { hero, me, world } = game;
@@ -35,12 +36,14 @@ export function lurker(game) {
     const hide = known(hero).find((a) => a.status === 'hidden');
     const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 9);
     if (!hide || !hunters.length || hunters.some((m) => MONSTERS[m.kind].sniffs)) return null;
-    if (!hero.status.hidden) {
+    const decoy = known(hero).find((a) => a.kind === 'decoy');
+    if (decoy && hero.hp < hero.maxHp * 0.55 && !hero.status.hidden && hero.cooldowns.hide > 0 && !(hero.cooldowns.decoy > 0) && hero.mp >= decoy.cost && !(me.stun > 0)) use(game, decoy);
+    if (!hero.status.hidden && !(game.decoy && hero.cooldowns.hide > 0)) {
       if (hero.hp > hero.maxHp * 0.55 || hero.cooldowns.hide > 0 || hero.mp < hide.cost || me.stun > 0) return null;
       use(game, hide);
       since = game.time;
     }
-    if (hero.hp > hero.maxHp * 0.92 || game.time - since > 5) return null;
+    if (hero.hp > hero.maxHp * 0.92 || (hero.status.hidden && game.time - since > 5)) return null;
     game.order = null;
     const room = (x, y) => Math.min(...hunters.map((m) => Math.hypot(m.to.x - x, m.to.y - y)));
     let best = { dx: 0, dy: 0, far: room(me.to.x, me.to.y) };
@@ -159,7 +162,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'reveal', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
+        if (['heal', 'decoy', 'cleanse'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'brace' && !worthBracing(game)) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;

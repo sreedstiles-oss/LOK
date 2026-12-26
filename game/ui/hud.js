@@ -9,7 +9,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
-  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', feather: 'Feather fall',
+  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', feather: 'Feather fall', immune: 'Resistant',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 
@@ -75,7 +75,7 @@ export function createHud(root, art, maps, act) {
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = classOf(hero).abilities.map((a, i) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
-    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison and breaks nets'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
+    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
     const stair = slot('E', 'stairs', 'Take the stair', () => act.climb(), { class: 'stair' });

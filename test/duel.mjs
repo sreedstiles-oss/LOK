@@ -134,7 +134,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
         for (const a of known(hero).slice().reverse()) {
-          if (['heal', 'reveal', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
+          if (['heal', 'decoy', 'cleanse', 'turn'].includes(a.kind) || ['light', 'feather'].includes(a.status) || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
           if (a.id === 'brace' && !worthBracing(game)) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;

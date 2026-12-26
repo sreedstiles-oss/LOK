@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, stunHero, throwNet, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, useAbility, wake } from './combat.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -15,6 +15,7 @@ const RUN = 1.5;
 const SWIM = 0.5;
 const SHADOWS = 0.06; // share of all health that closes each second while hidden. ESTIMATE
 const SLOW = 0.3; // what is left of a slowed hero's walk
+const SENSES = 3; // how near a thief notices the secret doors in sight. ESTIMATE
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
 const NEAR = 26;
@@ -27,6 +28,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     time: 0, calm: 10, swing: 0, pushing: 0, landed: -1,
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
+    decoy: null, // a thief's likeness, for as long as it stands
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
@@ -46,7 +48,6 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
   // who are far away are left out of the search there.
   game.occupied = (x, y) => (game.near && Math.abs(x - game.me.to.x) <= NEAR && Math.abs(y - game.me.to.y) <= NEAR ? game.near : game.monsters)
     .find((m) => alive(m) && m.to.x === x && m.to.y === y);
-  game.reveal = (range) => reveal(game, range);
   game.onKill = (kind, m) => countKill(game, kind, m);
   if (populate) fill(game);
   look(game);
@@ -471,6 +472,13 @@ function clocks(game, dt) {
   const tick = (o, k) => { o[k] = Math.max(0, o[k] - dt); };
   tick(game, 'swing');
   tick(game.me, 'stun');
+  if (game.decoy) {
+    game.decoy.flash = Math.max(0, (game.decoy.flash ?? 0) - dt);
+    if ((game.decoy.left -= dt) <= 0) {
+      game.events.push({ type: 'burst', ...position(game.decoy), radius: 0.9, look: 'curse' });
+      game.decoy = null;
+    }
+  }
   for (const k of Object.keys(hero.cooldowns)) tick(hero.cooldowns, k);
   const poisoned = hero.status.poison > 0;
   if (hero.status.balm) {
@@ -642,9 +650,11 @@ function arrive(game, { x, y }) {
   look(game);
   mine(game, x, y);
   collect(game, { x, y });
-  for (const [dx, dy] of DIRS) {
-    const t = world.at(x + dx, y + dy);
-    if (t.secret && t.solid && (classOf(hero).senses || rng() < 0.1 + hero.now.int * 0.01)) openSecret(game, x + dx, y + dy);
+  const { senses } = classOf(hero), far = senses ? SENSES : 1;
+  for (let sy = y - far; sy <= y + far; sy++) for (let sx = x - far; sx <= x + far; sx++) {
+    const t = world.at(sx, sy);
+    if (!t.secret || !t.solid) continue;
+    if (senses ? game.visible.has(world.key(sx, sy)) : rng() < 0.1 + hero.now.int * 0.01) openSecret(game, sx, sy);
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
   if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
@@ -690,18 +700,6 @@ function openSecret(game, x, y) {
   sound(game, 'secret');
   look(game);
 }
-function reveal(game, range) {
-  const { world, me } = game;
-  let n = 0;
-  for (let y = me.to.y - range; y <= me.to.y + range; y++)
-    for (let x = me.to.x - range; x <= me.to.x + range; x++) {
-      const t = world.at(x, y);
-      if (t.secret && t.solid) { world.found.add(world.key(x, y)); n++; }
-    }
-  look(game);
-  return n;
-}
-
 // How far the hero sees. In the deepest `gloom` even a light does little.
 export function sightOf(hero, { dark, gloom }) {
   const lit = hero.status.light || hero.night;
@@ -736,7 +734,7 @@ function heroFights(game) {
   // Anyone who attacks up close gets an answer, unless the hero is hiding.
   // So does whoever stands between the hero and a target further back.
   const out = m && !inReach(game, m, hero.weapon.range);
-  if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && inReach(game, n, 1)) ?? m;
+  if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && !fooled(game, n) && inReach(game, n, 1)) ?? m;
   if (!m || (hero.status.hidden && order?.type !== 'attack')) return;
   // Out of reach of the main hand, but not of what the other one throws.
   const thrown = hero.thrown && !inReach(game, m, hero.weapon.range);
@@ -806,6 +804,8 @@ function monsterTurn(game, m, dt) {
     ways.sort((a, b) => a.n - b.n || distance(a, me.to) - distance(b, me.to));
     return ways[0] ? { ...ways[0], closer: ways[0].n < here } : null;
   };
+  m.lured = m.state === 'hunt' && fooled(game, m);
+  if (m.lured) { chaseDecoy(game, m, dt, speed, can); return; }
   if (m.state === 'hunt' && hero.status.hidden && !kind.sniffs) {
     m.dash = 0;
     search(game, m, dt, speed, can);
@@ -882,7 +882,7 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
-      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y);
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.occupied(x, y) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
   };
 }
 
@@ -909,6 +909,23 @@ function wander(game, m, home, roam, can) {
     return null;
   }
   return options[Math.floor(rng() * options.length)];
+}
+
+// Goes up to the decoy and strikes it, or shoots at it from where it stands.
+function chaseDecoy(game, m, dt, speed, can) {
+  const { world, decoy: { to } } = game, kind = kindOf(m);
+  Object.assign(m, { dash: 0, rush: 0, lost: 0, seen: { ...to } });
+  const d = distance(m.to, to);
+  const beside = d <= 1 && (!d || world.canStep(m.to.x, m.to.y, to.x - m.to.x, to.y - m.to.y));
+  if ((beside || d <= kind.ranged) && !isMoving(m)) {
+    if (m.swing <= 0) { m.swing = kind.interval; strikeDecoy(game, m); }
+    return;
+  }
+  advance(m, dt, speed, () => {
+    if (distance(m.to, to) <= 1) return null;
+    const [step] = findPath(world, m.to, to, (x, y) => (world.at(x, y).water && !kind.swims ? 500 : game.occupied(x, y) ? 4 : 0), 400);
+    return step && can(step.x, step.y) ? step : null;
+  });
 }
 
 // Goes to where the hero was last seen, and pokes about there.
@@ -1070,7 +1087,7 @@ function zones(game, dt) {
     sound(game, 'boom');
     if (within) {
       hurtHero(game, z.damage, z.by, z.look);
-      if (z.slows && !game.over) { slowHero(game.hero, FROZEN); tell(game, 'The ice locks your legs.', 'bad'); }
+      if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
       if (z.stuns && !game.over && stunHero(game, z.stuns)) tell(game, 'It knocks the wits out of you.', 'bad');
     }

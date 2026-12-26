@@ -172,9 +172,13 @@ criticals more often than others (15%), and one from a bow or a crossbow reloads
 once. Venom is the original's, but there it came at magic 11. Here it coats the weapon for
 six hits: arrows slow and poison for four seconds, and up close the poison builds up to
 three times over. Riposte
-parries everything aimed at them for three seconds. Marked ground hurts all the
-same, and Lucy smells whoever hides. The numbers are `SHADOWS` in `sim.js`, `AMBUSH`, `CRITICAL` and
-`VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
+parries everything aimed at them for three seconds. A decoy (new, in place of Find secret
+doors) stands for five seconds where the thief was, and draws whoever hunts them until the
+thief strikes them; bosses fall for it for two. Thieves notice secret doors by themselves,
+within three squares and in sight. They start with two daggers, and a crossbow in the
+second weapon set. Marked ground hurts all the
+same, and Lucy smells whoever hides. The numbers are `SHADOWS` and `SENSES` in `sim.js`, `AMBUSH`, `CRITICAL`,
+`DECOY` and `VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
 thief's entry in `classes.js`.
 
 Fighters and knights can brace (new): for one second they take 60% less damage

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, heroStrike, hurtHero, known, monsterStrike, netResist, shove, stunHero, throwNet } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet } from '../game/rules/combat.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -11,7 +11,7 @@ import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, le
 import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
-import { DIRS, createWorld, findPath, furnish } from '../game/rules/world.js';
+import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
@@ -893,6 +893,7 @@ test('a thief parries by what the hands hold, and strikes back with a dagger or 
     ['thief', 'dagger', 'dagger', 0.45, 0, true], ['thief', 'returnaxe', null, 0.35, 0.35, false], ['thief', 'longsword', 'returnhammer', 0.35, 0.35, false],
     ['thief', 'dagger', 'returnhammer', 0.35, 0.35, true], ['thief', 'longsword', null, 0.25, 0, false], ['thief', 'crossbow', null, 0, 0, false], ['fighter', 'mace', null, 0, 0, false]]) {
     const { game, hero } = setup(OPEN, [10, 7], cls);
+    delete hero.gear.shield;
     hero.gear.weapon = make(main);
     if (off) { addToBag(hero, make(off)); assert.equal(equip(hero, hero.bag.at(-1), 'shield'), null); }
     refresh(hero);
@@ -991,4 +992,79 @@ test('a coated weapon poisons six hits: arrows slow, daggers build it up, the un
   const bones = coated('dagger', 'skeleton');
   bones.hit();
   assert.ok(!bones.m.poison && bones.hero.coats === 6);
+});
+
+test('a decoy draws the hunters off until they are struck, and holds a boss for less', () => {
+  for (const [kind, holds] of [['wolf', 5], ['trog', 2]]) {
+    const { game, hero } = setup(OPEN, [10, 7], 'thief');
+    hero.skills.magic.level = 3;
+    const m = spawn(game, kind, { x: 11, y: 7 });
+    Object.assign(m, { state: 'hunt', special: 99, hp: 1e6, maxHp: 1e6 });
+    use(game, ability('thief', 'decoy'));
+    const before = hero.hp;
+    run(game, holds - 0.2, { dx: -1 });
+    assert.ok(distance(m.to, game.decoy.to) <= 1, `${kind} stays with the decoy`);
+    assert.ok(hero.hp >= before);
+    run(game, 0.4);
+    assert.ok(!m.lured, `${kind} is fooled no longer`);
+    run(game, 6);
+    assert.equal(game.decoy, null);
+    assert.ok(distance(m.to, game.me.to) <= 1, 'and goes for the hero again');
+  }
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  hero.skills.magic.level = 3;
+  const near = spawn(game, 'wolf', { x: 11, y: 7 }), other = spawn(game, 'wolf', { x: 9, y: 7 });
+  for (const m of [near, other]) Object.assign(m, { state: 'hunt', hp: 1e6, maxHp: 1e6 });
+  use(game, ability('thief', 'decoy'));
+  run(game, 1);
+  assert.ok(near.lured && other.lured, 'the hero does not strike by themselves');
+  heroStrike(game, near);
+  run(game, 0.1);
+  assert.ok(!near.lured && other.lured, 'only the one who was struck turns round');
+});
+
+test('a hidden thief is looked for at the decoy', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  hero.skills.magic.level = 3;
+  const m = spawn(game, 'wolf', { x: 13, y: 7 });
+  m.state = 'hunt';
+  use(game, ability('thief', 'decoy'));
+  use(game, ability('thief', 'hide'));
+  run(game, 5.2, { dx: -1 });
+  assert.ok(hero.status.hidden && !game.decoy);
+  assert.deepEqual(m.seen, { x: 10, y: 7 });
+});
+
+test('a cure keeps poison, nets and slowed legs off for 3 seconds', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  const spider = spawn(game, 'spider', { x: 11, y: 7 });
+  game.rng = () => 0.5; // a net holds at this roll
+  Object.assign(hero.status, { poison: 8, slow: 8, net: 1 });
+  addToBag(hero, make('antidote'));
+  quaff(game, 'antidote');
+  assert.deepEqual(Object.keys(hero.status), ['immune']);
+  game.monsters = [];
+  caught(game, 'the spider');
+  slowHero(hero, 4);
+  game.rng = () => 0;
+  monsterStrike(game, spider, { sure: true });
+  assert.deepEqual(Object.keys(hero.status), ['immune']);
+  run(game, 3.1);
+  slowHero(hero, 4);
+  monsterStrike(game, spider, { sure: true });
+  assert.ok(hero.status.slow > 0 && hero.status.poison > 0);
+});
+
+test('a thief starts with two daggers and a crossbow, and sees secret doors from three squares off', () => {
+  const { hero } = setup(OPEN, [10, 7], 'thief');
+  assert.deepEqual([hero.gear.weapon.base, hero.gear.shield.base, hero.spare.weapon.base], ['dagger', 'dagger', 'lightcrossbow']);
+  assert.ok(hero.off);
+  swapSets(hero);
+  assert.equal(hero.weapon.kind, 'bow');
+  assert.equal(hero.gear.shield, undefined);
+  for (const [cls, n] of [['thief', 1], ['fighter', 0]]) {
+    const { game, world } = setup(['######', '#....?', '######'], [1, 1], cls);
+    run(game, 0.25, { dx: 1 });
+    assert.equal(world.found.size, n, cls);
+  }
 });
