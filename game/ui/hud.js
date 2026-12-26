@@ -9,7 +9,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
-  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', feather: 'Feather fall', immune: 'Resistant',
+  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 

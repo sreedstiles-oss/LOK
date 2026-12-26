@@ -75,7 +75,7 @@ export function refresh(hero) {
   hero.fireproof = Math.min(75, total.fire);
   hero.deathproof = Math.min(75, total.death);
   hero.flame = total.flame;
-  hero.feather = Object.values(hero.gear).some((item) => item && info(item).feather);
+  hero.feather = !!c.feather || Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.night = !!c.night || Object.values(hero.gear).some((item) => item && info(item).night);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
   hero.mp = Math.min(hero.mp ?? hero.maxMp, hero.maxMp);

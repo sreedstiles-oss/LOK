@@ -7,9 +7,10 @@
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
-// left fighters with nothing but blows, and a thief's parry, riposte, decoy and
-// healing in the shadows, and the wizard's Refresh, which took the place of Light:
-// wizards always see that far (`night`). A knight is a fighter with one ability
+// left fighters with nothing but blows, a thief's parry, riposte, decoy, trap,
+// knives and healing in the shadows, and the wizard's Refresh, which took the
+// place of Light: wizards always see that far (`night`). Reed's: how magic missile
+// grows, and Fireball at the level that was Light's. A knight is a fighter with one ability
 // more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
@@ -54,9 +55,9 @@ export const CLASSES = {
     ],
   },
   thief: {
-    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, offhand: true, parries: true, daggers: true, crit: 0.15, reloads: true,
+    name: 'Thief', main: 'dex', sprites: [35, 36], hp: 38, hpPer: 9, mp: 8, mpPer: 5, pool: 'mana', edge: 1.05, senses: true, night: true, feather: true, offhand: true, parries: true, daggers: true, crit: 0.15, reloads: true,
     gate: 'magic', magicStat: 'int', start: { dagger: 3, bow: 2, magic: 2 }, gear: ['dagger', 'leather'], off: 'dagger', spare: 'lightcrossbow',
-    text: 'Two daggers up close, a crossbow from afar, and a quick swap between them. Two daggers parry nearly half of all blows and hit back. With a bow, a critical hit reloads at once. Goes unseen, heals in the shadows, and strikes out of them. Notices secret doors nearby.',
+    text: 'Two daggers up close, a crossbow from afar, and a quick swap between them. Two daggers parry nearly half of all blows and hit back. With a bow, a critical hit reloads at once. Goes unseen, heals in the shadows, and strikes out of them. Notices secret doors nearby, sees further underground and lands softly from any fall.',
     abilities: [
       A('hide', 'Hide in shadows', 'hide', 1, 3, 10, 'buff', { status: 'hidden', time: 3600, after: true,
         text: 'You go unseen until you strike. Your wounds close, running costs nothing, and your first blow is a sure critical: a dagger does four times its damage, a mace three times and stuns, a bow three times and reloads at once. Foes search for 6 seconds, then give up.' }),
@@ -64,9 +65,9 @@ export const CLASSES = {
       A('decoy', 'Decoy', 'decoy', 3, 5, 16, 'decoy', { time: 5, text: 'Leaves your likeness where you stand for 5 seconds. Foes who are after you go for it, until you strike them. Bosses see through it in 2 seconds.' }),
       A('venom', 'Coat weapon', 'venom', 4, 6, 14, 'buff', { status: 'venom', time: 30, coats: 6, text: 'Poisons your next 6 hits for 4 seconds each. Arrows slow as well, and up close the poison builds up to three times over. The undead don’t feel it, and bosses are slowed less.' }),
       A('cleanse', 'Neutralize poison', 'herb', 5, 4, 5, 'cleanse', { text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' }),
-      A('night', 'Night vision', 'night', 6, 8, 10, 'buff', { status: 'light', time: 400, text: 'You see further underground for nearly 7 minutes.' }),
+      A('trap', 'Trap', 'trap', 6, 8, 14, 'trap', { time: 60, text: 'Set where you stand, and ready after a second. It goes off when a foe comes next to it, hurts everything within 2 squares and holds them for 2.5 seconds, bosses for 1. It never hurts you. A new one replaces the old.' }),
+      A('knives', 'Fan of knives', 'knives', 7, 7, 7, 'knives', { power: 1.3, hidden: 2, range: 3, text: 'A knife for every foe within 3 squares. Each one poisons if your weapon is coated. From hiding, none of them misses and they do double damage.' }),
       A('speed', 'Speed', 'speed', 8, 20, 30, 'buff', { status: 'speed', time: 20, text: 'You move and strike faster for 20 seconds.' }),
-      A('feather', 'Feather fall', 'feather', 9, 6, 10, 'buff', { status: 'feather', time: 300, text: 'For 5 minutes you drift down through open air instead of falling.' }),
     ],
   },
   wizard: {

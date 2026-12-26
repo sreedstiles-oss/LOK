@@ -785,14 +785,13 @@ test('stairs are walked over, and taken only when asked', real, () => {
 });
 
 test('open air drops the hero, hurt and stunned, unless something breaks the fall', real, () => {
-  for (const { at: [x, y], to, floors } of FALLS) for (const soft of [null, 'boots', 'spell']) {
+  for (const { at: [x, y], to, floors } of FALLS) for (const soft of [null, 'boots', 'thief']) {
     const world = createWorld(load());
-    const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter') });
+    const hero = createHero({ name: 'T', cls: soft === 'thief' ? 'thief' : 'fighter', stats: rollStats('fighter') });
     hero.boon = 500; // enough to live through five floors
     refresh(hero);
     hero.hp = hero.maxHp;
     if (soft === 'boots') { hero.gear.feet = make('featherboots'); refresh(hero); }
-    if (soft === 'spell') hero.status.feather = 60;
     const game = createGame(world, hero, { populate: false });
     const way = DIRS.find(([a, b]) => world.canStep(x, y, a, b) && !world.at(x + a, y + b).air);
     if (!way) continue; // the middle of a wider hole
@@ -1101,4 +1100,40 @@ test('a thief starts with two daggers and a crossbow, and sees secret doors from
     run(game, 0.25, { dx: 1 });
     assert.equal(world.found.size, n, cls);
   }
+});
+
+test('a trap waits for a foe, then hurts and holds everyone around it', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  hero.skills.magic.level = 7;
+  hero.mp = hero.maxMp = 50;
+  use(game, ability('thief', 'trap'));
+  run(game, 0.8, { dx: -1 });
+  const near = spawn(game, 'wolf', { x: 11, y: 7 }), behind = spawn(game, 'wolf', { x: 12, y: 8 }), boss = spawn(game, 'trog', { x: 9, y: 9 }), far = spawn(game, 'wolf', { x: 16, y: 7 });
+  const all = [near, behind, boss, far];
+  for (const m of all) Object.assign(m, { hp: 1000, maxHp: 1000, stun: 0.3 });
+  run(game, 0.1);
+  assert.ok(game.trap && near.hp === 1000, 'not ready yet');
+  run(game, 0.15);
+  assert.equal(game.trap, null);
+  assert.deepEqual(all.map((m) => m.hp < 1000), [true, true, true, false]);
+  assert.ok(near.stun > 2 && behind.stun > 2 && boss.stun > 0.7 && boss.stun <= 1);
+  assert.equal(hero.hp, hero.maxHp);
+});
+
+test('a fan of knives strikes everyone close by, with poison, and surely from hiding', () => {
+  const { game, hero } = setup(OPEN, [10, 7], 'thief');
+  hero.skills.magic.level = 7;
+  hero.maxMp = hero.mp = 50;
+  const knives = ability('thief', 'knives');
+  use(game, knives);
+  assert.ok(hero.mp === 50 && !(hero.cooldowns.knives > 0), 'nobody near costs nothing');
+  const foes = [[11, 7], [10, 10], [8, 5], [14, 7]].map(([x, y]) => Object.assign(spawn(game, 'orc', { x, y }), { hp: 1e4, maxHp: 1e4 }));
+  use(game, ability('thief', 'venom'));
+  use(game, ability('thief', 'hide'));
+  swapSets(hero); // with a crossbow in hand as well
+  use(game, knives);
+  assert.deepEqual(foes.map((m) => m.hp < 1e4), [true, true, true, false]);
+  assert.deepEqual(foes.map((m) => m.poison?.doses), [1, 1, 1, undefined]);
+  assert.equal(hero.coats, 3);
+  assert.ok(!hero.status.hidden);
 });

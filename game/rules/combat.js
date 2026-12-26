@@ -227,6 +227,8 @@ export function useAbility(game, ability, target) {
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
   if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
   if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
+  if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
+  if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
   if (NEEDS_TARGET.has(ability.kind)) {
     if (!alive(target)) return 'No one to use that on.';
@@ -243,6 +245,28 @@ export function useAbility(game, ability, target) {
 
 const near = (game, at, radius) => game.monsters.filter((m) => alive(m) && distance(m.to, at) <= radius
   && game.world.sees(at.x, at.y, m.to.x, m.to.y, game.doors));
+
+const inFan = (game, a) => near(game, game.me.to, a.range).filter((m) => !m.under);
+
+// A thief's trap goes off when a creature comes next to it, once it is ready.
+// ESTIMATE: all of it. The damage is about a blow and a half at the hero's level.
+export const TRAP = { ready: 1, trigger: 1, radius: 2, hold: 2.5 };
+export function trap(game, dt) {
+  const { trap: set, hero, rng } = game;
+  if (!set) return;
+  set.age += dt;
+  if (set.age > set.time) { game.trap = null; return; }
+  if (set.age < TRAP.ready || !near(game, set, TRAP.trigger).some((m) => !m.under)) return;
+  game.trap = null;
+  game.events.push({ type: 'burst', x: set.x, y: set.y, radius: TRAP.radius + 0.5, look: 'fire' });
+  sound(game, 'boom');
+  for (const m of near(game, set, TRAP.radius)) {
+    // Whoever comes looking for a hidden thief looks here.
+    if (hero.status.hidden) m.seen = { x: set.x, y: set.y };
+    hurt(game, m, (6 + hero.level * 3) * between(rng, 0.85, 1.15), 'big');
+    if (alive(m)) stun(game, m, TRAP.hold);
+  }
+}
 
 function stun(game, m, seconds) {
   m.stun = Math.max(m.stun, kindOf(m).boss ? seconds * 0.4 : seconds);
@@ -263,6 +287,21 @@ const EFFECTS = {
     game.events.push({ type: 'burst', ...position(game.me), radius: 1.3, look: 'steel' });
     for (const m of near(game, game.me.to, 1)) heroStrike(game, m, a.power);
     sound(game, 'miss');
+  },
+  trap(game, a) {
+    game.trap = { ...game.me.to, age: 0, time: a.time };
+    sound(game, 'door');
+  },
+  knives(game, a) {
+    const { hero } = game, hidden = !!hero.status.hidden;
+    if (hidden) unhide(hero);
+    // They hit like the dagger in either hand, or else like whatever the main
+    // hand holds. A slow weapon's blow counts for less, as its blows are heavier.
+    const held = [hero.weapon, hero.off].find((w) => w?.kind === 'dagger') ?? hero.weapon;
+    const blade = { ...held, kind: 'dagger', range: a.range };
+    game.events.push({ type: 'fan', ...position(game.me), radius: a.range });
+    sound(game, 'miss');
+    for (const m of inFan(game, a)) heroStrike(game, m, a.power * (0.75 / held.interval) * (hidden ? a.hidden : 1), blade, hidden);
   },
   leap(game, a, m) {
     const { world, me } = game;

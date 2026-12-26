@@ -99,8 +99,8 @@ Open air drops whoever steps into it one level down, for 50 damage and a
 3-second stun. It has a red edge, and routes lead around it. In Kesmai only two
 of its squares can be reached: in the Trog's cave, over the rope, and at the
 ledge of the locker room, over the town. Oakvael's holes drop up to five levels,
-at 50 damage each. The thieves' Feather Fall and the feather fall
-boots, both the original's, make it a soft landing. The tanner sells the boots.
+at 50 damage each. Thieves land softly by themselves (the original's
+had a spell for it), and so does anyone in feather fall boots, which the tanner sells.
 
 A hero wears two bracers, leggings and four rings. The original had rings and
 bracelets that gave strength or dexterity, and guarded against death magic; how
@@ -176,9 +176,12 @@ parries everything aimed at them for three seconds. A decoy (new, in place of Fi
 doors) stands for five seconds where the thief was, and draws whoever hunts them until the
 thief strikes them; bosses fall for it for two. Thieves notice secret doors by themselves,
 within three squares and in sight. They start with two daggers, and a crossbow in the
-second weapon set. Marked ground hurts all the
+second weapon set. A trap and a fan of knives, both new, stand in for Night vision and
+Feather fall, whose effects a thief now always has. The trap goes off when a foe comes
+next to it, and hurts and holds everything within two squares. The knives strike every
+foe within three, with the poison of a coated weapon. Marked ground hurts all the
 same, and Lucy smells whoever hides. The numbers are `SHADOWS` and `SENSES` in `sim.js`, `AMBUSH`, `CRITICAL`,
-`DECOY` and `VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
+`DECOY`, `TRAP` and `VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
 thief's entry in `classes.js`.
 
 Fighters and knights can brace (new): for one second they take 60% less damage
