@@ -47,7 +47,8 @@ export const ADDED = [
 // Caves drawn on the slant, where one cell joins the next only by its corner.
 // Everywhere else nobody slips between two walls. Each is [x0, y0, x1, y1].
 export const GAPS = [
-  [15, 72, 25, 82], // the caves over the Shrine of Bones
+  [14, 72, 25, 82], // the caves over the Shrine of Bones, from the hall beside them
+  [27, 69, 28, 70], // the passage below the secret door at [27, 67]
   [51, 69, 60, 79], // the Shrine of Bones
   [125, 49, 126, 50], // behind Daisy's altar, to the crypt
 ];

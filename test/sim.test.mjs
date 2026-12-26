@@ -6,7 +6,7 @@ import { BRACED, NET, SHOVE, heroStrike, hurtHero, known, monsterStrike, netResi
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { isMoving, position } from '../game/rules/movement.js';
+import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
 import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
@@ -592,6 +592,26 @@ test('every land has one jeweler, in the safety of its town', real, () => {
   assert.deepEqual(lands.sort(), Object.keys(JEWELERS).sort());
 });
 const load = () => furnish(JSON.parse(readFileSync(AREA)));
+
+test('the corner joins on the first dungeon level can be walked and fought across', real, () => {
+  for (const [a, b] of [[[14, 72], [15, 73]], [[27, 69], [28, 70]]]) {
+    const world = createWorld(load());
+    const hero = createHero({ name: 'Test', cls: 'fighter', stats: rollStats('fighter', rngFrom(1)) });
+    const game = createGame(world, hero, { at: a, random: rngFrom(1), populate: false });
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const foe = spawn(game, 'kobold', { x: b[0], y: b[1] });
+    foe.hp = 1;
+    attack(game, foe);
+    for (let i = 0; i < 600 && game.monsters.includes(foe); i++) run(game, 1 / 60);
+    assert.ok(!game.monsters.includes(foe), `the kobold at ${b} can be struck from ${a}`);
+    place(game.me, { x: a[0], y: a[1] });
+    run(game, 0.5, { dx, dy });
+    assert.notDeepEqual(game.me.to, { x: a[0], y: a[1] });
+    walkTo(game, { x: a[0], y: a[1] });
+    run(game, 3);
+    assert.deepEqual(position(game.me), { x: a[0], y: a[1] });
+  }
+});
 
 test('everyone and everything on the island can be reached', real, () => {
   const world = createWorld(load());
