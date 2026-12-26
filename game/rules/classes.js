@@ -106,3 +106,10 @@ export const CLASSES = {
 
 export const STATS = { str: 'Strength', dex: 'Dexterity', con: 'Constitution', int: 'Intellect', wis: 'Wisdom' };
 export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff: 'Staves', bow: 'Bows', hand: 'Bare hands', magic: 'Magic' };
+
+// The order of the buttons, and so of the number keys. Attacks come first, by
+// level. These follow, with the heal at the far right: on a phone the right thumb
+// has the buffs and heals.
+const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'vow'];
+export const forThumb = (a) => THUMB.includes(a.id);
+export const buttonsOf = (c) => [...c.abilities].sort((a, b) => THUMB.indexOf(a.id) - THUMB.indexOf(b.id));

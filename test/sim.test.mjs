@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
 import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
-import { CLASSES } from '../game/rules/classes.js';
+import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, position } from '../game/rules/movement.js';
@@ -500,6 +500,15 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
   hero.hp = 1;
   useAbility(game, spell);
   assert.ok(!hero.status.refresh);
+});
+
+test('buttons run from attacks to buffs, and end with the heal', () => {
+  const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
+  assert.equal(order('knight'), 'power sweep roar brace wind vow');
+  assert.equal(order('martial'), 'kick jumpkick flurry focus');
+  assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
+  assert.equal(order('wizard'), 'missile fireball icestorm concussion icespear firestorm shield refresh');
+  assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
 });
 
 test('wizards and thieves see further underground without a spell, and nobody else does', () => {

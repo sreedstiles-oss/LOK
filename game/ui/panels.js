@@ -1,7 +1,7 @@
 // Everything that opens over the game. The world waits while a panel is open.
 
 import { armourShare } from '../rules/combat.js';
-import { SKILLS, STATS } from '../rules/classes.js';
+import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
@@ -465,8 +465,8 @@ export function createPanels(root, art, maps, hooks) {
         })),
         el('p', { class: 'dim' }, `Skills grow as you use them, up to ${skillCap(hero)} at your level.`),
         el('h3', {}, 'Abilities'),
-        el('div', { class: 'rows' }, c.abilities.map((a, i) => el('div', { class: `line ability ${a.level > gate.now ? 'locked' : ''}` }, icon(a.icon),
-          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${i + 1}. ${a.text}${a.cost ? ` Costs ${a.cost} ${c.pool}.` : ''}`))))))) };
+        el('div', { class: 'rows' }, c.abilities.map((a) => el('div', { class: `line ability ${a.level > gate.now ? 'locked' : ''}` }, icon(a.icon),
+          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${buttonsOf(c).indexOf(a) + 1}. ${a.text}${a.cost ? ` Costs ${a.cost} ${c.pool}.` : ''}`))))))) };
   }
 
   let shown = null;
