@@ -64,13 +64,17 @@ from the [Lands of Kes](https://landsofkes.com/archive/) archive's guides. Its m
 
 ### The other lands
 
-| Land | Levels of what lives there | Bounties from | Ends with |
-| --- | --- | --- | --- |
-| Leng | 9 to 19 | the queen | Vlad |
-| Oakvael | 14 to 22 | the sheriff in the trees | Wendy |
-| Axe Glacier | 16 to 25 | Mother Phyliss | Mama, then Asmodeus |
-| The UnderKingdom | 25 to 31 | the king's chamberlain | the Overlord |
-| Rift Glacier | 29 to 35 | the warden | Lucy |
+The lands are shown as acts, numbered by difficulty (`ACTS` in `game/rules/places.js`).
+The numbers are only a guide: any act can be visited at any time.
+
+| Act | Land | Levels of what lives there | Bounties from | Ends with |
+| --- | --- | --- | --- | --- |
+| 1 | Kesmai | 3 to 15 | the sheriff | Daisy |
+| 2 | Leng | 9 to 19 | the queen | Vlad |
+| 3 | Oakvael | 14 to 22 | the sheriff in the trees | Wendy |
+| 4 | Axe Glacier | 16 to 25 | Mother Phyliss | Mama, then Asmodeus |
+| 5 | The UnderKingdom | 25 to 31 | the king's chamberlain | the Overlord |
+| 6 | Rift Glacier | 29 to 35 | the warden | Lucy |
 
 The original files hold no map of these lands, so every map is new, drawn with
 the original's tiles after what the wiki and the guides say about each place.

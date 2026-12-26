@@ -6,7 +6,7 @@
 
 import { info } from './items.js';
 import { MONSTERS, base } from './monsters.js';
-import { BOSSES, BOUNTIES, landAt } from './places.js';
+import { BOSSES, BOUNTIES, SPAWNS, landAt } from './places.js';
 
 // The lord a land ends with is the quarry of its last bounty, unless the land
 // names another. Leng does: the Autocrat came later, and is there for whoever wants more.
@@ -21,6 +21,13 @@ const ABOVE = 2;
 export function hardLevel(kind, land, heroLevel) {
   const { level } = MONSTERS[kind], top = MONSTERS[lordOf(land)].level;
   return Math.max(level + ABOVE, Math.round(Math.max(top, heroLevel) + ABOVE - Math.max(0, top - level) / 2));
+}
+
+// The levels a land is for: from its weakest creatures to the lord it ends with.
+export function landLevels(game, land) {
+  const levelOf = (kind) => (game.hard[land] ? hardLevel(kind, land, game.hero.level) : MONSTERS[kind].level);
+  const kinds = SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => kind));
+  return `Levels ${Math.min(...kinds.map(levelOf))} to ${levelOf(lordOf(land))}`;
 }
 
 // The same creature at that level. Lords who used to fall in a moment last
