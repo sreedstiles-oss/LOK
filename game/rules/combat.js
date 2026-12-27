@@ -338,7 +338,6 @@ export function rain(game, { cells, time, every, damage, look, slows }) {
 }
 export function rains(game, dt) {
   game.rains = game.rains.filter((r) => {
-    r.next -= dt;
     const beat = r.next <= 1e-9;
     if (beat) r.next += r.every;
     for (const m of game.monsters) {
@@ -350,6 +349,7 @@ export function rains(game, dt) {
       if (r.slows) m.slowed = Math.max(m.slowed ?? 0, LINGERS);
       if (beat) hurt(game, m, r.damage, 'spell');
     }
+    r.next -= dt;
     r.left -= dt;
     return r.left > 1e-9;
   });
