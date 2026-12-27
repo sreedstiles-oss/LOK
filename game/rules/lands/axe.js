@@ -161,7 +161,8 @@ const lairs = plan(66, 50, 58, 'cave', 'greyrock');
 export default {
   id: 'axe', name: 'Axe Glacier', rose: 'Compass Rose (Axe)', home: ['axetown', 52, 30], giver: 'phyliss', call: 'Mother Phyliss',
   find: 'Mother Phyliss, by the portal in Axe Glacier Town, has work for you.',
-  over: 'The mountain is quiet. I had forgotten it could be. Sit by the fire at the inn, and tell them I said it’s free.',
+  offer: 'Sit down first, you’re blue. Now. These are all the things that keep us awake at night. I won’t tell you which to do first. The mountain will.',
+  over: 'The mountain is quiet. I had forgotten it could be. Sit by the fire at the inn, and tell them I said it’s free. And a kobold came through the woods over Lockpick Town, weeping, and asked for you by name.',
   levels: {
     axetown: {
       name: 'Axe Glacier Town', plan: town, safe: [[36, 9, 78, 47]],
@@ -326,12 +327,12 @@ export default {
     { kind: 'yaswarrior', count: 5, level: 22, title: 'The last of the brotherhood', where: 'The old settlement and the abandoned temple, a hundred and eighty feet up', at: ['axe120', 65, 20], lair: ['axe180', 57, 13],
       ask: 'The brotherhood of Yasnac did most of the evil you have seen, in every land. Some of them are left. Climb from the skull caverns to Lockpick Town, and their old houses are just north of it. Five of their warriors. I won’t say I’ll pray for them.', done: 'My order spent a hundred years on that. Thank you. Truly.' },
     { kind: 'sparky', count: 1, level: 23, title: 'Sparky', where: 'The first lair on the mountain top. A rope goes up at the north end of the frozen river', at: ['axe120', 36, 4], lair: ['axelairs', 24, 37],
-      ask: 'Now for the three. At the north end of the frozen river is the last rope. On top, a ghost will hear your confession, and I would let it. The cave is in the south-east. First comes Sparky, a drake with lightning for breath. Bring a blade that glows, and don’t stand still.', done: 'Your hair is standing up. No, leave it. It suits you.' },
+      ask: 'Three beasts have their lairs on the mountain top. At the north end of the frozen river is the last rope. On top, a ghost will hear your confession, and I would let it. The cave is in the south-east. First comes Sparky, a drake with lightning for breath. Bring a blade that glows, and don’t stand still.', done: 'Your hair is standing up. No, leave it. It suits you.' },
     { kind: 'yoric', count: 1, level: 24, title: 'Yoric the Yeti', where: 'West and up from Sparky’s lair', at: ['axetop', 36, 24], lair: ['axelairs', 14, 8],
       ask: 'Past Sparky, turn west and climb. Yoric keeps a bear for company, and goblins for later. His breath is winter itself. He took a dagger off a good knight once. Look for it.', done: 'So that’s what a yeti smells like. Do burn those clothes.' },
     { kind: 'mama', count: 1, level: 25, title: 'Mama', where: 'East and up from Sparky’s lair', at: ['axetop', 36, 24], lair: ['axelairs', 51, 11], item: { base: 'drakepotion', qty: 2 },
-      ask: 'One is left, and no one I sent to her ever came back, so I stopped sending. Mama. An ice dragon, the most feared thing in the known lands. Only silver opens her, or a very great spell. If you go, go rested. If you don’t, I will think no less of you.', done: 'I lit a candle for you when you left. Look, it’s still burning. Blow it out yourself.' },
+      ask: 'No one I sent to Mama ever came back, so I stopped sending. She is an ice dragon, the most feared thing in the known lands. Only silver opens her, or a very great spell. If you go, go rested. If you don’t, I will think no less of you.', done: 'I lit a candle for you when you left. Look, it’s still burning. Blow it out yourself.' },
     { kind: 'asmodeus', count: 1, level: 25, title: 'The one who built the castle', where: 'Under the Caverns of Doom. The stair is between the two pools of lava', at: ['axe120', 64, 40], lair: ['axeabyss', 19, 27], item: { base: 'drakepotion', qty: 2 },
-      ask: 'I told you Mama was the last. I was hoping it was true. Asmodeus built the castle, was cast out, and got no further than the cellar. He’s under the Caverns of Doom, and his followers keep his seat warm in the temple upstairs. He throws fire in every direction at once, and he pushes. Mind what’s behind you.', done: 'I have crossed his name out of the prayer book. It took up a whole page. Now go home, child. There’s nobody left here to send you after. But a kobold came through the woods over Lockpick Town, weeping, and asked for you by name.' },
+      ask: 'I nearly left this one off the list. Asmodeus built the castle, was cast out, and got no further than the cellar. He’s under the Caverns of Doom, and his followers keep his seat warm in the temple upstairs. He throws fire in every direction at once, and he pushes. Mind what’s behind you.', done: 'I have crossed his name out of the prayer book. It took up a whole page.' },
   ],
 };

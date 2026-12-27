@@ -10,8 +10,8 @@ import { BASES, POTIONS } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
-import { isSafe, START } from './rules/places.js';
-import { createGame, look, makeRoom, sendHome } from './rules/sim.js';
+import { BOUNTIES, isSafe, START } from './rules/places.js';
+import { createGame, look, makeRoom, noQuests, sendHome, takeQuests } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
 const VERSION = 2;
@@ -41,7 +41,7 @@ export function toSave(game) {
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
-    quest: { ...game.quests.kesmai }, quests: structuredClone(game.quests), won: game.won, slain: [...game.slain], hard: { ...game.hard }, hardSlain: [...game.hardSlain],
+    quests: structuredClone(game.quests), won: game.won, slain: [...game.slain], hard: { ...game.hard }, hardSlain: [...game.hardSlain],
     found: [...game.world.found], explored: pack(game.explored),
     fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
@@ -87,6 +87,14 @@ export function current(saved) {
   };
 }
 
+// Bounties were once given one at a time, and a save held the place in the list
+// and the count of that one. Whoever had begun a list gets all of it.
+function questsFrom(at, land) {
+  if (at.paid) return { ...noQuests(), ...structuredClone(at) };
+  const { list } = BOUNTIES[land], q = list[at.index];
+  return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
+}
+
 export function fromSave(area, saved) {
   const save = current(saved);
   const world = createWorld(area);
@@ -98,6 +106,7 @@ export function fromSave(area, saved) {
   delete hero.status?.enchant; // a knight's spell, once
   delete hero.status?.feather; // and a thief's
   hero.drakes ??= 0;
+  hero.thanks ??= 0;
   hero.favours ??= [];
   hero.set ??= 1; // there was once a single weapon set
   hero.spare ??= {};
@@ -113,7 +122,8 @@ export function fromSave(area, saved) {
   const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START, hard: save.hard });
   Object.assign(game, { time: save.time, mark: save.mark, won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
   // Before there were other lands, there was one list of bounties.
-  Object.assign(game.quests, { kesmai: { ...save.quest } }, structuredClone(save.quests ?? {}));
+  for (const [land, at] of Object.entries(save.quests ?? { kesmai: save.quest })) game.quests[land] = questsFrom(at, land);
+  for (const land of Object.keys(BOUNTIES)) if (game.quests[land].taken) takeQuests(game, land); // those that came after it was saved
   sendHome(game);
   unpack(save.explored, game.explored);
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already

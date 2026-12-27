@@ -9,7 +9,7 @@ import { landLevels, lordOf } from '../game/rules/hard.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt, landTitle, levelAt, nextLand } from '../game/rules/places.js';
-import { LAVA, RAM, createGame, finishQuest, free, questReady, rise, spawn, takeQuest, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuests, free, noQuests, prizeReady, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS } from '../game/rules/lands/index.js';
 import { place } from '../game/rules/movement.js';
@@ -148,30 +148,74 @@ test('whatever a trade asks for can be found somewhere', real, () => {
 
 test('each land keeps its own bounties, and death brings the hero back to its town', real, () => {
   const game = setup();
-  takeQuest(game);
+  takeQuests(game);
   for (const { id } of LANDS) {
     travel(game, spot(homeOf(id)));
     assert.ok(isTown(...homeOf(id)) && isSafe(...homeOf(id)));
-    assert.deepEqual(game.quest, { index: 0, taken: false, count: 0 });
-    takeQuest(game);
+    assert.deepEqual(game.quest, noQuests());
+    takeQuests(game);
     const q = BOUNTIES[id].list[0];
     for (let n = 0; n < q.count; n++) game.onKill(q.kind);
-    assert.ok(questReady(game));
-    assert.equal(finishQuest(game), q);
+    assert.ok(readyQuests(game).includes(q));
+    assert.ok(finishQuests(game).includes(q));
     travel(game, spot(q.at));
     game.over = { by: 'a test' };
     rise(game);
     assert.deepEqual([game.me.to.x, game.me.to.y], homeOf(id));
-    assert.equal(game.quests[id].index, 1);
+    assert.ok(game.quests[id].paid.includes(q.kind));
   }
-  assert.deepEqual(game.quests.kesmai, { index: 0, taken: true, count: 0 });
+  assert.deepEqual(game.quests.kesmai, { ...noQuests(), taken: true });
+});
+
+test('a land pays once for its whole list, in gold and a potion that adds health', real, () => {
+  const game = setup();
+  let last = 0;
+  for (const land of ['kesmai', ...LANDS.map((l) => l.id)]) {
+    const { list, prize } = BOUNTIES[land], { hero } = game;
+    if (land !== 'kesmai') travel(game, spot(homeOf(land)));
+    takeQuests(game);
+    // From the last to the first: any order will do.
+    for (const q of [...list].reverse()) {
+      assert.ok(!prizeReady(game));
+      for (let n = 0; n < q.count; n++) game.onKill(q.kind);
+      finishQuests(game);
+      hero.bag.length = 0;
+    }
+    const gold = hero.gold;
+    assert.ok(prize > last && takePrize(game) === prize && hero.gold === gold + prize, land);
+    assert.equal(takePrize(game), null);
+    last = prize;
+    const health = hero.maxHp;
+    useItem(game, hero.bag.find((i) => i.base === 'thankspotion'));
+    assert.equal(hero.maxHp, health + 4);
+    assert.ok(!hero.bag.some((i) => i.base === 'thankspotion'));
+  }
+  const again = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.equal(again.hero.maxHp, game.hero.maxHp);
+  assert.ok(!prizeReady(again));
+});
+
+test('a save from when bounties came one at a time gets the whole list, and loses nothing', real, () => {
+  const game = setup();
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  const { list } = BOUNTIES.leng;
+  save.quests = { kesmai: { index: 9, taken: false, count: 0 }, leng: { index: 3, taken: true, count: 2 }, oakvael: { index: 0, taken: false, count: 0 }, axe: { index: 2, taken: false, count: 0 } };
+  save.slain = ['kosh', 'dragon'];
+  const { quests, hero } = fromSave(load(), save);
+  assert.deepEqual(quests.leng, { taken: true, counts: { cliffgriffin: 2, kosh: 1 }, paid: list.slice(0, 3).map((q) => q.kind), primary: null, prize: false });
+  assert.equal(quests.kesmai.paid.length, 9);
+  assert.ok(prizeReady({ quests }, 'kesmai'), 'a list finished before there was a reward still earns it');
+  assert.deepEqual(quests.oakvael, noQuests());
+  assert.deepEqual(quests.rift, noQuests());
+  assert.ok(quests.axe.taken && quests.axe.paid.length === 2);
+  assert.equal(hero.thanks, 0);
 });
 
 test('a save keeps the place, prisoners and bounties of the lands, and a save from before them loads', real, () => {
   const game = setup({ populate: true });
   const ianta = NPCS.find((n) => n.id === 'ianta');
   travel(game, spot(ianta.front));
-  takeQuest(game);
+  takeQuests(game);
   free(game, ianta);
   assert.ok(!game.folk.some((f) => f.npc === ianta));
   const save = JSON.parse(JSON.stringify(toSave(game)));
@@ -186,8 +230,8 @@ test('a save keeps the place, prisoners and bounties of the lands, and a save fr
   save.pos = { x: 30, y: 17 };
   save.quest = { index: 9, taken: false, count: 0 };
   const old = fromSave(load(), save);
-  assert.equal(old.quests.kesmai.index, 9);
-  for (const { id } of LANDS) assert.deepEqual(old.quests[id], { index: 0, taken: false, count: 0 });
+  assert.equal(old.quests.kesmai.paid.length, 9);
+  for (const { id } of LANDS) assert.deepEqual(old.quests[id], noQuests());
   assert.equal(old.hero.maxHp, game.hero.maxHp);
 });
 
@@ -240,7 +284,7 @@ test('sandstorms strike out on the plains, and never in town', real, () => {
 test('a bot goes to each land and brings home its first bounty', real, () => {
   for (const { id } of LANDS) {
     const r = play('fighter', 4, { hours: 0.25, lands: [id], made: BOUNTIES[id].list[0].level + 1 });
-    assert.ok(r.game.quests[id].index > 0, id);
+    assert.ok(r.game.quests[id].paid.length > 0, id);
   }
 });
 

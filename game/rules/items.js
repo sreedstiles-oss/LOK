@@ -196,6 +196,7 @@ export const BASES = {
   obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
   goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
   drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
+  thankspotion: { use: 'thanks', name: 'Potion of thanks', icon: 'balm', price: 6000, stack: true, keep: true, tone: 'rare', text: 'Raises your health by 4, for good. There is one in each land, for whoever finishes every bounty there.' },
   temper: { use: 'temper', name: 'Tempering potion', icon: 'temper', price: 3000, stack: true, tone: 'rare', text: 'Pour it over a weapon, a piece of armour, a ring or an amulet to make it one better, for good. A thing takes five and no more, or ten if it’s dire.' },
   cellkey: { name: 'Key to a cell', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Googog stole it from the Troll King. It opens the princess’s cell, in the jail below the palace.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
@@ -212,6 +213,7 @@ export const BASES = {
 // The two potions every hero has. They never run out, but each needs time to
 // fill again. How they work is as a player remembers the original's. ESTIMATE: the waits.
 export const DRAKE = { health: 8, most: 10 }; // ESTIMATE
+export const THANKS = 4; // health that a potion of thanks gives
 export const POTIONS = {
   balm: { name: 'Balm', icon: 'balm', cooldown: 12, time: 3.75, every: 0.75, share: 0.2, text: 'Heals 20% of your health every ¾ second, five times. Ready again after 12 seconds.' },
   elixir: { name: 'Elixir', icon: 'manapotion', cooldown: 20, text: 'Fills your health, mana and stamina at once. Ready again after 20 seconds.' },

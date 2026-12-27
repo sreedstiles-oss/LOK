@@ -274,6 +274,13 @@ or the X key. The set that is put away takes no room in the bag, gives nothing,
 and can't be sold by mistake. A shield stays on the arm when the other set has
 nothing of its own for a free offhand, so one shield does for both.
 
+Whoever gives out a land's bounties gives all of them at once, and all count from
+then on. They can be done in any order, so what is said about one can't lean on
+another being over. The hero can make one the primary, which the map and the
+corner of the screen lead to. Finishing a land's list pays once more: 5,000 gold
+in Act 1, up to 60,000 in Act 7 (`prize` in `game/rules/places.js`), and a potion
+that adds 4 health for good.
+
 The estimates are marked ESTIMATE in `game/rules/`. The sheriff's bounties, the
 moves that cost stamina other than kicks, the knight's vow, and most of
 level 4's ordinary monsters are new.

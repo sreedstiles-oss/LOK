@@ -2,7 +2,7 @@
 
 import { BOUNTIES, LEVELS, NPCS, PORTALS, levelAt } from '../rules/places.js';
 import { alive } from '../rules/combat.js';
-import { currentQuest, isVisible, landOf, questReady } from '../rules/sim.js';
+import { currentQuest, isVisible, landOf, openQuests, prizeReady, readyQuests } from '../rules/sim.js';
 
 export function createMaps(area) {
   const colours = area.stacks.map((ids) => {
@@ -104,7 +104,14 @@ export function createMaps(area) {
     for (const p of PORTALS) if (levelAt(...p.at) === level && (p.id === 'town' || p.town || game.explored[game.world.key(...p.at)])) { dot(ctx, ...at(...p.at), r, '#59d8ff'); label(p.id === 'town' || p.town ? 'Teleporter' : p.name, ...p.at); }
     for (const n of canvas.width > 900 ? game.folk.flatMap((f) => f.npc ?? []) : []) if (levelAt(...n.at) === level && game.explored[game.world.key(...n.front)]) label(n.name.replace(/^.* the /, '').replace(/^./, (c) => c.toUpperCase()), ...n.at);
     const goal = questGoal(game);
-    if (goal && levelAt(...goal) === level) { dot(ctx, ...at(...goal), r * 1.2, '#ffe14d'); label('Bounty', ...goal); }
+    // The one to follow in yellow, and the rest of the list in brown. Some share a stair.
+    const first = currentQuest(game), spots = new Map();
+    for (const q of openQuests(game).filter((o) => o !== first && !readyQuests(game).includes(o))) {
+      const spot = [q.lair, q.at].find((s) => s && levelAt(...s) === level);
+      if (spot) spots.set(spot.join(), [...(spots.get(spot.join()) ?? []), { q, spot }]);
+    }
+    if (goal && levelAt(...goal) === level) { dot(ctx, ...at(...goal), r * 1.2, '#ffe14d'); label(first?.title ?? 'Bounties', ...goal); spots.delete(goal.join()); }
+    for (const there of spots.values()) { const [{ q, spot }] = there; dot(ctx, ...at(...spot), r * 0.9, '#e09a3e'); label(there.length > 1 ? `${there.length} bounties` : q.title, ...spot); }
     const { x, y } = game.me.to;
     if (levelAt(x, y) === level) { dot(ctx, ...at(x, y), r * 1.2, '#6fd3ff'); label('You', x, y); }
   }
@@ -113,8 +120,8 @@ export function createMaps(area) {
 
 export function questGoal(game) {
   const q = currentQuest(game);
-  if (!q) return null;
-  if (!game.quest.taken || questReady(game)) return NPCS.find((n) => n.id === BOUNTIES[landOf(game)].giver).front;
+  if (!q && game.quest.taken && !readyQuests(game).length && !prizeReady(game)) return null;
+  if (!q) return NPCS.find((n) => n.id === BOUNTIES[landOf(game)].giver).front;
   // Once the hero is on the quarry's own level, the lair itself.
   if (q.lair && levelAt(...q.lair) === levelAt(game.me.to.x, game.me.to.y)) return q.lair;
   return q.at;

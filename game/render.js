@@ -2,7 +2,7 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { TRAP, alive, kindOf } from './rules/combat.js';
-import { armed, currentQuest, isVisible, questReady, sightOf } from './rules/sim.js';
+import { armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
@@ -712,14 +712,14 @@ export function createRenderer(canvas, area, atlas) {
 
   function drawFolkMark(game, f) {
     if (f.npc.role !== 'bounties' || f.npc.id !== BOUNTIES[landAt(game.me.to.x, game.me.to.y)].giver) return;
-    const q = currentQuest(game);
-    if (!q || (game.quest.taken && !questReady(game))) return;
+    const done = readyQuests(game).length > 0 || prizeReady(game);
+    if (game.quest.taken && !done) return;
     const [x, y] = centre(position(f));
     ctx.font = '700 30px "Alegreya Sans", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 6;
     ctx.strokeStyle = '#000';
-    const mark = questReady(game) ? '?' : '!';
+    const mark = done ? '?' : '!';
     const up = y - 28 + (calm.matches ? 0 : Math.sin(game.time * 4) * 2);
     ctx.strokeText(mark, x, up);
     ctx.fillStyle = '#ffe14d';

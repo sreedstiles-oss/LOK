@@ -5,10 +5,10 @@ import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
-import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
+import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, THANKS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
-import { currentQuest, finishQuest, free, landOf, questReady, setHard, takeQuest, travel, useItem } from '../rules/sim.js';
+import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
 import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
@@ -355,25 +355,48 @@ export function createPanels(root, art, maps, hooks) {
     return favour(npc, npc.words, npc.label, () => free(game, npc), npc.thanks);
   }
   function quest() {
-    const { hero } = game;
-    const q = currentQuest(game);
-    const near = open.id === 'bounties';
-    const past = game.quest.index, here = BOUNTIES[landOf(game)];
-    const giver = NPCS.find((n) => n.id === here.giver).name;
+    const land = landOf(game), here = BOUNTIES[land], near = open.id === 'bounties';
+    const first = currentQuest(game), ready = readyQuests(game), left = openQuests(game).filter((q) => !ready.includes(q));
+    const paid = here.list.length - openQuests(game).length;
+    const level = (q) => { const n = q.level ?? MONSTERS[q.kind].level; return el('span', { class: n > game.hero.level + 2 ? 'worse' : '' }, `Level ${n}`); };
+    const pays = (q) => `${number(q.gold)} gold and ${number(q.xp)} experience${q.item ? `, and a ${itemName(q.item).toLowerCase()}` : ''}`;
+    const row = (q, pick) => el('section', { class: q === first && pick ? 'land bounty on' : 'land bounty' },
+      el('div', { class: 'head' }, el('h3', {}, q.title),
+        pick && button(q === first ? 'Primary' : 'Make primary', () => { choosePrimary(game, q); hooks.sound('pick'); redo(); }, { class: 'action switch', 'aria-pressed': String(q === first), 'aria-label': `${q.title}: primary` })),
+      el('p', { class: 'dim' }, level(q), `. ${q.where}.${pick && q.count > 1 ? ` ${tally(game, land, q)} of ${q.count} so far.` : ''}`),
+      q === first && pick && [el('p', {}, q.ask), el('p', { class: 'reward' }, `Pays ${pays(q)}.`)]);
+    const prize = `${number(here.prize)} gold and a potion that gives ${THANKS} health for good`;
+    const promise = !game.quest.prize && el('p', { class: 'reward' }, `Finish all ${here.list.length} for ${prize}.`);
     let now;
-    if (!q) now = [el('p', { class: 'speech' }, here.over)];
-    else if (!game.quest.taken) now = near
-      ? [el('h3', {}, q.title), el('p', { class: 'speech' }, q.ask), el('p', { class: 'reward' }, `Pays ${number(q.gold)} gold and ${number(q.xp)} experience${q.item ? `, and a ${itemName(q.item).toLowerCase()}` : ''}.${q.level > hero.level + 2 ? ` This is work for level ${q.level} or so.` : ''}`),
-        el('div', { class: 'actions' }, button('I’ll do it', () => { takeQuest(game); hooks.sound('quest'); close(); hooks.toast(q.where, q.title); }, { class: 'action main' }))]
-      : [el('p', {}, here.find)];
-    else if (questReady(game)) now = near
-      ? [el('h3', {}, q.title), el('p', { class: 'speech' }, q.done), el('div', { class: 'actions' }, button(`Take ${number(q.gold)} gold`, () => { finishQuest(game); redo(); }, { class: 'action main' }))]
-      : [el('h3', {}, q.title), el('p', {}, `Done. Return to ${here.call} for your reward.`)];
-    else now = [el('h3', {}, q.title), el('p', { class: near ? 'speech' : '' }, q.ask), el('p', { class: 'reward' }, `${q.where}. ${q.count > 1 ? `${game.quest.count} of ${q.count} so far.` : ''}`)];
-    // What is still open in the other lands.
-    const others = near ? [] : Object.entries(BOUNTIES).filter(([land]) => land !== landOf(game) && game.quests[land].taken)
-      .map(([land, { list }]) => { const { index, count } = game.quests[land], o = list[index]; return el('p', { class: 'dim' }, `${landTitle(land)}. ${o.title}${count >= o.count ? ', done' : o.count > 1 ? `, ${count} of ${o.count}` : ''}.`); });
-    return { title: near ? giver : `Bounties in ${landTitle(landOf(game))}`, body: [now, past > 0 && el('p', { class: 'dim' }, `${past} of ${here.list.length} bounties done in ${here.name}. ${hero.name} is getting a name.`), others, hardWay(landOf(game))] };
+    if (!game.quest.taken) now = near
+      ? [el('p', { class: 'speech' }, here.offer), promise,
+        el('div', { class: 'actions' }, button(`Take all ${here.list.length} bounties`, () => {
+          takeQuests(game);
+          hooks.sound('quest');
+          if (readyQuests(game).length) { redo(); return; }
+          close();
+          hooks.toast('All of them count from now on. Choose one to follow under Bounties.', `${here.list.length} bounties`);
+        }, { class: 'action main' })),
+        here.list.map((q) => row(q))]
+      : [el('p', {}, here.find), promise];
+    else if (prizeReady(game)) now = near
+      ? [el('p', { class: 'speech' }, here.over), el('p', { class: 'reward' }, `That was the whole list: ${prize}.`),
+        el('div', { class: 'actions' }, button('Take your reward', () => { takePrize(game); hooks.toast('The potion is in your bag. Use it from there.', 'Potion of thanks'); redo(); }, { class: 'action main' }))]
+      : [el('p', {}, `Every bounty is done. Return to ${here.call} for your reward: ${prize}.`)];
+    else if (!first && !ready.length) now = [el('p', { class: 'speech' }, here.over)];
+    else now = [
+      near && ready.length > 0 && [ready.map((q) => [el('h3', {}, q.title), el('p', { class: 'speech' }, q.done), el('p', { class: 'reward' }, `Pays ${pays(q)}.`)]),
+        el('div', { class: 'actions' }, button(`Take ${number(ready.reduce((n, q) => n + q.gold, 0))} gold`, () => { finishQuests(game); redo(); }, { class: 'action main' }))],
+      !near && ready.length > 0 && el('p', { class: 'better' }, `Done: ${ready.map((q) => q.title).join(', ')}. Return to ${here.call} to be paid.`),
+      el('p', { class: 'dim' }, `${paid + ready.length} of ${here.list.length} bounties done. They all count at once. The primary is the one the map leads to.`),
+      promise,
+      left.map((q) => row(q, true))];
+    // How it stands in the other lands.
+    const others = near ? [] : Object.keys(BOUNTIES).filter((l) => l !== land && game.quests[l].taken && !game.quests[l].prize).sort(byAct).map((l) => {
+      const all = BOUNTIES[l].list.length, done = readyQuests(game, l).length;
+      return el('p', { class: 'dim' }, `${landTitle(l)}. ${prizeReady(game, l) ? `Every bounty done, and a reward waiting with ${BOUNTIES[l].call}` : `${all - openQuests(game, l).length} of ${all} done${done ? `, and ${done} to be paid` : ''}`}.`);
+    });
+    return { title: near ? NPCS.find((n) => n.id === here.giver).name : 'Bounties', body: [!near && el('h3', {}, landTitle(land)), now, others, hardWay(land)] };
   }
 
   // ---- hard mode ----
@@ -491,7 +514,7 @@ export function createPanels(root, art, maps, hooks) {
       tabs(lands, landTitle, (id) => id === landOfLevel(shown), (id) => (landOfLevel(here) === id ? here : been.find((l) => landOfLevel(l) === id))),
       tabs(levels, (id) => LEVELS[id].name, (id) => id === shown, (id) => id),
       el('div', { class: shown === 'island' ? 'sheet long' : 'sheet' }, canvas),
-      el('p', { class: 'dim' }, 'White dots are stairs, blue is you, yellow is your bounty.')] };
+      el('p', { class: 'dim' }, 'White dots are stairs, blue is you, yellow is your primary bounty, and orange the others.')] };
   }
 
   function menu() {

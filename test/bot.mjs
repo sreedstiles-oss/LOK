@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
+import { climb, createGame, currentQuest, finishQuests, free, isPaid, readyQuests, takePrize, travel, foes, attack, quaff, rise, takeQuests, update, use, useItem, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, inNova, known, purse } from '../game/rules/combat.js';
 import { balks, countOf } from '../game/rules/allies.js';
@@ -293,9 +293,9 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       if (id !== BOUNTIES[land].giver && hero.gold < 60 && !['armourer', 'alchemist'].includes(id)) continue;
       while (!goTo({ x: npc.front[0], y: npc.front[1] })) if (game.time > hours * 3600) return;
       if (id === BOUNTIES[land].giver) {
-        const q = currentQuest(game);
-        if (questReady(game)) { finishQuest(game); stats.quests.push([q.title, minutes(), hero.level]); log(`${minutes()} ${q.title} done, level ${hero.level}, ${hero.gold} gold, ${stats.deaths} deaths`); }
-        if (currentQuest(game) && !game.quest.taken) takeQuest(game);
+        if (!game.quest.taken) takeQuests(game);
+        for (const q of finishQuests(game)) { stats.quests.push([q.title, minutes(), hero.level]); log(`${minutes()} ${q.title} done, level ${hero.level}, ${hero.gold} gold, ${stats.deaths} deaths`); }
+        if (takePrize(game)) { useItem(game, hero.bag.find((i) => i.base === 'thankspotion')); log(`${minutes()} the whole list of ${land} done`); }
       }
       dress();
       if (npc.role === 'shop') {
@@ -358,10 +358,11 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   let trips = 0;
   const goOn = () => {
     errands();
-    for (let q = currentQuest(game); game.time < hours * 3600; q = BOUNTIES[land].list[game.quests[land].index]) {
-      if (!q) return;
+    while (game.time < hours * 3600) {
+      if (BOUNTIES[land].list.every((q) => isPaid(game, land, q))) return;
       if (landAt(game.me.to.x, game.me.to.y) !== land) { const [x, y] = homeOf(land); goTo({ x, y }); continue; }
-      if (questReady(game) || ++trips % 9 === 0) { errands(); continue; }
+      const q = currentQuest(game);
+      if (!q || readyQuests(game).length || ++trips % 9 === 0) { errands(); continue; }
       const prisoner = NPCS.find((n) => n.id === q.kind);
       if (prisoner) {
         // Some cells need a key, and whoever has it wants money.
@@ -410,14 +411,15 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   if (!made) errands();
   while (!game.won && game.time < hours * 3600) {
     const q = currentQuest(game);
+    if (!q || readyQuests(game).length) { errands(); continue; }
     const ready = MONSTERS[q.kind].level + (MONSTERS[q.kind].boss ? 1 : -1);
     // Past Smokey, a fighter goes on to Hermann and comes back a knight.
-    if (hero.cls === 'fighter' && hero.level >= 8 && game.quest.index >= 7) {
+    if (hero.cls === 'fighter' && hero.level >= 8 && game.quest.paid.length >= 7) {
       const [x, y] = NPCS.find((n) => n.id === 'hermann').front;
       if (goTo({ x, y })) { knight(game); log(`${minutes()} knighted at level ${hero.level}`); }
       continue;
     }
-    if (questReady(game) || ++trips % 9 === 0) { errands(); continue; }
+    if (++trips % 9 === 0) { errands(); continue; }
     if (hero.level < ready) { hunt(); continue; }
     const m = game.monsters.filter((n) => alive(n) && countsAs(n.kind, q.kind)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
     if (!m) { hunt(); continue; }

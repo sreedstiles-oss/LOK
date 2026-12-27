@@ -5,7 +5,7 @@ import { countOf, spellReady } from '../rules/allies.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
-import { currentQuest, isVisible, landOf, questReady, stairHere } from '../rules/sim.js';
+import { currentQuest, isVisible, landOf, prizeReady, readyQuests, stairHere, tally } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
@@ -194,11 +194,13 @@ export function createHud(root, art, maps, act) {
       status.dataset.sum = sum;
       status.replaceChildren(...active.map((s) => el('span', { class: BAD.has(s.k) ? 'bad' : '' }, s.text)));
     }
-    const q = currentQuest(game);
-    quest.hidden = !q;
-    if (q) {
-      write(quest, !game.quest.taken ? `See ${BOUNTIES[landOf(game)].call} for a bounty` : questReady(game) ? `${q.title}: done. See ${BOUNTIES[landOf(game)].call}` : `${q.title}${q.count > 1 ? `: ${game.quest.count} of ${q.count}` : ''}. ${q.where}.`);
-    }
+    const q = currentQuest(game), done = readyQuests(game).length, { call } = BOUNTIES[landOf(game)];
+    const lines = [
+      q && `${q.title}${q.count > 1 ? `: ${tally(game, landOf(game), q)} of ${q.count}` : ''}. ${q.where}.`,
+      !game.quest.taken ? `See ${call} for bounties` : prizeReady(game) ? `Every bounty done. See ${call} for your reward` : done > 0 && `${done} done: see ${call}`,
+    ].filter(Boolean);
+    quest.hidden = !lines.length;
+    write(quest, lines.join(' '));
   }
 
   function say(text, tone = '') {

@@ -157,6 +157,9 @@ button.tile:hover { background: var(--stone); }
 .switch { min-width: 84px; font-weight: 700; }
 .land.on h3, .land.on .switch { color: var(--legend); }
 .land.on .switch { border-color: var(--legend); }
+.panel.quest .actions, .panel.bounties .actions { margin: 12px 0; }
+.bounty .head { min-height: 44px; }
+.bounty .switch { flex: none; font-size: 15px; }
 .lords { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .lords .done { color: var(--good); }
 .rows { display: grid; gap: 8px; margin-bottom: 12px; }

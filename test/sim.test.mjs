@@ -8,7 +8,7 @@ import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRin
 import { MONSTERS, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, climb, createGame, finishQuest, RAM, quaff, questReady, reach, rise, spawn, sightOf, swapWeapons, takeQuest, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
@@ -241,17 +241,33 @@ test('buying the same thing twice gives two things, and selling one keeps the ot
 
 test('a bounty counts only its own quarry, and pays once', () => {
   const { game, hero } = setup(['.'], [0, 0]);
-  takeQuest(game);
-  const [q] = QUESTS, gold = hero.gold;
-  game.onKill('dragon');
-  assert.equal(game.quest.count, 0);
+  takeQuests(game);
+  const [q] = QUESTS, gold = hero.gold, { counts } = game.quest;
+  game.onKill('orc');
+  assert.deepEqual(counts, { orc: 1 });
   game.onKill('koboldthrower'); // a kobold like any other
-  assert.equal(game.quest.count, 1);
+  assert.deepEqual(counts, { orc: 1, kobold: 1 });
   for (let i = 0; i < q.count + 2; i++) game.onKill(q.kind);
-  assert.ok(questReady(game));
-  finishQuest(game);
-  assert.equal(finishQuest(game), null);
+  assert.deepEqual(readyQuests(game), [q]);
+  assert.deepEqual(finishQuests(game), [q]);
+  assert.deepEqual(finishQuests(game), []);
   assert.equal(hero.gold, gold + q.gold);
+});
+
+test('the hero follows the bounty they choose, and the next one once it is done', () => {
+  const { game } = setup(['.'], [0, 0]);
+  assert.equal(currentQuest(game), null);
+  const [first, , , , trog] = QUESTS;
+  choosePrimary(game, trog); // not taken yet
+  takeQuests(game);
+  assert.equal(currentQuest(game), first);
+  choosePrimary(game, trog);
+  assert.equal(currentQuest(game), trog);
+  game.onKill('trog');
+  assert.equal(currentQuest(game), first);
+  assert.deepEqual(finishQuests(game), [trog]);
+  choosePrimary(game, trog);
+  assert.equal(currentQuest(game), first);
 });
 
 test('spells come with magic skill, whatever the level', () => {
@@ -771,14 +787,15 @@ test('a save survives the trip through text', real, () => {
   run(game, 3, { dx: 1 });
   game.hero.gold = 321;
   gainXp(game.hero, 5000);
-  takeQuest(game);
+  takeQuests(game);
+  choosePrimary(game, QUESTS[2]);
   const save = JSON.parse(JSON.stringify(toSave(game)));
   assert.ok(readable(save));
   const again = fromSave(area, save);
   assert.deepEqual(again.me.to, game.me.to);
   assert.equal(again.hero.gold, 321);
   assert.equal(again.hero.level, game.hero.level);
-  assert.equal(again.quest.taken, true);
+  assert.deepEqual(again.quests, game.quests);
   assert.deepEqual([...again.explored], [...game.explored]);
   assert.ok(!readable({ version: 1, hero: { cls: 'nobody' } }));
   assert.ok(!readable(null));
@@ -810,13 +827,14 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(hero.bag.length, OLD_ITEMS.length - 2);
   assert.equal(hero.gear.weapon.plus, 2);
   assert.deepEqual(hero.locker, []);
-  assert.equal(QUESTS[quest.index].kind, 'orc');
+  assert.ok(quest.taken);
+  assert.deepEqual(quest.paid, ['kobold', 'skeleton']);
   assert.equal(slain.size, 0);
   // Heroes now start at level 3, so no one is left below it.
   assert.equal(fromSave(area, oldSave({ level: 1, xp: 50 })).hero.level, 3);
   // A finished game stays finished, and one saved again is a new save.
   const done = fromSave(area, oldSave({ level: 18 }, { won: true, slain: ['dragon', 'lich'], quest: { index: 9, taken: false, count: 0 } }));
-  assert.ok(done.won && done.quest.index === QUESTS.length && done.slain.has('dragon'));
+  assert.ok(done.won && done.quest.paid.length === QUESTS.length && done.slain.has('dragon'));
   assert.ok(readable(toSave(done)));
   assert.equal(toSave(done).version, 2);
 });

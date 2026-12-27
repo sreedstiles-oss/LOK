@@ -143,7 +143,8 @@ const clouds = plan(80, 58, 88, 'air');
 export default {
   id: 'rift', name: 'Rift Glacier', rose: 'Compass Rose (unaligned)', home: ['rifttown', 27, 24], giver: 'warden', call: 'the warden',
   find: 'The warden, by the portal on the frozen lake, has work for you.',
-  over: 'She was the last on my list, and the list is older than I am. I’ve no idea what a warden does with a quiet glacier. Fish, I suppose.',
+  offer: 'I used to hand these out one by one. Then I noticed it was me doing all the waiting. Here’s the lot.',
+  over: 'That was all of it, and the list is older than I am. I’ve no idea what a warden does with a quiet glacier. Fish, I suppose.',
   levels: {
     rifttown: {
       name: 'Rift Glacier Town', plan: town, safe: [[21, 18, 33, 28], [44, 26, 82, 54], [35, 8, 39, 11], [73, 8, 80, 13]],
@@ -271,7 +272,7 @@ export default {
     { kind: 'rifttroll', count: 4, level: 30, title: 'Up the rope', where: 'The glacier. The rope is north-east of the town, by Difrod', at: ['rifttown', 74, 10], lair: ['riftglacier', 20, 30],
       ask: 'Trolls and ogres hold the glacier above us. When they’re hungry they come down the rope, one at a time, which is the only reason there’s still a town. Go up it the other way. Four trolls.', done: 'No visitors all night. The innkeeper’s complaining.' },
     { kind: 'pazuzu', count: 1, level: 31, title: 'The west wind', where: 'The shrine under the haunted mansion', at: ['rifttown', 8, 47], lair: ['riftcellar', 43, 20],
-      ask: 'The house has a basement, and the basement has a shrine to Pazuzu. People used to leave him things so that he’d stay away. Then they stopped. He throws curses and fire by turns, and there are pillars down there, so use them.', done: 'The wind’s gone round to the north. It’s colder, and I’ve never liked it better.' },
+      ask: 'The house down the well has a basement, and the basement has a shrine to Pazuzu. People used to leave him things so that he’d stay away. Then they stopped. He throws curses and fire by turns, and there are pillars down there, so use them.', done: 'The wind’s gone round to the north. It’s colder, and I’ve never liked it better.' },
     { kind: 'riftgriffin', count: 3, level: 31, title: 'The lair in the rocks', where: 'The north-west corner of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 8, 9],
       ask: 'The griffins of Kesmai are pigeons. Ours nest in the rocks in the north-west of the glacier, and they’ve started taking the big sheep. We only had big sheep. Three.', done: 'I found one of the sheep. It’s fine. It’s just very quiet now.' },
     { kind: 'riftdragon', count: 1, level: 32, title: 'The ice dragon', where: 'The south-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 74, 46],
@@ -283,10 +284,10 @@ export default {
     { kind: 'riftdrake', count: 1, level: 33, title: 'The hoard', where: 'The cave above the wyrms', at: ['riftbridge', 77, 48], lair: ['rifthoard', 38, 16],
       ask: 'At the east end of the wyrms’ caves a rope goes up to a ledge, and on it a drake sleeps on everything it ever stole. It spits lightning, and lightning goes where it likes. Mostly in a line.', done: 'Did you see a teapot in there? Blue? No matter.' },
     { kind: 'ironwraith', count: 4, level: 33, title: 'Those who were knights', where: 'The crypt, through the small building by the drake’s cave', at: ['rifthoard', 13, 41], lair: ['riftcrypt', 15, 42],
-      ask: 'In the small building on the same ledge there’s a portal to a crypt. The dead in it wore iron, and still do, and their touch takes the strength out of you. There’s a spirit just inside who’ll patch you up. Four of them.', done: 'I read their names out this morning. Somebody ought to.' },
+      ask: 'In the small building by the drake’s cave there’s a portal to a crypt. The dead in it wore iron, and still do, and their touch takes the strength out of you. There’s a spirit just inside who’ll patch you up. Four of them.', done: 'I read their names out this morning. Somebody ought to.' },
     { kind: 'apparition', count: 1, level: 34, title: 'The end of the north hallway', where: 'The north end of the crypt', at: ['rifthoard', 13, 41], lair: ['riftcrypt', 34, 9],
       ask: 'At the end of the north hallway stands an apparition. Nobody knows whose. It keeps two things, Thor’s hammer and a helm that sees in the dark, and gives them up one at a time, and not willingly. Mind the wights it calls.', done: 'You’ve gone a bit grey at the edges. It’ll pass. It mostly passes.' },
     { kind: 'lucy', count: 1, level: 35, title: 'Lucy', where: 'Behind one of three doors in the clouds, above the drake’s cave', at: ['rifthoard', 8, 8], lair: ['riftclouds', 17, 39], item: { base: 'drakepotion', qty: 3 },
-      ask: 'There’s one left. Behind the drake’s cave a rope goes up into the clouds, and there Lucy lives, behind one of three doors. She’s a dragon, she’s made of weather, and four spirits come when she calls. Ulfang broke a spear on her when he was young. See him before you go. Then see me after. Please.', done: 'The sky’s been blue since noon. The children asked me what was wrong with it. I had to go and stand behind the smithy for a while.' },
+      ask: 'I put Lucy at the bottom of the list so you’d see her last. Behind the drake’s cave a rope goes up into the clouds, and there she lives, behind one of three doors. She’s a dragon, she’s made of weather, and four spirits come when she calls. Ulfang broke a spear on her when he was young. See him before you go. Then see me after. Please.', done: 'The sky’s been blue since noon. The children asked me what was wrong with it. I had to go and stand behind the smithy for a while.' },
   ],
 };
