@@ -216,7 +216,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun', 'goad']);
+export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 

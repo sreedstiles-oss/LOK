@@ -1,7 +1,7 @@
 // What stays on screen while playing.
 
 import { alive, kindOf, purse } from '../rules/combat.js';
-import { creatureOf } from '../rules/allies.js';
+import { countOf, spellReady } from '../rules/allies.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
@@ -11,7 +11,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
-  venom: 'Poisoned weapon', speed: 'Speed', frenzy: 'Frenzy', shield: 'Shield', immune: 'Resistant',
+  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 
@@ -78,8 +78,6 @@ export function createHud(root, art, maps, act) {
     slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
-    // How a summoner's creature is doing shows on its own button.
-    for (const s of slots) if (s.a.kind === 'call') s.node.append(s.life = el('i', { class: 'life' }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
@@ -128,18 +126,27 @@ export function createHud(root, art, maps, act) {
     set(xp, hero.xp, xpFor(hero.level), '');
     hp.node.classList.toggle('low', hero.hp < hero.maxHp * 0.3);
     pain.style.opacity = hero.hp < hero.maxHp * 0.3 && !game.over ? 0.75 : 0;
-    const pool = purse(hero), gate = gateOf(hero);
-    for (const { a, node, shade, count, life } of slots) {
+    const pool = purse(hero), gate = gateOf(hero), spell = hero.cls === 'summoner' ? spellReady(game) : null;
+    for (const { a, node, shade, count } of slots) {
       const locked = gate.now < a.level, left = hero.cooldowns[a.id] ?? 0;
       node.classList.toggle('locked', locked);
       node.classList.toggle('dry', !locked && hero[pool] < a.cost);
       shade.style.transform = `scaleY(${locked ? 0 : Math.min(1, left / a.cooldown)})`;
-      if (life) {
-        const creature = creatureOf(game, a.id);
-        node.classList.toggle('out', !!creature);
-        life.style.transform = `scaleX(${creature ? Math.max(0, creature.hp / creature.maxHp) : 0})`;
+      // How many of a spirit are there, and which spell they make together.
+      const there = a.kind === 'call' ? countOf(game, a.id) : 0;
+      if (a.kind === 'call') node.classList.toggle('out', there > 0);
+      if (a.kind === 'unite') {
+        node.classList.toggle('dry', locked || !spell || hero[pool] < a.cost);
+        node.classList.toggle('ready', !!spell);
+        const now = spell?.icon ?? a.icon;
+        if (node.dataset.icon !== now) {
+          node.dataset.icon = now;
+          node.querySelector('.icon').replaceWith(icon(now));
+          node.setAttribute('aria-label', spell ? `Unite: ${spell.name}, ${spell.text}` : a.name);
+          node.title = spell ? `${spell.name}: ${spell.text}` : a.text;
+        }
       }
-      write(count, locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
+      write(count, there ? String(there) : locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
     }
     for (const p of belt.potions) {
       if (POTIONS[p.base]) {
@@ -178,6 +185,8 @@ export function createHud(root, art, maps, act) {
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
     const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
+    const makes = hero.cls === 'summoner' && spellReady(game);
+    if (makes) active.unshift({ k: 'spell', text: `Unite: ${makes.name}` });
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();

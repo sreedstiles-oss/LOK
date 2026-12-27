@@ -38,16 +38,16 @@ export function dressed(cls, level, needs) {
   const hero = createHero({ name: 'Duel', cls: cls === 'knight' ? 'fighter' : cls, stats: rollStats(cls === 'knight' ? 'fighter' : cls, rng) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
   if (cls === 'knight') hero.cls = 'knight';
-  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : cls === 'thief' ? 'dagger' : 'sword';
+  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : { thief: 'dagger', martial: 'hand' }[cls] ?? 'sword';
   if (cls === 'thief' && process.env.WITH) hero.skills[process.env.WITH] = { level: level + 1, xp: 0 };
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
   // OFF=returnhammer, or whatever else, goes in the offhand.
   // WITH=mace or WITH=bow gives a thief that instead of a dagger.
-  const arm = cls === 'thief' && process.env.WITH ? (needs === 'silver' && process.env.WITH === 'mace' ? 'silvermace' : THIEF[process.env.WITH][tier]) : needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill][tier];
+  const arm = cls === 'thief' && process.env.WITH ? (needs === 'silver' && process.env.WITH === 'mace' ? 'silvermace' : THIEF[process.env.WITH][tier]) : needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill]?.[tier];
   for (const base of [arm, ...kit]) {
-    if ((caster || cls === 'thief') && /shield/.test(base)) continue;
-    addToBag(hero, { ...make((caster ? CLOTH[base] : cls === 'thief' && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+    if (!base || ((caster || cls === 'thief' || cls === 'martial') && /shield/.test(base))) continue; // a martial artist's hands are empty
+    addToBag(hero, { ...make((caster ? CLOTH[base] : (cls === 'thief' || cls === 'martial') && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
   }
   if (process.env.OFF && cls === 'thief') { addToBag(hero, { ...make(process.env.OFF), plus }); equip(hero, hero.bag.at(-1), 'shield'); }
   // DIRE=1 is a hero who has been at it for a while: dire gear, tempered twice.
@@ -117,11 +117,14 @@ export function meet(cls, kind, seed, level = MONSTERS[kind].level, hard = false
   travel(game, near[Math.floor(rng() * Math.min(6, near.length))]);
   return { game, boss };
 }
-export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {} } = {}) {
-  const about = MONSTERS[kind], { game, boss } = meet(cls, kind, seed, level, hard), { hero } = game;
+export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {}, set } = {}) {
+  // `set` is another fight than one in a boss's lair: { game, boss, next }, where `next` says who follows a dead foe.
+  const { game, boss: first, next } = set ?? meet(cls, kind, seed, level, hard), { hero } = game;
+  let boss = first;
   const away = dodger(game), lurk = lurker(game), start = game.time;
   let input = { dx: 0, dy: 0 }, moves = 0, plan = null;
-  while (alive(boss) && !game.over && game.time - start < 400) {
+  while ((alive(boss) || (boss = next?.() ?? boss, alive(boss))) && !game.over && game.time - start < 400) {
+    const about = MONSTERS[boss.kind];
     const step = away();
     if (Math.round(game.time * 20) % 3 === 0) {
       const share = hero.hp / hero.maxHp;

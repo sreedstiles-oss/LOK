@@ -11,7 +11,7 @@ import { ICONS } from './ui/icons.js';
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
-  spirit: ['#e6fff6', '#3fc7a0'], // a summoner's doing
+  spirit: ['#e6fff6', '#3fc7a0'], thorn: ['#e9ffb0', '#4f9a2e'], // a summoner's doing
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
 const TONES = {
@@ -88,6 +88,7 @@ export function createRenderer(canvas, area, atlas) {
     else if (e.type === 'burst') add(0.45);
     else if (e.type === 'streak' || e.type === 'fan') add(0.25);
     else if (e.type === 'blast') add(0.4);
+    else if (e.type === 'rise') add(1.4);
     else if (e.type === 'swing' && !e.ranged) add(0.16);
     else if (e.type === 'swing') add(0.2, { type: 'streak', look: 'arrow' });
     else if (e.type === 'hurt' && e.share > 0.12) shake = Math.min(1, 0.3 + e.share);
@@ -253,9 +254,8 @@ export function createRenderer(canvas, area, atlas) {
       y += ((foe.to.y - p.y) / d) * push;
     }
     if (mine && game.over) return;
-    if (m === game.decoy || (m.ally && m.left)) drawTimer(p, m.left / m.total);
+    if (m === game.decoy) drawTimer(p, m.left / m.total);
     if (m.aloft) y -= 8 + (calm.matches ? 0 : Math.sin(game.time * 5) * 3);
-    if (m.ally && alpha === 1 && game.hero.status.frenzy) { ctx.globalAlpha = 0.6; drawGlow(...centre(p), calm.matches ? 30 : 30 + Math.sin(game.time * 12) * 3); }
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
@@ -655,6 +655,12 @@ export function createRenderer(canvas, area, atlas) {
       ctx.moveTo(ax + (bx - ax) * t, ay + (by - ay) * t);
       ctx.lineTo(bx, by);
       ctx.stroke();
+    } else if (e.type === 'rise') {
+      // The hill comes up out of the ground, and sinks back.
+      const [x, y] = centre(e), up = calm.matches ? 1 : Math.min(1, Math.sin(t * Math.PI) * 1.8), size = 3;
+      ctx.globalAlpha = Math.min(1, (1 - t) * 3) * 0.85;
+      const [sx, sy, w, h] = area.sprites[e.sprite], part = Math.max(1, Math.round(h * up));
+      ctx.drawImage(atlas, sx, sy, w, part, x - (w * size) / 2, y + 60 - part * size, w * size, part * size);
     } else if (e.type === 'fan') {
       // Knives fly out all the way round.
       const [x, y] = centre(e), far = (0.5 + e.radius * t) * T;

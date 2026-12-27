@@ -1,8 +1,7 @@
 // Professions and what they can do. `level` on an ability is what opens it: the
 // class's `gate` skill where it has one, as spells did in the original, or else
 // the hero's own level. The cooldown of one with `after` starts when its effect
-// ends. One that is a `call` brings a summoner's creature, and once that is
-// there has it do its trick: see allies.js. `power` multiplies the hero's magic power (spells) or
+// ends. One that is a `call` brings a summoner's spirit: see allies.js. `power` multiplies the hero's magic power (spells) or
 // weapon damage (moves).
 //
 // From the original: health and mana at level 3 and per level, every spell with
@@ -92,16 +91,15 @@ export const CLASSES = {
   summoner: {
     name: 'Summoner', main: 'int', sprites: [2001, 2002], hp: 36, hpPer: 8, mp: 9, mpPer: 7, pool: 'mana', edge: 0.85,
     gate: 'magic', magicStat: 'int', start: { staff: 2, magic: 3 }, gear: ['staff', 'robe'],
-    text: 'Knows the names of a few old things that sleep under the hills, and asks them nicely. They do the fighting. Pick their foe, keep them mended, and stay behind them.',
+    text: 'Knows the names of small things that sleep under the hills. Each has a part to play and costs 8% of the health you have, never mana. They are weak and die easily, but give some of it back as a shield. Two or more different ones make a spell together.',
     abilities: [
-      A('goad', 'Goad', 'goad', 1, 1, 1.8, 'goad', { power: 1.1, range: 8, text: 'A small bolt. For 4 seconds every creature of yours goes for whoever it was aimed at, and strikes them a third harder.' }),
-      A('hound', 'Cinder hound', 'hound', 1, 3, 8, 'call', { text: 'Calls the cinder hound, quick and always hungry. It stays until it is killed. While it is with you, this makes it pounce on your target and set them alight for 4 seconds.' }),
-      A('mend', 'Mend', 'heal', 3, 4, 9, 'mend', { share: 0.25, creatures: 0.4, text: 'Restores 25% of your health and 40% of each creature’s.' }),
-      A('stoneback', 'Stoneback', 'stoneback', 4, 4, 12, 'call', { text: 'Calls the stoneback, slow and hard to hurt. Foes would rather hit it than you. While it is with you, this makes it bellow: everyone within 4 squares goes for it for 5 seconds, bosses for half that, and it takes half the damage.' }),
-      A('trade', 'Trade places', 'trade', 5, 3, 10, 'trade', { text: 'You and whichever creature stands safest change places at once. Gets you out of nets, and whoever was on you goes for the creature.' }),
-      A('frenzy', 'Frenzy', 'frenzy', 6, 6, 24, 'frenzy', { time: 8, text: 'For 8 seconds your creatures strike more than half again as fast, and run faster.' }),
-      A('moth', 'Lantern moth', 'moth', 7, 5, 12, 'call', { text: 'Calls the lantern moth, which keeps back and throws light. While it is with you, this makes it flash: your target and everyone next to them are stunned for 2 seconds, bosses for less.' }),
-      A('hill', 'Old Hill', 'hill', 12, 14, 60, 'call', { time: 20, text: 'A hill gets up and walks with you for 20 seconds. Every step strikes and shakes all foes within 2 squares.' }),
+      A('cairn', 'Cairn', 'cairn', 1, 0, 2, 'call', { text: 'Calls a small heap of stones that stands in the way. Foes go for it first, and blows and arrows hardly hurt it. Ice and lightning break it at once. Costs 8% of the health you have. 30% of that comes back as a shield when the spirit goes.' }),
+      A('bramble', 'Bramble', 'bramble', 1, 0, 2, 'call', { text: 'Calls a ball of thorns that shoots them. Fire ends it at once. Costs 8% of the health you have. 30% of that comes back as a shield when the spirit goes.' }),
+      A('unite', 'Unite', 'unite', 1, 5, 5, 'unite', { text: 'One of each kind of spirit goes into a spell. Which one it is depends on who is with you, and the button shows it. Two different spirits make a spell, three a stronger one, and all four wake the hill.' }),
+      A('rally', 'To me!', 'rally', 3, 2, 10, 'rally', { text: 'All spirits rush to your side and throw themselves at the foes closest to you, within 3 squares. Cairns and Bells stun for 2 seconds (bosses 1), Brambles and Wisps hurt. They live through it.' }),
+      A('wisp', 'Wisp', 'wisp', 4, 0, 2, 'call', { text: 'Calls a light that throws magic, which hurts those next to its foe too. Arrows end it at once. Costs 8% of the health you have. 30% of that comes back as a shield when the spirit goes.' }),
+      A('bell', 'Bell', 'bell', 6, 0, 2, 'call', { text: 'Calls a bell that rings by itself. While it does, the others hit a quarter harder and your wounds slowly close. Any blow or curse ends it at once. Costs 8% of the health you have. 30% of that comes back as a shield when the spirit goes.' }),
+      A('trade', 'Trade places', 'trade', 8, 3, 10, 'trade', { text: 'You and whichever spirit stands safest change places at once. Gets you out of nets, and whoever was on you goes for the spirit.' }),
     ],
   },
   thaum: {
@@ -127,6 +125,8 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 // The order of the buttons, and so of the number keys. Attacks come first, by
 // level. These follow, with the heal at the far right: on a phone the right thumb
 // has the buffs and heals.
-const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'frenzy', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'mend', 'refresh', 'vow'];
+const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'vow'];
 export const forThumb = (a) => THUMB.includes(a.id);
-export const buttonsOf = (c) => [...c.abilities].sort((a, b) => THUMB.indexOf(a.id) - THUMB.indexOf(b.id));
+// A summoner's spirits stand together, and what they do together comes after them.
+const LATER = ['unite', 'rally'];
+export const buttonsOf = (c) => [...c.abilities].sort((a, b) => THUMB.indexOf(a.id) - THUMB.indexOf(b.id) || LATER.indexOf(a.id) - LATER.indexOf(b.id));

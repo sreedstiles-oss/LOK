@@ -1,4 +1,4 @@
-"""Draws the pictures of the summoner and the creatures. They are the game's own.
+"""Draws the pictures of the summoner and the spirits. They are the game's own.
 
     python3 tools/draw_summons.py game/art/summons.png     # needs Pillow
 
@@ -87,99 +87,85 @@ def finish(brush, turn=0, size=1, shadow=(-7, 3), grain=10, seed=1):
     return out
 
 
-def hound():
+def cairn():
     b = Brush()
-    coal, mid, ash = "#1d1a20", "#38323b", "#5f5661"
-    ember, hot = "#ff7a1c", "#ffd05a"
-    # The far legs, then the tail, which is a flame.
-    b.limb([(20, 36), (17, 44), (20, 52)], "#141217", "#241f27", 4.5)
-    b.limb([(38, 35), (43, 43), (41, 51)], "#141217", "#241f27", 4.5)
-    b.poly([(15, 31), (8, 27), (4, 17), (9, 21), (9, 12), (14, 20), (17, 16), (19, 29)], "#d8430f")
-    b.poly([(15, 30), (10, 25), (8, 20), (12, 23), (13, 17), (16, 24), (18, 29)], ember)
-    b.poly([(16, 29), (13, 25), (13, 22), (17, 27)], hot)
-    b.ball(20, 33, 9, 7.5, [coal, mid, ash])
-    b.ball(30, 32, 11, 6.5, [coal, mid, "#4a434d"])
-    b.ball(38, 30, 8, 8.5, [coal, mid, ash])
-    b.limb([(16, 37), (14, 45), (11, 53)], coal, ash, 5.5)
-    b.line([(11, 53), (15, 54)], coal, 4)
-    b.limb([(41, 35), (44, 44), (47, 53)], coal, ash, 5.5)
-    b.line([(47, 53), (51, 54)], coal, 4)
-    # A burning mane.
-    b.poly([(27, 27), (26, 17), (31, 21), (32, 12), (37, 18), (41, 10), (43, 19), (47, 22), (40, 33)], "#d8430f")
-    b.poly([(30, 27), (30, 20), (34, 23), (35, 16), (39, 21), (41, 15), (43, 22), (40, 30)], ember)
-    b.poly([(34, 27), (35, 21), (38, 24), (40, 20), (41, 27)], hot)
-    b.ball(46, 25, 7, 6, [coal, mid, ash])
-    b.poly([(48, 21), (57, 26), (57, 30), (47, 31)], mid)
-    b.poly([(49, 21), (57, 26), (52, 26)], ash)
-    b.poly([(49, 30), (56, 30), (54, 34), (48, 33)], coal)
-    b.poly([(50, 30), (55, 30), (54, 32), (50, 32)], "#ffe9b0")
-    b.poly([(42, 21), (42, 12), (47, 19)], coal)
-    b.poly([(44, 19), (44, 15), (46, 19)], "#7a2a10")
-    b.blob(49.5, 24.5, 1.7, 1.3, hot)
-    for pts in ([(18, 31), (22, 34), (21, 38)], [(26, 31), (30, 35), (34, 32)], [(37, 34), (40, 38)]):
-        b.line(pts, "#c23a0c", 2)
-        b.line(pts, hot, 0.9)
-    return finish(b, size=0.9)
+    # Five stones, one on another, with moss in the gaps and a face on the largest.
+    for x, y, rx, ry, turn, shades in (
+        (22, 53, 9, 5, 0.1, ("#3c4043", "#666e72", "#929b9e")), (39, 53, 8, 5, -0.1, ("#34383b", "#5a6165", "#858e92")),
+        (30, 42, 14, 9, 0.05, ("#3c4043", "#707a7e", "#a3adb0")), (32, 28.5, 10, 6.5, -0.12, ("#41463f", "#7a8276", "#a9b19f")),
+        (29, 18.5, 6.5, 5, 0.15, ("#3c4043", "#707a7e", "#b2bbbd")), (31, 11, 3.6, 3, 0, ("#4b5256", "#8b9599"))):
+        b.ball(x, y, rx, ry, shades, turn)
+    for x, y, rx in ((24, 35, 5), (35, 23.5, 4), (30, 48.5, 6)):
+        b.blob(x, y, rx, 1.6, "#4f7a33", -0.15)
+        b.blob(x + 0.6, y - 0.6, rx * 0.6, 0.8, "#86b352", -0.15)
+    for x in (25, 35):
+        b.blob(x, 41, 2.8, 2.4, "#16181a")
+        b.blob(x + 0.3, 41, 1.5, 1.5, "#8dffe0")
+    b.line([(27, 46.5), (33, 46.2)], "#23272a", 1.3)
+    return finish(b, size=0.8)
 
 
-def stoneback():
+def bramble():
     b = Brush()
-    skin, skin2, skin3 = "#4a4030", "#75674c", "#a08f6a"
-    for x, y in ((17, 45), (40, 44)):
-        b.limb([(x, y - 5), (x - 1, y + 7)], "#352d21", "#574b37", 8)
-    b.ball(28, 39, 23, 10, [skin, skin2])
-    # The back is a slope of old rock with moss in the seams.
-    b.poly([(5, 38), (8, 25), (17, 16), (30, 12), (42, 17), (49, 28), (50, 39), (28, 44)], "#3c4043")
-    b.poly([(9, 36), (11, 26), (19, 19), (20, 34)], "#5d6468")
-    b.poly([(21, 34), (20, 18), (30, 14), (34, 32)], "#7b8488")
-    b.poly([(35, 32), (32, 14), (41, 19), (47, 30)], "#99a3a6")
-    b.poly([(12, 38), (20, 36), (34, 34), (47, 32), (48, 38), (28, 42)], "#565d61")
-    b.line([(9, 37), (20, 35), (34, 33), (48, 31)], "#4f7a33", 2.4)
-    b.line([(20, 19), (21, 34)], "#41672a", 2)
-    b.line([(31, 14), (34, 32)], "#5f8f3c", 2)
-    b.blob(24, 17, 6, 2.6, "#5f8f3c", -0.25)
-    b.blob(25, 16.3, 4, 1.4, "#86b352", -0.25)
-    # Standing stones.
-    for x, y, h, lean in ((14, 21, 9, -2), (25, 15, 12, -1), (36, 15, 10, 2)):
-        b.poly([(x - 3.2, y + 2), (x - 2.4 + lean, y - h), (x + 1.8 + lean, y - h + 1.5), (x + 3.4, y + 2)], "#4b5256")
-        b.poly([(x, y + 2), (x + 0.2 + lean, y - h + 1), (x + 1.8 + lean, y - h + 1.5), (x + 3.4, y + 2)], "#aeb8ba")
-    for x, y in ((11, 45), (33, 47)):
-        b.limb([(x, y - 4), (x - 1, y + 7)], skin, skin3, 9)
-        b.line([(x - 4, y + 9), (x + 3, y + 9)], "#c9bb95", 1.6)
-    b.ball(50, 38, 8, 7, [skin, skin2, skin3])
-    b.poly([(51, 33), (59, 38), (58, 43), (50, 44)], skin2)
-    b.poly([(54, 40), (59, 39), (57, 44)], "#d9cda8")
-    b.blob(52.5, 36, 1.8, 1.7, "#16120c")
-    b.blob(53, 35.6, 0.8, 0.8, "#ffd66b")
-    b.line([(48, 32.5), (54, 33.5)], "#565d61", 2.4)
-    return finish(b, shadow=(-5, 3))
+    rng = random.Random(4)
+    for i in range(26):
+        a = i / 26 * math.tau + rng.uniform(-0.08, 0.08)
+        far = rng.uniform(20, 25)
+        x, y = 30 + math.cos(a) * far, 34 + math.sin(a) * far * 0.9
+        b.poly([(30 + math.cos(a - 0.14) * 14, 34 + math.sin(a - 0.14) * 13), (x, y), (30 + math.cos(a + 0.14) * 14, 34 + math.sin(a + 0.14) * 13)], "#c9b27a" if i % 2 else "#94793f")
+    b.ball(30, 34, 17, 15.5, ["#1f3a17", "#35602a", "#4f8a38"])
+    for i in range(9):
+        a = i * 0.7
+        pts = [(30 + math.cos(a + t * 0.5) * (15 - t * 2.2), 34 + math.sin(a + t * 0.5) * (14 - t * 2.1)) for t in range(6)]
+        b.line(pts, "#234519" if i % 2 else "#7ab04b", 1.5)
+    for x, y in ((18, 26), (41, 24), (43, 41), (22, 45)):
+        for k in range(5):
+            a = k / 5 * math.tau
+            b.blob(x + math.cos(a) * 1.8, y + math.sin(a) * 1.8, 1.4, 1.4, "#f2b6d0")
+        b.blob(x, y, 1.1, 1.1, "#ffe27a")
+    for x in (25, 36):
+        b.blob(x, 33, 4, 4.4, "#0f1a0b")
+        b.blob(x + 0.4, 33, 2.3, 2.6, "#ffe14d")
+        b.blob(x + 0.8, 33.4, 1, 1.4, "#0f1a0b")
+    b.line([(27, 40), (30.5, 41.5), (34, 40)], "#0f1a0b", 1.4)
+    return finish(b, size=0.72)
 
 
-def moth():
+def wisp():
     b = Brush()
+    b.poly([(30, 3), (37, 14), (45, 20), (48, 34), (43, 47), (35, 53), (30, 58), (27, 53), (17, 47), (12, 35), (17, 22), (24, 16)], "#2b5fc4")
+    b.poly([(31, 9), (36, 18), (42, 24), (44, 35), (39, 45), (31, 50), (21, 45), (16, 35), (20, 25), (27, 19)], "#5fa8ff")
+    b.poly([(31, 17), (35, 24), (39, 30), (39, 38), (34, 44), (27, 44), (21, 38), (22, 30), (28, 24)], "#b9e4ff")
+    b.blob(30, 36, 7, 7.5, "#f4fcff")
+    for x in (26.5, 34):
+        b.blob(x, 34.5, 1.7, 2.6, "#1c3470")
+    b.blob(30.3, 40.5, 1.8, 1.3, "#1c3470")
+    for x, y, r in ((9, 20, 2.2), (50, 14, 2.6), (52, 44, 1.8), (10, 49, 1.6)):
+        b.blob(x, y, r, r, "#5fa8ff")
+        b.blob(x, y, r * 0.5, r * 0.5, "#f4fcff")
+    return finish(b, size=0.7, shadow=(-8, 9))
+
+
+def bell():
+    b = Brush()
+    # A bell without a tower, hung from a curl of mist.
+    b.limb([(30, 12), (27, 6), (32, 2), (38, 4)], "#5b4a86", "#c9b6ff", 3)
+    b.poly([(24, 13), (36, 13), (42, 22), (44, 36), (50, 44), (10, 44), (16, 36), (18, 22)], "#6b4410")
+    b.poly([(26, 14), (36, 14), (41, 22), (43, 36), (48, 42), (22, 42), (23, 24)], "#b57f22")
+    b.poly([(31, 15), (36, 15), (40, 23), (41.5, 36), (45, 41), (35, 41), (35, 24)], "#f0c85a")
+    b.line([(17, 35), (43, 35)], "#6b4410", 1.6)
+    b.line([(20, 21), (40, 21)], "#6b4410", 1.4)
+    b.blob(30, 45, 20, 3.4, "#4a2e0a")
+    b.blob(30, 44.4, 18, 2, "#d9a83c")
+    b.limb([(30, 45), (31, 51)], "#4a2e0a", "#b57f22", 2)
+    b.ball(31, 53, 4, 3.8, ["#6b4410", "#f0c85a"])
+    for x in (25, 35):
+        b.blob(x, 28, 2.6, 2.8, "#2a1a06")
+        b.blob(x + 0.3, 28, 1.4, 1.6, "#d9c6ff")
     for side in (-1, 1):
-        w = lambda pts: [(30 + side * x, y) for x, y in pts]
-        b.poly(w([(2, 30), (12, 34), (18, 44), (12, 52), (5, 46)]), "#8a6a34")
-        b.poly(w([(3, 32), (11, 36), (15, 44), (11, 49), (6, 44)]), "#cda75a")
-        b.poly(w([(2, 27), (9, 14), (21, 7), (28, 11), (27, 24), (18, 33), (4, 33)]), "#9b7a3e")
-        b.poly(w([(4, 27), (11, 16), (21, 10), (25, 13), (24, 23), (17, 30), (5, 31)]), "#e3c987")
-        b.poly(w([(8, 24), (13, 17), (20, 13), (22, 16), (20, 23), (12, 27)]), "#f6e9c2")
-        b.blob(30 + side * 17, 20, 4.4, 4.4, "#5b3a1c")
-        b.blob(30 + side * 17, 20, 3, 3, "#ffb52e")
-        b.blob(30 + side * 17.5, 19.4, 1.3, 1.3, "#fff6cf")
-        b.blob(30 + side * 11, 43, 2.4, 2.4, "#5b3a1c")
-        b.line(w([(1, 18), (4, 11), (9, 8)]), "#5b3a1c", 1.5)
-        b.line(w([(4, 11), (7, 12)]), "#5b3a1c", 1.2)
-    b.blob(30, 41, 6.5, 9.5, "#c06a10")
-    b.blob(30, 41, 5, 8, "#ffae2b")
-    b.blob(30, 41, 3.2, 6, "#fff0a8")
-    for y in (36, 41, 46):
-        b.line([(25, y), (35, y)], "#8a4a0c", 1.1)
-    b.ball(30, 27, 6, 7, ["#6d5230", "#b39563", "#efe0b8"])
-    b.ball(30, 19.5, 4, 3.6, ["#6d5230", "#a98a58"])
-    b.blob(28, 18.6, 1.3, 1.5, "#120d08")
-    b.blob(32, 18.6, 1.3, 1.5, "#120d08")
-    return finish(b, turn=22, size=0.8, shadow=(-9, 8))
+        for r in (4, 9):
+            b.line([(30 + side * (21 + r + math.cos(t) * 2), 26 + t * 6) for t in (-1, -0.5, 0, 0.5, 1)], "#a98bff", 1.6)
+    return finish(b, size=0.72, shadow=(-8, 9))
 
 
 def hill():
@@ -271,7 +257,7 @@ SHEET = [
     lambda: finish(person(GREEN, "#d9a441", TAN, ("#2b1d14", "#4c3524", "#7a5a3c"), False, "beard", "antler"), turn=33, size=0.84),
     lambda: finish(person(GREEN, "#d9a441", PALE, ("#5a1f10", "#a8431d", "#e07b3a"), True, "", "antler"), turn=33, size=0.84),
     lambda: finish(person(BROWN, "#b9563a", PALE, ("#7d8286", "#b9bfc2", "#eef1f2"), True, "", "stick"), turn=33, size=0.84),
-    hound, stoneback, moth, hill,
+    cairn, bramble, wisp, bell, hill,
 ]
 
 

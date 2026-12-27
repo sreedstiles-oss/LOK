@@ -46,7 +46,7 @@ export function toSave(game) {
     fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
     loot: structuredClone(game.loot),
-    allies: game.allies.map(({ ally, hp, left, total }) => ({ ally, hp, ...(left && { left, total }) })),
+    allies: game.allies.map(({ ally, hp, paid }) => ({ ally, hp, paid })),
   };
 }
 

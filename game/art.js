@@ -3,8 +3,8 @@
 // the rest of the game knows a single sheet. Their ids begin at 2001.
 
 const SHEET = { file: './art/summons.png', first: 2001, size: 60, lift: 3 };
-// In order: the two summoners, Old Wenna, then the creatures, which begin at 2011.
-const IDS = [0, 1, 2, 10, 11, 12, 13].map((n) => SHEET.first + n);
+// In order: the two summoners, Old Wenna, then the four spirits and the hill, which begin at 2011.
+const IDS = [0, 1, 2, 10, 11, 12, 13, 14].map((n) => SHEET.first + n);
 
 export async function joinArt(area, atlas) {
   const sheet = await new Promise((resolve, reject) => {
