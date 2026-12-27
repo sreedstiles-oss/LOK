@@ -234,6 +234,8 @@ them and stuns for 0.2 seconds. Chain kick is one kick, and one more at bare han
 while it is on, each press on a foe with at least one square between is worth one leap
 (`leap` on the order in `sim.js`). It reaches 3 squares, 4 at bare hands 10 and 5 at 20,
 takes 5 seconds, and is ready again at once after a kill. A hero keeps the switch as `leapOff`.
+Storm fist carries five squares in a straight line, strikes everyone on it, and leaves fire and
+hail raining there for three seconds (`rain` in `combat.js`), which slows.
 
 A land whose last lord has fallen can be put on Hard, and back, from Bounties or
 any ring, though not from the wild of that same land. All of it is new

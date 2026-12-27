@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS, roams } from '../game/rules/monsters.js';
@@ -407,6 +407,31 @@ test('Jumpkick takes 5 seconds, none after a kill, and the switch is saved', () 
   assert.equal(toSave(game).hero.leapOff, true);
 });
 
+test('Storm fist strikes everyone on a line of five squares, then fire and hail rain on it for 3 seconds', () => {
+  const { game, hero, foes } = dojo(60, [2, 5, 6]);
+  const beside = Object.assign(spawn(game, 'troll', { x: 3, y: 0 }), { hp: 1e6, maxHp: 1e6, stun: 99 });
+  game.rng = () => 0.5;
+  assert.equal(useAbility(game, kick('stormfist'), foes[0]), null);
+  assert.deepEqual([...foes, beside].map((m) => m.hp < 1e6), [true, true, false, true]);
+  const { hp } = foes[1];
+  hero.weapon.range = 0; // no blows of one's own
+  run(game, 1.5);
+  assert.ok(foes[1].hp < hp && foes[1].slowed > 0, 'it burns and slows');
+  run(game, 2);
+  const after = foes[1].hp;
+  run(game, 2);
+  assert.equal(foes[1].hp, after);
+  assert.equal(foes[2].hp, 1e6);
+});
+
+test('a line goes through its target at any slant, and stops at a wall', () => {
+  const { game } = setup(['......', '......', '......', '....#.', '......'], [0, 0], 'martial');
+  const cells = (x, y, range = 5) => lineTo(game, { to: { x, y } }, range).map((c) => `${c.x},${c.y}`);
+  for (const [x, y] of [[3, 1], [1, 3], [2, 2], [5, 2]]) assert.ok(cells(x, y).includes(`${x},${y}`));
+  assert.deepEqual(cells(1, 0, 3), ['1,0', '2,0', '3,0']);
+  assert.ok(!cells(3, 2).includes('4,3'));
+});
+
 // How far the hero walks east in a second.
 const stride = (game) => {
   const from = position(game.me).x;
@@ -596,7 +621,7 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
 test('buttons run from attacks to buffs, and end with the heal', () => {
   const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
   assert.equal(order('knight'), 'power sweep roar brace wind vow');
-  assert.equal(order('martial'), 'kick roundhouse jumpkick chainkick flurry focus mend');
+  assert.equal(order('martial'), 'kick roundhouse jumpkick chainkick stormfist flurry focus mend');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
   assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
   assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');

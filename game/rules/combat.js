@@ -221,7 +221,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'chain', 'leap', 'bolt', 'volley', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
@@ -308,6 +308,17 @@ export function landing(game, m) {
     .sort((p, q) => distance(p, me.to) - distance(q, me.to))[0];
 }
 
+// The cells from the hero through a target, and on as far as `range` or the first wall.
+export function lineTo(game, { to }, range) {
+  const { world, me } = game, far = distance(me.to, to), cells = [];
+  for (let i = 1; far && i <= range; i++) {
+    const c = { x: me.to.x + Math.round(((to.x - me.to.x) * i) / far), y: me.to.y + Math.round(((to.y - me.to.y) * i) / far) };
+    if (!world.sees(me.to.x, me.to.y, c.x, c.y, game.doors) || world.at(c.x, c.y).solid) break;
+    cells.push(c);
+  }
+  return cells;
+}
+
 // Whom a nova reaches, seen or not.
 const novaReach = (hero, a) => 1 + grown(hero, a.wider);
 export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a)).filter((m) => !m.under);
@@ -378,6 +389,16 @@ const EFFECTS = {
       again ||= hit === 'critical' || !alive(m);
     }
     if (again) hero.cooldowns[a.id] = 0;
+    game.swing = hero.weapon.interval;
+  },
+  line(game, a, m) {
+    const { hero, me } = game;
+    const cells = lineTo(game, m, a.range), on = (n) => cells.some((c) => c.x === n.to.x && c.y === n.to.y);
+    for (const look of ['fire', 'ice']) game.events.push({ type: 'streak', from: position(me), to: cells.at(-1), look });
+    sound(game, 'fire');
+    for (const n of game.monsters.filter((o) => alive(o) && !o.under && on(o))) heroStrike(game, n, a.power);
+    const { min, max } = weaponDamage(hero), damage = ((min + max) / 2) * a.rain;
+    for (const look of ['fire', 'ice']) rain(game, { cells, time: a.time, every: a.every, damage, look, slows: look === 'ice' });
     game.swing = hero.weapon.interval;
   },
   trap(game, a) {

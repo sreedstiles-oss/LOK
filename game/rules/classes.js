@@ -7,7 +7,7 @@
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
-// left fighters with nothing but blows, a martial artist's Roundhouse, Chain kick and Mend, a thief's parry, riposte, decoy, trap,
+// left fighters with nothing but blows, a martial artist's Roundhouse, Chain kick, Storm fist and Mend, a thief's parry, riposte, decoy, trap,
 // knives and healing in the shadows, the whole summoner, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
 // and the martial artist's kicks grow, what Mend does, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
@@ -57,6 +57,8 @@ export const CLASSES = {
       A('chainkick', 'Chain kick', 'chainkick', 6, 18, 6, 'chain', { power: 0.8, more: [10, 20, 30, 38],
         text: 'One kick, and one more at bare hands 10, 20, 30 and 38. If a foe falls, the rest go to the next one beside you. Ready again at once if any of them is critical or kills.' }),
       A('focus', 'Focus', 'focus', 7, 25, 20, 'buff', { status: 'focus', time: 10, text: 'Most blows miss you for 10 seconds.' }),
+      A('stormfist', 'Storm fist', 'stormfist', 8, 30, 10, 'line', { power: 1.3, range: 5, rain: 0.25, time: 3, every: 1,
+        text: 'A punch that carries 5 squares in a straight line and strikes everyone on it. Fire and hail rain down on the line for 3 seconds, and the hail slows.' }),
       A('flurry', 'Flurry', 'flurry', 9, 40, 10, 'strike', { power: 0.9, hits: 4, text: 'Four blows at once.' }),
     ],
   },
