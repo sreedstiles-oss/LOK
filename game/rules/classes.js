@@ -137,5 +137,6 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'mend', 'vow'];
 export const forThumb = (a) => THUMB.includes(a.id);
 // A summoner's spirits stand together, and what they do together comes after them.
-const LATER = ['unite', 'rally'];
+// The martial artist's switch is the last before the buffs, within easy reach of the right thumb.
+const LATER = ['unite', 'rally', 'jumpkick'];
 export const buttonsOf = (c) => [...c.abilities].sort((a, b) => THUMB.indexOf(a.id) - THUMB.indexOf(b.id) || LATER.indexOf(a.id) - LATER.indexOf(b.id));
