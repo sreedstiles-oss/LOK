@@ -7,10 +7,10 @@
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
-// left fighters with nothing but blows, a thief's parry, riposte, decoy, trap,
+// left fighters with nothing but blows, a martial artist's Roundhouse, Chain kick and Mend, a thief's parry, riposte, decoy, trap,
 // knives and healing in the shadows, the whole summoner, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
-// grows, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
+// and the martial artist's kicks grow, what Mend does, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
 // more, where the original's had five small spells.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
@@ -49,7 +49,13 @@ export const CLASSES = {
     text: 'More health than anyone, fast fists, and kicks that come with the belts. Fights best with empty hands.',
     abilities: [
       A('kick', 'Kick', 'kick', 1, 16, 3, 'strike', { power: 1.8, stun: 0.7, text: 'A hard kick that staggers.' }),
-      A('jumpkick', 'Jumpkick', 'jumpkick', 5, 26, 6, 'leap', { power: 2.2, range: 3, text: 'Leap up to 3 squares and land on your target.' }),
+      A('mend', 'Mend', 'mend', 3, 0, 40, 'heal', { share: 0.5, cures: 1, ward: 0.1, time: 30,
+        text: 'Restores 50% of your health, ends one of poison, slowed legs or a net, and shields you for 30 seconds against damage worth 10% of your health.' }),
+      A('roundhouse', 'Roundhouse', 'roundhouse', 4, 26, 6, 'spin', { power: 1.2, hold: 0.2, text: 'Kicks everyone next to you and stuns them for 0.2 seconds.' }),
+      A('jumpkick', 'Jumpkick', 'jumpkick', 5, 26, 5, 'leap', { power: 2.2, range: 3, wider: [10, 20],
+        text: 'Switches on and off. While it’s on, pressing a foe with at least one square between you leaps at them. It reaches 3 squares, and one more at bare hands 10 and 20. Ready again after 5 seconds, or at once if it kills.' }),
+      A('chainkick', 'Chain kick', 'chainkick', 6, 18, 6, 'chain', { power: 0.8, more: [10, 20, 30, 38],
+        text: 'One kick, and one more at bare hands 10, 20, 30 and 38. If a foe falls, the rest go to the next one beside you. Ready again at once if any of them is critical or kills.' }),
       A('focus', 'Focus', 'focus', 7, 25, 20, 'buff', { status: 'focus', time: 10, text: 'Most blows miss you for 10 seconds.' }),
       A('flurry', 'Flurry', 'flurry', 9, 40, 10, 'strike', { power: 0.9, hits: 4, text: 'Four blows at once.' }),
     ],
@@ -125,7 +131,7 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 // The order of the buttons, and so of the number keys. Attacks come first, by
 // level. These follow, with the heal at the far right: on a phone the right thumb
 // has the buffs and heals.
-const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'vow'];
+const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'mend', 'vow'];
 export const forThumb = (a) => THUMB.includes(a.id);
 // A summoner's spirits stand together, and what they do together comes after them.
 const LATER = ['unite', 'rally'];
