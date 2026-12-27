@@ -637,7 +637,7 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
 test('buttons run from attacks to buffs, and end with the heal', () => {
   const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
   assert.equal(order('knight'), 'power sweep roar brace wind vow');
-  assert.equal(order('martial'), 'kick roundhouse jumpkick chainkick stormfist flurry focus mend');
+  assert.equal(order('martial'), 'kick roundhouse chainkick stormfist flurry jumpkick focus mend');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
   assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
   assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
