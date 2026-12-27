@@ -164,7 +164,8 @@ test('each land keeps its own bounties, and death brings the hero back to its to
     assert.deepEqual([game.me.to.x, game.me.to.y], homeOf(id));
     assert.ok(game.quests[id].paid.includes(q.kind));
   }
-  assert.deepEqual(game.quests.kesmai, { ...noQuests(), taken: true });
+  // An orc of the ice counts as an orc in Kesmai too, but the other lists pay for nothing here.
+  assert.deepEqual(game.quests.kesmai, { ...noQuests(), taken: true, counts: { orc: 6 } });
 });
 
 test('a land pays once for its whole list, in gold and a potion that adds health', real, () => {

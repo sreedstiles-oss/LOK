@@ -227,6 +227,16 @@ thief's entry in `classes.js`.
 Fighters and knights can brace (new): for one second they take 60% less damage
 and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
 
+A martial artist mends (new): half their health, one ailment ended, and a shield
+worth a tenth of their health, every 40 seconds. Roundhouse strikes everyone next to
+them and stuns for 0.2 seconds. Chain kick is one kick, and one more at bare hands
+10, 20, 30 and 38; a critical or a kill makes it ready again. Jumpkick is a switch:
+while it is on, each press on a foe with at least one square between is worth one leap
+(`leap` on the order in `sim.js`). It reaches 3 squares, 4 at bare hands 10 and 5 at 20,
+takes 5 seconds, and is ready again at once after a kill. A hero keeps the switch as `leapOff`.
+Storm fist carries five squares in a straight line, strikes everyone on it, and leaves fire and
+hail raining there for three seconds (`rain` in `combat.js`), which slows.
+
 A land whose last lord has fallen can be put on Hard, and back, from Bounties or
 any ring, though not from the wild of that same land. All of it is new
 (`game/rules/hard.js`). Its creatures rise to the hero's level: the last lord is

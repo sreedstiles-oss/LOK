@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS, roams } from '../game/rules/monsters.js';
@@ -332,6 +332,122 @@ test('the vow heals three quarters, cures poison and soaks up a tenth, then has 
   assert.equal(hero.hp, 5);
 });
 
+const kick = (id) => CLASSES.martial.abilities.find((a) => a.id === id);
+// A martial artist in a row of floor, with foes too tough to fall unless told otherwise.
+function dojo(hand, xs, hp = 1e6) {
+  const { game, hero } = setup(['............'], [0, 0], 'martial');
+  hero.skills.hand.level = hand;
+  refresh(hero);
+  hero.st = hero.maxSt = 1000;
+  const foes = xs.map((x) => Object.assign(spawn(game, 'troll', { x, y: 0 }), { hp, maxHp: hp, stun: 99 }));
+  return { game, hero, foes };
+}
+
+test('Mend heals half, ends one ailment, shields for a tenth and takes 40 seconds', () => {
+  const { game, hero } = dojo(3, []);
+  hero.hp = 5;
+  Object.assign(hero.status, { poison: 5, slow: 5 });
+  use(game, kick('mend'));
+  assert.equal(Math.round(hero.hp), Math.round(5 + hero.maxHp / 2));
+  assert.ok(!hero.status.poison && hero.status.slow === 5 && !hero.status.immune);
+  assert.equal(hero.ward, Math.round(hero.maxHp / 10));
+  assert.equal(hero.cooldowns.mend, 40);
+});
+
+test('Roundhouse strikes all around and stuns them for 0.2 seconds, bosses too', () => {
+  const { game, hero } = setup(['...', '...', '...'], [1, 1], 'martial');
+  hero.skills.hand.level = 60;
+  const foes = ['troll', 'dragon'].map((kind, i) => Object.assign(spawn(game, kind, { x: i * 2, y: 0 }), { hp: 1e6, maxHp: 1e6 }));
+  game.rng = () => 0.5;
+  use(game, kick('roundhouse'));
+  for (const m of foes) assert.ok(m.hp < 1e6 && m.stun === 0.2);
+  const alone = dojo(5, [3]);
+  assert.match(useAbility(alone.game, kick('roundhouse')), /close/);
+});
+
+test('Chain kick gains a kick at 10, 20, 30 and 38, and is ready again after a critical or a kill', () => {
+  const kicks = (hand, roll) => {
+    const { game, hero, foes: [m] } = dojo(hand, [1]);
+    game.rng = () => roll;
+    let n = 0, { hp } = m;
+    Object.defineProperty(m, 'hp', { get: () => hp, set(v) { hp = v; n++; } });
+    assert.equal(useAbility(game, kick('chainkick'), m), null);
+    return [n, hero.cooldowns.chainkick];
+  };
+  assert.deepEqual([6, 9, 10, 20, 30, 37, 38].map((hand) => kicks(hand, 0.5)), [1, 1, 2, 3, 4, 4, 5].map((n) => [n, 6]));
+  assert.deepEqual(kicks(6, 0.01), [1, 0]);
+  const { game, hero, foes } = dojo(10, [1], 1);
+  const next = Object.assign(spawn(game, 'troll', { x: 1, y: 0 }), { hp: 1e6, maxHp: 1e6 });
+  game.rng = () => 0.5;
+  assert.equal(useAbility(game, kick('chainkick'), foes[0]), null);
+  assert.equal(hero.cooldowns.chainkick, 0);
+  assert.ok(next.hp < 1e6, 'the second kick goes to the next foe');
+});
+
+test('with Jumpkick on, pressing a foe leaps at them, once for each press', () => {
+  const leapt = (hand, x, before = () => {}) => {
+    const { game, hero, foes: [m] } = dojo(hand, [x]);
+    before(game, hero);
+    attack(game, m);
+    run(game, 1 / 60);
+    return hero.cooldowns.jumpkick > 0;
+  };
+  assert.deepEqual([1, 2, 3, 5].map((x) => leapt(5, x)), [false, true, true, false]);
+  assert.deepEqual([[9, 5], [10, 4], [19, 6], [20, 5], [20, 7]].map(([hand, x]) => leapt(hand, x)), [false, true, false, true, false]);
+  assert.equal(leapt(4, 2), false);
+  assert.equal(leapt(5, 2, (game) => use(game, kick('jumpkick'))), false);
+  assert.equal(leapt(5, 2, (game) => { use(game, kick('jumpkick')); use(game, kick('jumpkick')); }), true);
+
+  // From out of reach the hero walks up and leaps on the way.
+  const { game, hero, foes: [m] } = dojo(5, [8]);
+  attack(game, m);
+  run(game, 2);
+  assert.ok(hero.cooldowns.jumpkick > 0 && game.me.to.x === 7);
+  // Nothing more happens until the next press.
+  travel(game, { x: 4, y: 0 });
+  hero.cooldowns = {};
+  game.target = m;
+  run(game, 1);
+  assert.ok(!hero.cooldowns.jumpkick);
+});
+
+test('Jumpkick takes 5 seconds, none after a kill, and the switch is saved', () => {
+  for (const hp of [1, 1e6]) {
+    const { game, hero, foes: [m] } = dojo(60, [3], hp);
+    game.rng = () => 0.5;
+    assert.equal(useAbility(game, kick('jumpkick'), m), null);
+    assert.equal(hero.cooldowns.jumpkick, hp === 1 ? 0 : 5);
+  }
+  const { game } = dojo(5, []);
+  use(game, kick('jumpkick'));
+  assert.equal(toSave(game).hero.leapOff, true);
+});
+
+test('Storm fist strikes everyone on a line of five squares, then fire and hail rain on it for 3 seconds', () => {
+  const { game, hero, foes } = dojo(60, [2, 5, 6]);
+  const beside = Object.assign(spawn(game, 'troll', { x: 3, y: 0 }), { hp: 1e6, maxHp: 1e6, stun: 99 });
+  game.rng = () => 0.5;
+  assert.equal(useAbility(game, kick('stormfist'), foes[0]), null);
+  assert.deepEqual([...foes, beside].map((m) => m.hp < 1e6), [true, true, false, true]);
+  const { hp } = foes[1];
+  hero.weapon.range = 0; // no blows of one's own
+  run(game, 1.5);
+  assert.ok(foes[1].hp < hp && foes[1].slowed > 0, 'it burns and slows');
+  run(game, 2);
+  const after = foes[1].hp;
+  run(game, 2);
+  assert.equal(foes[1].hp, after);
+  assert.equal(foes[2].hp, 1e6);
+});
+
+test('a line goes through its target at any slant, and stops at a wall', () => {
+  const { game } = setup(['......', '......', '......', '....#.', '......'], [0, 0], 'martial');
+  const cells = (x, y, range = 5) => lineTo(game, { to: { x, y } }, range).map((c) => `${c.x},${c.y}`);
+  for (const [x, y] of [[3, 1], [1, 3], [2, 2], [5, 2]]) assert.ok(cells(x, y).includes(`${x},${y}`));
+  assert.deepEqual(cells(1, 0, 3), ['1,0', '2,0', '3,0']);
+  assert.ok(!cells(3, 2).includes('4,3'));
+});
+
 // How far the hero walks east in a second.
 const stride = (game) => {
   const from = position(game.me).x;
@@ -521,7 +637,7 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
 test('buttons run from attacks to buffs, and end with the heal', () => {
   const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
   assert.equal(order('knight'), 'power sweep roar brace wind vow');
-  assert.equal(order('martial'), 'kick jumpkick flurry focus');
+  assert.equal(order('martial'), 'kick roundhouse jumpkick chainkick stormfist flurry focus mend');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
   assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
   assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
@@ -584,6 +700,19 @@ test('fireball bursts on its target and all eight squares around it', () => {
   assert.equal(useAbility(game, CLASSES.wizard.abilities.find((a) => a.id === 'fireball'), target), null);
   run(game, 1);
   for (const m of foes) assert.equal(m.hp < 1e5, m.to.x <= 5);
+});
+
+test('rain hurts and slows the foes on its cells, over and over, and stops', () => {
+  const { game } = setup(['......'], [0, 0], 'wizard');
+  const [inside, outside, proof] = [['troll', 3], ['troll', 5], ['icedragon', 4]].map(([kind, x]) => Object.assign(spawn(game, kind, { x, y: 0 }), { hp: 1e5, maxHp: 1e5, stun: 99 }));
+  rain(game, { cells: [{ x: 3, y: 0 }, { x: 4, y: 0 }], time: 3, every: 1, damage: 10, look: 'ice', slows: true });
+  run(game, 0.5);
+  assert.equal(inside.hp, 1e5 - 10);
+  assert.ok(inside.slowed > 0 && !outside.slowed && !proof.slowed);
+  run(game, 6);
+  assert.deepEqual([inside.hp, outside.hp, proof.hp], [1e5 - 30, 1e5, 1e5]);
+  assert.equal(inside.slowed, 0);
+  assert.equal(game.rains.length, 0);
 });
 
 test('magic missile takes 10 seconds, and none at all after a kill', () => {

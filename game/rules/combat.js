@@ -24,6 +24,10 @@ export function cure(hero) {
   for (const k of ['poison', 'slow', 'net']) delete hero.status[k];
   hero.status.immune = IMMUNE;
 }
+// Ends only as many of them as `count`, the worst first, and they can come back.
+function relieve(hero, count) {
+  for (const k of ['poison', 'slow', 'net'].filter((k) => hero.status[k] > 0).slice(0, count)) delete hero.status[k];
+}
 
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
 const sound = (game, name) => game.events.push({ type: 'sound', name });
@@ -69,6 +73,7 @@ function poison(game, m, w) {
 }
 
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
+// Returns whether it hit, and 'critical' if it was one.
 export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false) {
   const { hero, rng } = game;
   const kind = kindOf(m);
@@ -111,7 +116,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
     sound(game, 'fire');
     game.flames = [...(game.flames ?? []), { from: position(game.me), at: position(game.me), target: m, look: 'fire', speed: 13, land: () => hurt(game, m, hero.level * between(rng, 2, 3), 'spell') }];
   }
-  return true;
+  return big ? 'critical' : true;
 }
 
 // Throws what is in the other hand. It strikes when it gets there, and comes back.
@@ -216,7 +221,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
@@ -228,11 +233,12 @@ export function useAbility(game, ability, target) {
   if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
   if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
-  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !(ability.cleanses && ailing(hero))) return 'You aren’t hurt.';
+  if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !((ability.cleanses || ability.cures) && ailing(hero))) return 'You aren’t hurt.';
   if (ability.kind === 'refresh' && hero.hp >= hero.maxHp && hero.mp >= hero.maxMp) return 'You don’t need it now.';
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
   if (ability.kind === 'cleanse' && !ailing(hero)) return 'There is nothing to cure.';
   if (ability.kind === 'leap' && hero.status.net) return 'The net holds you.';
+  if (ability.kind === 'spin' && !near(game, me.to, 1).length) return 'No one is close enough.';
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
@@ -242,8 +248,10 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
   if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
-    const range = ability.kind === 'strike' ? hero.weapon.range : ability.range;
+    const range = ability.kind === 'strike' || ability.kind === 'chain' ? hero.weapon.range : ability.kind === 'leap' ? leapReach(hero, ability) : ability.range;
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
+    if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
+    if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
   hero[pool] -= ability.cost;
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
@@ -287,13 +295,73 @@ export function stun(game, m, seconds) {
 export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
+// How many of the levels in a list the skill behind the hero's abilities has reached.
+const grown = (hero, levels) => levels.filter((level) => gateOf(hero).now >= level).length;
+
+export const leapReach = (hero, a) => a.range + grown(hero, a.wider);
+// Where a leap at `m` comes down: the free cell next to it that is nearest to the hero.
+export function landing(game, m) {
+  const { world, me } = game;
+  return DIRS.map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy, dx, dy }))
+    .filter((c) => world.canStep(m.to.x, m.to.y, c.dx, c.dy) && !world.stairs.has(world.key(c.x, c.y)) && !game.occupied(c.x, c.y)
+      && !['air', 'fire', 'lava'].some((k) => world.at(c.x, c.y)[k]))
+    .sort((p, q) => distance(p, me.to) - distance(q, me.to))[0];
+}
+
+// The cells from the hero through a target, and on as far as `range` or the first wall.
+export function lineTo(game, { to }, range) {
+  const { world, me } = game, far = distance(me.to, to), cells = [];
+  for (let i = 1; far && i <= range; i++) {
+    const c = { x: me.to.x + Math.round(((to.x - me.to.x) * i) / far), y: me.to.y + Math.round(((to.y - me.to.y) * i) / far) };
+    if (!world.sees(me.to.x, me.to.y, c.x, c.y, game.doors) || world.at(c.x, c.y).solid) break;
+    cells.push(c);
+  }
+  return cells;
+}
+
 // Whom a nova reaches, seen or not.
-const novaReach = (hero, a) => 1 + a.wider.filter((level) => skillLevel(hero, 'magic') >= level).length;
+const novaReach = (hero, a) => 1 + grown(hero, a.wider);
 export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a)).filter((m) => !m.under);
 
 // Whom a volley can reach, nearest first. Of those equally near, the target goes first.
 const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) => isVisible(game, m))
   .sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to) || (q === target) - (p === target));
+
+// Ice or fire that keeps falling on some cells, [{ x, y }], for `time` seconds.
+// Whoever of the hero's foes stands there takes `damage` at once and then every
+// `every` seconds, and is slowed as by a poisoned arrow if it `slows`. ESTIMATE:
+// the numbers of what uses it.
+const LINGERS = 0.5; // seconds a foe stays slow once it is out
+export function rain(game, { cells, time, every, damage, look, slows }) {
+  game.rains.push({ cells, left: time, total: time, next: 0, every, damage, look, slows, proof: new Set() });
+  sound(game, look);
+}
+export function rains(game, dt) {
+  game.rains = game.rains.filter((r) => {
+    const beat = r.next <= 1e-9;
+    if (beat) r.next += r.every;
+    for (const m of game.monsters) {
+      if (!alive(m) || m.under || !r.cells.some((c) => c.x === m.to.x && c.y === m.to.y)) continue;
+      if (kindOf(m)[`${r.look}proof`]) {
+        if (!r.proof.has(m)) { r.proof.add(m); float(game, m, `${r.look}proof`, 'miss'); wake(game, m); }
+        continue;
+      }
+      if (r.slows) m.slowed = Math.max(m.slowed ?? 0, LINGERS);
+      if (beat) hurt(game, m, r.damage, 'spell');
+    }
+    r.next -= dt;
+    r.left -= dt;
+    return r.left > 1e-9;
+  });
+}
+// The open cells within `radius` of one, as far as nothing stands between.
+export function around(game, at, radius) {
+  const cells = [];
+  for (let y = at.y - radius; y <= at.y + radius; y++) for (let x = at.x - radius; x <= at.x + radius; x++) {
+    if (game.world.open(x, y) && game.world.sees(at.x, at.y, x, y, game.doors)) cells.push({ x, y });
+  }
+  return cells;
+}
 
 const EFFECTS = {
   nova(game, a) {
@@ -337,6 +405,38 @@ const EFFECTS = {
     for (const m of near(game, game.me.to, 1)) heroStrike(game, m, a.power);
     sound(game, 'miss');
   },
+  spin(game, a) {
+    game.events.push({ type: 'burst', ...position(game.me), radius: 1.3, look: 'steel' });
+    sound(game, 'miss');
+    for (const m of near(game, game.me.to, 1)) {
+      if (!heroStrike(game, m, a.power) || !alive(m)) continue;
+      stun(game, m, a.hold);
+      m.stun = Math.max(m.stun, a.hold); // bosses too, for all of it, as with a nova
+    }
+    game.swing = game.hero.weapon.interval;
+  },
+  chain(game, a, m) {
+    const { hero, me } = game;
+    let again = false;
+    for (let left = 1 + grown(hero, a.more); left > 0; left--) {
+      if (!alive(m)) m = near(game, me.to, 1).find((n) => !n.under);
+      if (!m) break;
+      const hit = heroStrike(game, m, a.power);
+      again ||= hit === 'critical' || !alive(m);
+    }
+    if (again) hero.cooldowns[a.id] = 0;
+    game.swing = hero.weapon.interval;
+  },
+  line(game, a, m) {
+    const { hero, me } = game;
+    const cells = lineTo(game, m, a.range), on = (n) => cells.some((c) => c.x === n.to.x && c.y === n.to.y);
+    for (const look of ['fire', 'ice']) game.events.push({ type: 'streak', from: position(me), to: cells.at(-1), look });
+    sound(game, 'fire');
+    for (const n of game.monsters.filter((o) => alive(o) && !o.under && on(o))) heroStrike(game, n, a.power);
+    const { min, max } = weaponDamage(hero), damage = ((min + max) / 2) * a.rain;
+    for (const look of ['fire', 'ice']) rain(game, { cells, time: a.time, every: a.every, damage, look, slows: look === 'ice' });
+    game.swing = hero.weapon.interval;
+  },
   trap(game, a) {
     game.trap = { ...game.me.to, age: 0, time: a.time };
     sound(game, 'door');
@@ -353,18 +453,14 @@ const EFFECTS = {
     for (const m of inFan(game, a)) heroStrike(game, m, a.power * (0.75 / held.interval) * (hidden ? a.hidden : 1), blade, hidden);
   },
   leap(game, a, m) {
-    const { world, me } = game;
-    const spots = DIRS.map(([dx, dy]) => ({ x: m.to.x + dx, y: m.to.y + dy, dx, dy }))
-      .filter((c) => world.canStep(m.to.x, m.to.y, c.dx, c.dy) && !world.at(c.x, c.y).air && !world.stairs.has(world.key(c.x, c.y)) && !game.occupied(c.x, c.y))
-      .sort((p, q) => distance(p, me.to) - distance(q, me.to));
-    const spot = distance(me.to, m.to) <= 1 ? me.to : spots[0];
-    if (!spot) return;
+    const { me } = game, spot = landing(game, m);
     game.events.push({ type: 'streak', from: position(me), to: spot, look: 'steel' });
     me.from = { x: spot.x, y: spot.y };
     me.to = { x: spot.x, y: spot.y };
     me.t = 0;
     game.path = [];
     heroStrike(game, m, a.power);
+    if (!alive(m)) game.hero.cooldowns[a.id] = 0;
     game.swing = 0.4;
   },
   bolt(game, a, m) {
@@ -405,6 +501,7 @@ const EFFECTS = {
     // The original's cure closed 30 to 80% of the wounds, not of all health.
     heal(game, a.wounds ? (hero.maxHp - hero.hp) * between(rng, ...a.wounds) : hero.maxHp * a.share);
     if (a.cleanses) cure(hero);
+    if (a.cures) relieve(hero, a.cures);
     if (a.ward) {
       hero.status.ward = a.time;
       hero.ward = Math.round(hero.maxHp * a.ward);

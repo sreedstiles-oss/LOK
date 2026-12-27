@@ -132,6 +132,13 @@ export function createHud(root, art, maps, act) {
       node.classList.toggle('locked', locked);
       node.classList.toggle('dry', !locked && hero[pool] < a.cost);
       shade.style.transform = `scaleY(${locked ? 0 : Math.min(1, left / a.cooldown)})`;
+      // A switch shows which way it is set.
+      const on = a.kind === 'leap' && !locked && !hero.leapOff;
+      if (a.kind === 'leap') {
+        node.classList.toggle('out', on);
+        node.classList.toggle('dry', !locked && (hero.leapOff || hero[pool] < a.cost));
+        if (node.getAttribute('aria-pressed') !== String(on)) node.setAttribute('aria-pressed', String(on));
+      }
       // How many of a spirit are there, and which spell they make together.
       const there = a.kind === 'call' ? countOf(game, a.id) : 0;
       if (a.kind === 'call') node.classList.toggle('out', there > 0);
@@ -146,7 +153,7 @@ export function createHud(root, art, maps, act) {
           node.title = spell ? `${spell.name}: ${spell.text}` : a.text;
         }
       }
-      write(count, there ? String(there) : locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
+      write(count, there ? String(there) : locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : a.kind === 'leap' ? (on ? 'On' : 'Off') : '');
     }
     for (const p of belt.potions) {
       if (POTIONS[p.base]) {
