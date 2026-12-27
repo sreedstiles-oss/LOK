@@ -3,7 +3,7 @@
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, landTitle, levelAt, nextLand } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
-import { DRAKE, POTIONS, info, itemName, make } from './items.js';
+import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
@@ -42,10 +42,9 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     slain: new Set(), // bosses killed at least once
     hard: { ...hard }, // the lands that are on Hard
     hardSlain: new Set(), // the lords who have fallen there
-    quests: Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, { index: 0, taken: false, count: 0 }])),
-    // The bounty of the land the hero is in.
-    get quest() { return this.quests[landAt(this.me.to.x, this.me.to.y)]; },
-    set quest(q) { this.quests[landAt(this.me.to.x, this.me.to.y)] = q; },
+    quests: Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, noQuests()])),
+    // How the bounties stand in the land the hero is in.
+    get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
     events: [],
     over: null, won: false,
@@ -265,6 +264,13 @@ export function useItem(game, item) {
     tell(game, `Your health is ${FAVOURS.kookoo.hp} higher${hero.maxMp ? `, and your mana ${FAVOURS.kookoo.mp}` : ''}, for good.`, 'good');
     sound(game, 'level');
   }
+  if (kind === 'thanks') {
+    hero.thanks = (hero.thanks ?? 0) + 1;
+    refresh(hero);
+    hero.hp = Math.min(hero.maxHp, hero.hp + THANKS);
+    tell(game, `Your health is ${THANKS} higher, for good.`, 'good');
+    sound(game, 'level');
+  }
   if (kind === 'drake') {
     hero.drakes = (hero.drakes ?? 0) + 1;
     refresh(hero);
@@ -378,13 +384,30 @@ export function rise(game) {
 // ---- bounties ----
 
 export const landOf = (game) => landAt(game.me.to.x, game.me.to.y);
-export const questOf = (game, land) => BOUNTIES[land].list[game.quests[land].index] ?? null;
-export const currentQuest = (game) => questOf(game, landOf(game));
-export function takeQuest(game) {
-  game.quest.taken = true;
+// How a land's bounties stand. They are all taken at once, and known by their
+// quarry: `counts` has how many have fallen, `paid` those that are over.
+// `primary` is the one the hero chose to follow, and `prize` whether the reward
+// for doing them all has been given.
+export const noQuests = () => ({ taken: false, counts: {}, paid: [], primary: null, prize: false });
+export const tally = (game, land, q) => game.quests[land].counts[q.kind] ?? 0;
+export const isPaid = (game, land, q) => game.quests[land].paid.includes(q.kind);
+// Those that are taken and not paid yet, and of those the ones that are done.
+export const openQuests = (game, land = landOf(game)) => (game.quests[land].taken ? BOUNTIES[land].list.filter((q) => !isPaid(game, land, q)) : []);
+export const readyQuests = (game, land = landOf(game)) => openQuests(game, land).filter((q) => tally(game, land, q) >= q.count);
+// The one to follow: the hero's own choice until it is done, or else the first
+// that is not. Null when there is nothing left to do but talk to the giver.
+export function currentQuest(game, land = landOf(game)) {
+  const left = openQuests(game, land).filter((q) => tally(game, land, q) < q.count);
+  return left.find((q) => q.kind === game.quests[land].primary) ?? left[0] ?? null;
+}
+export function choosePrimary(game, q, land = landOf(game)) {
+  if (openQuests(game, land).includes(q)) game.quests[land].primary = q.kind;
+}
+export function takeQuests(game, land = landOf(game)) {
+  const at = game.quests[land];
+  at.taken = true;
   // A boss who is already dead counts.
-  const q = currentQuest(game);
-  game.quest.count = q.count === 1 && game.slain.has(q.kind) ? 1 : 0;
+  for (const q of openQuests(game, land)) if (q.count === 1 && game.slain.has(q.kind)) at.counts[q.kind] = 1;
 }
 function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
@@ -398,11 +421,12 @@ function countKill(game, kind, m) {
     }
   }
   for (const land of Object.keys(BOUNTIES)) {
-    const q = questOf(game, land), at = game.quests[land];
-    if (!q || !at.taken || !(kind === q.kind || (MONSTERS[kind] && countsAs(kind, q.kind))) || at.count >= q.count) continue;
-    at.count++;
-    if (at.count === q.count) {
-      game.events.push({ type: 'toast', text: `${q.title}: done. Return to ${BOUNTIES[land].call}.` });
+    for (const q of openQuests(game, land)) {
+      const n = tally(game, land, q);
+      if (!(kind === q.kind || (MONSTERS[kind] && countsAs(kind, q.kind))) || n >= q.count) continue;
+      game.quests[land].counts[q.kind] = n + 1;
+      if (n + 1 < q.count) continue;
+      game.events.push({ type: 'toast', text: `${q.title}: done. Return to ${BOUNTIES[land].call} when you like.` });
       sound(game, 'quest');
     }
   }
@@ -425,16 +449,31 @@ export function free(game, npc) {
 export function sendHome(game) {
   game.folk = game.folk.filter((f) => !(f.npc?.role === 'captive' && game.slain.has(f.npc.id)));
 }
-export const questReady = (game) => game.quest.taken && game.quest.count >= currentQuest(game)?.count;
-export function finishQuest(game) {
-  const q = currentQuest(game);
-  if (!questReady(game)) return null;
-  game.hero.gold += q.gold;
-  game.quest = { index: game.quest.index + 1, taken: false, count: 0 };
-  reward(game, q.xp);
-  if (q.item && !addToBag(game.hero, structuredClone(q.item))) game.loot.push({ ...game.me.to, item: structuredClone(q.item), age: 0 });
-  sound(game, 'coins');
-  return q;
+const give = (game, item) => { if (!addToBag(game.hero, item)) game.loot.push({ ...game.me.to, item, age: 0 }); };
+// Pays for every bounty of this land that is done. Returns which those were.
+export function finishQuests(game) {
+  const done = readyQuests(game), at = game.quest;
+  for (const q of done) {
+    at.paid.push(q.kind);
+    delete at.counts[q.kind];
+    if (at.primary === q.kind) at.primary = null;
+    game.hero.gold += q.gold;
+    reward(game, q.xp);
+    if (q.item) give(game, structuredClone(q.item));
+  }
+  if (done.length) sound(game, 'coins');
+  return done;
+}
+// The reward for a land's whole list, once.
+export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q));
+export function takePrize(game) {
+  if (!prizeReady(game)) return null;
+  const { prize } = BOUNTIES[landOf(game)];
+  game.quest.prize = true;
+  game.hero.gold += prize;
+  give(game, make('thankspotion'));
+  sound(game, 'level');
+  return prize;
 }
 
 // ---- hard mode ----

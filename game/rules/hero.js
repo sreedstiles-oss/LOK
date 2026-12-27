@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, info, make, mods, placesFor, price } from './items.js';
+import { BASES, DRAKE, THANKS, info, make, mods, placesFor, price } from './items.js';
 
 export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
@@ -27,6 +27,7 @@ export function createHero({ name, cls, body = 0, stats }) {
     name, cls, body, stats: { ...stats }, level: FIRST_LEVEL, xp: 0, gold: 40,
     boon: 0, // health given by Harriette
     drakes: 0, // drake potions drunk
+    thanks: 0, // potions of thanks drunk
     favours: [], // what the old masters of the other lands have done, once each
     locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
@@ -66,7 +67,7 @@ export function refresh(hero) {
   hero.now = s;
   // The original's figures, for the constitution and casting stat of most heroes.
   const gained = hero.level - FIRST_LEVEL;
-  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + favoured(hero, 'hp') + total.hp);
+  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + (hero.thanks ?? 0) * THANKS + favoured(hero, 'hp') + total.hp);
   hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + favoured(hero, 'mp') + total.mp) : 0;
   hero.maxSt = 100 + 2 * hero.level;
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);

@@ -199,6 +199,7 @@ export default {
   id: 'leng', name: 'Leng', rose: 'Compass Rose (Leng)', home: ['leng', 29, 27], giver: 'queen', call: 'the queen of Leng',
   find: 'The queen of Leng has work for you. Her throne room is in the south-west corner of the town.',
   lord: 'vlad', // the Autocrat comes after him, for whoever wants more
+  offer: 'I have written down everything that is wrong with my country. It took an evening. Take the whole list, and do what you can of it, in whatever order you live through.',
   over: 'You have done more for Leng than its Autocrat ever did. There is nothing left to ask.',
   levels: {
     leng: {
@@ -380,9 +381,9 @@ export default {
     { kind: 'lengdrake', count: 1, level: 18, title: 'The hungry drake', where: 'The cave above the glacier, in the west of the mountain wilderness', at: ['wilds', 8, 6], lair: ['drakecave', 38, 15],
       ask: 'He came from Kesmai, long ago, and he has been eating us since. The drake’s cave is above the little glacier, in the west of the wilderness. His breath is lightning, and it stuns.', done: 'So that is what quiet is like.' },
     { kind: 'vlad', count: 1, level: 19, title: 'Vlad', where: 'The top of the dark tower, in the middle of the dark city', at: ['darkcity', 36, 32], lair: ['tower', 36, 22],
-      ask: 'In the dark city stands a tower, its door in the south wall. At the top lives Vlad. Some say he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
+      ask: 'In the dark city stands a tower, its door in the south wall. At the top lives Vlad. The city thinks he is the Autocrat himself. Only silver harms him, and you will not see him until he is beside you.', done: 'Say it again. Slowly. I want to remember this.' },
     { kind: 'autocrat', count: 1, level: 20, title: 'The name nobody says', where: 'The dungeons of Leng, in the great hall in the south-east. The stair is in the ruin in the south-east of the mountain wilderness', at: ['wilds', 55, 42], lair: ['lengdeep', 54, 37],
       item: { base: 'dragonbracer', plus: 3, name: 'Queen’s bracer', mods: { stun: 20, con: 3, hp: 30 } },
-      ask: 'I was wrong about Vlad. The orders still come. The Autocrat never lived in that tower. He sits under the mountains, in the oldest dungeons we have, before an altar of skulls in the south-east. When runes close around you, one side stays open. Find it, or you will not move again. I will give you the bracer my guards wear against him.', done: 'Then nobody rules Leng but me. I had not thought about what comes next.' },
+      ask: 'Kill Vlad, and the orders will still come. The Autocrat never lived in that tower, whatever they say. He sits under the mountains, in the oldest dungeons we have, before an altar of skulls in the south-east. When runes close around you, one side stays open. Find it, or you will not move again. I will give you the bracer my guards wear against him.', done: 'Then nobody rules Leng but me. I had not thought about what comes next.' },
   ],
 };

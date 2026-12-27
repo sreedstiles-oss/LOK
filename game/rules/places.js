@@ -217,7 +217,7 @@ export const QUESTS = [
   { kind: 'skeleton', count: 6, gold: 140, xp: 2400, title: 'The old library', where: 'Dungeon level 1, around the library in the north-west', at: [6, 50],
     ask: 'There was a library on the first level, far in the north-west. The readers have died since, and it hasn’t slowed them down. Break up six skeletons. A mace does it best.', done: 'Rest to them, and thanks to you.' },
   { kind: 'orc', count: 6, gold: 220, xp: 5000, title: 'Orcs that read', where: 'Dungeon level 2', at: [50, 47],
-    ask: 'Some of the orcs got at those books. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
+    ask: 'Some of the orcs got at the books in the old library. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
   { kind: 'wight', count: 4, gold: 320, xp: 10000, title: 'Curses on the second level', where: 'Dungeon level 2, towards the temple in the south-east', at: [62, 72],
     ask: 'Wights. They stand off and curse you, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
   { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'The Trog', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
@@ -232,20 +232,23 @@ export const QUESTS = [
     ask: 'The brotherhood summoned a dragon, and she ate most of them. The town calls her Daisy. It helps, a little. She’s at the west end of the great hall, on the fourth level, by the altar they called her with.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
 ];
 
-// Each land has its own list, and someone who gives them out. A list goes in
-// order, but the lands can be done in any order, or all at once.
+// Each land has its own list, and someone who gives them all out at once. They can
+// be done in any order. A list goes from the easiest to the hardest.
 export const BOUNTIES = {
   kesmai: {
     name: 'Kesmai', giver: 'sheriff', call: 'the sheriff', list: QUESTS,
     find: 'The sheriff has a bounty for you. The office is behind the gym, east of the town square. Its door is on the north side.',
+    offer: 'You look like you can hold a sword the right way round. Here’s my whole list. Take all of it, and bring me what’s done whenever you pass.',
     over: 'Nothing left on my list. If you want more, take the ring in the square to another land. They have worse things there than we ever did.',
   },
-  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
+  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, offer: land.offer, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
 };
 // The lands are numbered as acts, from the easiest to the hardest. The numbers
 // are only shown. Nothing is stored or worked out by them, and any act can be
 // visited at any time. Every new land needs a place in this list.
 const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
+// What a land pays for its whole list, on top of a potion of thanks. ESTIMATE.
+[5000, 10000, 20000, 30000, 40000, 50000, 60000].forEach((gold, i) => { BOUNTIES[ACTS[i]].prize = gold; });
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;

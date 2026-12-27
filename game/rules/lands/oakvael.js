@@ -176,6 +176,7 @@ const WOODS = [['oakboar', 3, 3, 3], ['oakbear', 3, 1, 1], ['oakgriffin', 3, 1, 
 export default {
   id: 'oakvael', name: 'Oakvael', rose: 'Compass Rose (Oakvael)', home: ['oaktown', 32, 20], giver: 'oaksheriff', call: 'the sheriff of Oakvael',
   find: 'The sheriff of Oakvael has work for you, and walks the square in the trees.',
+  offer: 'I keep a list, and I keep it short by asking strangers. Have all of it. Start wherever you like and come and tell me what’s done.',
   over: 'I have crossed out every name I had. Go and have an ale at the Bull and Falcon. It’s on me.',
   levels: {
     oaktown: {
@@ -365,6 +366,6 @@ export default {
     { kind: 'larry', count: 2, level: 20, title: 'Larry and Harvey', where: 'Behind a door, south of the Undead Altar', at: ['trolltemple', 5, 40], lair: ['undeadaltar', 35, 41],
       ask: 'The last thing the brotherhood ever summoned was a pair of iron liches. It’s also what killed the brotherhood. We call them Larry and Harvey, so the children sleep. South of the altar, behind a door in a wall of skulls. Your weapon has to glow.', done: 'Both? Both. I’ll tell the children.' },
     { kind: 'wendy', count: 1, level: 22, title: 'Wendy, the whirlwind dragon', where: 'The far end of the Reptile Pit, below the Troll Temple', at: ['trolltemple', 5, 44], lair: ['reptilepit', 39, 38], item: { base: 'drakepotion', qty: 1 },
-      ask: 'One name left. Next to the stair down to the dead is another, cut by better masons. Knights dug it, to find out who was one. At the bottom is Wendy. She brings her own weather. I’d come along, but somebody has to watch the ropes.', done: 'The wind dropped, all over the woods. We heard it up here. I don’t have a word for what you are, so have this.' },
+      ask: 'The worst name I have. Next to the stair down to the dead is another, cut by better masons. Knights dug it, to find out who was one. At the bottom is Wendy. She brings her own weather. I’d come along, but somebody has to watch the ropes.', done: 'The wind dropped, all over the woods. We heard it up here. I don’t have a word for what you are, so have this.' },
   ],
 };

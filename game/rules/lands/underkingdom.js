@@ -168,6 +168,7 @@ const crypt = plan(88, 48, 71, 'floor', 'rock');
 export default {
   id: 'underkingdom', name: 'The UnderKingdom', rose: 'Compass Rose (Underkingdom)', home: ['ukplains', 32, 14], giver: 'chamberlain', call: 'the king’s chamberlain',
   find: 'The king’s chamberlain, by the portal in Kobold City, has work for you.',
+  offer: 'His Majesty wanted to give you these one at a time, for the suspense. I said you’d rather have them all, so here they are, and please don’t tell him I read them.',
   over: 'His Majesty has declared a holiday, and he has never done that before, so nobody knows how it goes. There’s a ring behind the Overlord’s throne. It leads to a glacier, and it’s colder than any of us care to look into.',
   levels: {
     ukplains: {
@@ -339,12 +340,12 @@ export default {
     { kind: 'darkknight', count: 6, level: 29, title: 'The brotherhood again', where: 'The Yasnaki complex, below the caverns of lightning', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 35, 26],
       ask: 'Trolls we understand. The Yasnaki are another matter. The stair in the south-east corner of the lightning caverns leads to their barracks. Dark knights, wizards, and some you won’t see at all. Six of any of them.', done: 'In our books it says we threw them out once. We should have locked the door after.' },
     { kind: 'carfel', count: 1, level: 30, title: 'The master assassin', where: 'Behind Shelob, on the west side of the complex', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 10, 46],
-      ask: 'Their captain is Carfel, and you won’t see him coming, because nobody has. He keeps a spider named Shelob in front of his door, on the west side of the complex. She’s the friendly one.', done: 'I looked behind every curtain this morning, from habit. Now I can stop.' },
+      ask: 'The captain of the Yasnaki is Carfel, and you won’t see him coming, because nobody has. He keeps a spider named Shelob in front of his door, on the west side of the complex. She’s the friendly one.', done: 'I looked behind every curtain this morning, from habit. Now I can stop.' },
     { kind: 'swordmaster', count: 1, level: 30, title: 'The Swordmaster', where: 'North of the pool of blood', at: ['ukyasnaki', 66, 45], lair: ['ukundead', 38, 17],
-      ask: 'Below that are the ones who gave up their bodies. The Swordmaster keeps them in line, by a pool I’d rather not describe. His blade is so thin that you see the cut before the sword. Don’t go wading. Something else lives in there.', done: 'Then the dead have nobody to salute. Good.' },
+      ask: 'Below the Yasnaki complex are the ones who gave up their bodies. The Swordmaster keeps them in line, by a pool I’d rather not describe. His blade is so thin that you see the cut before the sword. Don’t go wading. Something else lives in there.', done: 'Then the dead have nobody to salute. Good.' },
     { kind: 'councilmummy', count: 4, level: 31, title: 'The high council', where: 'The crypt below the pool of blood', at: ['ukundead', 68, 47], lair: ['ukcrypt', 18, 40],
       ask: 'The council of the brotherhood got the words wrong, and became mummies. They guard the way to the Overlord. Their touch takes the strength out of you, so don’t let them hold on. Four.', done: 'And you’re no older than when you left. I checked your ears. It shows there first.' },
     { kind: 'overlord', count: 1, level: 31, title: 'The Overlord', where: 'At the end of the dark corridor', at: ['ukundead', 68, 47], lair: ['ukcrypt', 77, 26], item: { base: 'drakepotion', qty: 2 },
-      ask: 'You know who’s left. There’s a corridor east of the crypt that no lamp will light, and the floor of it is mined. At the end sits the Overlord. He’s hardly there at all any more, and that’s what makes him hard to hit. Come back. That’s from me, not the king.', done: 'I ran all the way down to tell him, and all the way up to tell you what he said, and I’ve forgotten it. It was very moving.' },
+      ask: 'And then there’s the Overlord. There’s a corridor east of the crypt that no lamp will light, and the floor of it is mined. At the end he sits. He’s hardly there at all any more, and that’s what makes him hard to hit. Come back. That’s from me, not the king.', done: 'I ran all the way down to tell him, and all the way up to tell you what he said, and I’ve forgotten it. It was very moving.' },
   ],
 };

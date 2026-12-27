@@ -118,6 +118,11 @@ function start(art, revived) {
     // Heroes from before there was a Hard mode hear of it once.
     const open = Object.keys(BOUNTIES).filter((land) => beaten(game, land));
     if (open.length && !game.hero.toldOfHard) hud.toast(`Lands you’ve beaten can be made harder, for better loot: ${open.map(landTitle).join(', ')}. See Bounties, or any ring.`, 'Hard mode');
+    // And those from when bounties came one at a time, once, that they don't now.
+    else {
+      if (!fresh && !game.hero.toldOfBounties) hud.toast('You now have a land’s whole list at once, and there’s a reward for finishing it. See Bounties.', 'Bounties');
+      game.hero.toldOfBounties = true;
+    }
     if (open.length) game.hero.toldOfHard = true;
     save(true);
   }
@@ -249,7 +254,7 @@ function start(art, revived) {
     else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);
     else if (e.type === 'talk') { release(); panels.talk(e.npc); }
     else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
-    else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(`${landLevels(game, e.land)}. ${game.quests[e.land].index || game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`}`, landTitle(e.land)); }
+    else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(`${landLevels(game, e.land)}. ${game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`}`, landTitle(e.land)); }
     else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
     else if (e.type === 'won') { const winner = game; setTimeout(() => { if (game === winner) panels.show('won'); }, 2500); }
   }
