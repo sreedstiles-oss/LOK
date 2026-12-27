@@ -333,13 +333,14 @@ const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) =>
 // the numbers of what uses it.
 const LINGERS = 0.5; // seconds a foe stays slow once it is out
 export function rain(game, { cells, time, every, damage, look, slows }) {
-  game.rains.push({ cells, left: time, total: time, next: 0, every, damage, look, slows, proof: new Set() });
+  game.rains.push({ cells, left: time, total: time, next: 0, beats: Math.round(time / every), every, damage, look, slows, proof: new Set() });
   sound(game, look);
 }
 export function rains(game, dt) {
   game.rains = game.rains.filter((r) => {
-    const beat = r.next <= 1e-9;
-    if (beat) r.next += r.every;
+    r.next -= dt;
+    const beat = r.beats > 0 && r.next <= 1e-9;
+    if (beat) { r.next += r.every; r.beats--; }
     for (const m of game.monsters) {
       if (!alive(m) || m.under || !r.cells.some((c) => c.x === m.to.x && c.y === m.to.y)) continue;
       if (kindOf(m)[`${r.look}proof`]) {
@@ -349,7 +350,6 @@ export function rains(game, dt) {
       if (r.slows) m.slowed = Math.max(m.slowed ?? 0, LINGERS);
       if (beat) hurt(game, m, r.damage, 'spell');
     }
-    r.next -= dt;
     r.left -= dt;
     return r.left > 1e-9;
   });
