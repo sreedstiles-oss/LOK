@@ -549,7 +549,8 @@ export function createRenderer(canvas, area, atlas) {
       if (!seen(c.x, c.y)) continue;
       const [x, y] = centre(c);
       for (let i = 0; i < STONES; i++) {
-        const spot = c.x * 7 + c.y * 13 + i * 5, sx = x + ((spot * 17) % 44) - 22, sy = y + ((spot * 29) % 40) - 18;
+        const spot = c.x * 7 + c.y * 13 + i * 5 + (r.look === 'fire' ? 3 : 0), // apart from hail on the same cell
+          sx = x + ((spot * 17) % 44) - 22, sy = y + ((spot * 29) % 40) - 18;
         const t = calm.matches ? 0.5 : (game.time * 1.7 + ((spot * 37) % 100) / 100) % 1;
         if (t < FALL) {
           const up = (1 - t / FALL) * 70;
