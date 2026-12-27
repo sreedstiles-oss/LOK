@@ -327,6 +327,42 @@ export const inNova = (game, a) => near(game, game.me.to, novaReach(game.hero, a
 const marks = (game, a, target) => near(game, game.me.to, a.range).filter((m) => isVisible(game, m))
   .sort((p, q) => distance(p.to, game.me.to) - distance(q.to, game.me.to) || (q === target) - (p === target));
 
+// Ice or fire that keeps falling on some cells, [{ x, y }], for `time` seconds.
+// Whoever of the hero's foes stands there takes `damage` at once and then every
+// `every` seconds, and is slowed as by a poisoned arrow if it `slows`. ESTIMATE:
+// the numbers of what uses it.
+const LINGERS = 0.5; // seconds a foe stays slow once it is out
+export function rain(game, { cells, time, every, damage, look, slows }) {
+  game.rains.push({ cells, left: time, total: time, next: 0, every, damage, look, slows, proof: new Set() });
+  sound(game, look);
+}
+export function rains(game, dt) {
+  game.rains = game.rains.filter((r) => {
+    r.next -= dt;
+    const beat = r.next <= 1e-9;
+    if (beat) r.next += r.every;
+    for (const m of game.monsters) {
+      if (!alive(m) || m.under || !r.cells.some((c) => c.x === m.to.x && c.y === m.to.y)) continue;
+      if (kindOf(m)[`${r.look}proof`]) {
+        if (!r.proof.has(m)) { r.proof.add(m); float(game, m, `${r.look}proof`, 'miss'); wake(game, m); }
+        continue;
+      }
+      if (r.slows) m.slowed = Math.max(m.slowed ?? 0, LINGERS);
+      if (beat) hurt(game, m, r.damage, 'spell');
+    }
+    r.left -= dt;
+    return r.left > 1e-9;
+  });
+}
+// The open cells within `radius` of one, as far as nothing stands between.
+export function around(game, at, radius) {
+  const cells = [];
+  for (let y = at.y - radius; y <= at.y + radius; y++) for (let x = at.x - radius; x <= at.x + radius; x++) {
+    if (game.world.open(x, y) && game.world.sees(at.x, at.y, x, y, game.doors)) cells.push({ x, y });
+  }
+  return cells;
+}
+
 const EFFECTS = {
   nova(game, a) {
     game.events.push({ type: 'burst', ...position(game.me), radius: novaReach(game.hero, a) + 0.5, look: a.look });
