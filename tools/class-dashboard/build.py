@@ -54,7 +54,7 @@ for (who,), v in by('mine', 'who').items():
     for m, label, unit in (('dps', 'Damage a second', ''), ('health', 'Full health', ''), ('hurt', 'Damage taken a second', ''), ('taken_pct', 'Health lost to foes in a fight', '%'), ('won_pct', 'Fights won', '%'), ('seconds', 'Seconds to win', '')):
         mine.append({'key': f'{who}-{m}', 'who': who, 'cls': v[0]['cls'], 'level': v[0]['level'], 'metric': label, 'unit': unit, 'yours': y[m], 'typical': t[m]})
 code = open(__file__).read()
-measure = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../test/measure.mjs').read()
+measure = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../test/measure.mjs')).read()
 for name, data in dict(levels=levels, abilities=abilities, bosses=bosses, act1=act1, overall=overall, mine=mine).items():
     json.dump({'rows': data, 'meta': [{'label': 'measure.mjs', 'value': measure, 'type': 'code', 'lang': 'javascript'}, {'label': 'build.py', 'value': code, 'type': 'code', 'lang': 'python'}]}, open(f'{out}/{name}.json', 'w'))
     print(name, len(data))
