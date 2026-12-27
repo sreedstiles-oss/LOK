@@ -1,0 +1,231 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.kd{display:grid;gap:var(--cds-gap-xl);font-family:var(--font-anthropic-sans);color:var(--color-fg);max-width:1180px;margin-inline:auto}
+.kd *{box-sizing:border-box;min-width:0}
+.kd h1{font:400 var(--cds-font-size-title)/1.15 var(--font-anthropic-serif);margin:0 0 6px}
+.kd h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 4px;line-height:1.3}
+.kd p{margin:0;max-width:72ch;line-height:1.5}
+.kd-dim{color:var(--color-fg-muted);font-size:var(--cds-font-size-body)}
+.kd-bar{display:grid;gap:var(--cds-gap-md)}
+.kd-classes{display:flex;flex-wrap:wrap;gap:8px}
+.kd-classes button{min-height:44px;padding:0 16px;font:inherit;font-weight:var(--cds-font-weight-medium);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);cursor:pointer}
+.kd-classes button[aria-pressed=true]{background:var(--color-fg);color:var(--color-bg);border-color:var(--color-fg)}
+.kd-level{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.kd-level input{flex:1 1 220px;max-width:460px;height:44px;margin:0;accent-color:var(--color-fg)}
+.kd-level output{font-weight:var(--cds-font-weight-medium);font-variant-numeric:tabular-nums;min-width:5em}
+.kd :is(button,input,.dash-select):focus-visible{outline:2px solid var(--color-fg);outline-offset:2px}
+.kd-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.kd-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--cds-gap-md)}
+.kd-tile{display:grid;gap:2px;align-content:start}
+.kd-tile b{font:400 var(--cds-font-size-title)/1.15 var(--font-anthropic-serif);font-variant-numeric:tabular-nums}
+.kd-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cds-gap-md);align-items:start}
+.kd-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--cds-gap-md);align-items:start}
+@media(max-width:900px){.kd-three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.kd-two{grid-template-columns:minmax(0,1fr)}.kd-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kd-chart{position:relative;min-height:230px;margin-top:10px}
+.kd-chart svg{display:block;width:100%;overflow:visible}
+.kd-chart text{fill:var(--cds-text-secondary);font:var(--cds-font-size-caption) var(--font-anthropic-sans);font-variant-numeric:tabular-nums}
+.kd-chart text.kd-end{fill:var(--color-fg);font-weight:600}
+.kd-tip{position:absolute;pointer-events:none;top:0;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:8px 10px;font-size:var(--cds-font-size-caption);line-height:1.5;width:176px;z-index:3}
+.kd-tip div{display:flex;justify-content:space-between;gap:10px}
+.kd-tip .kd-on{font-weight:700}
+.kd-bars{display:grid;gap:10px;margin-top:12px;min-height:40px}
+.kd-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:var(--cds-font-size-body)}
+.kd-row i{grid-column:1/-1;display:block;height:10px;border-radius:0 4px 4px 0;min-width:2px}
+.kd-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.kd-scroll{overflow-x:auto;margin-top:12px}
+.kd-table{width:100%;border-collapse:collapse;font-size:var(--cds-font-size-body);font-variant-numeric:tabular-nums}
+.kd-table th{font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);text-align:end;vertical-align:bottom;padding:6px 8px;font-size:var(--cds-font-size-caption);border-bottom:1px solid var(--color-border-line)}
+.kd-table td{text-align:end;padding:9px 8px;border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.kd-table :is(th,td):first-child{text-align:start;padding-inline-start:0}
+.kd-table tr.kd-on td{font-weight:700}
+.kd-table .kd-low{color:var(--color-bad);font-weight:700}
+.kd-table td:first-child{white-space:normal}
+@media(max-width:700px){.kd-table :is(th,td){padding-inline:5px}}
+.kd-stack{display:grid;gap:var(--cds-gap-md)}
+.kd-wide{min-width:640px}
+.kd-wide :is(th,td):first-child{position:sticky;left:0;background:var(--color-panel)}
+.kd details{color:var(--color-fg-muted);font-size:var(--cds-font-size-body)}
+.kd summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--color-fg)}
+.kd details p+p{margin-top:8px}
+</style>
+<div class="kd">
+<header>
+  <h1 id="kd-title">Kesmai classes, by level</h1>
+  <p id="kd-lead" class="kd-dim">At level <span data-draw="lvl">—</span>, <span data-draw="cname">—</span> ranks <b data-draw="r1">—</b> for damage, <b data-draw="r2">—</b> for health and <b data-draw="r3">—</b> for taking the least damage, out of <span data-draw="rof">—</span>.</p>
+</header>
+
+<div class="kd-bar" id="kd-pick">
+  <div class="kd-classes" role="group" aria-label="Class">
+    <button type="button" data-cls="fighter">Fighter</button>
+    <button type="button" data-cls="knight">Knight</button>
+    <button type="button" data-cls="martial">Martial artist</button>
+    <button type="button" data-cls="thief">Thief</button>
+    <button type="button" data-cls="wizard">Wizard</button>
+    <button type="button" data-cls="summoner">Summoner</button>
+    <button type="button" data-cls="thaum">Thaumaturge</button>
+  </div>
+  <label class="kd-level"><span>Level</span><input type="range" id="kd-level" min="0" max="9" step="1" value="3" aria-label="Level"><output data-draw="lvl2">—</output></label>
+  <p class="kd-dim kd-early" hidden>A fighter can become a knight from level 8, so the knight’s figures start there.</p>
+</div>
+
+<section class="kd-tiles" id="kd-figures">
+  <div class="kd-card kd-tile"><span class="kd-dim">Average damage a second</span><b data-draw="t-dps">—</b><span class="kd-dim">across four waves of three foes</span></div>
+  <div class="kd-card kd-tile"><span class="kd-dim">Full health</span><b data-draw="t-health">—</b><span class="kd-dim">in typical gear for the level</span></div>
+  <div class="kd-card kd-tile"><span class="kd-dim">Damage taken a second</span><b data-draw="t-hurt">—</b><span class="kd-dim">after armour, dodges and shields</span></div>
+  <div class="kd-card kd-tile"><span class="kd-dim">Boss fights lost</span><b><span data-draw="t-lost">—</span> of <span data-draw="t-bosses">—</span></b><span class="kd-dim">at every level together</span></div>
+</section>
+
+<section class="kd-three">
+  <div class="kd-card" id="kd-c-dps" data-embeddable><h2>Damage a second</h2><p class="kd-dim">Your class in color, the others in grey. Each gridline is ten times the one below.</p><div class="kd-chart" data-draw="c-dps" data-source="levels"></div></div>
+  <div class="kd-card" id="kd-c-health" data-embeddable><h2>Full health</h2><p class="kd-dim">Your class in color, the others in grey.</p><div class="kd-chart" data-draw="c-health" data-source="levels"></div></div>
+  <div class="kd-card" id="kd-c-hurt" data-embeddable><h2>Damage taken a second</h2><p class="kd-dim">Lower is better. A summoner’s spirits take most of the blows meant for them.</p><div class="kd-chart" data-draw="c-hurt" data-source="levels"></div></div>
+</section>
+
+<section class="kd-two">
+  <div class="kd-card" id="kd-dealt" data-embeddable><h2>Where the damage comes from</h2><p class="kd-dim">Damage a second and share of the total, at the chosen level.</p><div class="kd-bars" data-draw="b-dealt" data-source="abilities"></div></div>
+  <div class="kd-stack">
+  <div class="kd-card" id="kd-healed" data-embeddable><h2>What wins health back</h2><p class="kd-dim">Health a second during those same fights.</p><div class="kd-bars" data-draw="b-healed" data-source="abilities"></div>
+    <p class="kd-dim kd-paid" hidden style="margin-top:14px">Calling spirits cost <b data-draw="paid">—</b>% of full health in an average fight. Foes took <b data-draw="took">—</b>%.</p></div>
+  <div class="kd-card" id="kd-act1"><h2>Playing Act 1 from the start</h2>
+    <p class="kd-ran" hidden>The test player finished <b data-draw="a-fin">—</b> of <b data-draw="a-runs">—</b> runs, in <b data-draw="a-min">—</b> minutes on average. Deaths in all: <b data-draw="a-deaths">—</b>. Killed by: <span data-draw="a-by">—</span>.</p>
+    <p class="kd-dim kd-notran" hidden>A knight starts as a fighter, so see the fighter’s runs.</p>
+    <p class="kd-dim" style="margin-top:12px">Your real deaths aren’t shown, because the game doesn’t count them yet.</p></div>
+  </div>
+</section>
+
+
+<section class="kd-two">
+  <div class="kd-card" id="kd-bosses" data-embeddable><h2>Boss fights</h2><p class="kd-dim">Fought at the boss’s own level. Red means more lost than won. Health left counts wins only.</p>
+    <table class="kd-table" data-source="bosses" data-row-key="key"><thead><tr><th data-field="boss">Boss</th><th data-field="level">Level</th><th data-field="won_pct">Won</th><th data-field="seconds">Seconds</th><th data-field="left_pct">Health left</th></tr></thead><tbody data-draw="bossrows"></tbody></table></div>
+  <div class="kd-card" id="kd-mine">
+  <h2>Your own character</h2>
+  <p class="kd-dim kd-has" hidden><span data-draw="m-who">—</span>, level <span data-draw="m-level">—</span>, in the gear they were last saved with, against a typical one of the same class and level. Both fought the same foes.</p>
+  <p class="kd-dim kd-hasnt" hidden>You have no saved character of this class yet.</p>
+  <table class="kd-table kd-minet" hidden data-source="mine" data-row-key="key"><thead><tr><th data-field="metric">Measure</th><th data-field="yours">Yours</th><th data-field="typical">Typical</th></tr></thead><tbody data-draw="m-rows"></tbody></table>
+</div>
+</section>
+
+<section class="kd-card" id="kd-all">
+  <h2>All classes side by side</h2>
+  <p class="kd-dim">At the chosen level, except the boss columns, which cover levels 7 to 40, and Act 1, which covers whole runs.</p>
+  <div class="kd-scroll"><table class="kd-table kd-wide" data-source="side" data-row-key="cls"><thead><tr><th data-field="name">Class</th><th data-field="dps">Damage a second</th><th data-field="health">Health</th><th data-field="hurt">Taken a second</th><th data-field="boss_won_pct">Bosses beaten</th><th data-field="late_won_pct">Last three bosses</th><th data-field="act1_deaths">Deaths in Act 1</th><th data-field="act1_minutes">Minutes for Act 1</th></tr></thead><tbody data-draw="siderows"></tbody></table></div>
+</section>
+
+<details id="kd-how"><summary>How this was measured</summary>
+  <p>The real game rules were played by a test player, not by you. At each level a class in typical gear fought four waves of three ordinary foes with no rest between, 30 times over, against the same foes for every class.</p>
+  <p>It fought each boss 12 times and played Act 1 from the start four times. With so few runs, small gaps between classes mean little.</p>
+  <p>The test player presses buttons faster than a person and never forgets one. That flatters classes with many attacks, the wizard most of all, so read damage as an upper limit.</p>
+</details>
+</div>
+<script>
+const LEVELS = [3, 5, 8, 10, 15, 20, 25, 30, 35, 40];
+const NAMES = {fighter: 'the fighter', knight: 'the knight', martial: 'the martial artist', thief: 'the thief', wizard: 'the wizard', summoner: 'the summoner', thaum: 'the thaumaturge'};
+const S = {cls: 'summoner', level: 10};
+const draws = [];
+const draw = (name, fn) => { draws.push(name); dash.draw(name, fn); };
+const rows = (id) => { const d = dash.data(id); return d.status === 'ok' ? d.data : null; };
+const fmt = (n) => n == null ? '–' : Math.abs(n) >= 100 ? d3.format(',.0f')(n) : d3.format(',.1~f')(n);
+const nth = (n) => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+const now = () => rows('levels')?.find((r) => r.cls === S.cls && r.level === S.level);
+const mark = (el, source, field, where) => { el.dataset.source = source; el.dataset.field = field; el.dataset.where = where; };
+
+dash.calc('side', {inputs: ['levels', 'overall'], title: 'All classes at one level', description: 'Fight figures at the chosen level beside boss and Act 1 results.',
+  fn: (levels, overall) => overall.flatMap((o) => levels.filter((l) => l.cls === o.cls).map((l) => ({...o, cls: o.cls + '-' + l.level, id: o.cls, level: l.level, dps: l.dps, health: l.health, hurt: l.hurt})))});
+
+const cell = (name, field, show = fmt) => draw(name, (el) => { const r = now(); if (r) mark(el, 'levels', field, 'key=' + r.key); el.textContent = r ? show(r[field]) : '—'; });
+cell('lvl', 'level'); cell('rof', 'of'); cell('r1', 'rank_dps', nth); cell('r2', 'rank_health', nth); cell('r3', 'rank_hurt', nth);
+cell('t-dps', 'dps'); cell('t-health', 'health'); cell('t-hurt', 'hurt'); cell('paid', 'paid_pct'); cell('took', 'taken_pct');
+draw('lvl2', (el) => { el.textContent = 'Level ' + S.level; });
+draw('cname', (el) => { el.textContent = NAMES[S.cls]; });
+const whole = (name, source, field, show = fmt) => draw(name, (el) => { const r = rows(source)?.find((x) => x.cls === S.cls); if (r) mark(el, source, field, 'cls=' + S.cls); el.textContent = r ? show(r[field]) : '—'; });
+whole('t-lost', 'overall', 'boss_deaths'); whole('t-bosses', 'overall', 'boss_fights');
+whole('a-fin', 'act1', 'finished'); whole('a-runs', 'act1', 'runs'); whole('a-min', 'act1', 'minutes'); whole('a-deaths', 'act1', 'deaths'); whole('a-by', 'act1', 'killers', String);
+whole('m-who', 'mine', 'who', String); whole('m-level', 'mine', 'level');
+
+function chart(name, field, log) {
+  draw(name, (el) => {
+    const all = rows('levels');
+    if (!all) { el.textContent = dash.data('levels').status === 'error' ? 'The fight results didn’t load.' : ''; return; }
+    el.replaceChildren();
+    const w = el.clientWidth, h = 230, m = {t: 16, r: 44, b: 24, l: 40};
+    const x = d3.scalePoint(LEVELS, [m.l, w - m.r]), top = d3.max(all, (r) => r[field]);
+    const y = log ? d3.scaleLog([Math.min(5, d3.min(all, (r) => r[field])), top], [h - m.b, m.t]) : d3.scaleLinear([0, top], [h - m.b, m.t]).nice(4);
+    const svg = d3.select(el).append('svg').attr('height', h).attr('viewBox', `0 0 ${w} ${h}`).attr('role', 'img');
+    const ticks = log ? [10, 100, 1000].filter((t) => t <= top) : y.ticks(4);
+    for (const t of ticks) {
+      svg.append('line').attr('x1', m.l).attr('x2', w - m.r).attr('y1', y(t)).attr('y2', y(t)).style('stroke', 'var(--cds-chart-grid)');
+      svg.append('text').attr('x', m.l - 6).attr('y', y(t) + 4).attr('text-anchor', 'end').text(d3.format(',')(t));
+    }
+    for (const l of LEVELS) if (w > 330 || ![8, 25, 35].includes(l)) svg.append('text').attr('x', x(l)).attr('y', h - 6).attr('text-anchor', 'middle').text(l);
+    const line = d3.line((r) => x(r.level), (r) => y(r[field]));
+    const by = d3.groups(all, (r) => r.cls).sort((a, b) => (a[0] === S.cls) - (b[0] === S.cls));
+    for (const [cls, rs] of by) {
+      const on = cls === S.cls, sorted = d3.sort(rs, (r) => r.level);
+      svg.append('path').attr('d', line(sorted)).attr('fill', 'none').attr('stroke-width', on ? 3 : 1.5).attr('stroke-linejoin', 'round').style('stroke', on ? dash.colors[0] : 'var(--cds-chart-muted)');
+      if (on) {
+        const end = sorted.at(-1), here = sorted.find((r) => r.level === S.level);
+        svg.append('text').attr('class', 'kd-end').attr('x', x(end.level) + 7).attr('y', y(end[field]) + 4).text(fmt(end[field]));
+        if (here) svg.append('circle').attr('cx', x(here.level)).attr('cy', y(here[field])).attr('r', 5).style('fill', dash.colors[0]).style('stroke', 'var(--color-panel)').attr('stroke-width', 2);
+        svg.attr('aria-label', `${end.name}: ${sorted.map((r) => `${fmt(r[field])} at level ${r.level}`).join(', ')}`);
+      }
+    }
+    const rule = svg.append('line').attr('y1', m.t).attr('y2', h - m.b).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+    const tip = d3.select(el).append('div').attr('class', 'kd-tip').style('display', 'none');
+    const show = (e) => {
+      const px = d3.pointer(e, svg.node())[0], l = d3.least(LEVELS, (v) => Math.abs(x(v) - px));
+      rule.style('display', null).attr('x1', x(l)).attr('x2', x(l));
+      tip.style('display', null).style('left', Math.max(0, Math.min(w - 176, x(l) > w / 2 ? x(l) - 188 : x(l) + 12)) + 'px').selectAll('div')
+        .data([{name: 'Level ' + l}, ...d3.sort(all.filter((r) => r.level === l), (a, b) => b[field] - a[field])]).join('div').attr('class', (r) => r.cls === S.cls ? 'kd-on' : null)
+        .selectAll('span').data((r) => [r.name, r.cls ? fmt(r[field]) : '']).join('span').text((t) => t);
+    };
+    const hide = () => { rule.style('display', 'none'); tip.style('display', 'none'); };
+    svg.style('touch-action', 'pan-y').on('pointermove pointerdown', show).on('pointerleave', hide);
+  });
+}
+chart('c-dps', 'dps', true); chart('c-health', 'health'); chart('c-hurt', 'hurt');
+
+function bars(name, kind) {
+  draw(name, (el) => {
+    const all = rows('abilities');
+    if (!all) { el.textContent = '—'; return; }
+    const list = d3.sort(all.filter((r) => r.cls === S.cls && r.level === S.level && r.kind === kind), (r) => -r.per_second), top = d3.max(list, (r) => r.per_second) || 1;
+    el.replaceChildren();
+    if (!list.length) { el.textContent = 'Nothing at this level.'; return; }
+    const row = d3.select(el).selectAll('div').data(list).join('div').attr('class', 'kd-row');
+    row.append('span').text((r) => r.ability === 'Weapon' && S.cls === 'martial' ? 'Fists' : r.ability);
+    row.append('span').attr('class', 'kd-num').text((r) => `${fmt(r.per_second)} · ${d3.format('.0f')(r.share_pct)}%`);
+    row.append('i').style('width', (r) => Math.max(0.5, 100 * r.per_second / top) + '%').style('background-color', dash.colors[kind === 'dealt' ? 0 : 1]);
+  });
+}
+bars('b-dealt', 'dealt'); bars('b-healed', 'healed');
+
+const table = (name, source, pick, key, cells, classes) => draw(name, (el) => {
+  const all = rows(source) ?? [];
+  el.replaceChildren(...pick(all).map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = encodeURIComponent(r[key]);
+    cells(r).forEach((t, i) => { const td = document.createElement('td'); td.textContent = t; const c = classes?.(r, i); if (c) td.className = c; tr.append(td); });
+    if (r.id === S.cls) tr.className = 'kd-on';
+    return tr;
+  }));
+});
+table('m-rows', 'mine', (a) => a.filter((r) => r.cls === S.cls), 'key', (r) => [r.metric, fmt(r.yours) + r.unit, fmt(r.typical) + r.unit]);
+table('bossrows', 'bosses', (a) => d3.sort(a.filter((r) => r.cls === S.cls), (r) => r.level), 'key', (r) => [r.boss, r.level, r.won_pct + '%', r.seconds, r.left_pct == null ? '–' : r.left_pct + '%'], (r, i) => i === 2 && r.won_pct < 50 ? 'kd-low' : '');
+table('siderows', 'side', (a) => d3.sort(a.filter((r) => r.level === S.level), (r) => -r.dps), 'cls', (r) => [r.name, fmt(r.dps), fmt(r.health), fmt(r.hurt), r.boss_won_pct + '%', r.late_won_pct + '%', r.act1_deaths ?? '–', r.act1_minutes ?? '–']);
+
+const each = (sel, fn) => document.querySelectorAll('#dash-root ' + sel).forEach(fn);
+function settle() {
+  each('.kd-classes button', (b) => b.setAttribute('aria-pressed', String(b.dataset.cls === S.cls)));
+  const early = S.cls === 'knight' && S.level < 8, mine = rows('mine')?.some((r) => r.cls === S.cls), ready = !!rows('mine');
+  each('.kd-early', (e) => { e.hidden = !early; }); each('#kd-lead', (e) => { e.hidden = early; });
+  each('.kd-paid', (e) => { e.hidden = S.cls !== 'summoner'; });
+  each('.kd-has, .kd-minet', (e) => { e.hidden = !mine; }); each('.kd-hasnt', (e) => { e.hidden = mine || !ready; });
+  each('.kd-ran', (e) => { e.hidden = S.cls === 'knight'; }); each('.kd-notran', (e) => { e.hidden = S.cls !== 'knight'; });
+}
+const again = () => { settle(); draws.forEach((d) => dash.draw(d)); };
+each('.kd-classes button', (b) => b.addEventListener('click', () => { S.cls = b.dataset.cls; again(); }));
+each('#kd-level', (i) => { i.value = String(LEVELS.indexOf(S.level)); i.addEventListener('input', () => { S.level = LEVELS[+i.value]; again(); }); });
+dash.onData(settle);
+</script>
