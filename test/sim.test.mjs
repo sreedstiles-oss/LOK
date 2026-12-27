@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
+import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS, roams } from '../game/rules/monsters.js';
@@ -568,6 +568,19 @@ test('fireball bursts on its target and all eight squares around it', () => {
   assert.equal(useAbility(game, CLASSES.wizard.abilities.find((a) => a.id === 'fireball'), target), null);
   run(game, 1);
   for (const m of foes) assert.equal(m.hp < 1e5, m.to.x <= 5);
+});
+
+test('rain hurts and slows the foes on its cells, over and over, and stops', () => {
+  const { game } = setup(['......'], [0, 0], 'wizard');
+  const [inside, outside, proof] = [['troll', 3], ['troll', 5], ['icedragon', 4]].map(([kind, x]) => Object.assign(spawn(game, kind, { x, y: 0 }), { hp: 1e5, maxHp: 1e5, stun: 99 }));
+  rain(game, { cells: [{ x: 3, y: 0 }, { x: 4, y: 0 }], time: 3, every: 1, damage: 10, look: 'ice', slows: true });
+  run(game, 0.5);
+  assert.equal(inside.hp, 1e5 - 10);
+  assert.ok(inside.slowed > 0 && !outside.slowed && !proof.slowed);
+  run(game, 6);
+  assert.deepEqual([inside.hp, outside.hp, proof.hp], [1e5 - 30, 1e5, 1e5]);
+  assert.equal(inside.slowed, 0);
+  assert.equal(game.rains.length, 0);
 });
 
 test('magic missile takes 10 seconds, and none at all after a kill', () => {

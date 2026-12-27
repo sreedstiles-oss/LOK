@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -30,7 +30,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     me: { ...mover(classOf(hero).sprites[hero.body], at[0], at[1]), stun: 0 },
     time: 0, calm: 10, swing: 0, pushing: 0, landed: -1,
     path: [], order: null, target: null,
-    monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
+    monsters: [], folk: [], loot: [], shots: [], zones: [], rains: [], graves: [],
     trap: null, // the one a thief has set
     pools: [], // where the light still falls while the Hollow Sun is dark
     decoy: null, // a thief's likeness, for as long as it stands
@@ -336,6 +336,7 @@ export function travel(game, to) {
   game.shots = [];
   game.pools = [];
   game.zones = [];
+  game.rains = [];
   game.me.shoved = null;
   for (const m of game.monsters) if (m.state === 'hunt') { m.state = 'home'; drop(m); }
   // One stair ends in a closet with a secret door. From inside, it is plain to see.
@@ -486,6 +487,7 @@ export function update(game, dt, input) {
   for (const f of game.folk) if (f.home) stroll(game, f, dt);
   shots(game, dt);
   zones(game, dt);
+  rains(game, dt);
   doors(game, dt, active);
   graves(game);
   if (!game.monsters.every(alive)) game.monsters = game.monsters.filter(alive);

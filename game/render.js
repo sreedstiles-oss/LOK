@@ -147,6 +147,7 @@ export function createRenderer(canvas, area, atlas) {
     for (const at of MINES) if (seen(...at) && armed(game, world.key(...at))) drawMine(game, at);
     if (game.trap && seen(game.trap.x, game.trap.y)) drawTrap(game, game.trap);
     drawZones(game);
+    for (const r of game.rains) drawWet(r, seen);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
       ctx.save();
@@ -200,6 +201,7 @@ export function createRenderer(canvas, area, atlas) {
 
     if (level.tint) { ctx.fillStyle = level.tint; ctx.fillRect(left, top, w, h); }
 
+    for (const r of game.rains) drawRain(game, r, seen);
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
@@ -528,6 +530,52 @@ export function createRenderer(canvas, area, atlas) {
       ctx.stroke(edgeOf(z));
       ctx.lineCap = 'butt';
     }
+  }
+
+  // What the hero brings down. The ground under it is tinted but has no red edge:
+  // it is no danger to the hero.
+  const fades = (r) => Math.min(1, r.left / 0.4, (r.total - r.left) / 0.2 + 0.3);
+  function drawWet(r, seen) {
+    ctx.fillStyle = (LOOKS[r.look] ?? LOOKS.steel)[1];
+    ctx.globalAlpha = 0.3 * fades(r);
+    for (const { x, y } of r.cells) if (seen(x, y)) ctx.fillRect(x * T, y * T, T, T);
+    ctx.globalAlpha = 1;
+  }
+  // Each stone falls on a spot of its own and leaves a small ring there.
+  const STONES = 3, FALL = 0.75;
+  function drawRain(game, r, seen) {
+    const [bright, deep] = LOOKS[r.look] ?? LOOKS.steel, fade = fades(r);
+    for (const c of r.cells) {
+      if (!seen(c.x, c.y)) continue;
+      const [x, y] = centre(c);
+      for (let i = 0; i < STONES; i++) {
+        const spot = c.x * 7 + c.y * 13 + i * 5, sx = x + ((spot * 17) % 44) - 22, sy = y + ((spot * 29) % 40) - 18;
+        const t = calm.matches ? 0.5 : (game.time * 1.7 + ((spot * 37) % 100) / 100) % 1;
+        if (t < FALL) {
+          const up = (1 - t / FALL) * 70;
+          ctx.globalAlpha = 0.9 * fade;
+          ctx.strokeStyle = deep;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx + up * 0.25 + 4, sy - up - 16);
+          ctx.lineTo(sx + up * 0.25, sy - up);
+          ctx.stroke();
+          ctx.fillStyle = bright;
+          ctx.beginPath();
+          ctx.arc(sx + up * 0.25, sy - up, 3.5, 0, 7);
+          ctx.fill();
+        } else {
+          const w = (t - FALL) / (1 - FALL);
+          ctx.globalAlpha = 0.8 * fade * (1 - w);
+          ctx.strokeStyle = bright;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(sx, sy, 3 + w * 8, 2 + w * 4, 0, 0, 7);
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.globalAlpha = 1;
   }
 
   // What a blow leaves on the ground: webs, or flames that sink as they go out.
