@@ -11,6 +11,7 @@ const GROUND = {
   dirty: 'Dirty marble floor', blue: 'Bluish Marble Floor', rose: 'White granite with rose colored viens', skulls: 'Floor of Skulls', blood: 'Dark red liquid', mud: 'Tidal mud flats',
   snow: 'Snow', ice: 'Ice', gravel: 'Gravel Road', slabs: 'Sandstone Slabs',
   water: 'Water', lake: 'Clear fresh water', pool: 'Dark and cloudy water (dungeon water, greenish ti', lava: 'Lava', air: 'Open Air', dark: 'Darkness', alfalfa: 'Green Alfalfa', stonecobble: 'Sandstone Cobblestones', yellowbrick: 'Yellow Brick Road',
+  dune: 'Dune Sand', quicksand: 'Quicksand', paving: 'Noon Paving', mosaic: 'Noon Mosaic', unlit: 'Unlit Floor',
 };
 const THING = {
   rock: 'Solid Rock Cube', yellowrock: 'Yellow Solid Rock', greyrock: 'Dark Grey Solid Rock', brownrock: 'Dark Brown Solid Rock',
@@ -25,6 +26,7 @@ const THING = {
   shelf: 'Bookshelf (horz)', stores: 'Storage Shelves (horz)',
   bones: 'Floor littered with crushed and splintered bones.', stain: 'Blood Stains', rubble: 'Dungeon Rubble', grave: ['An overgrown grave.', 'Tombstone 2'], freshgrave: ['A fresh grave.', 'Tombstone 1'],
   fountain: ['Fountain Pool', 'Fountain Center Piece (vertical)'], bars: 'Black Metal Bars (horz)', vbars: 'Black Metal Bars (vert)', falls: 'Waterfall (horz)',
+  palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
 };
 // Each way of building a wall: along, down and corner pieces, its doors, and
 // the wall that hides one.
@@ -38,7 +40,14 @@ const old = (name) => ({
   door: (d) => [`${d} ${name} Door Frame`, `${name} Door Knob (${d === 'H' ? 'horz' : 'vert'})`, `${d} ${name} Door (Closed)`],
   secret: (d) => `${d} ${name} Wall (Secret Door)`,
 });
+// The game's own, from tools/art/tiles.mjs.
+const ours = (name) => ({
+  h: `${name} Wall (horz)`, v: `${name} Wall (vert)`, corner: `${name} Wall (ul)`,
+  door: (d) => [`${d} ${name} Doorframe`, `${d} ${name} Door (Closed)`],
+  secret: (d) => `${name} Wall (${d === 'H' ? 'horz' : 'vert'} SD)`,
+});
 const WALLS = {
+  noon: ours('Noon'), mudbrick: ours('Mudbrick'), blackglass: ours('Black Glass'),
   town: old('Town'), dungeon: old('Dungeon'), temple: { ...old('Temple'), secret: (d) => `Dirty Marble Wall (${d === 'H' ? 'horz' : 'vert'} SD)` },
   sandstone: plain('Sandstone Wall', 'Sandstone'), granite: plain('Granite Wall', 'Granite'), dirt: plain('Dirt Wall', 'Dirt'), bluish: plain('Bluish Marble Wall', 'Bluish Marble'),
   log: { ...plain('', 'Log'), h: 'Wall constructed of giant logs. (horz)', v: 'Wall constructed of giant logs. (vert)', corner: 'Wall constructed of giant logs. (upper left)' },

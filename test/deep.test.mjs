@@ -27,35 +27,35 @@ function setup({ cls = 'fighter', seed = 2, level = 3 } = {}) {
 }
 const has = (game, base) => game.hero.bag.some((i) => i.base === base);
 
-test('heroes grow to level 35 and no further', () => {
+test('heroes grow to level 40 and no further', () => {
   const hero = createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(1)) });
   for (let n = 0; n < 60; n++) gainXp(hero, xpFor(hero.level));
-  assert.equal(MAX_LEVEL, 35);
-  assert.equal(hero.level, 35);
+  assert.equal(MAX_LEVEL, 40);
+  assert.equal(hero.level, 40);
 });
 
 test('armour above level 25 always helps, and never turns everything aside', () => {
   const at = (ac, level) => armourShare({ ac, status: {}, level }, level);
-  for (const level of [26, 30, 35]) {
+  for (const level of [26, 30, 35, 40]) {
     let last = -1;
     for (let ac = 0; ac <= 300; ac += 20) { const now = at(ac, level); assert.ok(now > last && now < 0.75); last = now; }
   }
   assert.equal(at(100, 20), 0.62); // as before
 });
 
-test('every shop has goods for a hero of any level, and the strongest gear is sold only in the two deep lands', real, () => {
+test('every shop has goods for a hero of any level, and the strongest gear is sold only in the deep lands', real, () => {
   const setups = {};
-  for (const level of [3, 12, 24, 25, 26, 30, 35]) for (const n of NPCS.filter((s) => s.role === 'shop' && s.stock !== 'potions')) {
+  for (const level of [3, 12, 24, 25, 26, 30, 35, 40]) for (const n of NPCS.filter((s) => s.role === 'shop' && s.stock !== 'potions')) {
     const game = setups[level] ??= setup({ level });
     const deep = stock(game, n).filter((i) => info(i).deep);
     if (n.deep) { if (n.stock !== 'jewels') assert.ok(deep.length, `${n.name} sells nothing deep`); }
     else assert.deepEqual(deep.map((i) => i.base), [], n.name);
   }
-  for (const s of SPAWNS) for (const [kind] of s.kinds) if (!['underkingdom', 'rift'].includes(landAt(s.box[0], s.box[1]))) assert.ok(MONSTERS[kind].level <= 25, kind);
+  for (const s of SPAWNS) for (const [kind] of s.kinds) if (!['underkingdom', 'rift', 'ouradh'].includes(landAt(s.box[0], s.box[1]))) assert.ok(MONSTERS[kind].level <= 25, kind);
 });
 
 test('the purple portal in Harper Woods leads to Kobold City, and the Overlord’s ring to the rift', real, () => {
-  for (const [from, to] of [['purple', 'koboldcity'], ['uklair', 'rifttown']]) {
+  for (const [from, to] of [['purple', 'koboldcity'], ['uklair', 'rifttown'], ['riftsky', 'tamarisk']]) {
     const p = PORTALS.find((r) => r.id === from);
     assert.equal(p.to, to);
     assert.ok(p.hidden && PORTALS.some((r) => r.id === to && r.town));

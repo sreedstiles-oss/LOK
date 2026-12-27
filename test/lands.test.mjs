@@ -31,7 +31,8 @@ test('the acts number every land once, from the easiest to the hardest', () => {
   const tops = lands.map((land) => MONSTERS[lordOf(land)].level);
   assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
   assert.equal(landTitle('leng'), 'Act 2: Leng');
-  assert.equal(nextLand('rift'), null);
+  assert.equal(nextLand('rift'), 'ouradh');
+  assert.equal(nextLand('ouradh'), null);
   const game = { hard: {}, hero: { level: 35 } };
   assert.equal(landLevels(game, 'leng'), 'Levels 9 to 19');
   assert.equal(landLevels({ ...game, hard: { leng: true } }, 'leng'), 'Levels 32 to 37');
@@ -122,7 +123,7 @@ test('every bounty of the lands has its quarry, and pays no less than the one be
 });
 
 test('what the lands name exists: monsters, goods, gifts and their pictures', real, () => {
-  const { sprites } = JSON.parse(readFileSync(AREA));
+  const { sprites } = load();
   const has = (id, what) => assert.ok(!sprites || sprites[id], `${what} has no picture ${id}`);
   for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
     assert.ok(LEVELS[id]?.land === land.id, id);

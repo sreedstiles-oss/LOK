@@ -80,6 +80,19 @@ export const BASES = {
   thorhammer: weapon('Hammer of Thor', 'hammer', 'mace', 32, 52, 1.2, 60000, 31, { glow: true, blunt: true, range: 7, offhand: true, rare: true, mods: { flame: 10 }, text: 'It comes back when thrown.' }),
   ulfangspear: weapon('Ulfang’s spear', 'icespear', 'sword', 34, 52, 1.1, 60000, 32, { glow: true, silver: true, range: 7, offhand: true, rare: true, keep: true, bane: 'lucy', text: 'Made for one dragon. It bites Lucy half as deep again, and comes back when thrown.' }),
 
+  // For the Ouradh Desert. All of it is new: sunsteel, which is sold only there
+  // (`deep` is how far down a shop has to be to have it), and what its lords carry.
+  sunblade: weapon('Sunsteel sword', 'katana', 'sword', 41, 61, 1, 100000, 35, { glow: true, deep: 35 }),
+  sundagger: weapon('Sunsteel dagger', 'dagger', 'dagger', 32, 51, 0.75, 97000, 35, { glow: true, deep: 35 }),
+  sunmace: weapon('Sunsteel mace', 'mace', 'mace', 42, 66, 1.15, 100000, 35, { glow: true, blunt: true, deep: 35 }),
+  sunstaff: weapon('Sunsteel staff', 'staff', 'staff', 37, 56, 1.1, 100000, 35, { glow: true, blunt: true, twoHanded: true, deep: 35, mods: { magic: 23 } }),
+  sunbow: weapon('Sunsteel bow', 'bow', 'bow', 45, 67, 1.2, 102000, 35, { glow: true, range: 8, twoHanded: true, deep: 35 }),
+  patiencetooth: weapon('Patience’s tooth', 'dagger', 'dagger', 34, 54, 0.75, 110000, 35, { glow: true, silver: true, rare: true, mods: { con: 6 }, text: 'She had about seventy of these, and was never in a hurry to use them.' }),
+  thesskbow: weapon('Rib of Thessk', 'bow', 'bow', 48, 72, 1.2, 112000, 35, { glow: true, range: 9, twoHanded: true, rare: true, mods: { dex: 5 }, text: 'It bends as she did. It shoots further than any other bow.' }),
+  mirage: weapon('Mirage', 'sword', 'sword', 38, 57, 0.8, 120000, 37, { glow: true, silver: true, rare: true, mods: { dex: 6, ac: 6 }, text: 'The queen’s. It’s never quite where it seems to be, so it gets there sooner.' }),
+  noonstaff: weapon('Staff of Noon', 'staff', 'staff', 42, 62, 1.1, 120000, 37, { glow: true, blunt: true, twoHanded: true, rare: true, mods: { magic: 27, mp: 120, fire: 20 }, text: 'It casts no shadow.' }),
+  doormaul: weapon('The Doorkeeper’s knocker', 'hammer', 'mace', 74, 116, 1.7, 118000, 36, { glow: true, blunt: true, twoHanded: true, rare: true, mods: { str: 6 }, text: 'Once is enough. People come and see who it is.' }),
+
   robe: wear('body', 'Robe', 'robe', 1, 20, 1, { weight: 'light', mods: { mp: 5 } }),
   magerobe: wear('body', 'Mage’s robe', 'robe', 3, 400, 6, { weight: 'light', mods: { mp: 12, magic: 1 } }),
   archrobe: wear('body', 'Archmage’s robe', 'robe', 6, 2200, 12, { weight: 'light', mods: { mp: 25, magic: 2 } }),
@@ -103,6 +116,9 @@ export const BASES = {
   cloudplate: wear('body', 'Cloudsteel plate', 'plate', 31, 57000, 30, { weight: 'heavy', deep: true }),
   cloudrobe: wear('body', 'Cloudsilk robe', 'robe', 24, 56000, 30, { weight: 'light', deep: true, mods: { mp: 130, magic: 13 } }),
   cloudscale: wear('body', 'Cloud scale armour', 'scales', 26, 56000, 30, { weight: 'light', deep: true }),
+  sunplate: wear('body', 'Sunsteel plate', 'plate', 39, 103000, 35, { weight: 'heavy', deep: 35 }),
+  sunrobe: wear('body', 'Sunsilk robe', 'robe', 31, 101000, 35, { weight: 'light', deep: 35, mods: { mp: 180, magic: 18 } }),
+  sunscale: wear('body', 'Sun scale armour', 'scales', 33, 101000, 35, { weight: 'light', deep: 35 }),
   woodshield: wear('shield', 'Wooden shield', 'shield', 1, 25, 1),
   platedshield: wear('shield', 'Plated shield', 'shield', 2, 260, 5),
   steelshield: wear('shield', 'Steel shield', 'shield', 4, 1300, 11),
@@ -110,6 +126,7 @@ export const BASES = {
   dragonshield: wear('shield', 'Dragonsteel shield', 'shield', 9, 11000, 19),
   koboldshield: wear('shield', 'Kobold steel shield', 'shield', 12, 24000, 25, { deep: true }),
   cloudshield: wear('shield', 'Cloudsteel shield', 'shield', 16, 51000, 30, { deep: true }),
+  sunshield: wear('shield', 'Sunsteel shield', 'shield', 20, 93000, 35, { deep: 35 }),
   cap: wear('head', 'Leather cap', 'hood', 1, 20, 1),
   helm: wear('head', 'Steel helm', 'helm', 2, 200, 5),
   winghelm: wear('head', 'Winged helm', 'winghelm', 4, 1300, 11),
@@ -117,6 +134,8 @@ export const BASES = {
   dragonhelm: wear('head', 'Dragonsteel helm', 'winghelm', 8, 11000, 19),
   koboldhelm: wear('head', 'Kobold steel helm', 'winghelm', 11, 24000, 25, { deep: true }),
   cloudhelm: wear('head', 'Cloudsteel helm', 'winghelm', 14, 51000, 30, { deep: true }),
+  sunhelm: wear('head', 'Sunsteel helm', 'winghelm', 18, 93000, 35, { deep: 35 }),
+  nooncrown: wear('head', 'Crown of the returned noon', 'winghelm', 20, 125000, 38, { rare: true, night: true, mods: { hp: 100, str: 6, dex: 6, int: 6, wis: 6 }, text: 'You see further underground. It’s warm, and it’s always midday inside.' }),
   nighthelm: wear('head', 'Helm of night vision', 'winghelm', 13, 52000, 30, { rare: true, night: true, mods: { hp: 40 }, text: 'You see further underground.' }),
   gloves: wear('hands', 'Leather gloves', 'gloves', 1, 25, 1, { fist: 1 }),
   chaingloves: wear('hands', 'Chain gauntlets', 'gauntlet', 1, 260, 5, { fist: 4 }),
@@ -126,6 +145,7 @@ export const BASES = {
   dragongloves: wear('hands', 'Dragonsteel gauntlets', 'gauntlet', 6, 12000, 20, { fist: 29, glow: true }),
   koboldgloves: wear('hands', 'Kobold steel gauntlets', 'gauntlet', 8, 26000, 25, { deep: true, fist: 38, glow: true }),
   cloudgloves: wear('hands', 'Cloudsteel gauntlets', 'gauntlet', 10, 55000, 30, { deep: true, fist: 49, glow: true }),
+  sungloves: wear('hands', 'Sunsteel gauntlets', 'gauntlet', 13, 100000, 35, { deep: 35, fist: 62, glow: true }),
   puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 28, glow: true, silver: true, rare: true, keep: true }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
@@ -134,6 +154,7 @@ export const BASES = {
   dragonboots: wear('feet', 'Dragonsteel boots', 'greaves', 7, 11000, 19),
   koboldboots: wear('feet', 'Kobold steel boots', 'greaves', 9, 24000, 25, { deep: true }),
   cloudboots: wear('feet', 'Cloudsteel boots', 'greaves', 12, 51000, 30, { deep: true }),
+  sunboots: wear('feet', 'Sunsteel boots', 'greaves', 15, 93000, 35, { deep: 35 }),
   furboots: wear('feet', 'Fur boots', 'boots', 3, 700, 8, { rare: true, mods: { fire: 25 }, text: 'Warm enough for the glacier.' }),
   // From the original, where a quest in another land gave them. Always at the tanner's here.
   featherboots: wear('feet', 'Feather fall boots', 'boots', 1, 600, 5, { rare: true, stocked: true, feather: true, text: 'You drift down through open air instead of falling.' }),
@@ -145,6 +166,7 @@ export const BASES = {
   dragonbracer: wear('wrist', 'Dragonsteel bracer', 'bracers', 4, 10500, 19),
   koboldbracer: wear('wrist', 'Kobold steel bracer', 'bracers', 5, 23000, 25, { deep: true }),
   cloudbracer: wear('wrist', 'Cloudsteel bracer', 'bracers', 7, 49000, 30, { deep: true }),
+  sunbracer: wear('wrist', 'Sunsteel bracer', 'bracers', 9, 90000, 35, { deep: 35 }),
   leggings: wear('legs', 'Leather leggings', 'leggings', 1, 25, 1),
   chainleggings: wear('legs', 'Chain leggings', 'legplates', 2, 260, 5),
   steelleggings: wear('legs', 'Steel leggings', 'legplates', 3, 1300, 11),
@@ -152,6 +174,7 @@ export const BASES = {
   dragonleggings: wear('legs', 'Dragonsteel leggings', 'legplates', 7, 11500, 19),
   koboldleggings: wear('legs', 'Kobold steel leggings', 'legplates', 10, 25000, 25, { deep: true }),
   cloudleggings: wear('legs', 'Cloudsteel leggings', 'legplates', 13, 53000, 30, { deep: true }),
+  sunleggings: wear('legs', 'Sunsteel leggings', 'legplates', 17, 96000, 35, { deep: 35 }),
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
   // Rings of one power each, in four grades: see makeRing. Their price goes by their strength.
   strring: wear('ring', 'Strength ring', 'ring', 0, 0, 1, { rare: true, power: 'str', short: 'Str' }),
@@ -161,6 +184,7 @@ export const BASES = {
   deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
   hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
+  noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { hp: 80, regen: 4, death: 15 }, text: 'A little of the old noon, in black glass. You see further underground, even in the pit of darkness.' }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
   recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
@@ -177,6 +201,9 @@ export const BASES = {
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },
+  riverheart: { name: 'The river’s heart', icon: 'agate', price: 2000, stack: true, keep: true, text: 'A green stone that beats, slowly. Haru, on the jetty of Tamarisk, knows what to do with it.' },
+  blackglass: { name: 'Black glass', icon: 'ore', price: 2000, stack: true, keep: true, text: 'From the pit under the Temple of Noon. Sefa, the glassmaker of Tamarisk, can use it.' },
+  sunshard: { name: 'Splinter of noon', icon: 'agate', price: 2000, stack: true, keep: true, text: 'Warm, and too bright to look at. Sefa, the glassmaker of Tamarisk, can use it.' },
   bowl: { name: 'Bowl of peanut butter and bananas', icon: 'balm', price: 1000, stack: true, keep: true, text: 'The Overlord was keeping it from someone. A kobold in the plaza of Kobold City would know.' },
   kookoopotion: { use: 'royal', name: 'King Kookoo’s potion', icon: 'manapotion', price: 6000, stack: true, keep: true, text: 'Raises your health by 20 for good, and your mana too if you have any. It works once.' },
   agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
@@ -255,7 +282,7 @@ export function randomGear(rng, level, { luck = 0, only } = {}) {
     b.slot && !b.rare && b.level <= level + 1 && (b.needsMods || b.level >= (level > 25 ? level - 9 : Math.min(level - 6, 5))) && (!only || only(b)));
   if (!options.length) return null;
   const [base, b] = pick(rng, options);
-  if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : level < 28 ? 2 : 4);
+  if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : level < 28 ? 2 : level < 36 ? 4 : 5);
   if (b.slot === 'wrist' && level >= STEADY.from && rng() < STEADY.odds) return steadyBracer(rng, base, level, luck);
   const item = { base };
   if (!b.needsMods) {
@@ -292,9 +319,9 @@ const pointsOf = (item) => { const { power } = info(item), n = item.mods[power];
 export const powerOf = (item) => { const { power } = info(item); return power === 'death' ? `${item.mods.death}%` : `+${item.mods[power]}`; };
 // ESTIMATE: how likely each grade is, and what it gives by tier: what creatures
 // drop on the first levels, then the jewelers of Kesmai, Leng, Oakvael, Axe
-// Glacier, the UnderKingdom and Rift Glacier. The remake's strength rings run from +1 over +3 and +6 to +12.
+// Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The remake's strength rings run from +1 over +3 and +6 to +12.
 export const ODDS = { plain: 0.5, fine: 0.3, rare: 0.15, legend: 0.05 };
-export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7], fine: [2, 3, 5, 6, 7, 8, 9], rare: [3, 5, 7, 8, 9, 10, 11], legend: [6, 8, 10, 11, 12, 13, 14] };
+export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8], fine: [2, 3, 5, 6, 7, 8, 9, 10], rare: [3, 5, 7, 8, 9, 10, 11, 12], legend: [6, 8, 10, 11, 12, 13, 14, 15] };
 
 export function makeRing(base, grade, tier) {
   const { power } = BASES[base], n = POINTS[grade][tier];
@@ -317,10 +344,10 @@ const STOCK = {
   jewels: (b) => b.needsMods,
 };
 
-export function stockFor(kind, level, rng, always = [], deep = false) {
+export function stockFor(kind, level, rng, always = [], deep = 0) {
   if (kind === 'potions') return ['antidote', 'recall'].map((id) => make(id));
-  const wanted = (b) => STOCK[kind](b) && (deep || !b.deep);
-  if (!deep) level = Math.min(level, 24); // the other shops have nothing better to offer
+  const wanted = (b) => STOCK[kind](b) && (!b.deep || deep >= (b.deep === true ? 1 : b.deep));
+  level = Math.min(level, !deep ? 24 : deep < 35 ? 35 : 40); // none of them has anything better to offer
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
   const plain = Object.entries(BASES)
     .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))

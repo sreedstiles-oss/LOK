@@ -6,6 +6,7 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { allies, allyAt, gather, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -14,10 +15,12 @@ const WALK = 5; // cells per second
 const RUN = 1.5;
 const SWIM = 0.5;
 const SHADOWS = 0.06; // share of all health that closes each second while hidden. ESTIMATE
+const MIRE = 0.45; // what quicksand leaves of a walk, for whoever isn't light as a feather. ESTIMATE
 const SLOW = 0.3; // what is left of a slowed hero's walk
 const SENSES = 3; // how near a thief notices the secret doors in sight. ESTIMATE
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
+const STAY_BACK = 6; // squares between a summoner and whoever they set their creatures on
 const NEAR = 26;
 const ACTIVE = 22; // creatures further away than this stand still
 
@@ -29,7 +32,10 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], graves: [],
     trap: null, // the one a thief has set
+    pools: [], // where the light still falls while the Hollow Sun is dark
     decoy: null, // a thief's likeness, for as long as it stands
+    allies: [], // a summoner's creatures
+    goad: null, // whom they have been set on, and for how long
     doors: new Map(), // cell key -> seconds until it closes
     explored: new Uint8Array(world.width * world.height),
     visible: new Set(),
@@ -324,10 +330,12 @@ export function travel(game, to) {
   game.near = null;
   makeRoom(game, to);
   place(game.me, to);
+  gather(game);
   game.path = [];
   game.order = null;
   game.target = null;
   game.shots = [];
+  game.pools = [];
   game.zones = [];
   game.me.shoved = null;
   for (const m of game.monsters) if (m.state === 'hunt') { m.state = 'home'; drop(m); }
@@ -469,6 +477,8 @@ export function update(game, dt, input) {
   moveHero(game, dt, input);
   burn(game, dt);
   heroFights(game);
+  if (game.stale) { game.stale = false; look(game); }
+  allies(game, dt);
   weather(game, dt);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   bands(active, dt);
@@ -566,7 +576,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : 1) * (hero.status.speed ? 1.5 : 1);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -613,7 +623,8 @@ function follow(game) {
   if (order?.type === 'attack') {
     const m = game.target;
     if (!alive(m)) { game.order = null; return null; }
-    const reachOf = order.then?.range ?? game.hero.weapon.range;
+    // With creatures to do it, a summoner only comes near enough to see to them.
+    const reachOf = order.then?.range ?? (game.allies.length ? Math.max(STAY_BACK, game.hero.weapon.range) : game.hero.weapon.range);
     if (inReach(game, m, reachOf)) return null;
     const [step] = route(game, m.to);
     return step && !game.occupied(step.x, step.y) ? step : null;
@@ -680,6 +691,7 @@ function arrive(game, { x, y }) {
   const drop = world.falls.get(world.key(x, y));
   if (drop) { fall(game, drop); return true; }
   look(game);
+  if (world.at(x, y).mire && !hero.feather && !(game.sunk > game.time)) { game.sunk = game.time + 60; tell(game, 'Quicksand. It pulls at your legs.', 'bad'); }
   mine(game, x, y);
   collect(game, { x, y });
   const { senses } = classOf(hero), far = senses ? SENSES : 1;
@@ -800,6 +812,8 @@ function monsterTurn(game, m, dt) {
     if (m.poison?.left <= 0) m.poison = null;
     if (!alive(m)) return;
   }
+  smoulders(game, m, dt);
+  if (!alive(m)) return;
   if (kind.calls) court(game, m);
   if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
   if (m.plan && carryOut(game, m, dt)) return;
@@ -837,10 +851,19 @@ function monsterTurn(game, m, dt) {
     return ways[0] ? { ...ways[0], closer: ways[0].n < here } : null;
   };
   m.lured = m.state === 'hunt' && fooled(game, m);
-  if (m.lured) { chaseDecoy(game, m, dt, speed, can); return; }
+  if (m.lured) { chaseOther(game, m, dt, speed, can, game.decoy, () => strikeDecoy(game, m)); return; }
+  m.prey = m.state === 'hunt' ? preyOf(game, m, dt, seesHero) : null;
   if (m.state === 'hunt' && hero.status.hidden && !kind.sniffs) {
     m.dash = 0;
     search(game, m, dt, speed, can);
+    return;
+  }
+  if (m.prey) {
+    // Their great moves are still for the hero.
+    m.dash = 0;
+    if (seesHero && ready(game, m, d)) { begin(game, m); return; }
+    if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
+    chaseOther(game, m, dt, speed, can, m.prey, () => strikeAlly(game, m, m.prey));
     return;
   }
   if (m.state === 'hunt') {
@@ -988,7 +1011,8 @@ function passable(game, m) {
     const t = world.at(x, y);
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
-      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
+      && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y)
+      && (m.state === 'home' || !allyAt(game, x, y)); // whoever has given up walks home past them, or would stand there for good
   };
 }
 
@@ -1017,14 +1041,14 @@ function wander(game, m, home, roam, can) {
   return options[Math.floor(rng() * options.length)];
 }
 
-// Goes up to the decoy and strikes it, or shoots at it from where it stands.
-function chaseDecoy(game, m, dt, speed, can) {
-  const { world, decoy: { to } } = game, kind = kindOf(m);
+// Goes up to a decoy or a summoner's creature and strikes it, or shoots at it from where it stands.
+function chaseOther(game, m, dt, speed, can, { to }, strike) {
+  const { world } = game, kind = kindOf(m);
   Object.assign(m, { dash: 0, rush: 0, lost: 0, seen: { ...to } });
   const d = distance(m.to, to);
   const beside = d <= 1 && (!d || world.canStep(m.to.x, m.to.y, to.x - m.to.x, to.y - m.to.y));
   if ((beside || d <= kind.ranged) && !isMoving(m)) {
-    if (m.swing <= 0) { m.swing = kind.interval; strikeDecoy(game, m); }
+    if (m.swing <= 0) { m.swing = kind.interval; strike(); }
     return;
   }
   advance(m, dt, speed, () => {
@@ -1181,6 +1205,7 @@ function shots(game, dt) {
 
 function zones(game, dt) {
   const { me } = game;
+  game.pools = game.pools.filter((p) => (p.left -= dt) > 0 && alive(p.of));
   game.zones = game.zones.filter((z) => {
     if (z.of && !alive(z.of)) return false; // a boss's marks go with it
     const within = z.cells.some((c) => c.x === me.to.x && c.y === me.to.y);
@@ -1220,7 +1245,7 @@ function doors(game, dt, active) {
     if (left > dt) game.doors.set(key, left - dt);
     else { game.doors.delete(key); changed = true; }
   }
-  for (const m of [me, ...active]) {
+  for (const m of [me, ...game.allies, ...active]) {
     for (const cell of [m.from, m.to]) {
       if (!world.at(cell.x, cell.y).door) continue;
       const key = world.key(cell.x, cell.y);

@@ -1,14 +1,15 @@
 // Professions and what they can do. `level` on an ability is what opens it: the
 // class's `gate` skill where it has one, as spells did in the original, or else
 // the hero's own level. The cooldown of one with `after` starts when its effect
-// ends. `power` multiplies the hero's magic power (spells) or
+// ends. One that is a `call` brings a summoner's creature, and once that is
+// there has it do its trick: see allies.js. `power` multiplies the hero's magic power (spells) or
 // weapon damage (moves).
 //
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
 // left fighters with nothing but blows, a thief's parry, riposte, decoy, trap,
-// knives and healing in the shadows, and the wizard's Refresh, which took the
+// knives and healing in the shadows, the whole summoner, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
 // grows, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
 // more, where the original's had five small spells.
@@ -88,6 +89,21 @@ export const CLASSES = {
       A('firestorm', 'Firestorm', 'firestorm', 15, 16, 10, 'bolt', { power: 4, range: 8, radius: 2, look: 'fire', text: 'Burns everything within 2 squares of your target.' }),
     ],
   },
+  summoner: {
+    name: 'Summoner', main: 'int', sprites: [2001, 2002], hp: 36, hpPer: 8, mp: 9, mpPer: 7, pool: 'mana', edge: 0.85,
+    gate: 'magic', magicStat: 'int', start: { staff: 2, magic: 3 }, gear: ['staff', 'robe'],
+    text: 'Knows the names of a few old things that sleep under the hills, and asks them nicely. They do the fighting. Pick their foe, keep them mended, and stay behind them.',
+    abilities: [
+      A('goad', 'Goad', 'goad', 1, 1, 1.8, 'goad', { power: 1.1, range: 8, text: 'A small bolt. For 4 seconds every creature of yours goes for whoever it was aimed at, and strikes them a third harder.' }),
+      A('hound', 'Cinder hound', 'hound', 1, 3, 8, 'call', { text: 'Calls the cinder hound, quick and always hungry. It stays until it is killed. While it is with you, this makes it pounce on your target and set them alight for 4 seconds.' }),
+      A('mend', 'Mend', 'heal', 3, 4, 9, 'mend', { share: 0.25, creatures: 0.4, text: 'Restores 25% of your health and 40% of each creature’s.' }),
+      A('stoneback', 'Stoneback', 'stoneback', 4, 4, 12, 'call', { text: 'Calls the stoneback, slow and hard to hurt. Foes would rather hit it than you. While it is with you, this makes it bellow: everyone within 4 squares goes for it for 5 seconds, bosses for half that, and it takes half the damage.' }),
+      A('trade', 'Trade places', 'trade', 5, 3, 10, 'trade', { text: 'You and whichever creature stands safest change places at once. Gets you out of nets, and whoever was on you goes for the creature.' }),
+      A('frenzy', 'Frenzy', 'frenzy', 6, 6, 24, 'frenzy', { time: 8, text: 'For 8 seconds your creatures strike more than half again as fast, and run faster.' }),
+      A('moth', 'Lantern moth', 'moth', 7, 5, 12, 'call', { text: 'Calls the lantern moth, which keeps back and throws light. While it is with you, this makes it flash: your target and everyone next to them are stunned for 2 seconds, bosses for less.' }),
+      A('hill', 'Old Hill', 'hill', 12, 14, 60, 'call', { time: 20, text: 'A hill gets up and walks with you for 20 seconds. Every step strikes and shakes all foes within 2 squares.' }),
+    ],
+  },
   thaum: {
     name: 'Thaumaturge', main: 'wis', sprites: [39, 40], hp: 42, hpPer: 9, mp: 8, mpPer: 7, pool: 'mana', edge: 0.95,
     gate: 'magic', shield: true, offhand: true, magicStat: 'wis', start: { mace: 2, magic: 3 }, gear: ['mace', 'robe', 'woodshield'],
@@ -111,6 +127,6 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 // The order of the buttons, and so of the number keys. Attacks come first, by
 // level. These follow, with the heal at the far right: on a phone the right thumb
 // has the buffs and heals.
-const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'vow'];
+const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'frenzy', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'mend', 'refresh', 'vow'];
 export const forThumb = (a) => THUMB.includes(a.id);
 export const buttonsOf = (c) => [...c.abilities].sort((a, b) => THUMB.indexOf(a.id) - THUMB.indexOf(b.id));

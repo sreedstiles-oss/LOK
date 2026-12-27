@@ -1,6 +1,7 @@
 // What stays on screen while playing.
 
 import { alive, kindOf, purse } from '../rules/combat.js';
+import { creatureOf } from '../rules/allies.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
@@ -10,7 +11,7 @@ import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
-  venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
+  venom: 'Poisoned weapon', speed: 'Speed', frenzy: 'Frenzy', shield: 'Shield', immune: 'Resistant',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 
@@ -77,6 +78,8 @@ export function createHud(root, art, maps, act) {
     slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
+    // How a summoner's creature is doing shows on its own button.
+    for (const s of slots) if (s.a.kind === 'call') s.node.append(s.life = el('i', { class: 'life' }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
@@ -126,11 +129,16 @@ export function createHud(root, art, maps, act) {
     hp.node.classList.toggle('low', hero.hp < hero.maxHp * 0.3);
     pain.style.opacity = hero.hp < hero.maxHp * 0.3 && !game.over ? 0.75 : 0;
     const pool = purse(hero), gate = gateOf(hero);
-    for (const { a, node, shade, count } of slots) {
+    for (const { a, node, shade, count, life } of slots) {
       const locked = gate.now < a.level, left = hero.cooldowns[a.id] ?? 0;
       node.classList.toggle('locked', locked);
       node.classList.toggle('dry', !locked && hero[pool] < a.cost);
-      shade.style.transform = `scaleY(${locked ? 0 : left / a.cooldown})`;
+      shade.style.transform = `scaleY(${locked ? 0 : Math.min(1, left / a.cooldown)})`;
+      if (life) {
+        const creature = creatureOf(game, a.id);
+        node.classList.toggle('out', !!creature);
+        life.style.transform = `scaleX(${creature ? Math.max(0, creature.hp / creature.maxHp) : 0})`;
+      }
       write(count, locked ? `${classOf(hero).gate ? 'Skill' : 'Lv'} ${a.level}` : left > 0.95 ? String(Math.ceil(left)) : '');
     }
     for (const p of belt.potions) {

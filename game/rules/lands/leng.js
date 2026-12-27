@@ -211,7 +211,7 @@ export default {
       npcs: [
         { id: 'queen', name: 'The queen of Leng', sprite: 94, at: [21, 30], front: [21, 32], role: 'bounties' },
         { id: 'lengsmith', name: 'The weaponsmith', sprite: 85, at: [20, 18], front: [20, 20], role: 'shop', stock: 'armoury', sells: ['silverdagger', 'silvermace', 'silverblade'] },
-        { id: 'derf', name: '“Crazy” Derf', sprite: 151, at: [25, 18], front: [25, 19], role: 'train', skills: ['magic'], only: ['wizard'],
+        { id: 'derf', name: '“Crazy” Derf', sprite: 151, at: [25, 18], front: [25, 19], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'],
           says: 'They call me crazy. I say, who has all his fingers?', refuse: 'Not a wizard? Then mind the rug. It’s listening.' },
         { id: 'graymir', name: 'Graymir', sprite: 104, at: [33, 18], front: [33, 19], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
           says: 'Leng folk are small, so we learned to be good.' },

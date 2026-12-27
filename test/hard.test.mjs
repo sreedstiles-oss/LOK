@@ -81,11 +81,11 @@ test('the creatures of a land on Hard keep up with the hero', real, () => {
 });
 
 test('nobody is weaker on Hard than off it, at any level of the hero', () => {
-  for (const [land, lords] of Object.entries(lordsOf)) for (const kind of lords) for (let hero = 3; hero <= 35; hero++) {
+  for (const [land, lords] of Object.entries(lordsOf)) for (const kind of lords) for (let hero = 3; hero <= 40; hero++) {
     const at = hardLevel(kind, land, hero);
-    assert.ok(at >= MONSTERS[kind].level + 2 && at <= 37, `${kind} ${at}`);
+    assert.ok(at >= MONSTERS[kind].level + 2 && at <= 42, `${kind} ${at}`);
   }
-  assert.deepEqual(Object.keys(BOUNTIES).map(lordOf), ['dragon', 'vlad', 'wendy', 'asmodeus', 'overlord', 'lucy']);
+  assert.deepEqual(Object.keys(BOUNTIES).map(lordOf), ['dragon', 'vlad', 'wendy', 'asmodeus', 'overlord', 'lucy', 'hollowsun']);
 });
 
 test('a save keeps it, and saves from before it load as they were', real, () => {

@@ -7,6 +7,7 @@ import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
 import { distance, DIRS } from './world.js';
+import { PACT, balks } from './allies.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -215,7 +216,7 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'leap', 'bolt', 'volley', 'stun', 'goad']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 
@@ -235,6 +236,8 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
+  const why = balks(game, ability, target);
+  if (why) return why;
   if (ability.kind === 'nova' && !inNova(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
   if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
@@ -246,11 +249,11 @@ export function useAbility(game, ability, target) {
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
   if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') unhide(hero);
-  EFFECTS[ability.kind](game, ability, target);
+  (EFFECTS[ability.kind] ?? PACT[ability.kind])(game, ability, target);
   return null;
 }
 
-const near = (game, at, radius) => game.monsters.filter((m) => alive(m) && distance(m.to, at) <= radius
+export const near = (game, at, radius) => game.monsters.filter((m) => alive(m) && distance(m.to, at) <= radius
   && game.world.sees(at.x, at.y, m.to.x, m.to.y, game.doors));
 
 const inFan = (game, a) => near(game, game.me.to, a.range).filter((m) => !m.under);
@@ -275,7 +278,7 @@ export function trap(game, dt) {
   }
 }
 
-function stun(game, m, seconds) {
+export function stun(game, m, seconds) {
   m.stun = Math.max(m.stun, kindOf(m).boss ? seconds * 0.4 : seconds);
   m.windup = null;
   wake(game, m);
@@ -609,7 +612,7 @@ export function hurtHero(game, damage, by, look) {
   const { hero } = game;
   if (game.over) return;
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
-  if (look === 'curse') damage *= 1 - hero.deathproof / 100;
+  if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
   if (hero.status.brace) damage *= BRACED;
   damage = Math.max(1, Math.round(damage));
   game.calm = 0;

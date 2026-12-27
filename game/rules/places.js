@@ -139,6 +139,8 @@ export const NPCS = [
     says: 'You found the door, so you can stay.', refuse: 'Guild business. You didn’t see me.' },
   { id: 'oswulf', name: 'Oswulf', sprite: 111, at: [41, 70], front: [41, 71], role: 'train', skills: ['dagger', 'sword', 'bow'], only: ['thief'],
     says: 'Lars does the magic. I do the knives.', refuse: 'This floor belongs to the guild. Mind the stair on your way out.' },
+  { id: 'wenna', name: 'Old Wenna', sprite: 2003, at: [29, 30], front: [30, 30], role: 'train', skills: ['magic'], only: ['summoner'],
+    says: 'You don’t command them, child. You ask, and you say thank you after.', refuse: 'They don’t know your name, and I’m not going to give it to them. Off you go.' },
   { id: 'priest', name: 'The priest', sprite: 39, at: [30, 8], front: [30, 9], role: 'heal' },
   { id: 'sage', name: 'The sage', sprite: 152, at: [40, 23], front: [39, 23], role: 'advice' },
   { id: 'lockers', name: 'Your locker', sprite: 59, at: [126, 73], front: [125, 72], role: 'locker' },
@@ -243,7 +245,7 @@ export const BOUNTIES = {
 // The lands are numbered as acts, from the easiest to the hardest. The numbers
 // are only shown. Nothing is stored or worked out by them, and any act can be
 // visited at any time. Every new land needs a place in this list.
-const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift'];
+const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;

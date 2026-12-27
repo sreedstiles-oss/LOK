@@ -5,9 +5,9 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 ## The game
 
 A single-player game for the browser, in real time instead of rounds: the
-original's six professions, its townsfolk and monsters where it had them, four
-dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie five more
-lands: Leng, Oakvael, Axe Glacier, the UnderKingdom and Rift Glacier. The world waits while a panel is open, and the game saves by itself.
+original's six professions and a new one, the summoner, its townsfolk and monsters where it had them, four
+dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie six more
+lands: Leng, Oakvael, Axe Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
 
@@ -75,8 +75,9 @@ The numbers are only a guide: any act can be visited at any time.
 | 4 | Axe Glacier | 16 to 25 | Mother Phyliss | Mama, then Asmodeus |
 | 5 | The UnderKingdom | 25 to 31 | the king's chamberlain | the Overlord |
 | 6 | Rift Glacier | 29 to 35 | the warden | Lucy |
+| 7 | The Ouradh Desert | 35 to 40 | the harbour mistress | the Hollow Sun |
 
-The original files hold no map of these lands, so every map is new, drawn with
+The original files hold no map of these lands, so every map is new. Those of acts 2 to 6 are drawn with
 the original's tiles after what the wiki and the guides say about each place.
 From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
@@ -110,7 +111,8 @@ A hero wears two bracers, leggings and four rings. The original had rings and
 bracelets that gave strength or dexterity, and guarded against death magic; how
 many could be worn is a choice made here. The golden jewelers, one in the square
 of each town, are new. They sell a ring unseen, for 5,000 gold in Kesmai, 10,000 in
-Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom and 30,000 in Rift Glacier. `ODDS` and `POINTS` in
+Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom 30,000 in Rift Glacier and
+35,000 in the Ouradh Desert. `ODDS` and `POINTS` in
 `game/rules/items.js` say how likely each grade is and what it gives. The price
 of a +6 strength ring is the original's, and the others follow from it. The odds,
 the strengths and the prices from Oakvael on are estimates.
@@ -122,7 +124,7 @@ every armourer keeps two. They give 10 to 22%, the Autocrat's own 25%, and all o
 it adds up with death rings to 75% at most. The numbers are `STEADY` in `items.js`.
 
 The UnderKingdom and Rift Glacier are for heroes who have finished the others, and
-take them from level 25 to the cap of 35. From the sources: the kobold city and
+take them from level 25 to 35. From the sources: the kobold city and
 its king, the jungles, the princess and Googog's key, the Troll King, Carfel,
 Shelob, the Swordmaster, the mined corridor and the Overlord; the well and the
 haunted house, the Titan, the ice dragon, the drake, the apparition, Lucy behind
@@ -134,6 +136,22 @@ take magic, and anyone can reach Carfel. Each header in `lands/` says more.
 Above level 25 experience comes half as fast (`pay` in `monsters.js`), and armour
 follows another curve (`armourShare` in `combat.js`), or good gear would have
 stopped nearly everything.
+
+The Ouradh Desert is new from top to bottom: names, story, maps, creatures, gear
+and pictures. It takes heroes from level 35 to the cap of 40. A queen who would
+not die sold the desert's noon to something at the bottom of a well; the way goes
+from the harbour town of Tamarisk up the river, over the dunes, through the tombs
+and the Temple of Noon, and down into the pit of darkness. Its lords are Old
+Patience, Thessk, Master Odrun, the Doorkeeper, Queen Ismerai and the Hollow Sun.
+Two moves are found only here: `sundial`, hands of light that go round a boss,
+and `eclipse`, which burns everything in sight but a few pools of light.
+Quicksand takes more than half off a walk (`MIRE` in `sim.js`), though not from
+whoever falls like a feather. Only Tamarisk sells sunsteel. The ring behind Lucy
+leads there, and so does the teleporter in every town.
+
+Its pictures are drawn by code, in `tools/art/`. `node tools/build_art.mjs` (needs
+Playwright) paints them onto `game/art/sheet.png` and lists them in
+`game/art/sheet.js`; `furnish` in `world.js` adds them to the original's.
 
 Some fights have a twist of their own, all new. A giant charges up to three
 squares and stuns whoever it runs into for half a second, every five seconds.
@@ -232,6 +250,21 @@ took the place of the original's Light, so wizards always see as far underground
 as Light let them. Fireball opens at magic 3 instead of 6, and Refresh at 6. Magic
 missile sends one more missile for every 5 magic. Nova, around the wizard, took
 the place of Concussion.
+
+The summoner is new altogether, and so are the four creatures: their names, what is
+told of them and their pictures (`tools/draw_summons.py` paints them,
+`game/art.js` adds them to the original sheet at load). Creatures stay until they
+are killed, and all can be out at once. The button that calls one has it do its
+trick while it is there: the cinder hound pounces and sets a foe alight, the
+stoneback bellows and draws everyone near onto itself, the lantern moth stuns with
+a flash. Old Hill walks for 20 seconds. Pressing a foe sends the creatures, and the
+summoner stays six squares back. Foes go for whoever seems nearest, and the
+stoneback seems nearer than it is. A boss hits creatures harder, and every few
+seconds turns on the summoner for a while; only a bellow holds it then. Marked
+ground does nothing to creatures. A creature that falls takes 12 to 20 seconds to
+call again. Old Wenna, at the edge of the wood in town, teaches summoners, and in
+the other lands the wizards' teachers do. The numbers are in `game/rules/allies.js`
+and the summoner's entry in `classes.js`.
 
 There are two weapon sets, each a weapon and an offhand, swapped with one button
 or the X key. The set that is put away takes no room in the bag, gives nothing,

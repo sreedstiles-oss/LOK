@@ -8,6 +8,7 @@ import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, inNova, known, purse } from '../game/rules/combat.js';
+import { balks, creatureOf } from '../game/rules/allies.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { raises, temper } from '../game/rules/loot.js';
 import { info, make, makeRing, price } from '../game/rules/items.js';
@@ -56,6 +57,19 @@ export function lurker(game) {
     return { dx: best.dx, dy: best.dy, run: true };
   };
 }
+
+// What a summoner sees to: calling the creatures, mending them, and getting away.
+export function herd(game) {
+  const { hero, me } = game, can = (id) => known(hero).find((a) => a.id === id && !(hero.cooldowns[id] > 0) && hero.mp >= a.cost);
+  if (hero.cls !== 'summoner' || me.stun > 0) return;
+  const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 9), share = hero.hp / hero.maxHp;
+  if (can('mend') && (share < 0.6 || game.allies.some((a) => a.hp < a.maxHp * 0.5))) use(game, can('mend'));
+  if (can('trade') && share < 0.6 && hunters.some((m) => distance(m.to, me.to) <= 1 && !m.prey)) use(game, can('trade'));
+  for (const id of ['hound', 'stoneback', 'moth']) if (can(id) && !creatureOf(game, id)) { use(game, can(id)); return; }
+}
+// Whether an ability would only be a wasted press just now.
+export const idle = (game, a, m) => ['mend', 'trade'].includes(a.kind) || !!balks(game, a, m) || (a.id === 'hill' && !MONSTERS[m.kind].boss)
+  || (a.kind === 'frenzy' && !MONSTERS[m.kind].boss && game.monsters.filter((n) => n.state === 'hunt').length < 3);
 
 class OutOfTime extends Error {}
 
@@ -125,6 +139,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
   };
 
   const care = () => {
+    herd(game);
     const share = hero.hp / hero.maxHp;
     const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
     if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
@@ -164,7 +179,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
       for (const a of known(hero).slice().reverse()) {
-        if (['heal', 'refresh', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
+        if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'brace' && !worthBracing(game)) continue;
         if (a.kind === 'nova' && !inNova(game, a).length) continue;
@@ -177,7 +192,8 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         use(game, a);
         break;
       }
-      if (game.order?.type !== 'attack') attack(game, m);
+      if (game.allies.length) { if (!game.order && distance(m.to, game.me.to) > 6) attack(game, m); else if (!game.order?.then) game.order = null; }
+      else if (game.order?.type !== 'attack') attack(game, m);
       const away = dodge();
       if (!tick(4, away ?? undefined)) return 'died';
     }
@@ -260,7 +276,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       stats.tempered = (stats.tempered ?? 0) + 1;
     }
   };
-  const teachers = () => (cls === 'martial' ? [skillLevel(hero, 'hand') < 7 ? 'neela' : 'phong'] : ['olaf', { wizard: 'oskar', thaum: 'sven', thief: 'lars' }[cls]].filter(Boolean));
+  const teachers = () => (cls === 'martial' ? [skillLevel(hero, 'hand') < 7 ? 'neela' : 'phong'] : ['olaf', { wizard: 'oskar', summoner: 'wenna', thaum: 'sven', thief: 'lars' }[cls]].filter(Boolean));
   // The same round in another land, whose people go by other names.
   let land = 'kesmai';
   const round = () => {
@@ -325,7 +341,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
 
   // What a boss of the other lands takes is bought before the fight, if it can be.
   const arm = (needs) => {
-    if (!needs || hero.weapon[needs] || hero.cls === 'wizard') return;
+    if (!needs || hero.weapon[needs] || ['wizard', 'summoner'].includes(hero.cls)) return;
     const fits = (i) => info(i).slot === 'weapon' && (info(i)[needs] || (needs === 'glow' && i.plus >= 3)) && hero.skills[info(i).skill];
     let item = hero.bag.filter(fits)[0];
     for (const npc of item ? [] : NPCS.filter((n) => landAt(...n.at) === land && n.role === 'shop')) {
@@ -369,18 +385,19 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     // 22 on the gear is what Axe Glacier leaves a hero with. MADE sets it from outside.
     while (hero.level < Math.max(12, Number(made))) gainXp(hero, xpFor(hero.level));
     const late = hero.level >= 22;
-    const skill = { wizard: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
+    const skill = { wizard: 'staff', summoner: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
     for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = hero.level + 1;
     const kit = late
-      ? [{ sword: 'dragonblade', mace: 'dragonmace', dagger: 'dragondagger', staff: 'dragonstaff' }[skill], { wizard: 'dragonrobe', thaum: 'dragonrobe', fighter: 'dragonplate' }[cls] ?? 'wyrmhide', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer', cls === 'wizard' || cls === 'martial' ? null : 'dragonshield']
-      : [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', cls === 'wizard' || cls === 'martial' ? null : 'steelshield'];
-    for (const base of kit.filter(Boolean)) {
+      ? [{ sword: 'dragonblade', mace: 'dragonmace', dagger: 'dragondagger', staff: 'dragonstaff' }[skill], { wizard: 'dragonrobe', summoner: 'dragonrobe', thaum: 'dragonrobe', fighter: 'dragonplate' }[cls] ?? 'wyrmhide', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer', ['wizard', 'summoner', 'martial'].includes(cls) ? null : 'dragonshield']
+      : [{ sword: 'broadsword', mace: 'flail', dagger: 'misericorde', staff: 'ebonystaff' }[skill], { wizard: 'archrobe', summoner: 'archrobe', thaum: 'archrobe', fighter: 'plate' }[cls] ?? 'lizard', 'winghelm', 'steelgloves', 'crocboots', ['wizard', 'summoner', 'martial'].includes(cls) ? null : 'steelshield'];
+    // From 32 on it is the gear of Rift Glacier.
+    for (const base of kit.filter(Boolean).map((b) => (hero.level < 32 ? b : b === 'wyrmhide' ? 'cloudscale' : b.replace('dragon', 'cloud')))) {
       addToBag(hero, { ...make(base), plus: late ? 3 : 2 });
       equip(hero, hero.bag.at(-1));
     }
     hero.gold = late ? 30000 : 6000;
     // Rings, and what the drakes of Axe Glacier leave behind.
-    if (late) { for (const base of [hero.cls === 'wizard' ? 'intring' : 'wisring', 'strring', 'dexring', 'deathring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); } hero.drakes = 5; }
+    if (late) { for (const base of [['wizard', 'summoner'].includes(hero.cls) ? 'intring' : 'wisring', 'strring', 'dexring', 'deathring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); } hero.drakes = 5; }
     if (cls === 'fighter') knight(game);
     refresh(hero);
     hero.hp = hero.maxHp;
