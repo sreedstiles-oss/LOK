@@ -409,6 +409,10 @@ const EFFECTS = {
     sound(game, a.look);
     game.shots.push({ from: position(game.me), at: { ...position(game.me) }, target: m, look: a.look, ball: a.ball, speed: a.look === 'lightning' ? 40 : a.ball ? 10 : 13,
       land() {
+        if (a.rains) {
+          rain(game, { cells: around(game, m.to, a.radius), ...a.rains, damage, look: a.look, slows: a.look === 'ice' });
+          return;
+        }
         const hit = a.radius ? near(game, m.to, a.radius) : [m];
         if (a.radius) {
           game.events.push({ type: 'burst', ...position(m), radius: a.radius + 0.5, look: a.look });

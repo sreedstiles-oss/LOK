@@ -31,6 +31,7 @@ export function watch(game) {
 
   const dealer = () => {
     const s = callers();
+    if (from(s, 'rains') && hero.cls === 'wizard') return names.icestorm;
     if (from(s, 'smoulders')) return names.unite;
     if (from(s, 'trap')) return names.trap;
     if (shot) return shot;

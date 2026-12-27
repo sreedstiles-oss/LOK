@@ -583,6 +583,22 @@ test('rain hurts and slows the foes on its cells, over and over, and stops', () 
   assert.equal(game.rains.length, 0);
 });
 
+test('ice storm is hail that stays where the target stood, and slows', () => {
+  const storm = CLASSES.wizard.abilities.find((a) => a.id === 'icestorm');
+  const { game, hero } = setup(['..........', '..........'], [0, 0], 'wizard');
+  hero.skills.magic.level = 7;
+  hero.mp = hero.maxMp = 99;
+  const [m, beside, away] = [4, 6, 9].map((x) => Object.assign(spawn(game, 'troll', { x, y: 0 }), { hp: 1e5, maxHp: 1e5, stun: 99 }));
+  assert.equal(useAbility(game, storm, m), null);
+  run(game, 0.6);
+  assert.equal(game.rains.length, 1);
+  assert.ok(m.hp < 1e5 && m.hp === beside.hp && m.slowed > 0 && away.hp === 1e5);
+  const first = 1e5 - m.hp;
+  run(game, 6);
+  assert.equal(1e5 - m.hp, first * 5);
+  assert.equal(game.rains.length, 0);
+});
+
 test('magic missile takes 10 seconds, and none at all after a kill', () => {
   const missile = CLASSES.wizard.abilities.find((a) => a.id === 'missile');
   for (const hp of [1, 1e6]) {
