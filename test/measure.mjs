@@ -34,6 +34,7 @@ export function watch(game) {
     if (from(s, 'rains') && hero.cls === 'wizard') return names.icestorm;
     if (from(s, 'smoulders')) return names.unite;
     if (from(s, 'trap')) return names.trap;
+    if (from(s, 'rains') && hero.cls === 'martial') return names.stormfist;
     if (shot) return shot;
     if (from(s, 'useAbility')) return names[ability];
     if (s.includes('allies.js') && from(s, 'allyTurn')) return names.cairn;

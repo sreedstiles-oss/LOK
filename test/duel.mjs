@@ -14,7 +14,7 @@ import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { AREA, herd, idle, lurker, rngFrom, worthBracing } from './bot.mjs';
+import { AREA, herd, idle, leaps, lurker, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
 
@@ -140,7 +140,9 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
       const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
       if (isVisible(game, m)) {
+        leaps(game, m);
         for (const a of known(hero).slice().reverse()) {
+          if (a.kind === 'leap' || (a.kind === 'spin' && distance(m.to, game.me.to) > 1)) continue;
           if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
           if (a.id === 'brace' && !worthBracing(game)) continue;
           if (a.kind === 'nova' && !inNova(game, a).length) continue;

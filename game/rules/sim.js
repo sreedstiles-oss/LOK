@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, monsterStrike, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -178,11 +178,13 @@ export function walkTo(game, goal) {
 const route = (game, goal) => findPath(game.world, game.me.to, goal,
   (x, y) => (game.occupied(x, y) && !(x === goal.x && y === goal.y) ? 8 : 0));
 
+// One press is worth one leap, for a hero who has a jumpkick and has it switched on.
 export function attack(game, m) {
   game.target = m;
-  game.order = { type: 'attack' };
+  game.order = { type: 'attack', leap: !!leapOf(game.hero) };
   game.path = [];
 }
+export const leapOf = (hero) => (hero.leapOff ? null : known(hero).find((a) => a.kind === 'leap'));
 export function talkTo(game, folk) {
   game.order = { type: 'talk', folk };
   game.path = route(game, folk.npc ? b2(folk.npc.front) : folk.to);
@@ -218,6 +220,14 @@ export function nextTarget(game) {
 const STUNNED = 'You’re stunned.';
 export function use(game, ability) {
   if (game.over) return;
+  if (ability.kind === 'leap' && known(game.hero).includes(ability)) {
+    // A switch, not a move: `attack` and `heroFights` see to the leap itself.
+    const { hero } = game;
+    hero.leapOff = !hero.leapOff;
+    if (hero.leapOff && game.order) game.order.leap = false;
+    tell(game, `${ability.name} is ${hero.leapOff ? 'off' : 'on'}.`, 'dim');
+    return;
+  }
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   const targeted = NEEDS_TARGET.has(ability.kind);
   if (targeted && !(alive(game.target) && isVisible(game, game.target))) game.target = foes(game)[0] ?? null;
@@ -226,7 +236,7 @@ export function use(game, ability) {
     // Close in first; it goes off as soon as the target is in reach.
     if (!(game.order?.type === 'attack' && game.order.then === ability)) {
       attack(game, game.target);
-      game.order.then = ability;
+      Object.assign(game.order, { then: ability, leap: false });
     }
   } else if (problem) {
     tell(game, problem, 'dim');
@@ -626,7 +636,7 @@ function follow(game) {
     if (!alive(m)) { game.order = null; return null; }
     // With creatures to do it, a summoner only comes near enough to see to them.
     const reachOf = order.then?.range ?? (game.allies.length ? Math.max(STAY_BACK, game.hero.weapon.range) : game.hero.weapon.range);
-    if (inReach(game, m, reachOf)) return null;
+    if (inReach(game, m, reachOf) || (order.leap && leapNow(game, m))) return null;
     const [step] = route(game, m.to);
     return step && !game.occupied(step.x, step.y) ? step : null;
   }
@@ -762,6 +772,13 @@ export function look(game) {
   for (const k of game.visible) game.explored[k] = 1;
 }
 
+// The hero's jumpkick, if it could go off at `m` this moment.
+function leapNow(game, m) {
+  const { hero, me } = game, a = leapOf(hero);
+  return a && !(hero.cooldowns[a.id] > 0) && hero[purse(hero)] >= a.cost && !hero.status.net && distance(me.to, m.to) >= 2
+    && isVisible(game, m) && inReach(game, m, leapReach(hero, a)) && landing(game, m) ? a : null;
+}
+
 function heroFights(game) {
   const { hero, order } = game;
   if (game.me.stun > 0) return;
@@ -769,11 +786,16 @@ function heroFights(game) {
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
   if (order?.then && alive(m)) {
     const { then } = order;
-    if (inReach(game, m, then.kind === 'strike' ? hero.weapon.range : then.range)) {
+    if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range)) {
       delete order.then;
       use(game, then);
       return;
     }
+  }
+  if (order?.leap && m && isVisible(game, m)) {
+    const jump = leapNow(game, m);
+    if (jump || distance(m.to, game.me.to) < 2) order.leap = false; // or walked up to them first
+    if (jump) { useAbility(game, jump, m); return; }
   }
   if (game.swing > 0) return;
   // Anyone who attacks up close gets an answer, unless the hero is hiding.

@@ -5,7 +5,7 @@
 
 import { existsSync, readFileSync } from 'node:fs';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
-import { climb, createGame, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
+import { climb, createGame, leapOf, currentQuest, free, travel, finishQuest, foes, attack, questReady, quaff, rise, takeQuest, update, use, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
 import { alive, inNova, known, purse } from '../game/rules/combat.js';
 import { balks, countOf } from '../game/rules/allies.js';
@@ -72,6 +72,12 @@ export function herd(game) {
   if (share > (hunters.length ? 0.4 : 0.8)) for (const id of open.sort((a, b) => countOf(game, a) - countOf(game, b))) if (can(id)) { use(game, can(id)); return; }
 }
 export const idle = (game, a) => ['call', 'unite', 'rally', 'trade'].includes(a.kind); // `herd` sees to these
+
+// Presses the foe again when a jumpkick is ready and they are not close by.
+export function leaps(game, m) {
+  const jump = leapOf(game.hero);
+  if (jump && !(game.hero.cooldowns[jump.id] > 0) && distance(m.to, game.me.to) > 1 && !game.order?.then && !game.order?.leap) attack(game, m);
+}
 
 class OutOfTime extends Error {}
 
@@ -180,7 +186,9 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
       // A king's spectres go first: they keep him from harm.
       const shade = m.guarded && near.concat(foes(game)).filter((n) => n.master === m && alive(n) && isVisible(game, n)).sort((a, b) => distance(a.to, game.me.to) - distance(b.to, game.me.to))[0];
       if (shade) { m = shade; game.order = null; }
+      leaps(game, m);
       for (const a of known(hero).slice().reverse()) {
+        if (a.kind === 'leap' || (a.kind === 'spin' && distance(m.to, game.me.to) > 1)) continue;
         if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
         if (a.id === 'brace' && !worthBracing(game)) continue;
