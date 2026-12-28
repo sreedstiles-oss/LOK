@@ -193,8 +193,9 @@ A boss leaves one find each time, new here, where the original's left several
 things. Six times in ten it is from the boss's own list in `monsters.js`, or else
 anything of its level. It is always something the hero's profession can use, and never
 the same type twice running. Gold, and what a trade still needs, come on top.
-Tempering potions are new too: bosses have one half of the time, and one in fifty
-other creatures does, unless it is more than eight levels below the hero. One potion makes a
+Tempering potions are new too: bosses have one seven times in ten, and about one in
+three hundred other creatures does, unless it is more than eight levels below the
+hero or the hero has five unused. One potion makes a
 weapon or a piece of armour +1 better, or raises one power of a ring or an amulet.
 A thing takes five. The numbers are in `game/rules/loot.js`.
 
