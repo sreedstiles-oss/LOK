@@ -335,7 +335,7 @@ export default {
       ],
     },
     ukyasnaki: {
-      name: 'The Yasnaki complex', dark: true, plan: complex, slot: [78, 56],
+      name: 'The Yasnaki complex', dark: true, plan: complex, slot: [78, 56], redrawn: true,
       spawns: [
         { box: [14, 2, 46, 34], packs: 18, kinds: [['darkknight', 4, 1, 2], ['deepwizard', 2, 1, 2], ['deepassassin', 2, 1, 1]] },
         { box: [3, 2, 11, 10], packs: 1, kinds: [['darkknight', 1, 1, 1]] },

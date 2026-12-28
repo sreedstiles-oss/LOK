@@ -14,7 +14,7 @@ import { stock, trade } from '../game/rules/town.js';
 import { LANDS, moved } from '../game/rules/lands/index.js';
 import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
-import { fromSave, toSave } from '../game/save.js';
+import { fromSave, relocate, settle, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
 const real = { skip: hasArea() ? false : 'needs game/area, see README' };
@@ -521,14 +521,14 @@ test('a save from when the lands were larger finds everything where it is now', 
 
 test('from any spot of the old, larger lands a hero wakes on open ground of the same level, with a way home', real, () => {
   const fresh = JSON.parse(JSON.stringify(toSave(setup())));
-  delete fresh.layout;
-  const area = load(), world = createWorld(area), near = reach(world);
+  Object.assign(fresh, { layout: undefined, explored: '' });
+  const world = createWorld(load()), near = reach(world);
   for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
     const [w, h] = level.slot ?? [level.plan.width, level.plan.height];
-    for (let y = 1; y < h; y += 16) for (let x = 1; x < w; x += 15) {
-      const { me } = fromSave(area, { ...fresh, pos: { x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y } });
-      assert.equal(levelAt(me.to.x, me.to.y), id);
-      assert.ok(near.has(world.key(me.to.x, me.to.y)), `${id} ${x},${y}`);
+    for (let y = 1; y < h; y += 6) for (let x = 1; x < w; x += 7) {
+      const to = settle(world, relocate({ ...fresh, pos: { x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y } }, world).pos, near);
+      assert.equal(levelAt(to.x, to.y), id);
+      assert.ok(near.has(world.key(to.x, to.y)), `${id} ${x},${y}`);
     }
   }
 });

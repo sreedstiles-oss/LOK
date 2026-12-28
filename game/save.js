@@ -99,7 +99,7 @@ function questsFrom(at, land) {
   return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
 }
 
-function relocate(save, { width, height }) {
+export function relocate(save, { width, height }) {
   if (save.layout === LAYOUT) return save;
   const go = (at) => { if (!at) return at; const { x, y } = moved(at); return { ...at, x, y }; };
   const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
@@ -122,7 +122,7 @@ function relocate(save, { width, height }) {
 // A place can be built over between two visits. Whoever, or whatever, was there
 // is on the nearest open ground of the same level. `near` holds the cells that
 // count, when not every open one does: nobody should wake up behind a counter.
-function settle(world, { x, y }, near) {
+export function settle(world, { x, y }, near) {
   if (world.open(x, y) && (!near || near.has(world.key(x, y)))) return { x, y };
   const { x0, y0, x1, y1 } = LEVELS[levelAt(x, y)];
   let best = null;

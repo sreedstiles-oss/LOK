@@ -55,7 +55,7 @@ for (const land of LANDS) {
     const [width, height] = level.slot ?? [level.plan.width, level.plan.height];
     if (left + width > WIDTH) { top += tall; left = tall = 0; }
     places[id] = { x: left, y: FIRST_ROW + top };
-    drawn[id] = { x0: left, y0: FIRST_ROW + top, x1: left + width - 1, y1: FIRST_ROW + top + height - 1, cuts: { x: [], y: [], ...CUTS[id] }, redrawn: !!level.slot };
+    drawn[id] = { x0: left, y0: FIRST_ROW + top, x1: left + width - 1, y1: FIRST_ROW + top + height - 1, cuts: { x: [], y: [], ...CUTS[id] }, redrawn: level.redrawn };
     left += width;
     tall = Math.max(tall, height);
   }
@@ -90,7 +90,9 @@ for (const land of LANDS) {
       const { flat, extra } = cells[y][x];
       (rows[o.y - FIRST_ROW + y] ??= [])[o.x + x] = flat ? extra : names;
     }));
-    parts.levels[id] = { ...about, land: land.id, x0: o.x, y0: o.y, x1: o.x + cells[0].length - 1, y1: o.y + cells.length - 1 };
+    parts.levels[id] = { ...about, land: land.id, x0: o.x, y0: o.y, x1: o.x + cells[0].length - 1, y1: o.y + cells.length - 1,
+      // With the room it once took: a save from then can still hold a place there.
+      room: [drawn[id].x1, drawn[id].y1] };
     parts.npcs.push(...npcs.map((n) => ({ ...n, at: at(id, n.at), front: at(id, n.front) })));
     parts.spawns.push(...spawns.map((s) => ({ ...s, packs: Math.ceil(s.packs * share ** CROWDING), box: boxOf(id, s.box ?? [1, 1, plan.width - 2, plan.height - 2]) })));
     parts.bosses.push(...bosses.map((b) => ({ guards: null, ...b, at: at(id, b.at) })));
