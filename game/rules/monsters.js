@@ -210,6 +210,8 @@ export const MONSTERS = {
   housearcher: M(10, 'skeleton of the house', 30, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   housewraith: M(11, 'house wraith', 30, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
   housevampire: M(56, 'house vampire', 31, { hp: 1.25, dmg: 1.15, speed: 3.8, interval: 1.4, drains: true, ...undead }),
+  // Reed asked for them: fast, weak, and never alone. They fly faster than the hero walks, and pay a third of the usual experience.
+  housebat: M(1060, 'blood bat', 29, { hp: 0.3, dmg: 0.35, speed: 5.6, interval: 1.2, xp: 65e7, opens: true, like: 'bat', tint: ['#5a2a2a', '#ff6a5a'] }),
   rifttroll: M(21, 'rift troll', 30, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
   riftogre: M(71, 'rift ogre', 30, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true, like: 'ogre' }),
   riftwolf: M(5, 'rift wolf', 30, { hp: 0.75, dmg: 0.8, speed: 4.4, like: 'wolf' }),
@@ -487,7 +489,7 @@ export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === q
 // The small fry roam in bands that share a cell, and so do all archers. Trolls
 // and wyverns keep near each other, as the original's did. Everyone else, such
 // as ghouls and spectres, goes alone. Reed's, from memory of the original.
-const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider']);
+const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider', 'bat']);
 const PACKS = new Set(['troll', 'wyvern']);
 export function roams(id) {
   const { like = id, archer } = MONSTERS[id];

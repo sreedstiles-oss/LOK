@@ -143,12 +143,15 @@ const clouds = plan(80, 58, 88, 'air');
 }
 
 // Who lives in the house: somebody in every closet, and in four rooms of five.
-// The first hall and the one with the stair are left alone.
+// Bats have the empty rooms, and some of the others too. The first hall and the
+// one with the stair are left alone.
+const bats = (box, packs = 1, least = 2) => ({ box, packs, kinds: [['housebat', 1, least, 3]] });
 const tenants = house.rooms.flatMap(([x0, y0, x1, y1], n) => {
   const way = house.rooms.length - house.closets, box = [x0 + 1, y0 + 1, x1 - 1, y1 - 1];
   if (n >= way) return [{ box, packs: 1, kinds: [['shadow', 1, 1, 1], ['houseghoul', 1, 2, 2]] }];
-  if (!n || n === way - 1 || n % 5 === 2) return [];
-  return [{ box, packs: 1, kinds: [['shade', 3, 1, 1], ['shadow', 1.5, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] }];
+  if (!n || n === way - 1) return [];
+  if (n % 5 === 2) return [bats(box, 1, 3)];
+  return [{ box, packs: 1, kinds: [['shade', 3, 1, 1], ['shadow', 1.5, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] }, ...(n % 5 === 0 || n % 5 === 3 ? [bats(box)] : [])];
 });
 
 export default {
@@ -225,6 +228,7 @@ export default {
         { box: [29, 33, 38, 36], packs: 5, kinds: [['houseghoul', 1, 1, 2], ['housewraith', 2, 1, 2], ['housevampire', 2, 1, 1]] },
         { box: [39, 33, 49, 36], packs: 5, kinds: [['housewraith', 1, 1, 2], ['housevampire', 2, 1, 1]] },
         { box: [46, 21, 49, 32], packs: 5, kinds: [['houseghoul', 1, 1, 2], ['housevampire', 2, 1, 2]] },
+        bats([9, 33, 24, 36], 2, 3), bats([25, 33, 40, 36], 2, 3), bats([41, 33, 49, 36], 1, 3), bats([46, 21, 49, 32], 1, 3),
       ],
       bosses: [{ kind: 'pazuzu', at: [29, 14] }],
     },

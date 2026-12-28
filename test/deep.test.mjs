@@ -175,6 +175,17 @@ test('a hero who was in the old house, or its shrine, wakes at the front door wi
   assert.deepEqual(fromSave(load(), JSON.parse(JSON.stringify(toSave(back)))).me.to, me.to);
 });
 
+test('fast bats fly in bands through the maze and along the hall, and one that hunts gets through doors', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(3)) }), { random: rngFrom(3) }), bats = game.monsters.filter((m) => m.kind === 'housebat');
+  for (const [id, least] of [['riftmansion', 30], ['riftcellar', 9]]) {
+    const here = bats.filter((m) => levelAt(m.to.x, m.to.y) === id);
+    assert.ok(here.length >= least, `${id}: ${here.length}`);
+    assert.ok(here.every((m) => here.filter((o) => o.band === m.band).length >= 2));
+  }
+  const { housebat, vampirebat } = MONSTERS;
+  assert.ok(housebat.opens && housebat.speed > 5 && housebat.speed > vampirebat.speed);
+});
+
 test('the rift has its own gear: no kobold steel there, and what its lords leave is Riftborn', real, () => {
   const lords = ['pazuzu', 'riftdragon', 'titan', 'riftdrake', 'apparition', 'lucy'];
   const wrong = { rift: /^kobold|^wyvernmail/, underkingdom: /^cloud/ };
