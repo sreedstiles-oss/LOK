@@ -8,12 +8,13 @@ import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRin
 import { MONSTERS, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, HAIL, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
+import { dodger } from './duel.mjs';
 
 const TILES = {
   1: { name: 'Floor', order: 0 },
@@ -540,6 +541,80 @@ test('an ice storm slows whoever stands in it, and other storms don’t', () => 
     run(game, 1.6);
     assert.equal(!!hero.status.slow, slows, kind);
   }
+});
+
+const field = Array(21).fill('.'.repeat(31));
+const WIGHTS = Object.keys(MONSTERS).filter((k) => /wight/.test(MONSTERS[k].name));
+const under = (game) => game.zones.some((z) => z.burning && z.cells.some((c) => c.x === game.me.to.x && c.y === game.me.to.y));
+
+test('every wight calls down huge storms of hail, which hurt every second and slow', () => {
+  assert.equal(WIGHTS.length, 5);
+  for (const kind of WIGHTS) {
+    const { game, hero } = setup(field, [15, 10]);
+    hero.hp = hero.maxHp = 1e6;
+    const m = spawn(game, kind, { x: 20, y: 10 }, { state: 'hunt', special: 0, swing: 99 });
+    run(game, 0.05);
+    assert.equal(game.zones.length, 1 + HAIL.others, kind);
+    assert.ok(game.zones[0].cells.length >= 37, 'seven squares across');
+    run(game, HAIL.delay - 0.1);
+    assert.equal(hero.hp, 1e6, 'marked first');
+    m.swing = 99;
+    let hits = 0, before = hero.hp;
+    for (let i = 0; i < HAIL.time * 60; i++) { run(game, 1 / 60); if (hero.hp < before) hits++; before = hero.hp; }
+    assert.equal(hits, HAIL.time / HAIL.beat, kind);
+    assert.ok(hero.status.slow);
+    run(game, HAIL.lingers + 0.2);
+    assert.ok(!hero.status.slow);
+  }
+});
+
+test('whoever reacts in time walks out of the hail, two storms hurt no more than one, and it outlasts the wight', () => {
+  const { game, hero } = setup(field, [15, 10]);
+  hero.hp = hero.maxHp = 1e6;
+  const m = spawn(game, 'wight', { x: 20, y: 10 }, { state: 'hunt', special: 0, swing: 99 });
+  run(game, 0.3);
+  const [big] = game.zones;
+  game.zones = [big];
+  run(game, HAIL.delay - 0.3, { dy: -1 });
+  assert.ok(!under(game));
+  assert.equal(hero.hp, 1e6);
+
+  place(game.me, { x: 15, y: 10 });
+  game.zones.push({ ...big, cells: [...big.cells] });
+  run(game, 0.9);
+  assert.ok(under(game));
+  assert.ok(Math.abs(1e6 - hero.hp - Math.round(big.damage)) <= 1);
+  m.hp = 0;
+  run(game, 0.05);
+  assert.ok(game.zones.length);
+  run(game, HAIL.time);
+  assert.equal(game.zones.length, 0);
+});
+
+test('six wights take turns, and always leave a way out of the hail', () => {
+  const { game, hero } = setup(Array(81).fill('.'.repeat(121)), [60, 62]);
+  for (let i = 0; i < 6; i++) spawn(game, 'cryptguard', { x: 62 + (i % 3), y: 61 + Math.floor(i / 3) }, { state: 'hunt', special: 0, swing: 1e9 });
+  const away = dodger(game), casts = [];
+  for (let i = 0; i < 60 * 20; i++) {
+    hero.hp = hero.maxHp = 1e6;
+    update(game, 1 / 20, away() ?? { dx: 0, dy: 0 });
+    if (game.hailed !== casts.at(-1)) casts.push(game.hailed);
+    assert.ok(!hero.status.slow, `in the hail at ${game.time}`);
+  }
+  assert.ok(casts.length >= 12, `${casts.length} storms`);
+  casts.forEach((t, i) => assert.ok(!i || t - casts[i - 1] >= HAIL.gap - 1e-6));
+});
+
+test('no hail falls where there is no way out of it, or through a wall', () => {
+  const cell = setup(['#######', '#.....#', '#######'], [1, 1]);
+  spawn(cell.game, 'wight', { x: 5, y: 1 }, { state: 'hunt', special: 0, swing: 99 });
+  run(cell.game, 2);
+  assert.equal(cell.game.zones.length, 0);
+
+  const { game } = setup(field.map((r, y) => (y === 9 ? '#'.repeat(31) : r)), [15, 10]);
+  spawn(game, 'wight', { x: 20, y: 10 }, { state: 'hunt', special: 0, swing: 99 });
+  run(game, 0.05);
+  assert.ok(game.zones.length && game.zones.every((z) => z.cells.every((c) => c.y > 9)));
 });
 
 test('a spider’s net holds for a second, but the hero can still fight, shake it off, or cure it', () => {
