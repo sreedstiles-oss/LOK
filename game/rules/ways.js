@@ -1,0 +1,488 @@
+// What sets one boss apart from the next. A move is over in a moment, but these
+// change how the whole fight is played: a hide that only opens at the right
+// moment, a jar that has to be broken, an order that has to be obeyed.
+// Reed found the bosses "super repetitive" when they only shared out the same
+// moves, so each of these belongs to one boss alone (test/ways.test.mjs holds it).
+//
+// The ideas and the numbers are new, not the original's. ESTIMATE, tuned with bots.
+
+import { hurtHero, kindOf, shove, stunHero } from './combat.js';
+import { base, called } from './monsters.js';
+import { isMoving, place, position } from './movement.js';
+import { isSafe } from './places.js';
+import { DIRS, distance } from './world.js';
+
+const tell = (game, text, tone = 'bad') => game.events.push({ type: 'log', text, tone });
+const sound = (game, name) => game.events.push({ type: 'sound', name });
+const burst = (game, at, radius, look) => game.events.push({ type: 'burst', x: at.x, y: at.y, radius, look });
+const float = (game, at, text, tone) => game.events.push({ type: 'float', x: at.x, y: at.y, text, tone });
+const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
+const might = (m, power) => base(kindOf(m).level).dmg * kindOf(m).dmg * power;
+const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const alive = (m) => m && m.hp > 0;
+export const round = ({ x, y }, r) => {
+  const out = [];
+  for (let cy = y - r; cy <= y + r; cy++) for (let cx = x - r; cx <= x + r; cx++) out.push({ x: cx, y: cy });
+  return out;
+};
+
+// `hide` is what is left of a blow, and `weak` what a blow does while the boss is
+// open. `tired` is said when one of its moves leaves it open (see `tire`).
+export const WAYS = {
+  // Comes up biting, and then its jaws are stuck in the ground.
+  patience: { hide: 0.55, weak: 1.6, tip: 'Its hide turns your blows. Wait until its jaws are stuck in the ground.', tired: 'Old Patience bites the ground, and its jaws stick. Now!' },
+  // Skin of stone. It cracks when he runs into one of his own boulders.
+  titan: { hide: 0.55, weak: 1.6, tip: 'The Titan’s skin is stone. Stand so that a boulder is between you when he charges.', tired: 'The Titan runs into his own boulder, and his skin cracks. Now!' },
+  // All door in front. The keyhole is at the back, and it turns slowly.
+  doorkeeper: { faces: 1, hide: 0.45, weak: 1.35, tip: 'The Doorkeeper is all door in front. The keyhole is in its back, and it turns slowly.' },
+  // Four jars, each with a part of him in it. While one stands he has the use of it.
+  odrun: { jars: ['jarhands', 'jarlungs', 'jareyes', 'jarheart'], each: 0.16, tip: 'Four jars hold what Odrun took out of himself. Break one, and he can’t use it any more.' },
+  // Its arms keep the blows off.
+  kinglurker: { arms: 0.45, tip: 'Cut off the arms. While one stands, less than half of every blow reaches the king lurker.' },
+  kingwolf: { weak: 1.4, tired: 'King Wolf is out of breath. Now!' },
+  drillsergeant: { weak: 1.4 },
+  rover: { weak: 1.5 },
+  trollking: { weak: 1.4 },
+  lucy: { weak: 1.4 },
+  thessk: { weak: 1.4, tired: 'Thessk chokes on the sand it swallowed. Now!' },
+  hollowsun: { weak: 1.4 },
+  mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
+};
+
+// Leaves a boss open for a while: it does nothing, and every blow does more.
+export function tire(game, m, seconds, text = WAYS[m.kind]?.tired) {
+  m.open = Math.max(m.open ?? 0, seconds);
+  m.stun = Math.max(m.stun, seconds);
+  float(game, position(m), 'open!', 'big');
+  if (text) tell(game, text, 'good');
+}
+
+const things = (game, m, kind) => game.monsters.filter((s) => s.master === m && alive(s) && kindOf(s).still && (!kind || s.kind === kind));
+// How far round from where it looks the hero stands, 0 to pi.
+const aside = (m, to) => Math.abs(((Math.atan2(to.y - m.to.y, to.x - m.to.x) - (m.face ?? 0) + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+export const behind = (m, to) => aside(m, to) > 1.9;
+
+// What is left of a blow. Asked by hurt() in combat.js.
+export function toll(game, m, damage, tone) {
+  const way = WAYS[m.kind];
+  if (m.mirror > 0) {
+    if (tone !== 'poison' && !(game.time < m.glint)) {
+      m.glint = game.time + 0.6;
+      game.events.push({ type: 'streak', from: position(m), to: position(game.me), look: 'holy' });
+      hurtHero(game, might(m, 0.8), 'your own blow, out of the mirror', 'holy');
+    }
+    return 0;
+  }
+  if (!way) return damage;
+  if (m.plan?.took !== undefined) m.plan.took += damage;
+  return damage * shareOf(game, m, way);
+}
+function shareOf(game, m, way = WAYS[m.kind]) {
+  if (way.faces) return behind(m, game.me.to) || m.open > 0 ? way.weak : way.hide;
+  if (m.open > 0) return way.weak ?? 1;
+  if (way.jars) return 1 - way.each * (m.jars?.length ?? 0);
+  if (way.arms) return things(game, m, 'lurkerarm').length ? way.arms : 1;
+  return way.hide ?? 1;
+}
+
+function put(game, m, kind, at, extra = {}) {
+  const s = game.spawn(kind, at, { master: m, state: 'hunt', special: 0, ...extra });
+  burst(game, at, 0.8, kindOf(s).look ?? 'steel');
+  return s;
+}
+const clear = (game, m, kind) => { for (const s of things(game, m, kind)) { burst(game, s.to, 0.9, kindOf(s).look ?? 'steel'); s.hp = 0; } };
+const free = (game, m, c) => {
+  const t = game.world.at(c.x, c.y);
+  return game.world.open(c.x, c.y) && !t.door && !t.fire && !t.air && !t.lava && !isSafe(c.x, c.y) && !game.world.stairs.has(game.world.key(c.x, c.y))
+    && !game.occupied(c.x, c.y) && !(c.x === game.me.to.x && c.y === game.me.to.y);
+};
+const pick = (game, cells) => cells[Math.floor(game.rng() * cells.length)];
+// Free ground in sight of `at`, between `least` and `most` squares from it.
+const spots = (game, m, at, least, most) => round(at, most).filter((c) => distance(c, at) >= least && free(game, m, c) && game.world.sees(at.x, at.y, c.x, c.y));
+
+// Every moment of a boss's turn, whatever else it is doing.
+export function ways(game, m, dt) {
+  m.open = Math.max(0, (m.open ?? 0) - dt);
+  const way = WAYS[m.kind];
+  if (m.state !== 'hunt') {
+    if (m.wild) { m.wild = m.open = m.mirror = 0; m.jars = null; clear(game, m); game.perils = game.perils.filter((p) => p.of !== m); }
+    return;
+  }
+  if (!m.wild) {
+    m.wild = 1;
+    m.face = Math.atan2(game.me.to.y - m.to.y, game.me.to.x - m.to.x);
+    if (way?.tip) tell(game, way.tip);
+    if (way?.jars) setJars(game, m, way.jars);
+    if (way?.cold) {
+      const fires = [];
+      for (let n = 0; n < 2; n++) { const at = pick(game, spots(game, m, m.home, 3, 6).filter((c) => fires.every((o) => distance(o, c) >= 5))); if (at) fires.push(at); }
+      if (fires.length) game.perils.push({ type: 'cold', of: m, chill: 0, fires, next: 16 });
+    }
+  }
+  if (way?.jars) m.jars = things(game, m).map((s) => s.kind);
+  if (way?.faces && !m.plan && !(m.stun > 0)) {
+    const off = ((Math.atan2(game.me.to.y - m.to.y, game.me.to.x - m.to.x) - m.face + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    m.face += Math.max(-way.faces * dt, Math.min(way.faces * dt, off));
+  }
+  if (m.plan?.took >= m.plan?.breaks) {
+    m.plan = null;
+    m.special = 4;
+    tire(game, m, 3, `${Called(m)} loses the thread, and the wounds stay open. Now!`);
+  }
+  m.shut = way ? shareOf(game, m, way) < 1 : false;
+}
+function setJars(game, m, kinds) {
+  const used = things(game, m).map((s) => s.to);
+  for (const kind of kinds) {
+    const at = pick(game, spots(game, m, m.home, 3, 6).filter((c) => used.every((o) => distance(o, c) >= 4))) ?? pick(game, spots(game, m, m.home, 2, 6));
+    if (at) used.push(put(game, m, kind, at).to);
+  }
+}
+
+// What stands about in a fight and doesn't walk: it hatches, or strikes round itself.
+export function stand(game, m, dt) {
+  const { master } = m;
+  m.flash = Math.max(0, (m.flash ?? 0) - dt);
+  if (!alive(master)) { m.hp = 0; return; }
+  if (m.kind === 'eggsac') {
+    m.ripe = (m.ripe ?? 9) - dt;
+    if (m.ripe > 0) return;
+    m.hp = 0;
+    burst(game, m.to, 1, 'curse');
+    for (let n = 0; n < 2 && game.monsters.filter((s) => s.master === master && s.kind === 'spiderling' && alive(s)).length < 6; n++) {
+      const at = pick(game, spots(game, m, m.to, 1, 1));
+      if (at) game.spawn('spiderling', at, { master, state: 'hunt', swing: 1.2 });
+    }
+    tell(game, 'An egg sac bursts, and Shelob’s young pour out.');
+  } else if (m.kind === 'lurkerarm') {
+    m.special -= dt;
+    if (m.special > 0 || master.under) return;
+    m.special = 2.8;
+    const cells = round(m.to, 1).filter((c) => (c.x !== m.to.x || c.y !== m.to.y) && game.world.open(c.x, c.y));
+    game.zones.push({ cells, left: 1.05, total: 1.05, damage: might(master, 1), look: 'curse', by: called(kindOf(master)), of: m });
+  }
+}
+
+// ---- moves ----
+
+// Like those in bosses.js, with the same tools.
+export const OWN = {
+  // King Wolf: away again, out of reach.
+  leapaway(f) {
+    const { game, m, root } = f, { me } = game;
+    const to = pick(game, round(m.to, 5).filter((c) => distance(c, me.to) >= 4 && distance(c, me.to) <= 6 && f.mayStand(c) && game.world.sees(m.to.x, m.to.y, c.x, c.y)));
+    if (to) f.fly(to, 13, null, true);
+    root(0.6);
+  },
+  // The giant: a piece of the ledge breaks off, and stays gone for a while.
+  crumble(f, { times = 2, size = 14, delay = 1.6, power = 1.8, stays = 20 }) {
+    const { game, later, mark, root } = f, { me, world } = game;
+    for (let n = 0; n < times; n++) later(n * 0.9, () => {
+      const from = n ? pick(game, spots(game, f.m, me.to, 2, 4)) ?? me.to : me.to, cells = [{ ...from }], has = new Set([world.key(from.x, from.y)]);
+      while (cells.length < size) {
+        const edge = cells.flatMap((c) => DIRS.slice(0, 4).map(([dx, dy]) => ({ x: c.x + dx, y: c.y + dy }))).filter((c) => !has.has(world.key(c.x, c.y)) && world.open(c.x, c.y) && distance(c, from) <= 2);
+        const c = pick(game, edge);
+        if (!c) break;
+        has.add(world.key(c.x, c.y));
+        cells.push(c);
+      }
+      mark(cells, delay, power, 'steel', { stays, pit: true, stuns: 0, slows: false });
+    });
+    root(delay + (times - 1) * 0.9);
+  },
+  // Sparky: balls that spring off the walls.
+  marbles(f, { n = 5, times = 1, speed = 4.2, bounces = 5, life = 7 }) {
+    const { game: { me }, m, later, root } = f;
+    for (let i = 0; i < times; i++) later(0.7 + i * 1.1, () => {
+      const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x) + 0.25;
+      for (let k = 0; k < n; k++) f.ball(0, aim + (k / n) * Math.PI * 2, { speed, life, bounces });
+    });
+    root(0.9 + (times - 1) * 1.1);
+  },
+  // Yoric: a snowball that grows as it rolls, and takes the hero with it.
+  snowball(f, { times = 1, delay = 1.05, power = 1.6 }) {
+    const { game: { me, world }, m, later, mark, root } = f, beat = 1.25;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const far = gap(me.to, m.to) || 1, way = { x: (me.to.x - m.to.x) / far, y: (me.to.y - m.to.y) / far }, rows = new Map();
+      for (const c of round(m.to, 10)) {
+        const x = c.x - m.to.x, y = c.y - m.to.y, along = x * way.x + y * way.y, off = Math.abs(x * way.y - y * way.x);
+        if (along < 0.5 || along > 10 || off > 0.6 + along * 0.17 || !world.sees(m.to.x, m.to.y, c.x, c.y)) continue;
+        const row = Math.round(along);
+        rows.set(row, [...(rows.get(row) ?? []), c]);
+      }
+      for (const [row, cells] of rows) mark(cells, delay + row * 0.13, power, 'ice', { stuns: 0, slows: false, shoves: { ...m.to } });
+      later(delay, () => f.game.shots.push({ from: { ...m.to }, at: { ...m.to }, way, look: 'ice', speed: 1 / 0.13, damage: 0, of: m, snow: true }));
+    });
+    root(times * beat);
+  },
+  // Rover: something to fetch. Whoever gets there first has the better of it.
+  fetch(f, { time = 2.2 }) {
+    const { game, m, later, root } = f, { me } = game;
+    const at = pick(game, spots(game, m, me.to, 3, 5).filter((c) => f.mayStand(c, true) && distance(c, m.to) >= 3)) ?? pick(game, spots(game, m, me.to, 2, 5));
+    if (!at) return;
+    const bone = { type: 'bone', of: m, at, left: time, total: time };
+    game.perils.push(bone);
+    sound(game, 'roar');
+    later(time, () => {
+      if (bone.taken) return;
+      f.fly(f.landing(at) ?? { ...m.to }, 14, () => {
+        if (bone.taken) return;
+        bone.taken = true;
+        m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp * 0.05));
+        float(game, position(m), 'crunch', 'heal');
+        tell(game, 'Rover gets to the bone first, and looks better for it.');
+      });
+    });
+    root(time + 0.6);
+  },
+  // The Troll King: his wounds close, unless enough new ones are made meanwhile.
+  regrow(f, { time = 5, share = 0.16 }) {
+    const { game, m, later, root } = f;
+    Object.assign(m.plan, { took: 0, breaks: m.maxHp * 0.045 });
+    tell(game, 'The Troll King stands still, and his wounds begin to close. Hit him hard!');
+    for (let at = 0.5; at <= time; at += 0.5) later(at, () => {
+      const more = Math.min(m.maxHp - m.hp, Math.round((m.maxHp * share) / (time * 2)));
+      if (more > 0) { m.hp += more; float(game, position(m), `+${more}`, 'heal'); }
+      burst(game, position(m), 1.2, 'thorn');
+    });
+    later(time, () => { delete m.plan.took; delete m.plan.breaks; });
+    root(time);
+  },
+  // The drill sergeant: halt, or march. Whoever doesn't is made to regret it.
+  order(f, { times = 1, wait = 1.25, hold = 1.6 }) {
+    const { game, m, later, root } = f, { rng } = game;
+    for (let n = 0; n < times; n++) later(n * (wait + hold + 0.3), () => {
+      game.perils.push({ type: 'order', of: m, word: rng() < 0.5 ? 'HALT!' : 'MARCH!', wait, left: hold, still: 0, last: n === times - 1, wrong: n && m.plan?.wrong });
+      sound(game, 'roar');
+    });
+    root(times * (wait + hold + 0.3));
+  },
+  // Shelob: egg sacs, that hatch if they are left alone.
+  eggs(f, { n = 3 }) {
+    const { game, m, root } = f;
+    for (let i = 0; i < n && things(game, m, 'eggsac').length < 4; i++) { const at = pick(game, spots(game, m, game.me.to, 2, 5)); if (at) put(game, m, 'eggsac', at, { ripe: 9 + i * 1.5 }); }
+    tell(game, 'Shelob leaves egg sacs behind. Break them before they hatch.');
+    root(0.8);
+  },
+  // The king lurker: arms come up round the hero.
+  arms(f, { n = 2 }) {
+    const { game, m, root } = f;
+    for (let i = 0; i < n && things(game, m, 'lurkerarm').length < 4; i++) { const at = pick(game, spots(game, m, game.me.to, 2, 3)); if (at) put(game, m, 'lurkerarm', at, { special: 1 + i * 0.7 }); }
+    root(0.8);
+  },
+  // The ice dragon: blocks of ice fall, and then her breath takes everything
+  // that isn't in the shelter of one.
+  whiteout(f, { blocks = 3, delay = 2.7, power = 3 }) {
+    const { about, game, m, later, mark, root } = f, { me, world } = game;
+    const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x), used = [];
+    for (let i = 0; i < blocks; i++) {
+      const turn = aim + [0.7, -0.9, Math.PI][i % 3] + (game.rng() - 0.5) * 0.4;
+      const want = { x: Math.round(m.to.x + Math.cos(turn) * 2.6), y: Math.round(m.to.y + Math.sin(turn) * 2.6) };
+      const at = round(want, 1).filter((c) => distance(c, m.to) >= 2 && free(game, m, c) && world.sees(m.to.x, m.to.y, c.x, c.y) && used.every((o) => distance(o, c) >= 2)).sort((a, b) => gap(a, want) - gap(b, want))[0];
+      if (at) used.push(at);
+    }
+    for (const at of used) mark([at], 0.8, 1.2, 'ice', { stuns: 0, slows: false });
+    later(0.82, () => {
+      for (const at of used) if (free(game, m, at)) put(game, m, 'iceblock', at);
+      const blocked = things(game, m, 'iceblock').map((s) => s.to);
+      const shade = (c) => blocked.some((b) => {
+        const bx = b.x - m.to.x, by = b.y - m.to.y, far = Math.hypot(bx, by), cx = c.x - m.to.x, cy = c.y - m.to.y;
+        return (cx * bx + cy * by) / far > far + 0.4 && (cx * bx + cy * by) / far < far + 3.5 && Math.abs(cx * by - cy * bx) / far <= 0.95;
+      });
+      const seen = new Map([...round(m.to, 9).filter((c) => world.sees(m.to.x, m.to.y, c.x, c.y)), ...about(me.to, 5)].map((c) => [world.key(c.x, c.y), c]));
+      const cells = [...seen.values()];
+      let lee = shade;
+      if (!cells.some((c) => shade(c) && free(game, m, c) && distance(c, me.to) <= 5 && world.sees(me.to.x, me.to.y, c.x, c.y))) {
+        const at = pick(game, spots(game, m, me.to, 2, 3)) ?? me.to;
+        lee = (c) => shade(c) || distance(c, at) <= 1;
+        game.pools.push({ ...at, left: delay, of: m });
+      }
+      tell(game, 'The ice dragon draws in the cold. Get behind the ice!');
+      mark(cells.filter((c) => !lee(c)), delay, power, 'ice', { stuns: 0 });
+      later(delay + 0.05, () => clear(game, m, 'iceblock'));
+    });
+    root(0.9 + delay);
+  },
+  // The Titan: boulders, that lie where they fell.
+  boulders(f, { n = 3, delay = 1.3, power = 1.6 }) {
+    const { about, game, m, later, mark, root } = f;
+    for (let i = 0; i < n; i++) later(i * 0.25, () => {
+      const at = i ? pick(game, spots(game, m, game.me.to, 2, 4)) : { ...game.me.to };
+      if (!at) return;
+      mark(about(at, 1), delay, power, 'steel', { stuns: 0, slows: false });
+      later(delay + 0.02, () => { if (free(game, m, at) && things(game, m, 'boulder').length < 6) put(game, m, 'boulder', at); });
+    });
+    root(delay * 0.8);
+  },
+  // Odrun: a little of his health back, for as long as he has his heart.
+  transfuse({ game, m, later, root }, { time = 1.5, share = 0.05 }) {
+    const heart = things(game, m, 'jarheart')[0];
+    for (let at = 0; at < time; at += 0.5) later(at, () => { if (alive(heart)) game.events.push({ type: 'streak', from: position(heart), to: position(m), look: 'curse' }); });
+    later(time, () => {
+      if (!alive(heart)) return;
+      const more = Math.min(m.maxHp - m.hp, Math.round(m.maxHp * share));
+      m.hp += more;
+      if (more) float(game, position(m), `+${more}`, 'heal');
+      sound(game, 'heal');
+    });
+    root(time);
+  },
+  // Odrun: the jars he lost are filled again, once.
+  rejar(f) {
+    const { game, m, root } = f, standing = things(game, m).map((s) => s.kind);
+    setJars(game, m, WAYS.odrun.jars.filter((k) => !standing.includes(k)));
+    root(0.8);
+  },
+  // Lucy: a bolt that can't be outrun, only led into a spire.
+  bolt(f, { time = 3.8 }) {
+    const { game, m, root } = f, { me } = game;
+    for (let n = things(game, m, 'spire').length; n < 3; n++) { const at = pick(game, spots(game, m, n ? m.home : me.to, 3, n ? 6 : 4).filter((c) => things(game, m, 'spire').every((s) => distance(s.to, c) >= 3))); if (at) put(game, m, 'spire', at); }
+    if (!things(game, m, 'spire').some((s) => distance(s.to, me.to) <= 6)) { const at = pick(game, spots(game, m, me.to, 3, 4)); if (at) put(game, m, 'spire', at); }
+    game.perils.push({ type: 'bolt', of: m, left: time, total: time });
+    tell(game, 'Your hair stands on end. Lead the bolt into a spire!');
+    root(0.8);
+  },
+  // Thessk: the sand runs towards its mouth, and the hero with it.
+  sinkhole(f, { times = 7, beat = 0.85, tired = 3.5 }) {
+    const { about, game, m, later, mark, root } = f, { me } = game;
+    tell(game, 'The sand runs towards Thessk’s mouth. Keep walking away from it!');
+    for (let n = 0; n < times; n++) later(0.8 + n * beat, () => {
+      burst(game, position(m), 1 + (n % 3), 'steel');
+      if (!me.shoved && distance(me.to, m.to) > 1 && distance(me.to, m.to) < 9) shove(game, { x: 2 * me.to.x - m.to.x, y: 2 * me.to.y - m.to.y }, 1);
+      if (n % 2 === 0) mark(about(m.to, 2), 1.3, 1.5, 'steel', { stuns: 0, slows: false });
+    });
+    const end = 0.8 + times * beat + 0.4;
+    later(end, () => tire(game, m, tired));
+    root(end);
+  },
+  // Ismerai: whatever strikes the mirror strikes back.
+  mirror(f, { delay = 0.9, time = 2.6 }) {
+    const { game, m, later, root } = f;
+    tell(game, 'Ismerai turns to glass. Don’t strike her!');
+    m.glass = delay;
+    later(delay, () => { m.mirror = 1; });
+    later(delay + time, () => { m.mirror = 0; burst(game, position(m), 1.2, 'holy'); });
+    root(delay + time);
+  },
+  // The Hollow Sun: dark, with one patch of light that wanders. Or light, that comes after the hero.
+  dusk({ game, m, root }, { time = 8 }) {
+    const { me } = game, at = pick(game, spots(game, m, me.to, 2, 3)) ?? me.to;
+    game.perils.push({ type: 'dusk', of: m, at: { ...at }, r: 1.9, left: time, wait: 1.7, tick: 0 });
+    tell(game, 'The Hollow Sun goes out. Stay in the light that is left!');
+    root(1);
+  },
+  noon({ game, m, root }, { time = 7, speed = 2.6 }) {
+    const { me } = game, at = pick(game, spots(game, m, me.to, 4, 6)) ?? m.to;
+    game.perils.push({ type: 'noon', of: m, at: { ...at }, r: 1.6, left: time, wait: 1, tick: 0, speed });
+    tell(game, 'The Hollow Sun opens its eye, and noon comes after you. Keep out of the light!');
+    root(1);
+  },
+};
+
+// ---- what hangs over the hero in the meantime ----
+
+const PERILS = {
+  dusk(game, p, dt, at) {
+    if (p.wait <= 0) {
+      if (!p.goal || gap(p.at, p.goal) < 0.2) p.goal = pick(game, round({ x: Math.round(p.at.x), y: Math.round(p.at.y) }, 4).filter((c) => distance(c, p.at) >= 2 && distance(c, p.of.to) >= 1 && distance(c, p.of.to) <= 2 && game.world.open(c.x, c.y) && game.world.sees(Math.round(p.at.x), Math.round(p.at.y), c.x, c.y)));
+      if (p.goal) drift(p, p.goal, 1.3 * dt);
+    }
+    return scorch(game, p, dt, gap(at, p.at) > p.r + 0.3, 'dark');
+  },
+  noon(game, p, dt, at) {
+    if (p.wait <= 0) drift(p, at, p.speed * dt);
+    if (scorch(game, p, dt, gap(at, p.at) < p.r, 'fire')) return true;
+    if (!p.burnt) tire(game, p.of, 3, 'Noon goes by and hasn’t caught you. The Hollow Sun blinks. Now!');
+    return false;
+  },
+  bolt(game, p, dt, at) {
+    p.left -= dt;
+    if (p.left > 0) return true;
+    const { of: m } = p, spire = things(game, m, 'spire').find((s) => distance(s.to, game.me.to) <= 1);
+    sound(game, 'lightning');
+    burst(game, at, 1.6, 'lightning');
+    if (spire) {
+      spire.hp = 0;
+      game.events.push({ type: 'streak', from: position(spire), to: position(m), look: 'lightning' });
+      burst(game, position(m), 1.6, 'lightning');
+      tire(game, m, 3, 'The spire takes the bolt, and gives it back to Lucy. Now!');
+    } else if (hurtHero(game, might(m, 2.4), called(kindOf(m)), 'lightning') !== false && !game.over) stunHero(game, 1);
+    return false;
+  },
+  order(game, p, dt) {
+    const { me, hero } = game, { of: m } = p;
+    if ((p.wait -= dt) > 0) return true;
+    p.left -= dt;
+    const held = me.stun > 0 || me.shoved || hero.status.net;
+    p.still = isMoving(me) || held ? 0 : p.still + dt;
+    if (!held && (p.word === 'HALT!' ? isMoving(me) : p.still > 0.5)) {
+      if (m.plan) m.plan.wrong = true;
+      burst(game, position(me), 1, 'steel');
+      sound(game, 'thud');
+      tell(game, p.word === 'HALT!' ? '“I said HALT!”' : '“I said MARCH!”');
+      hurtHero(game, might(m, 1.7), called(kindOf(m)), 'steel');
+      return false;
+    }
+    if (p.left > 0) return true;
+    float(game, position(me), 'yes, sir', 'heal');
+    if (p.last && !p.wrong && !m.plan?.wrong) tire(game, m, 2.5, 'The drill sergeant finds nothing to shout about. Now!');
+    return false;
+  },
+  bone(game, p, dt) {
+    if (p.taken) return false;
+    if (game.me.to.x === p.at.x && game.me.to.y === p.at.y) {
+      p.taken = true;
+      const { of: m } = p;
+      if (m.plan) m.plan = null;
+      if (m.flight) { m.flight = 0; place(m, m.to); }
+      m.special = 4;
+      tire(game, m, 3.5, 'You have the bone. Rover sits down and looks at it. Now!');
+      return false;
+    }
+    p.left -= dt;
+    return p.left > -2;
+  },
+  cold(game, p, dt, at) {
+    const { me } = game, warm = p.fires.some((c) => gap(at, c) < 1.6), was = p.chill;
+    p.chill = Math.max(0, p.chill + (warm ? -dt / 1.6 : dt / 15));
+    if (was < 0.7 && p.chill >= 0.7) tell(game, 'You’re freezing. Get to a fire!');
+    if (p.chill >= 1) {
+      p.chill = 0.45;
+      burst(game, position(me), 1.2, 'ice');
+      sound(game, 'ice');
+      if (hurtHero(game, might(p.of, 1.7), 'the cold of Mama’s winter', 'ice') !== false && !game.over) stunHero(game, 1);
+    }
+    if ((p.next -= dt) <= 0 && p.fires.length) {
+      p.next = 14;
+      const near = [...p.fires].sort((a, b) => gap(a, at) - gap(b, at))[0];
+      const to = pick(game, spots(game, p.of, p.of.home, 3, 6).filter((c) => p.fires.every((o) => distance(o, c) >= 4)));
+      if (to) {
+        burst(game, near, 1, 'ice');
+        burst(game, to, 1, 'fire');
+        p.fires = [...p.fires.filter((c) => c !== near), to];
+        tell(game, 'Mama beats out a fire. Another one catches.');
+      }
+    }
+    return true;
+  },
+};
+function drift(p, to, step) {
+  const far = gap(p.at, to);
+  if (far <= step) p.at = { x: to.x, y: to.y };
+  else { p.at.x += ((to.x - p.at.x) / far) * step; p.at.y += ((to.y - p.at.y) / far) * step; }
+}
+function scorch(game, p, dt, struck, look) {
+  if (p.wait > 0) { p.wait -= dt; return true; }
+  p.tick = Math.max(0, p.tick - dt);
+  if (struck && !p.tick) { p.tick = 0.6; p.burnt = true; hurtHero(game, might(p.of, 0.55), called(kindOf(p.of)), look); }
+  return (p.left -= dt) > 0;
+}
+export function perils(game, dt) {
+  if (!game.perils.length) return;
+  const at = position(game.me);
+  for (const p of [...game.perils]) {
+    p.age = (p.age ?? 0) + dt;
+    if (!alive(p.of) || p.of.state !== 'hunt' || game.over || !PERILS[p.type](game, p, dt, at)) p.over = true;
+  }
+  game.perils = game.perils.filter((p) => !p.over);
+}

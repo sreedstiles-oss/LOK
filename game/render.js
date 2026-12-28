@@ -6,6 +6,7 @@ import { HAIL, armed, isVisible, prizeReady, readyQuests, sightOf } from './rule
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
+import { WAYS } from './rules/ways.js';
 import { ICONS } from './ui/icons.js';
 
 const LOOKS = {
@@ -203,10 +204,12 @@ export function createRenderer(canvas, area, atlas) {
 
     for (const r of game.rains) drawRain(game, r, seen);
     for (const z of game.zones) if (z.hail && z.burning) drawRain(game, hailOf(z), seen);
+    drawDusk(game);
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
     for (const a of game.allies) if (seen(a.to.x, a.to.y)) drawHealth(a, false);
+    drawCue(game);
     for (const f of game.folk) if (f.npc && seen(f.to.x, f.to.y)) drawFolkMark(game, f);
 
     const goal = game.path.at(-1);
@@ -292,6 +295,7 @@ export function createRenderer(canvas, area, atlas) {
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
     if (m.kind && kindOf(m).blade) { drawBlade(game, m, x + T / 2, y + T / 2); ctx.globalAlpha = 1; return; }
+    if (m.kind && kindOf(m).still) { drawStill(game, m, x + T / 2, y + T); ctx.globalAlpha = 1; return; }
     const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
     const size = sizeOf(m);
     if (size !== 1) {
@@ -330,6 +334,7 @@ export function createRenderer(canvas, area, atlas) {
         const [cx, cy] = centre(p);
         for (let n = -1; n < 2; n++) drawGlow(cx + n * 11, cy + 14 - (calm.matches ? 0 : ((game.time * 2 + n / 3 + 1) % 1) * 12), 9);
       }
+      if (m.kind && kindOf(m).boss) drawWay(game, m, ...centre(p));
       if (m.guarded) {
         // The spectres' hold on their king.
         const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 5) * 2;
@@ -535,8 +540,221 @@ export function createRenderer(canvas, area, atlas) {
     return edges.get(z);
   }
 
+  // What stands about in a boss's fight. Drawn by code, its foot at x, y.
+  function drawStill(game, m, x, y) {
+    const { still, look } = kindOf(m), [bright, deep] = LOOKS[look] ?? LOOKS.steel, beat = calm.matches ? 0 : Math.sin(game.time * 4 + m.home.x) * 2;
+    const flash = m.flash > 0;
+    const path = (fill, line, ...points) => {
+      ctx.beginPath();
+      points.forEach(([px, py]) => ctx.lineTo(x + px, y + py));
+      ctx.closePath();
+      ctx.fillStyle = flash ? '#fff' : fill;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = line;
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    };
+    const oval = (fill, line, px, py, rx, ry) => {
+      ctx.beginPath();
+      ctx.ellipse(x + px, y + py, rx, ry, 0, 0, 7);
+      ctx.fillStyle = flash && line ? '#fff' : fill;
+      ctx.fill();
+      if (line) { ctx.lineWidth = 2.5; ctx.strokeStyle = line; ctx.stroke(); }
+    };
+    oval('rgba(0,0,0,.4)', null, 0, -5, 22, 7);
+    if (still === 'boulder') {
+      path('#8d8a84', '#2b2a28', [-23, -8], [-20, -30], [-6, -44], [12, -42], [23, -24], [21, -7], [4, -2]);
+      path('#b1ada5', '#2b2a28', [-18, -29], [-6, -42], [10, -40], [2, -28]);
+    } else if (still === 'ice') {
+      path('#8fd0f7', '#24577f', [-22, -4], [-24, -44], [-8, -58], [14, -54], [24, -38], [22, -4]);
+      path('#e6f7ff', '#8fd0f7', [-16, -40], [-6, -51], [2, -48], [-10, -20]);
+    } else if (still === 'spire') {
+      drawGlow(x, y - 54, 20 + beat, 'lightning');
+      path('#c27a3a', '#3d2410', [-9, -4], [-3, -54], [3, -54], [9, -4]);
+      path('#e8b077', '#3d2410', [-13, -3], [13, -3], [10, -11], [-10, -11]);
+      oval('#ffe0b8', '#3d2410', 0, -56, 6, 6);
+    } else if (still === 'jar') {
+      path('#d9c49a', '#3a2c18', [-13, -4], [-18, -26], [-11, -40], [11, -40], [18, -26], [13, -4]);
+      path('#8a6a3a', '#3a2c18', [-12, -40], [-8, -52], [8, -52], [12, -40]);
+      // What is in it.
+      const ink = '#3f6b1d';
+      if (m.kind === 'jareyes') { oval('#fff', ink, 0, -23, 9, 6); oval(ink, null, 0, -23, 3.5, 3.5); }
+      if (m.kind === 'jarheart') { oval('#b8332a', null, -4, -25, 5 + beat / 3, 5); oval('#b8332a', null, 4, -25, 5 + beat / 3, 5); path('#b8332a', '#b8332a', [-8, -23], [8, -23], [0, -13]); }
+      if (m.kind === 'jarhands') for (let n = -2; n <= 2; n++) oval(ink, null, n * 4, -26 + Math.abs(n) * 2, 1.7, 7);
+      if (m.kind === 'jarlungs') { oval(ink, null, -5, -22, 4, 8 + beat / 2); oval(ink, null, 5, -22, 4, 8 + beat / 2); }
+    } else if (still === 'egg') {
+      const late = m.ripe < 3 && !calm.matches ? Math.sin(game.time * 26) * 2.5 : 0;
+      oval('#e9e4d2', '#5b5440', late, -20, 17 + beat / 2, 20);
+      for (const [px, py] of [[-6, -26], [5, -18], [-3, -11], [7, -29]]) oval('#6d7f45', null, px + late, py, 3.2, 3.2);
+    } else if (still === 'arm') {
+      ctx.lineCap = 'round';
+      const sway = beat * 4;
+      for (const [colour, wide] of [['#1c2b16', 19], [flash ? '#fff' : '#5e8a45', 14], [bright, 3]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 5);
+        ctx.bezierCurveTo(x - 18, y - 25, x + 18 + sway, y - 40, x + sway, y - 60);
+        ctx.quadraticCurveTo(x - 6 + sway, y - 72, x - 15 + sway, y - 62);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
+  }
+
+  // Whether a boss can be hurt just now: a golden ring while it is open, plates
+  // while blows glance off, glass while they come back.
+  function drawWay(game, m, x, y) {
+    const beat = calm.matches ? 0 : Math.sin(game.time * 8) * 3;
+    if (m.open > 0) {
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 31 + beat, 34 + beat, 0, 0, 7);
+      ctx.stroke();
+    }
+    if (m.mirror > 0 || m.plan?.name === 'mirror') {
+      ctx.fillStyle = m.mirror > 0 ? 'rgba(210,240,255,.55)' : 'rgba(210,240,255,.25)';
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x, y - 40); ctx.lineTo(x + 25, y - 12); ctx.lineTo(x + 20, y + 28); ctx.lineTo(x - 20, y + 28); ctx.lineTo(x - 25, y - 12);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+    if (WAYS[m.kind]?.faces && m.state === 'hunt') {
+      // The door in front, and the keyhole behind.
+      ctx.lineCap = 'round';
+      for (const [colour, wide] of [['#2a1a10', 11], ['#c9853f', 6]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = wide;
+        ctx.beginPath();
+        ctx.arc(x, y, 37, m.face - 1.5, m.face + 1.5);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      const kx = x - Math.cos(m.face) * 34, ky = y - Math.sin(m.face) * 34;
+      drawGlow(kx, ky, 17 + beat, 'holy');
+      ctx.fillStyle = '#2a1a10';
+      ctx.beginPath();
+      ctx.arc(kx, ky - 2, 4, 0, 7);
+      ctx.fill();
+      ctx.fillRect(kx - 2, ky, 4, 8);
+    }
+  }
+
+  // Where the ledge has broken away.
+  function drawPit(z) {
+    ctx.globalAlpha = Math.min(1, z.stays);
+    ctx.fillStyle = '#0c0a0d';
+    for (const c of z.cells) ctx.fillRect(c.x * T, c.y * T, T, T);
+    ctx.strokeStyle = '#7d5a45';
+    ctx.lineWidth = 5;
+    ctx.stroke(edgeOf(z));
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPeril(game, p) {
+    if (p.type === 'cold') for (const c of p.fires) {
+      const [x, y] = centre(c), beat = calm.matches ? 0 : Math.sin(game.time * 9 + c.x) * 3;
+      ctx.strokeStyle = 'rgba(255,190,90,.7)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, T * 1.6, 0, 7);
+      ctx.stroke();
+      drawGlow(x, y, 46 + beat);
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#4a2c17';
+      ctx.lineWidth = 7;
+      for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x - 15, y + 12 * s + 6); ctx.lineTo(x + 15, y - 12 * s + 6); ctx.stroke(); }
+      ctx.lineCap = 'butt';
+      drawGlow(x, y - 7, 17 - beat / 2);
+    }
+    if (p.type === 'bone' && !p.taken) {
+      const [x, y] = centre(p.at);
+      drawGlow(x, y, 32, 'holy');
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + Math.max(0, p.left / p.total) * Math.PI * 2);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.6);
+      ctx.fillStyle = '#fffdf2';
+      ctx.strokeStyle = '#3a3226';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.rect(-12, -4, 24, 8);
+      for (const [bx, by] of [[-13, -5], [-13, 5], [13, -5], [13, 5]]) { ctx.moveTo(bx + 5.5, by); ctx.arc(bx, by, 5.5, 0, 7); }
+      ctx.stroke();
+      ctx.fill();
+      ctx.restore();
+    }
+    if (p.type === 'bolt') {
+      const [x, y] = centre(position(game.me));
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, 14 + 40 * Math.max(0, p.left / p.total), 0, 7);
+      ctx.stroke();
+    }
+    if (p.type === 'noon') {
+      const [x, y] = centre(p.at);
+      drawGlow(x, y, p.r * T * 1.25, 'holy');
+      ctx.strokeStyle = '#ff4a33';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, p.r * T, 0, 7);
+      ctx.stroke();
+    }
+  }
+  // Everything but the last patch of light.
+  function drawDusk(game) {
+    const p = game.perils?.find((o) => o.type === 'dusk');
+    if (!p) return;
+    const [x, y] = centre(p.at), r = p.r * T, thick = Math.min(1, (p.age ?? 0) / 1.5);
+    ctx.fillStyle = `rgba(8,4,20,${0.72 * thick})`;
+    ctx.beginPath();
+    ctx.rect(x - 60 * T, y - 60 * T, 120 * T, 120 * T);
+    ctx.arc(x, y, r, 0, 7, true);
+    ctx.fill();
+    ctx.strokeStyle = '#ffd84d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, 7);
+    ctx.stroke();
+  }
+  // What to do about it, over the hero's head, in a word or two.
+  const CUES = { dusk: 'into the light!', noon: 'out of the light!', bolt: 'to a spire!', bone: 'get the bone!' };
+  function drawCue(game) {
+    if (game.over) return;
+    const glass = game.monsters.find((m) => m.plan?.name === 'mirror' && m.hp > 0), ice = game.monsters.some((m) => m.kind === 'iceblock' && m.hp > 0);
+    const p = game.perils?.find((o) => (o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
+    const text = p ? p.word ?? CUES[p.type] ?? 'get warm!' : glass ? 'don’t strike!' : ice ? 'behind the ice!' : null;
+    const [x, y] = centre(position(game.me)), cold = game.perils?.find((o) => o.type === 'cold');
+    if (cold?.chill > 0.05) {
+      ctx.fillStyle = 'rgba(0,0,0,.7)';
+      ctx.fillRect(x - 25, y + 33, 50, 8);
+      ctx.fillStyle = cold.chill < 0.7 ? '#59b8ff' : '#e6f7ff';
+      ctx.fillRect(x - 23, y + 35, 46 * Math.min(1, cold.chill), 4);
+    }
+    if (!text) return;
+    ctx.font = `800 ${p?.word ? 38 : 25}px "Alegreya Sans", system-ui, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.lineWidth = 7;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#000';
+    ctx.strokeText(text, x, y - 62);
+    ctx.fillStyle = p?.word && p.wait <= 0 ? '#ff6b57' : '#ffe14d';
+    ctx.fillText(text, x, y - 62);
+  }
+
   function drawZones(game, seen) {
     // The only places left where the light still falls.
+    for (const p of game.perils ?? []) drawPeril(game, p);
     for (const { x, y } of game.pools ?? []) drawGlow(...centre({ x, y }), 88, 'holy');
     for (const z of game.zones) {
       const colour = z.look === 'steel' ? '#e0654a' : (LOOKS[z.look] ?? LOOKS.steel)[1]; // grey is lost on snow and on stone
@@ -550,6 +768,7 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalAlpha = 1;
         continue;
       }
+      if (z.burning && z.pit) { drawPit(z); continue; }
       if (z.burning) { drawEmbers(game, z); continue; }
       const t = 1 - z.left / z.total;
       for (const c of z.cells) {
@@ -668,6 +887,22 @@ export function createRenderer(canvas, area, atlas) {
     const [x, y] = centre(s.at);
     const big = s.way || s.ball, size = s.ball ? 26 : big ? 21 : 15;
     const [bright, deep] = LOOKS[s.look] ?? LOOKS.arrow;
+    if (s.snow) {
+      // It grows as it rolls.
+      const r = 14 + Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 7;
+      ctx.fillStyle = '#f4fbff';
+      ctx.strokeStyle = '#6f9cc4';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      const turn = Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) * 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.6, turn, turn + 2);
+      ctx.stroke();
+      return;
+    }
     if (s.icon) {
       ctx.save();
       ctx.translate(x, y);

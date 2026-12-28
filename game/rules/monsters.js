@@ -263,6 +263,16 @@ export const MONSTERS = {
   flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
   vampirebat: M(1060, 'vampire bat', 30, { hp: 0.6, dmg: 1.8, speed: 4.6, interval: 1.3, xp: 0 }),
   carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.7, dmg: 1.7, speed: 4.2, xp: 125e6, tint: ['#5a5a5a', '#5a6cff'] }),
+  // What stands about in a boss's fight and can't walk (see ways.js). A `rock` can't be hurt either.
+  jarhands: M(12, 'jar of hands', 36, { still: 'jar', look: 'curse', hp: 0.4, xp: 0 }),
+  jarlungs: M(12, 'jar of lungs', 36, { still: 'jar', look: 'curse', hp: 0.4, xp: 0 }),
+  jareyes: M(12, 'jar of eyes', 36, { still: 'jar', look: 'curse', hp: 0.4, xp: 0 }),
+  jarheart: M(12, 'jar with a heart in it', 36, { still: 'jar', look: 'curse', hp: 0.4, xp: 0 }),
+  eggsac: M(25, 'egg sac', 27, { still: 'egg', look: 'net', hp: 0.35, xp: 0 }),
+  lurkerarm: M(199, 'arm of the king lurker', 28, { still: 'arm', look: 'curse', hp: 0.4, xp: 0 }),
+  boulder: M(54, 'boulder', 33, { still: 'boulder', rock: true }),
+  iceblock: M(88, 'block of ice', 32, { still: 'ice', look: 'ice', rock: true }),
+  spire: M(45, 'copper spire', 35, { still: 'spire', look: 'lightning', rock: true }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
 
@@ -400,7 +410,7 @@ Object.assign(MONSTERS, {
     { base: 'amulet', name: 'Rover’s jade collar', mods: { hp: 65, fire: 25, con: 5, dex: 5, str: 5 } }, { base: 'wyvernmail', plus: 6, name: 'Rover’s scales', mods: { fire: 50, con: 5, hp: 75, thorns: 24 } }, { base: 'koboldgloves', plus: 7, name: 'Rover’s claws', mods: { flame: 27, str: 5, dex: 5, int: 5, wis: 5, hp: 62 } }, { base: 'drakepotion', qty: 1 },
   ] }),
   trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 15, dmg: 2.2, def: 1, needs: 'glow', stuns: 1, opens: true, speed: 3, sight: 9,
-    calls: { kind: 'kingsguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'The Troll King bellows, and two of his guard come running. While they stand, half of every blow goes to them instead.' }, loot: [
+    calls: { kind: 'kingsguard', count: 2, at: [0.7, 0.35], guarded: 1, says: 'The Troll King bellows, and two of his guard come running.' }, loot: [
     { base: 'koboldleggings', plus: 6, name: 'Troll King’s mossy leggings', mods: { regrow: 1, str: 4, dex: 4, int: 4, wis: 4, con: 3, hp: 40 } },
     { base: 'hummingbirdamulet' }, { base: 'trollcleaver', plus: 5 },
   ] }),
@@ -410,8 +420,7 @@ Object.assign(MONSTERS, {
     { base: 'koboldleggings', plus: 6, name: 'Drill sergeant’s marching trousers', mods: { steady: 60, str: 4, dex: 4, int: 4, wis: 4, con: 2, hp: 36 } },
     { base: 'stockskey', qty: 1 }, { base: 'ring', name: 'Drill sergeant’s whistle', mods: { con: 5, str: 6, dex: 6, hp: 55 } },
   ] }),
-  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 9, dmg: 1.9, speed: 4, sight: 9,
-    calls: { kind: 'spiderling', count: 4, at: [0.85, 0.65, 0.45, 0.25], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [
+  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 9, dmg: 1.9, speed: 4, sight: 9, loot: [
     { base: 'koboldbracer', plus: 6, name: 'Shelob’s webbing', mods: { web: 14, str: 4, dex: 4, int: 4, wis: 4, hp: 24 } },
   ] }),
   carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 12, dmg: 1.85, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
@@ -469,17 +478,15 @@ Object.assign(MONSTERS, {
 
 // The lords of the Ouradh Desert, all new.
 Object.assign(MONSTERS, {
-  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 2.2, speed: 3.6, sight: 8,
-    calls: { kind: 'croclet', count: 2, at: [0.75, 0.5, 0.25], guarded: 1, says: 'Two of Old Patience’s young come up out of the mud.' }, loot: [
+  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 2.2, speed: 3.6, sight: 8, loot: [
     { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 7 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 8, name: 'Patience’s hide', mods: { con: 9, hp: 130, fire: 20, thorns: 42 } },
   ] }),
-  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 14, dmg: 2.2, def: 1, needs: 'glow', speed: 3.2, sight: 9,
-    calls: { kind: 'sandspawn', count: 2, at: [0.75, 0.5, 0.25], guarded: 1, says: 'Something else moves under the sand. Two of them.' }, loot: [
+  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 14, dmg: 2.2, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
     { base: 'sunleggings', plus: 7, name: 'Thessk’s sandwalkers', mods: { stride: 17, steady: 50, str: 6, dex: 6, int: 6, wis: 6, con: 4, hp: 55 } },
     { base: 'thesskbow', plus: 7 }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
   ] }),
   odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 14, dmg: 1.8, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
-    calls: { kind: 'patient', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 0.45, says: 'Odrun rings a small bell, and three of his patients sit up. While they stand, less than half of every blow reaches him.' }, loot: [
+    calls: { kind: 'patient', count: 2, at: [0.7, 0.35], guarded: 1, says: 'Odrun rings a small bell, and two of his patients sit up.' }, loot: [
       { base: 'sunbracer', plus: 7, name: 'Odrun’s last bandage', mods: { mend: 25, str: 7, dex: 7, int: 7, wis: 7, hp: 36 } },
       { base: 'amulet', name: 'Odrun’s bell', mods: { con: 9, str: 8, dex: 8, int: 8, wis: 8, death: 30, hp: 115, regen: 4 } }, { base: 'drakepotion', qty: 1 },
     ] }),
@@ -491,8 +498,7 @@ Object.assign(MONSTERS, {
     calls: { kind: 'queenshade', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
       { base: 'mirage', plus: 7, name: 'Ismerai’s mirage' }, { base: 'noonstaff', plus: 7, name: 'Ismerai’s staff of noon' }, { base: 'ring', name: 'Ismerai’s seal', mods: { str: 11, dex: 11, int: 11, wis: 11, hp: 95, fire: 25 } }, { base: 'drakepotion', qty: 1 },
     ] }),
-  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 21.5, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
-    calls: { kind: 'sunmote', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 0.45, says: 'Scraps of noon tear loose and circle the Hollow Sun. While they burn, less than half of every blow reaches it.' }, loot: [
+  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 21.5, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12, loot: [
       { base: 'sunleggings', plus: 9, name: 'Hollow Sun’s burning leggings', mods: { scorch: 45, str: 8, dex: 8, int: 8, wis: 8, con: 7, hp: 72, fire: 15 } },
       { base: 'nooncrown', plus: 8 }, { base: 'ring', name: 'Ring of the hollow sun', mods: { str: 12, dex: 12, int: 12, wis: 12, hp: 115, flame: 8 } }, { base: 'sunscale', plus: 9, name: 'Hollow Sun’s mantle', mods: { con: 12, hp: 170, fire: 50, thorns: 50 } }, { base: 'sungloves', plus: 8, name: 'Hollow Sun’s grasp', mods: { flame: 42, str: 9, dex: 9, int: 9, wis: 9, hp: 105 } }, { base: 'drakepotion', qty: 3 },
     ] }),
