@@ -11,17 +11,27 @@ import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
-import { BOUNTIES, LEVELS, isSafe, levelAt, START } from './rules/places.js';
+import { BOUNTIES, LEVELS, PORTALS, isSafe, levelAt, START } from './rules/places.js';
 import { createGame, look, makeRoom, noQuests, reach, sendHome, takeQuests } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
 const VERSION = 2;
 // How the other lands lie. Saves without it are from before they were made
 // smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
-const LAYOUT = 3;
-// Levels drawn anew since then, by the layout that brought them, and where whoever
-// was in one wakes up: outside the front door of the haunted house.
-const REDRAWN = { 3: { levels: ['riftmansion', 'riftcellar'], wake: ['riftmansion', 12, 25] } };
+const LAYOUT = 4;
+// Levels drawn anew since then: the layout that brought each, and where whoever
+// was in it wakes up. That is outside the front door of the haunted house, and
+// where one comes in, for the rest. `rings` are the squares its portal was on, as
+// it was drawn and as it was played: a hero who had found it still knows the way.
+const REDRAWN = {
+  riftmansion: { layout: 3, wake: ['riftmansion', 12, 25] },
+  riftcellar: { layout: 3, wake: ['riftmansion', 12, 25] },
+  riftglacier: { layout: 4, wake: ['riftglacier', 6, 28] },
+  riftbridge: { layout: 4, wake: ['riftbridge', 7, 6], rings: [[40, 9], [33, 5]] },
+  rifthoard: { layout: 4, wake: ['rifthoard', 36, 26], rings: [[56, 40], [47, 29]] },
+  riftcrypt: { layout: 4, wake: ['riftcrypt', 21, 33] },
+  riftclouds: { layout: 4, wake: ['riftclouds', 43, 7], rings: [[6, 39], [5, 29]] },
+};
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -112,18 +122,25 @@ export function relocate(save, world) {
 // What a hero knew of a level that has been drawn anew no longer holds, and its
 // lord begins afresh. What lay on its ground lies where the hero wakes.
 function rebuilt(save, { width, height }) {
-  const { levels, wake: [level, dx, dy] } = REDRAWN[LAYOUT], wake = { x: LEVELS[level].x0 + dx, y: LEVELS[level].y0 + dy };
-  const old = ({ x, y }) => levels.includes(levelAt(x, y));
-  const go = (at) => (at && old(at) ? { ...at, ...wake } : at);
+  const newer = (at) => { const id = levelAt(at.x, at.y); return REDRAWN[id]?.layout > save.layout ? id : null; };
+  const spot = ([id, x, y]) => ({ x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y });
+  const go = (at) => { const id = at && newer(at); return id ? { ...at, ...spot(REDRAWN[id].wake) } : at; };
   const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
   const explored = new Uint8Array(width * height);
   unpack(save.explored, explored);
-  explored.forEach((seen, k) => { if (seen && old(cell(k))) explored[k] = 0; });
+  explored.forEach((seen, k) => { if (seen && newer(cell(k))) explored[k] = 0; });
+  const known = (k) => {
+    const at = cell(k), id = newer(at);
+    if (!id) return [k];
+    if (!REDRAWN[id].rings?.some((r) => { const o = spot([id, ...r]); return o.x === at.x && o.y === at.y; })) return [];
+    const [x, y] = PORTALS.find((p) => levelAt(...p.at) === id).at;
+    return [y * width + x];
+  };
   return {
     ...save, layout: LAYOUT, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
-    found: save.found.filter((k) => !old(cell(k))),
-    fights: save.fights?.filter((f) => !old(f.home)),
-    fallen: save.fallen?.filter((g) => !old(g.home)),
+    found: save.found.flatMap(known),
+    fights: save.fights?.filter((f) => !newer(f.home)),
+    fallen: save.fallen?.filter((g) => !newer(g.home)),
     loot: save.loot?.map(go),
   };
 }

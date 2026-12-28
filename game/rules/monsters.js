@@ -216,8 +216,8 @@ export const MONSTERS = {
   riftogre: M(71, 'rift ogre', 30, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true, like: 'ogre' }),
   riftwolf: M(5, 'rift wolf', 30, { hp: 0.75, dmg: 0.8, speed: 4.4, like: 'wolf' }),
   riftlizard: M(70, 'rift lizard', 31, { hp: 1.1, dmg: 0.9, magic: 'ice', ranged: 5, iceproof: true, like: 'icelizard' }),
-  rifttiger: M(78, 'sabertooth', 31, { dmg: 1.1, speed: 4.6, charges: true, like: 'tiger' }),
-  riftgriffin: M(23, 'rift griffin', 31, { hp: 1.2, swims: true, speed: 4.4, like: 'griffin' }),
+  rifttiger: M(78, 'sabertooth', 31, { dmg: 1.1, speed: 6, charges: true, like: 'tiger' }),
+  riftgriffin: M(23, 'rift griffin', 31, { hp: 1.2, swims: true, speed: 6, charges: true, like: 'griffin' }),
   darkling: M(72, 'darkling', 32, { hp: 0.9, dmg: 1.2, magic: 'curse', ranged: 6, interval: 2.2 }),
   riftwyrm: M(55, 'large wyrm', 32, { hp: 2.2, dmg: 1.2, def: 1, like: 'greatwyrm' }),
   golem: M(67, 'golem', 33, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, treasure: 'crystalshaft', odds: 0.3 }),
@@ -490,10 +490,10 @@ export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === q
 // and wyverns keep near each other, as the original's did. Everyone else, such
 // as ghouls and spectres, goes alone. Reed's, from memory of the original.
 const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider', 'bat']);
-const PACKS = new Set(['troll', 'wyvern']);
+const PACKS = new Set(['troll', 'wyvern', 'rifttiger', 'riftgriffin']);
 export function roams(id) {
   const { like = id, archer } = MONSTERS[id];
-  return archer || FODDER.has(like) ? 'band' : PACKS.has(like) ? 'pack' : 'alone';
+  return archer || FODDER.has(like) ? 'band' : PACKS.has(like) || PACKS.has(id) ? 'pack' : 'alone';
 }
 
 // Above level 25 a level takes twice as many foes and bounties. ESTIMATE.
