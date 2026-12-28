@@ -433,7 +433,7 @@ test('lava burns a share of the health every half second', real, () => {
 
 test('the Claws of Asmodeus throw fireballs with some of the blows', real, () => {
   const { game, demon, hero } = pit();
-  const claws = MONSTERS.asmodeus.loot[0];
+  const claws = MONSTERS.asmodeus.loot.find((l) => l.name === 'Claws of Asmodeus');
   hero.gear.hands = structuredClone(claws);
   refresh(hero);
   assert.equal(hero.flame, claws.mods.flame);

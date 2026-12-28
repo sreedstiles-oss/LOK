@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CLASSES } from '../game/rules/classes.js';
 import { createHero, equip, refresh, rollStats, skillCap, weaponDamage } from '../game/rules/hero.js';
-import { heroStrike, monsterStrike } from '../game/rules/combat.js';
+import { heroStrike, hurt, hurtHero, monsterStrike, outlast, shove } from '../game/rules/combat.js';
 import { BASES, EFFECTS, info, itemName, make, mods } from '../game/rules/items.js';
 import { spoils } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -13,7 +13,7 @@ import { BOSSES, landAt } from '../game/rules/places.js';
 import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { createGame, spawn, travel } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
-import { regear } from '../game/regear.js';
+import { regear, renew } from '../game/regear.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
 function heroOf(cls, level) {
@@ -168,4 +168,73 @@ test('from Leng on, what a lord’s weapons and gloves do besides grows with the
   assert.deepEqual(claws, [...claws].sort((a, b) => a - b));
   for (const [id, m] of bosses) if (LORDS[id] && m.level >= 13) for (const type of ['weapon', 'hands']) for (const base of makes(id, m.level, landOf[id], type))
     assert.ok(EFFECTS.some((k) => mods(trophy(hero, id, m.level, base))[k]), `${id} ${base}`);
+});
+
+// The bracers and leggings that are known by name, with the act each is from.
+const POWERS = ['stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch'];
+const LATE = ['axe', 'underkingdom', 'rift', 'ouradh'];
+const worn = bosses.filter(([id]) => LORDS[id]).flatMap(([id, m]) => known(id).filter((l) => ['legs', 'wrist'].includes(BASES[l.base].slot) && l.name && LATE.includes(landOf[id])).map((item) => ({ id, item, land: landOf[id], level: m.level, slot: BASES[item.base].slot })));
+
+test('acts 4 to 7 each have two bracers and two pairs of leggings with a power, better from act to act and than any made ones', () => {
+  const sum = (item) => { const m = mods(item); return { ac: info(item).ac + (item.plus ?? 0), hp: m.hp, str: m.str, dex: m.dex, int: m.int, wis: m.wis }; };
+  for (const slot of ['legs', 'wrist']) {
+    let before;
+    for (const land of LATE) {
+      const those = worn.filter((w) => w.land === land && w.slot === slot);
+      assert.equal(those.length, 2, `${land} ${slot}`);
+      for (const { id, item, level } of those) {
+        const now = sum(item);
+        assert.ok(POWERS.some((k) => item.mods[k]), item.name);
+        for (const k of Object.keys(now)) assert.ok(now[k] >= (before?.[k] ?? 0), `${item.name}: ${k} ${now[k]} after ${before?.[k]}`);
+        for (const base of makes(id, level, land, slot)) {
+          const other = sum(trophy(heroOf('knight', level), id, level, base));
+          for (const k of ['ac', 'hp', 'str']) assert.ok(now[k] >= other[k], `${item.name}: ${k} ${now[k]}, made ${other[k]}`);
+        }
+      }
+      before = Object.fromEntries(Object.keys(sum(those[0].item)).map((k) => [k, Math.max(...those.map((t) => sum(t.item)[k]))]));
+    }
+  }
+  assert.ok(POWERS.every((k) => worn.some((w) => w.item.mods[k])));
+});
+
+test('every class finds them', () => {
+  for (const cls of Object.keys(CLASSES)) for (const { id, item, land, level } of worn) {
+    const hero = heroOf(cls, level), rng = rngFrom(level);
+    let got = 0;
+    for (let n = 0; n < 200 && !got; n++) got += spoils({ hero, rng }, MONSTERS[id], land).filter((f) => f.item?.name === item.name).length;
+    assert.ok(got, `${cls}: ${item.name}`);
+  }
+});
+
+test('what the lords’ bracers and leggings do', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const game = arena(), { hero } = game, foe = game.monsters[0], real = game.rng;
+  const wear = (mods) => { hero.gear = { legs: { base: 'leggings', name: 'Test', mods }, weapon: make('longsword') }; refresh(hero); hero.hp = hero.maxHp; Object.assign(foe, { stun: 0, slowed: 0 }); };
+  const hit = (n = 60) => { for (let i = 0; i < n; i++) { hero.hp = hero.maxHp; monsterStrike(game, foe, { sure: true }); } };
+  const lost = (damage, by = 'x') => { const was = hero.hp; hurtHero(game, damage, by); return was - hero.hp; };
+  wear({ stride: 90 }); assert.equal(hero.stride, 30);
+  wear({ chill: 50 }); hit(); assert.ok(foe.slowed > 0);
+  wear({ web: 40 }); hit(); assert.equal(foe.stun, 2);
+  wear({ quake: 40 }); let was = foe.hp; hit(); assert.ok(foe.hp < was && foe.stun >= 1);
+  wear({ grit: 30 }); assert.equal(lost(100), 100); hero.hp = Math.floor(hero.maxHp * 0.45); assert.equal(lost(100), 70);
+  wear({ fury: 50 }); was = foe.hp; hurt(game, foe, 100); assert.equal(was - foe.hp, 100);
+  hero.hp = hero.maxHp / 2; was = foe.hp; hurt(game, foe, 100); assert.equal(was - foe.hp, 125);
+  wear({ twin: 40 }); was = foe.hp; heroStrike(game, foe, 0.001, hero.weapon, true); for (let i = 0; i < 40; i++) heroStrike(game, foe, 0.001, hero.weapon, true); assert.ok(was - foe.hp > 5 * 1.8 * 30);
+  wear({ regrow: 2 }); hero.hp = hero.maxHp * 0.4; outlast(game, 1); assert.ok(Math.abs(hero.hp - hero.maxHp * 0.42) < 0.01); hero.hp = hero.maxHp * 0.6; outlast(game, 1); assert.equal(hero.hp, hero.maxHp * 0.6);
+  wear({ mend: 25 }); hero.hp = 20; outlast(game, 0.1); assert.equal(hero.hp, 20 + Math.round(hero.maxHp * 0.25)); hero.hp = 20; outlast(game, 0.1); assert.equal(hero.hp, 20);
+  game.time += 61; outlast(game, 0.1); assert.ok(hero.hp > 20);
+  wear({ guard: 50 }); assert.equal(lost(2), 2); assert.equal(lost(100), 50); assert.equal(lost(100), 100); game.time += 11; assert.equal(lost(100), 50);
+  wear({ scorch: 30 }); foe.state = 'hunt'; was = foe.hp; for (let i = 0; i < 20; i++) outlast(game, 0.1001); assert.equal(was - foe.hp, 60);
+  game.rng = () => 0;
+  wear({ fade: 5 }); assert.equal(lost(100), 0); assert.equal(lost(100, 'poison'), 100);
+  wear({ steady: 50 }); game.me.shoved = null; shove(game, foe.to, 2); assert.ok(!game.me.shoved);
+  wear({}); shove(game, foe.to, 2); assert.ok(game.me.shoved?.length);
+  const other = spawn(game, 'giantbear', { x: 31, y: 24 }, { state: 'hunt' });
+  wear({ thunder: 50 }); game.flames = null; game.rng = real; Object.assign(foe, { hp: 1 });
+  hero.thunder = 101; hurt(game, foe, 5); assert.equal(game.flames.length, 1); assert.equal(game.flames[0].target, other);
+});
+
+test('Carfel’s bracer from an older save gets its power, and keeps what was tempered', () => {
+  const old = { base: 'koboldbracer', plus: 8, tempered: 3, name: 'Carfel’s bracer', mods: { dex: 5, str: 3, hp: 22 } };
+  renew(old);
+  assert.deepEqual([old.plus, old.mods.twin, old.mods.str], [9, 12, 4]);
 });

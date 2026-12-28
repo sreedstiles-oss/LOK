@@ -216,6 +216,14 @@ slow weapon counts for more in each blow (`plusDamage` in `items.js`). `game/reg
 turns boss gear in older saves into what it is now, with its tempering on top.
 `TROPHIES=1 node test/duel.mjs knight lucy 10` has a hero who wears such things.
 
+Bracers and leggings with a power of their own are Reed's wish. In each of acts 4 to 7,
+four bosses have one in their `loot`, two bracers and two pairs of leggings an act, and
+each power comes from how its boss fights: Shelob's webbing sticks whoever hits the
+hero, a copy of the hero strikes along with Carfel's bracer, blows go through the
+Apparition's, and the Doorkeeper's hinge slams shut on a hard blow. They sit in
+`combat.js` (`bear`, `answer`, `thunder`, `outlast`, `hurtHero`), their limits in `hero.js`,
+and `test/trophies.test.mjs` checks each, and that every act's are better than the last one's.
+
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody
 walks into lava, but whoever is pushed there burns until they step out. His

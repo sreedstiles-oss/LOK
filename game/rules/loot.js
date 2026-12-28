@@ -78,8 +78,8 @@ function trophyFind(hero, rng, kind, land) {
   if (!LORDS[kind.id]) return null;
   const level = kind.was ?? kind.level;
   for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
-    // Who is known for their scales or claws leaves those, not a second kind.
-    const known = ['body', 'hands'].includes(type) ? kind.loot.filter((l) => BASES[l.base]?.slot === type).map((l) => cutOf(l.base)) : [];
+    // Who is known for their scales, claws, bracer or leggings leaves those, not a second kind.
+    const known = ['body', 'hands', 'legs', 'wrist'].includes(type) ? kind.loot.filter((l) => BASES[l.base]?.slot === type).map((l) => cutOf(l.base)) : [];
     const fits = tailored(hero, makes(kind.id, level, land, type).filter((base) => !known.includes(cutOf(base))).map((base) => trophy(hero, kind.id, level, base)).filter((i) => suits(hero, i)));
     const fresh = fits.filter((i) => !spare(hero, i, kind.hard));
     if (fresh.length) return pick(rng, fresh);

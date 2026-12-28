@@ -17,15 +17,16 @@ const WEIGHT = { // [health, stats]
   hands: [0.9, 1], feet: [0.5, 0.7], ring: [0.7, 1.2], amulet: [1, 1.2],
 };
 // What each lord's things give besides health and the wearer's main stat, for each
-// level. From FROM on, weapons, gloves, amulets and rings do something of their
-// own as well (see `bear` in combat.js), and body armour and shields prick
-// whoever hits the hero.
+// level. From FROM on, weapons, gloves, bracers, amulets and rings do something of
+// their own as well (see `bear` in combat.js), and body armour, leggings and shields
+// prick whoever hits the hero. The best bracers and leggings are in monsters.js: from
+// act 4 on four lords of each act have one, with a power nobody else's has or has as much of.
 const GIFTS = {
   brute: { con: 0.08, effect: { crush: 0.35 } }, swift: { dex: 0.12, effect: { haste: 0.25 } }, ice: { fire: 0.35, effect: { frost: 0.6 } }, fire: { fire: 0.35, effect: { flame: 0.6 } },
   storm: { stun: 0.2, effect: { spark: 0.6 } }, grave: { death: 0.3, effect: { leech: 0.12 } }, blood: { regen: 0.05, effect: { leech: 0.15 } },
 };
 const FROM = 13;
-const EFFECT = { hands: 1, weapon: 0.7, amulet: 0.4, ring: 0.2 }, THORNS = { body: 0.8, shield: 0.5 };
+const EFFECT = { hands: 1, weapon: 0.7, amulet: 0.4, wrist: 0.25, ring: 0.2 }, THORNS = { body: 0.8, shield: 0.5, legs: 0.3 };
 
 // Whose it is, what it gives, and what the lord's own parts are called. A part
 // that is not listed has the plain name in PARTS.
