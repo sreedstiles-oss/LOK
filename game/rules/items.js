@@ -199,6 +199,7 @@ export const BASES = {
   thankspotion: { use: 'thanks', name: 'Potion of thanks', icon: 'balm', price: 6000, stack: true, keep: true, tone: 'rare', text: 'Raises your health by 4, for good. There is one in each land, for whoever finishes every bounty there.' },
   temper: { use: 'temper', name: 'Tempering potion', icon: 'temper', price: 3000, stack: true, tone: 'rare', text: 'Pour it over a weapon, a piece of armour, a ring or an amulet to make it one better, for good. A thing takes five and no more, or ten if it’s dire.' },
   cellkey: { name: 'Key to a cell', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Googog stole it from the Troll King. It opens the princess’s cell, in the jail below the palace.' },
+  stockskey: { name: 'Key to the stocks', icon: 'focus', price: 1000, stack: true, keep: true, text: 'The drill sergeant had it on his belt. Someone in the Troll King’s courtyard has been waiting for it.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },

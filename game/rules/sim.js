@@ -93,16 +93,19 @@ function fill(game) {
     const total = s.kinds.reduce((n, k) => n + k[1], 0);
     for (let i = 0; i < s.packs && cells.length; i++) {
       let roll = rng() * total;
-      const [kind, , least, most] = s.kinds.find((k) => (roll -= k[1]) < 0) ?? s.kinds[0];
+      const one = s.kinds.find((k) => (roll -= k[1]) < 0) ?? s.kinds[0];
       const spot = cells[Math.floor(rng() * cells.length)];
-      const size = least + Math.floor(rng() * (most - least + 1));
       const near = cells.filter((c) => distance(c, spot) <= 2);
-      const way = roams(kind), room = way === 'band' ? BAND : 1;
-      // More than fit on one cell come as several bands.
-      for (let left = size; left > 0; left -= room) {
-        const from = way === 'alone' && left < size ? cells : near;
-        const home = from[Math.floor(rng() * from.length)], band = way === 'band' ? { band: {} } : {};
-        if (!game.occupied(home.x, home.y)) for (let n = 0; n < Math.min(left, room); n++) spawn(game, kind, home, band);
+      // A company has some of every kind on the list.
+      for (const [kind, , least, most] of s.together ? s.kinds : [one]) {
+        const size = least + Math.floor(rng() * (most - least + 1));
+        const way = roams(kind), room = way === 'band' ? BAND : 1;
+        // More than fit on one cell come as several bands.
+        for (let left = size; left > 0; left -= room) {
+          const from = way === 'alone' && left < size ? cells : near;
+          const home = from[Math.floor(rng() * from.length)], band = way === 'band' ? { band: {} } : {};
+          if (!game.occupied(home.x, home.y)) for (let n = 0; n < Math.min(left, room); n++) spawn(game, kind, home, band);
+        }
       }
     }
   }
@@ -877,7 +880,7 @@ function monsterTurn(game, m, dt) {
   smoulders(game, m, dt);
   if (!alive(m)) return;
   if (kind.calls) court(game, m);
-  if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
+  if (m.stun > 0) { m.stun -= dt; m.dash = 0; if (m.plan?.name === 'mend') drop(m); return; }
   if (m.plan && carryOut(game, m, dt)) return;
 
   const d = distance(m.to, me.to);
@@ -1201,6 +1204,7 @@ const SKIES = {
   sand: { every: [9, 16], size: 2, share: 0.16, look: 'steel', by: 'a sandstorm', says: 'The wind rises.' },
   lightning: { every: [6, 11], size: 1, share: 0.2, look: 'lightning', by: 'the lightning', says: 'The air crackles.' },
   snow: { every: [12, 20], size: 2, share: 0.13, look: 'ice', by: 'the blizzard', says: 'The wind bites.' },
+  engines: { every: [5, 8], size: 1, share: 0.14, look: 'steel', by: 'a stone from the war engines', says: 'An engine creaks, and a stone comes over the wall.', over: 'Nobody is left to load the war engines. They fall silent.' },
 };
 const CHILL = { every: 2.5, share: 0.03, warm: 20 };
 function weather(game, dt) {
@@ -1208,7 +1212,12 @@ function weather(game, dt) {
   const level = LEVELS[levelAt(me.to.x, me.to.y)];
   const sky = SKIES[level.weather];
   if (isSafe(me.to.x, me.to.y)) return;
-  if (sky) {
+  // Some of it is somebody's work, and stops when they are dead.
+  const served = !level.crew || game.monsters.some((m) => m.kind === level.crew && alive(m));
+  if (level.crew && game.served && !served) tell(game, sky.over, 'good');
+  game.served = !!level.crew && served;
+  const within = !level.range || level.range.some(([x0, y0, x1, y1]) => me.to.x >= level.x0 + x0 && me.to.x <= level.x0 + x1 && me.to.y >= level.y0 + y0 && me.to.y <= level.y0 + y1);
+  if (sky && served && within) {
     game.storm = (game.storm ?? 8) - dt;
     if (game.storm <= 0) {
       game.storm = sky.every[0] + rng() * (sky.every[1] - sky.every[0]);

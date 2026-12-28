@@ -11,7 +11,7 @@ export const DIRS = [
   [1, -1], [1, 1], [-1, 1], [-1, -1],
 ];
 const WATER = /^(Water$|Clear fresh water|Dark and cloudy water)/;
-const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite|Brazier/; // blocks the way but not the view
+const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite|Brazier|War Engine|Cauldron|Straw Recruit|Troll Banner/; // blocks the way but not the view
 
 const OWN = 20000; // the first number of the game's own tiles, past all of the original's
 
