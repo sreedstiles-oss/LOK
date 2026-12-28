@@ -73,6 +73,36 @@ function poison(game, m, w) {
   if (--hero.coats <= 0) delete hero.status.venom;
 }
 
+// What boss gear does besides. ESTIMATE: all of it. Fire is as much as a good blow at
+// the hero's level, and lightning less, but it jumps on. Ice slows, and a
+// crushing blow stuns, for so many seconds.
+const LEECH = 0.02; // the most of the hero's health that a single blow gives back
+const FROST = 3, CRUSH = 1.2, JUMPS = 2;
+const GEAR = {
+  flame: (game, m, throwAt) => throwAt(m, 'fire', 13, 2, 3),
+  spark: (game, m, throwAt) => {
+    throwAt(m, 'lightning', 20, 1.6, 2.6);
+    for (const n of near(game, m.to, 3).filter((o) => o !== m && !o.under && o.state === 'hunt').slice(0, JUMPS)) throwAt(n, 'lightning', 20, 1, 1.6, m);
+  },
+  frost: (game, m, throwAt) => throwAt(m, 'ice', 13, 1.4, 2.2, game.me, () => { m.slowed = Math.max(m.slowed ?? 0, FROST); }),
+  crush: (game, m) => {
+    sound(game, 'thud');
+    hurt(game, m, game.hero.level * between(game.rng, 1.4, 2.2), 'big');
+    if (alive(m)) stun(game, m, CRUSH);
+  },
+};
+const PROOF = { flame: 'fireproof', spark: 'lightningproof', frost: 'iceproof' };
+// Rolls for each effect the hero's gear has, after a blow or a bolt at `m`.
+function bear(game, m) {
+  const { hero, rng } = game;
+  const throwAt = (target, look, speed, low, high, from = game.me, then) => {
+    sound(game, look);
+    // The list of shots may be being gone through just now, so these start after it.
+    (game.flames ??= []).push({ from: position(from), at: position(from), target, look, speed, land: () => { hurt(game, target, hero.level * between(rng, low, high), 'spell'); if (alive(target)) then?.(); } });
+  };
+  for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m, throwAt);
+}
+
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
 // Returns whether it hit, and 'critical' if it was one.
 export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false) {
@@ -112,11 +142,8 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
   if (big) float(game, m, 'critical', 'big');
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
   if (ambush?.stun && alive(m)) { stun(game, m, ambush.stun); float(game, m, 'stunned', 'spell'); }
-  if (hero.flame && alive(m) && !kind.fireproof && rng() * 100 < hero.flame) {
-    // ESTIMATE: as much as a good blow at the hero's level.
-    sound(game, 'fire');
-    game.flames = [...(game.flames ?? []), { from: position(game.me), at: position(game.me), target: m, look: 'fire', speed: 13, land: () => hurt(game, m, hero.level * between(rng, 2, 3), 'spell') }];
-  }
+  if (hero.leech && hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
+  bear(game, m);
   return big ? 'critical' : true;
 }
 
@@ -397,6 +424,7 @@ const EFFECTS = {
           if (!alive(m)) return;
           if (kindOf(m)[`${a.look}proof`]) { float(game, m, `${a.look}proof`, 'miss'); wake(game, m); return; }
           hurt(game, m, damage, 'spell');
+          if (!i) bear(game, m); // the first of them stands for the lot
           if (!alive(m)) hero.cooldowns[a.id] = 0;
         } });
     }
@@ -489,7 +517,10 @@ const EFFECTS = {
         }
         for (const foe of hit) {
           if (kindOf(foe)[`${a.look}proof`]) { float(game, foe, `${a.look}proof`, 'miss'); wake(game, foe); }
-          else hurt(game, foe, foe === m ? damage : damage * 0.7, 'spell');
+          else {
+            hurt(game, foe, foe === m ? damage : damage * 0.7, 'spell');
+            if (foe === m) bear(game, m);
+          }
         }
       } });
   },
@@ -628,6 +659,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     hurtHero(game, damage, called(kind), far ? magic : null);
+    if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
     if (kind.drains && !game.over) {
       // From the original: their touch takes the vigour out of a hero. ESTIMATE: how much.
       hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);

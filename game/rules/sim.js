@@ -851,7 +851,7 @@ function heroFights(game) {
   if (w.range > 1 && order?.type !== 'attack' && m.state !== 'hunt') return;
   if (!isVisible(game, m) || !inReach(game, m, w.range)) return;
   if (!out) game.target = m;
-  game.swing = w.interval / (hero.status.speed ? 1.35 : 1);
+  game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + (hero.haste ?? 0) / 100);
   if (thrown) heroThrow(game, m);
   else heroStrike(game, m);
 }
