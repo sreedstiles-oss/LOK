@@ -5,7 +5,7 @@ import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
-import { EFFECTS, GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, THANKS, info, itemName, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
+import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
@@ -256,8 +256,8 @@ export function createPanels(root, art, maps, hooks) {
       ring && hero.bag.includes(ring) && !free && el('p', { class: 'dim' }, 'It’s in your bag. All four of your ring places are taken, so choose there what to swap.'),
       poor && el('p', { class: 'dim' }, `You need ${number(cost - hero.gold)} more gold.`),
       el('h3', {}, 'What’s in the box'),
-      el('table', { class: 'odds' }, Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)} in 100`), el('td', {}, `+${POINTS[g][tier]}, or ${POINTS[g][tier] * 5}% for death rings`)))),
-      el('p', { class: 'dim' }, 'Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. You can wear four, and they add up.')] };
+      el('table', { class: 'odds' }, Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)} in 100`), el('td', {}, `+${POINTS[g][tier]}, or ${POINTS[g][tier] * 5}% for death rings`), el('td', {}, leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`)))),
+      el('p', { class: 'dim' }, 'Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. The last column is what a ring gives of each other stat, constitution among them, rolled one by one. You can wear four, and they add up.')] };
   }
 
   // ---- people ----
