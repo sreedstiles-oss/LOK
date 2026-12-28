@@ -215,9 +215,10 @@ export const FIGHTS = {
     { at: 0.5, says: 'The rift drake breathes in again. Run.', opens: ['storm', { rings: 3 }], moves: [['wheel', { arms: 4 }], ['seeds', { n: 4 }], ['rings', { rings: 5, count: 12 }], ['hunt', { n: 6 }], ['curtain', { times: 3 }], ['breath']] },
     { at: 0.25, says: 'The air around the rift drake turns white. Run.', every: [1.6, 2.2], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 3, both: true, n: 26 }], ['curtain', { times: 4 }], ['stripes', { times: 4 }], ['seeds', { n: 5 }], ['rings', { rings: 5, count: 14 }]] },
   ] },
-  apparition: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['blink'], ['rings', { rings: 2 }], ['rain', { n: 3 }]] },
-    { at: 0.5, says: 'The walls of the hall begin to whisper.', every: [4, 5.5], moves: [['cross', { times: 2 }], ['blink'], ['rings', { rings: 4 }], ['hunt', { n: 5 }]] },
+  apparition: { every: [2.4, 3.2], reach: 9, acts: [
+    { moves: [['blink'], ['rings', { rings: 2 }], ['blink'], ['rain', { n: 3 }]] },
+    { at: 0.7, says: 'The walls of the hall begin to whisper.', moves: [['blink', { times: 2 }], ['cross', { times: 2 }], ['blink'], ['hunt', { n: 5 }], ['rings', { rings: 3 }]] },
+    { at: 0.35, says: 'The apparition is everywhere at once.', every: [1.8, 2.4], moves: [['blink', { times: 3 }], ['rings', { rings: 4 }], ['cross', { times: 3 }], ['blink', { times: 2 }], ['hunt', { n: 5 }]] },
   ] },
   lucy: { every: [4.5, 6], reach: 10, acts: [
     { moves: [['breath'], ['rings', { stamp: true }], ['breath'], ['wheel', { arms: 3 }], ['breath'], ['firestorm', { n: 6 }]] },
@@ -384,9 +385,9 @@ const MOVES = {
     root(0.7 + times * beat);
   },
   // Gone, and somewhere else, with a cut at whoever stays where they were.
-  blink(f, { delay = 0.95, power = 1.3, look }) {
+  blink(f, { times = 1, delay = 0.95, power = 1.3, look }) {
     const { about, game, m, later, mark, root } = f, { me, rng, world } = game;
-    later(0.35, () => {
+    for (let n = 0; n < times; n++) later(0.35 + n * 1.15, () => {
       const spots = round(me.to, 3).filter((c) => distance(c, me.to) >= 2 && f.mayStand(c) && world.sees(me.to.x, me.to.y, c.x, c.y) && distance(c, m.to) > 1);
       const to = spots[Math.floor(rng() * spots.length)];
       if (to) {
@@ -397,7 +398,7 @@ const MOVES = {
       }
       mark(about(me.to, 1), delay, power, look, { stuns: 0, slows: false });
     });
-    root(0.9);
+    root(0.9 + (times - 1) * 1.15);
   },
   // Half the ground around, and then the other half.
   cleave(f, { len = 3, delay = 1, power = 1.6, back, look = 'steel' }) {

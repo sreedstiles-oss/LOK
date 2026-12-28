@@ -247,7 +247,7 @@ export const MONSTERS = {
   patient: M(1008, 'patient of Odrun', 36, { hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
   queenshade: M(1015, 'mirage of the queen', 37, { hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, tint: ['#8a8a8a', '#ffe9a0'], ...undead }),
   sunmote: M(1020, 'scrap of noon', 38, { hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
-  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
+  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', xp: 4e9, ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
@@ -446,7 +446,7 @@ Object.assign(MONSTERS, {
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the rift', mods: { str: 6, dex: 6, int: 6, wis: 6, hp: 80 } }, deepset(['bornhelm', 'bornshield', 'borngloves'], 5),
   ], own: RIFTBORN }),
   apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, speed: 3.2, ...undead,
-    calls: { kind: 'cryptguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'Two wights step out of the walls. While they stand, half of every blow goes through the apparition.' }, loot: [
+    calls: { kind: 'cryptguard', count: 3, at: [0.9, 0.75, 0.6, 0.45, 0.3, 0.15], guarded: 0.5, says: ['Three wights step out of the walls. While they stand, half of every blow goes through the apparition.', 'More wights step out of the walls.'] }, loot: [
       { choice: [{ base: 'thorhammer', plus: 6 }, { base: 'nighthelm', plus: 6 }] }, deepset(['bornblade', 'bornmace', 'borndagger', 'bornstaff', 'bornbow', 'borngloves'], 5),
     ], own: RIFTBORN }),
   lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,

@@ -302,6 +302,17 @@ test('the rift drake answers every quarter of its health with one big nova, at o
   }
 });
 
+test('the apparition can be in one place after another, and wights keep coming for it', real, () => {
+  const { game, boss, run } = stage('apparition'), { calls } = MONSTERS.apparition;
+  let places = 0, last = boss.to;
+  begin(game, boss, ['blink', { times: 3 }]);
+  run(4, () => { if (distance(boss.to, last) > 1) places++; last = boss.to; });
+  assert.equal(places, 3);
+  boss.hp = boss.maxHp * calls.at[1];
+  run(0.2);
+  assert.equal(game.monsters.filter((m) => m.kind === 'cryptguard').length, 2 * calls.count);
+});
+
 test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {
   const stay = (stunproof) => {
     const { game, boss, hero, run } = stage('autocrat');
