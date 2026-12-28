@@ -310,7 +310,7 @@ export function createPanels(root, art, maps, hooks) {
       'The ring that brings you home will take you back again, if you use a second one here.',
       'There’s a graveyard in the east of the island, past the marsh. Stand in the middle and you can go below, and come back. Bring a strong arm: the ice dragon is down there.',
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
-      'Wights and wraiths would rather curse you from across the room. Don’t give them the room.',
+      'Wraiths would rather curse you from across the room. Wights bring the hail down on it. Keep walking.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
       'Ironbar, out east by the pit, can make something of ore and ytrill. The Trog hoards ytrill.',
       'Two old knights live in a cave in the far north-east. Fighters come back from there changed.',

@@ -113,18 +113,20 @@ export function dodger(game) {
   const hot = (x, y) => world.at(x, y).lava
     || game.zones.some((z) => game.time - (seen.get(z) ?? game.time) >= REACTS && z.cells.some((c) => c.x === x && c.y === y))
     || game.shots.some((s) => s.way && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(s.at.x + s.way.x * s.speed * t - x, s.at.y + s.way.y * s.speed * t - y) < 0.6));
-  // The first step of the shortest way to quiet ground.
+  const hail = (x, y) => game.zones.some((z) => z.hail && z.burning && z.cells.some((c) => c.x === x && c.y === y));
+  // The first step of the shortest way to quiet ground, and not through hail for whoever is still out of it.
   return () => {
     const { to } = game.me;
     for (const z of game.zones) if (!seen.has(z)) seen.set(z, game.time);
     if (!hot(to.x, to.y)) return null;
     const known = new Set([world.key(to.x, to.y)]);
+    const inside = hail(to.x, to.y);
     let edge = [{ ...to, first: null }];
     for (let n = 0; n < 7 && edge.length; n++) {
       const next = [];
       for (const c of edge) for (const [dx, dy] of DIRS) {
         const x = c.x + dx, y = c.y + dy, k = world.key(x, y);
-        if (known.has(k) || !world.canStep(c.x, c.y, dx, dy) || world.at(x, y).air || world.at(x, y).fire || game.occupied(x, y)) continue;
+        if (known.has(k) || !world.canStep(c.x, c.y, dx, dy) || world.at(x, y).air || world.at(x, y).fire || game.occupied(x, y) || (!inside && hail(x, y))) continue;
         known.add(k);
         const first = c.first ?? { dx, dy };
         if (!hot(x, y)) return first;

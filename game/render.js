@@ -2,7 +2,7 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { TRAP, alive, kindOf } from './rules/combat.js';
-import { armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
+import { HAIL, armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
 import { info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
@@ -146,7 +146,7 @@ export function createRenderer(canvas, area, atlas) {
     for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     for (const at of MINES) if (seen(...at) && armed(game, world.key(...at))) drawMine(game, at);
     if (game.trap && seen(game.trap.x, game.trap.y)) drawTrap(game, game.trap);
-    drawZones(game);
+    drawZones(game, seen);
     for (const r of game.rains) drawWet(r, seen);
     for (const e of effects) if (e.type === 'corpse' && seen(Math.round(e.x), Math.round(e.y))) {
       ctx.globalAlpha = 0.55 * Math.min(1, (e.life - e.age) / 1.5);
@@ -202,6 +202,7 @@ export function createRenderer(canvas, area, atlas) {
     if (level.tint) { ctx.fillStyle = level.tint; ctx.fillRect(left, top, w, h); }
 
     for (const r of game.rains) drawRain(game, r, seen);
+    for (const z of game.zones) if (z.hail && z.burning) drawRain(game, hailOf(z), seen);
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
@@ -534,11 +535,21 @@ export function createRenderer(canvas, area, atlas) {
     return edges.get(z);
   }
 
-  function drawZones(game) {
+  function drawZones(game, seen) {
     // The only places left where the light still falls.
     for (const { x, y } of game.pools ?? []) drawGlow(...centre({ x, y }), 88, 'holy');
     for (const z of game.zones) {
       const colour = z.look === 'steel' ? '#e0654a' : (LOOKS[z.look] ?? LOOKS.steel)[1]; // grey is lost on snow and on stone
+      if (z.hail && z.burning) {
+        // Unlike the hero's own, it keeps the red edge for as long as it falls.
+        drawWet(hailOf(z), seen);
+        ctx.globalAlpha = Math.min(1, z.stays);
+        ctx.strokeStyle = '#ff4a33';
+        ctx.lineWidth = 2.5;
+        ctx.stroke(edgeOf(z));
+        ctx.globalAlpha = 1;
+        continue;
+      }
       if (z.burning) { drawEmbers(game, z); continue; }
       const t = 1 - z.left / z.total;
       for (const c of z.cells) {
@@ -564,6 +575,7 @@ export function createRenderer(canvas, area, atlas) {
 
   // What the hero brings down. The ground under it is tinted but has no red edge:
   // it is no danger to the hero.
+  const hailOf = (z) => ({ cells: z.cells, look: z.look, left: z.stays, total: HAIL.time });
   const fades = (r) => Math.min(1, r.left / 0.4, (r.total - r.left) / 0.2 + 0.3);
   function drawWet(r, seen) {
     ctx.fillStyle = (LOOKS[r.look] ?? LOOKS.steel)[1];

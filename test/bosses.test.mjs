@@ -385,3 +385,19 @@ test('a troll thaumaturge heals the troll who is worst off, unless it is stunned
     else assert.ok(friend.hp >= was + friend.maxHp * 0.29);
   }
 });
+
+test('a shot that homes turns after the hero, and burns out in the end', real, () => {
+  const { game, boss, run } = stage('lucy');
+  begin(game, boss, ['stalkers', { n: 1 }]);
+  boss.next = 99;
+  const ways = [];
+  run(12, () => {
+    const s = game.shots.find((shot) => shot.homes);
+    if (s) ways.push(Math.atan2(s.way.y, s.way.x));
+    // Round the boss in a circle, so that the shot has to turn.
+    const turn = game.time ?? ways.length / 20;
+    return { dx: Math.round(Math.cos(turn)), dy: Math.round(Math.sin(turn)) };
+  });
+  assert.ok(ways.length > 0 && new Set(ways.map((w) => w.toFixed(2))).size > 3, `${ways.length}`);
+  assert.ok(!game.shots.some((shot) => shot.homes));
+});
