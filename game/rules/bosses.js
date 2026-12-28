@@ -258,6 +258,18 @@ export const FIGHTS = {
 
 // On Hard, the one move more that each has. It can be got away from like all the
 // others: test/hard.test.mjs tries each.
+// Others who have moves of their own, though they are no bosses. They have one
+// or two each, with a long pause, for they come several at a time.
+export const TRICKS = {
+  // Swings wide, and runs at whoever stays out of reach.
+  trollfighter: { every: [5, 8], acts: [{ moves: [['cleave', { len: 2, delay: 1, power: 1.4 }], ['charge', { squares: 5, power: 1.3, dazed: 2 }]] }] },
+  // Fire where the hero stands, and then gone from beside them.
+  trollwizard: { every: [5, 7.5], reach: 7, acts: [{ moves: [['rain', { n: 1, delay: 1.2, power: 1.4 }], ['blink', { look: 'ice', power: 1.1 }]] }] },
+  // Heals the others. Kill it first, or stun it while it prays.
+  trollthaum: { every: [4, 6], reach: 7, acts: [{ moves: [['mend'], ['hunt', { n: 2, r: 0, look: 'curse' }]] }] },
+  // A flying kick, and a sweep that throws the hero back.
+  trollmonk: { every: [4, 6], acts: [{ moves: [['pounce', { delay: 0.75, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.75, power: 1.1, push: true }]] }] },
+};
 const LEARNED = {
   trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
   ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
@@ -282,7 +294,7 @@ const HARD_FIGHTS = Object.fromEntries(Object.entries(FIGHTS).map(([kind, fight]
     ...a, ...(a.at && { at: a.at + SOONER }), ...(a.every && { every: quick(a.every) }), moves: [...a.moves, LEARNED[kind]],
   })) }];
 }));
-export const fightOf = (m) => (m.hard ? HARD_FIGHTS : FIGHTS)[m.kind];
+export const fightOf = (m) => (m.hard ? HARD_FIGHTS : FIGHTS)[m.kind] ?? TRICKS[m.kind];
 
 // ---- the moves ----
 
@@ -422,6 +434,27 @@ const MOVES = {
   hunt({ about, game: { me }, mark, later, root }, { n = 4, r = 1, delay = 0.95, gap = 0.55, power = 1.2, look }) {
     for (let i = 0; i < n; i++) later(i * gap, () => mark(about(me.to, r), delay, power, look, { stuns: 0, slows: false }));
     root(0.4);
+  },
+  // A prayer for whichever friend is worst off, or for itself. A stun ends it.
+  // With nobody hurt it curses instead.
+  mend(f, { time = 1.6, share = 0.3, reach = 7 }) {
+    const { game, m, later, root } = f;
+    const [friend] = game.monsters.filter((o) => o.hp > 0 && o.hp < o.maxHp * 0.8 && !kindOf(o).boss && kindOf(o).like === kindOf(m).like && distance(o.to, m.to) <= reach
+      && game.world.sees(m.to.x, m.to.y, o.to.x, o.to.y)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp);
+    if (!friend) { MOVES.hunt(f, { n: 2, r: 0, look: 'curse' }); return; }
+    const reaches = () => friend.hp > 0 && distance(friend.to, m.to) <= reach + 2;
+    for (let at = 0; at < time; at += 0.4) later(at, () => {
+      if (reaches()) game.events.push({ type: 'streak', from: position(m), to: position(friend), look: 'holy' }, { type: 'burst', ...position(m), radius: 0.6, look: 'holy' });
+    });
+    later(time, () => {
+      if (!reaches()) return;
+      const more = Math.round(Math.min(friend.maxHp - friend.hp, friend.maxHp * share));
+      friend.hp += more;
+      game.events.push({ type: 'burst', ...position(friend), radius: 1, look: 'holy' }, { type: 'float', ...position(friend), text: `+${more}`, tone: 'heal' });
+      sound(game, 'heal');
+    });
+    tell(game, `${Called(m)} prays over ${friend === m ? 'its own wounds' : called(kindOf(friend))}.`);
+    root(time);
   },
   // Every other strip of ground, then the strips between.
   stripes(f, { times = 2, delay = 1.25, gap = 0.95, power = 1.5, look }) {
@@ -597,7 +630,7 @@ const actOf = (m) => {
 };
 
 // Whether the next move can begin.
-export const ready = (game, m, d) => FIGHTS[m.kind] && !m.plan && m.special <= 0 && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => !!fightOf(m) && !m.plan && m.special <= 0 && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 

@@ -179,6 +179,12 @@ export const MONSTERS = {
   trollsentry: M(197, 'troll sentry', 27, { hp: 1.3, dmg: 1.05, opens: true, like: 'troll' }),
   // New, not the original's: who serves the war engines in the courtyard.
   stonecrew: M(1051, 'engine hand', 26, { hp: 0.9, dmg: 0.9, ranged: 5, opens: true, like: 'troll' }),
+  // Reed's wish: trolls who have learned what the heroes learn. They go about in
+  // company (`together` in the lands), and what they do is TRICKS in bosses.js.
+  trollfighter: M(1054, 'troll fighter', 28, { hp: 1.35, dmg: 1.05, def: 1, opens: true, like: 'troll' }),
+  trollwizard: M(1055, 'troll wizard', 27, { hp: 0.8, dmg: 0.85, magic: 'fire', turns: ['fire', 'ice'], ranged: 7, opens: true, like: 'troll' }),
+  trollthaum: M(1056, 'troll thaumaturge', 27, { hp: 0.95, dmg: 0.8, magic: 'curse', ranged: 6, opens: true, like: 'troll' }),
+  trollmonk: M(1057, 'troll martial artist', 28, { hp: 1.05, dmg: 0.7, def: 1, interval: 0.8, speed: 4, opens: true, like: 'troll' }),
   eliteguard: M(197, 'elite troll guard', 28, { hp: 1.5, dmg: 1.2, def: 1, opens: true }),
   darkknight: M(206, 'dark knight', 28, { hp: 1.2, def: 2, opens: true }),
   deepwizard: M(205, 'Yasnaki wizard', 28, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'darkknight' }),

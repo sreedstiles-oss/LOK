@@ -3,12 +3,12 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FIGHTS, begin, ready } from '../game/rules/bosses.js';
+import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
 import { hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
-import { isVisible, travel, update } from '../game/rules/sim.js';
+import { isVisible, spawn, travel, update } from '../game/rules/sim.js';
 import { distance } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea } from './bot.mjs';
@@ -189,4 +189,62 @@ test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave
   };
   const [bare, braced] = [stay(0), stay(50)];
   assert.ok(bare > 1 && Math.abs(braced - bare / 2) < 0.05, `${bare} ${braced}`);
+});
+
+// ---- the trolls who have learned a hero's trade ----
+
+// One of them in the Troll King's hall, a few squares off.
+function troll(kind, seed = 1) {
+  const { game, hero } = stage('trollking', seed), { me } = game;
+  const m = spawn(game, kind, { x: me.to.x, y: me.to.y - 3 }, { state: 'hunt' });
+  game.monsters = [m];
+  game.near = null;
+  const run = (seconds, act = () => null) => {
+    const before = hero.hp;
+    for (let t = 0; t < seconds * 20; t++) {
+      for (const o of game.monsters) Object.assign(o, { special: 99, swing: 99 });
+      Object.assign(game, { target: null, order: null, swing: 99 });
+      update(game, 1 / 20, act() ?? { dx: 0, dy: 0 });
+    }
+    return before - hero.hp;
+  };
+  return { game, m, run };
+}
+
+test('a troll’s tricks strike whoever stands still, and nobody who leaves the marked ground in time', real, () => {
+  for (const [kind, { acts }] of Object.entries(TRICKS)) for (const move of acts[0].moves) {
+    if (move[0] === 'stamp' || move[0] === 'cleave') continue; // they are for whoever stands beside them, below
+    let still = 0, hits = 0;
+    for (const seed of [1, 2, 3]) {
+      const a = troll(kind, seed), b = troll(kind, seed), away = dodger(b.game);
+      begin(a.game, a.m, move);
+      begin(b.game, b.m, move);
+      if (a.run(4) > 0) still++;
+      let n = 0, step = null;
+      if (b.run(4, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > 0) hits++;
+    }
+    assert.ok(still >= 2, `${kind}, ${move[0]}: ${still} of 3`);
+    assert.ok(hits <= 1, `${kind}, ${move[0]}: ${hits} of 3 on the move`);
+  }
+  for (const kind of ['trollfighter', 'trollmonk']) {
+    const { game, m, run } = troll(kind);
+    m.to = { x: game.me.to.x, y: game.me.to.y - 1 };
+    begin(game, m, TRICKS[kind].acts[0].moves.find(([n]) => n === 'stamp' || n === 'cleave'));
+    assert.ok(run(3) > 0, kind);
+  }
+});
+
+test('a troll thaumaturge heals the troll who is worst off, unless it is stunned', real, () => {
+  for (const stunned of [false, true]) {
+    const { game, m, run } = troll('trollthaum');
+    const friend = spawn(game, 'trollfighter', { x: m.to.x + 1, y: m.to.y }, { state: 'hunt' });
+    friend.hp = Math.round(friend.maxHp * 0.4);
+    const was = friend.hp;
+    begin(game, m, ['mend']);
+    run(0.5);
+    if (stunned) m.stun = 0.5;
+    run(2.5);
+    if (stunned) assert.equal(friend.hp, was);
+    else assert.ok(friend.hp >= was + friend.maxHp * 0.29);
+  }
 });

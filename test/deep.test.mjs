@@ -8,7 +8,7 @@ import { FAVOURS, MAX_LEVEL, addToBag, createHero, equip, gainXp, refresh, rollS
 import { armourShare, heroStrike } from '../game/rules/combat.js';
 import { BASES, info, make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt } from '../game/rules/places.js';
+import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
 import { MINE, armed, createGame, free, sightOf, spawn, travel, update, useItem } from '../game/rules/sim.js';
 import { isDone, stock, trade } from '../game/rules/town.js';
 import { createWorld, furnish } from '../game/rules/world.js';
@@ -231,4 +231,15 @@ test('a hero saved where the old courtyard was built over wakes on the nearest o
   const kept = wake(15, 28), moved = wake(72, 40);
   assert.deepEqual([kept.x - x0, kept.y - y0], [15, 28]);
   assert.ok(world.open(moved.x, moved.y) && moved.x - x0 >= 40 && moved.x - x0 <= 50);
+});
+
+test('trolls of all four trades are about in and around the palace, in company', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(3)) }), { random: rngFrom(3) });
+  const trades = ['trollfighter', 'trollwizard', 'trollthaum', 'trollmonk'];
+  const there = (id) => game.monsters.filter((m) => trades.includes(m.kind) && levelAt(m.to.x, m.to.y) === id);
+  for (const id of ['ukpalace', 'ukcourt', 'ukjail', 'uklightning', 'ukjungle']) assert.ok(there(id).length, id);
+  const hall = there('ukpalace');
+  for (const kind of trades) assert.ok(hall.some((m) => m.kind === kind), kind);
+  const alone = hall.filter((m) => m.kind !== 'trollfighter' && !hall.some((o) => o !== m && Math.hypot(o.to.x - m.to.x, o.to.y - m.to.y) <= 6));
+  assert.deepEqual(alone, []);
 });

@@ -79,6 +79,9 @@ googogs.house(48, 36, 58, 44, 'thicket', 'dirt', { doors: [[48, 40]] }).put('cam
 
 // ---- the Troll King's courtyard, his palace, and what is under it ----
 
+// Reed's wish: trolls who fight as the heroes do, three or so at a time.
+const COMPANY = [['trollfighter', 1, 1, 1], ['trollwizard', 1, 0, 1], ['trollthaum', 1, 0, 1], ['trollmonk', 1, 0, 1]];
+
 // A third of the size it once was: the plan keeps its measures, for the saves,
 // and the rest of it is rock. From the gate there are two ways round to the
 // palace steps, north past the war engines or south through the kitchens. They
@@ -244,7 +247,7 @@ export default {
       name: 'The goblin jungle', tint: 'rgba(20, 60, 30, .16)', plan: goblins,
       portals: [{ id: 'ukjungle', name: 'The goblin jungle', at: [33, 24], hidden: true }],
       falls: [{ at: [38, 23], to: ['ukcourt', 10, 18], floors: 2 }, { at: [38, 27], to: ['ukcourt', 12, 18], floors: 2 }, { at: [34, 27], to: ['ukcourt', 11, 19], floors: 2 }],
-      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }],
+      spawns: [{ packs: 21, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }, { packs: 3, together: true, kinds: COMPANY }],
     },
     ukgoogog: {
       name: 'Googog’s jungle', tint: 'rgba(20, 60, 30, .22)', plan: googogs, safe: [[48, 36, 58, 44]],
@@ -253,7 +256,7 @@ export default {
           trade: { gold: 20000, gives: { base: 'cellkey' }, label: 'Buy the key', done: 'The key is in your bag. The princess’s cell is in the south-west corner of the jail.',
             words: 'Psst. I took this off the Troll King’s own belt. It opens the cell with the princess in it. I’d go myself, but I’ve a bad knee, and I’m a coward. Twenty thousand, and that’s with the discount.' } },
       ],
-      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }],
+      spawns: [{ packs: 22, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }, { packs: 2, together: true, kinds: COMPANY }],
     },
     ukcourt: {
       name: 'The Troll King’s courtyard', tint: 'rgba(70, 30, 10, .14)', plan: court,
@@ -268,13 +271,13 @@ export default {
         { id: 'stonecutter', name: 'Pell, a stonecutter', sprite: 190, at: [13, 38], front: [13, 39], role: 'advice', tips: ['It’s the king. He wanted it bigger than he is, so I made the pond smaller.', 'I’ve done the nose four times. He says it’s not his nose. It’s his nose.', 'The sergeant can’t steer once he runs. Stand in front of a wall, and don’t be there when he comes.', 'The engines stop when nobody’s left to load them. After that it’s quite a pleasant yard.', 'The stair in the kitchen goes down to the Yasnaki. The troops think it’s the cellar. We lose a few that way.'] },
       ],
       spawns: [
-        { box: [31, 28, 40, 35], packs: 2, kinds: [['trollsentry', 2, 1, 2], ['sentryarcher', 1, 2, 3]] },
+        { box: [31, 28, 40, 35], packs: 2, kinds: [['trollfighter', 2, 1, 1], ['sentryarcher', 1, 2, 3]] },
         { box: [20, 13, 27, 18], packs: 3, kinds: [['stonecrew', 1, 1, 1]] },
-        { box: [29, 13, 40, 20], packs: 3, kinds: [['sentryarcher', 1, 2, 3], ['trollsentry', 2, 1, 1], ['sentryorc', 1, 2, 3]] },
+        { box: [29, 13, 40, 20], packs: 3, kinds: [['sentryarcher', 1, 2, 3], ['trollfighter', 1, 1, 1], ['sentryorc', 1, 2, 3]] },
         { box: [18, 37, 40, 43], packs: 5, kinds: [['quickhob', 2, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
-        { box: [6, 30, 16, 43], packs: 2, kinds: [['trollsentry', 1, 1, 1]] },
+        { box: [6, 30, 16, 43], packs: 1, together: true, kinds: COMPANY },
       ],
-      bosses: [{ kind: 'drillsergeant', at: [23, 28], guards: ['quickhob', 2] }],
+      bosses: [{ kind: 'drillsergeant', at: [23, 28], guards: ['trollmonk', 2] }],
     },
     ukpalace: {
       name: 'The Troll King’s palace', plan: palace,
@@ -286,8 +289,9 @@ export default {
       ],
       spawns: [
         { box: [4, 4, 53, 13], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [4, 15, 53, 37], packs: 10, kinds: [['eliteguard', 3, 1, 2], ['lightninghob', 1, 1, 2]] },
-        { box: [4, 39, 38, 44], packs: 2, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [4, 15, 53, 37], packs: 3, kinds: [['eliteguard', 3, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [4, 15, 53, 37], packs: 6, together: true, kinds: COMPANY },
+        { box: [4, 39, 38, 44], packs: 1, together: true, kinds: COMPANY },
       ],
       bosses: [{ kind: 'trollking', at: [28, 49], guards: ['eliteguard', 1] }],
     },
@@ -300,17 +304,19 @@ export default {
         { id: 'ukbooks', name: 'A prisoner with a book', sprite: 192, at: [23, 25], front: [23, 24], role: 'advice', tips: ['They gave me a book to keep me quiet. It has ale on it. Most of the library has ale on it.', 'It says here that the trolls were in this land first. They were never clever. The Yasnaki put a crown on the strongest and told him he ruled the universe.', 'The Yasnaki wanted to live for ever. Some of them became ghouls, some became mummies by mistake, and one became the Overlord.', 'I’m not locked in. I just want to finish the chapter.'] },
       ],
       spawns: [
-        { box: [4, 18, 59, 20], packs: 6, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [4, 18, 59, 20], packs: 6, kinds: [['eliteguard', 2, 1, 1], ['trollmonk', 1, 1, 2], ['trollfighter', 1, 1, 1]] },
         { box: [28, 21, 59, 28], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [41, 5, 58, 14], packs: 3, kinds: [['eliteguard', 2, 1, 1], ['trollsentry', 1, 1, 2]] },
+        { box: [41, 5, 58, 14], packs: 3, kinds: [['trollwizard', 2, 1, 2], ['trollthaum', 1, 1, 1]] },
         { box: [4, 31, 24, 40], packs: 2, kinds: [['trollsentry', 1, 2, 3]] },
       ],
     },
     uklightning: {
       name: 'The caverns of lightning', dark: true, plan: lightning,
       spawns: [
-        { box: [2, 2, 67, 25], packs: 14, kinds: [['lightninghob', 3, 1, 3], ['lightningtroll', 2, 1, 2], ['hammertroll', 1, 1, 2]] },
-        { box: [2, 27, 67, 51], packs: 13, kinds: [['quickhob', 3, 1, 3], ['hammertroll', 2, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [2, 2, 67, 25], packs: 11, kinds: [['lightninghob', 3, 1, 3], ['lightningtroll', 2, 1, 2], ['hammertroll', 1, 1, 2]] },
+        { box: [2, 2, 67, 25], packs: 2, together: true, kinds: COMPANY },
+        { box: [2, 27, 67, 51], packs: 11, kinds: [['quickhob', 3, 1, 3], ['hammertroll', 2, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [2, 27, 67, 51], packs: 2, together: true, kinds: COMPANY },
       ],
     },
     ukyasnaki: {
