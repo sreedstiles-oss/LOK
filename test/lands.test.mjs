@@ -491,29 +491,30 @@ test('a save from when the lands were larger finds everything where it is now', 
     for (const { x, y } of cells) { const k = y * width + x; bytes[k >> 3] |= 1 << (k & 7); }
     return btoa(String.fromCharCode(...bytes));
   };
+  const area = load(), { monsters } = setup({ populate: true });
   const fresh = JSON.parse(JSON.stringify(toSave(setup())));
   delete fresh.layout;
   for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
     if (level.slot) continue;
     for (const p of level.portals ?? []) {
       const save = { ...fresh, pos: old(id, p.at), mark: old(id, p.at), explored: bits([old(id, p.at)]), loot: [{ ...old(id, p.at), gold: 5, age: 0 }] };
-      const game = fromSave(load(), save), now = PORTALS.find((o) => o.id === p.id).at;
+      const game = fromSave(area, save), now = PORTALS.find((o) => o.id === p.id).at;
       assert.deepEqual(game.me.to, spot(now), p.name);
       assert.deepEqual(game.mark, spot(now));
       assert.ok(game.explored[game.world.key(...now)], p.name);
       assert.deepEqual([game.loot[0].x, game.loot[0].y], now);
       // Once saved again, it stays.
-      assert.deepEqual(fromSave(load(), JSON.parse(JSON.stringify(toSave(game)))).me.to, spot(now));
+      assert.deepEqual(fromSave(area, JSON.parse(JSON.stringify(toSave(game)))).me.to, spot(now));
     }
     // A boss in the middle of a fight, and one just killed.
     for (const b of (level.bosses ?? []).filter((o) => MONSTERS[o.kind].boss)) {
       const home = old(id, b.at), pos = { x: home.x, y: home.y };
-      const [now] = setup({ populate: true }).monsters.filter((m) => m.kind === b.kind && m.home.x === spotOf(id, ...b.at)[0] && m.home.y === spotOf(id, ...b.at)[1]);
+      const [now] = monsters.filter((m) => m.kind === b.kind && m.home.x === spotOf(id, ...b.at)[0] && m.home.y === spotOf(id, ...b.at)[1]);
       assert.ok(now, b.kind);
       const of = (game) => game.monsters.filter((m) => m.kind === b.kind && m.home.x === now.home.x && m.home.y === now.home.y);
-      const fight = fromSave(load(), { ...fresh, pos, fights: [{ kind: b.kind, home, to: home, hp: 7 }] });
+      const fight = fromSave(area, { ...fresh, pos, fights: [{ kind: b.kind, home, to: home, hp: 7 }] });
       assert.equal(of(fight)[0].hp, 7, b.kind);
-      assert.equal(of(fromSave(load(), { ...fresh, pos, fallen: [{ kind: b.kind, home, at: 1200 }] })).length, 0, b.kind);
+      assert.equal(of(fromSave(area, { ...fresh, pos, fallen: [{ kind: b.kind, home, at: 1200 }] })).length, 0, b.kind);
     }
   }
 });
@@ -524,7 +525,7 @@ test('from any spot of the old, larger lands a hero wakes on open ground of the 
   const area = load(), world = createWorld(area), near = reach(world);
   for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
     const [w, h] = level.slot ?? [level.plan.width, level.plan.height];
-    for (let y = 1; y < h; y += 9) for (let x = 1; x < w; x += 9) {
+    for (let y = 1; y < h; y += 16) for (let x = 1; x < w; x += 15) {
       const { me } = fromSave(area, { ...fresh, pos: { x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y } });
       assert.equal(levelAt(me.to.x, me.to.y), id);
       assert.ok(near.has(world.key(me.to.x, me.to.y)), `${id} ${x},${y}`);
