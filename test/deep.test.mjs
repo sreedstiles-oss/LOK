@@ -8,7 +8,7 @@ import { FAVOURS, MAX_LEVEL, addToBag, createHero, equip, gainXp, refresh, rollS
 import { armourShare, heroStrike } from '../game/rules/combat.js';
 import { BASES, info, make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt } from '../game/rules/places.js';
+import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
 import { moved } from '../game/rules/lands/index.js';
 import { MINE, armed, createGame, free, sightOf, spawn, travel, update, useItem } from '../game/rules/sim.js';
 import { isDone, stock, trade } from '../game/rules/town.js';
@@ -232,4 +232,34 @@ test('a hero saved where the old courtyard was built over wakes on the nearest o
   const kept = wake(15, 28), moved = wake(72, 40);
   assert.deepEqual([kept.x - x0, kept.y - y0], [15, 28]);
   assert.ok(world.open(moved.x, moved.y) && moved.x - x0 >= 40 && moved.x - x0 <= 50);
+});
+
+test('trolls of all four trades are about in and around the palace, in company', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(3)) }), { random: rngFrom(3) });
+  const trades = ['trollfighter', 'trollwizard', 'trollthaum', 'trollmonk'];
+  const there = (id) => game.monsters.filter((m) => trades.includes(m.kind) && levelAt(m.to.x, m.to.y) === id);
+  for (const id of ['ukpalace', 'ukcourt', 'ukjail', 'uklightning', 'ukjungle']) assert.ok(there(id).length, id);
+  const hall = there('ukpalace');
+  for (const kind of trades) assert.ok(hall.some((m) => m.kind === kind), kind);
+  const alone = hall.filter((m) => m.kind !== 'trollfighter' && !hall.some((o) => o !== m && Math.hypot(o.to.x - m.to.x, o.to.y - m.to.y) <= 6));
+  assert.deepEqual(alone, []);
+});
+
+test('the jail has its jailers, and the library those who read', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(4)) }), { random: rngFrom(4) });
+  const here = game.monsters.filter((m) => levelAt(m.to.x, m.to.y) === 'ukjail');
+  assert.ok(here.filter((m) => m.kind === 'jailer').length >= 3);
+  assert.ok(here.some((m) => m.kind === 'trollwizard'));
+  assert.ok(here.every((m) => ['jailer', 'trollwizard', 'trollthaum'].includes(m.kind)));
+});
+
+test('a map forgets what has been built over, and nothing else', real, () => {
+  const { x0, y0, x1, y1 } = LEVELS.ukcourt, game = setup({ level: 28 }), key = (x, y) => game.world.key(x0 + x, y0 + y);
+  for (const [x, y] of [[72, 40], [90, 5], [25, 30], [17, 20], [41, 20]]) game.explored[key(x, y)] = 1;
+  travel(game, { x: x0 + 15, y: y0 + 28 });
+  update(game, 1 / 20, { dx: 0, dy: 0 });
+  const back = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.ok(!back.explored[key(72, 40)] && !back.explored[key(90, 5)]);
+  for (const [x, y] of [[25, 30], [17, 20], [41, 20], [15, 28]]) assert.ok(back.explored[key(x, y)], `${x},${y}`);
+  assert.equal(back.explored.reduce((n, v) => n + v, 0), game.explored.reduce((n, v) => n + v, 0) - 2);
 });

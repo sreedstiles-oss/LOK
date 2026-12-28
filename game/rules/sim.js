@@ -93,16 +93,19 @@ function fill(game) {
     const total = s.kinds.reduce((n, k) => n + k[1], 0);
     for (let i = 0; i < s.packs && cells.length; i++) {
       let roll = rng() * total;
-      const [kind, , least, most] = s.kinds.find((k) => (roll -= k[1]) < 0) ?? s.kinds[0];
+      const one = s.kinds.find((k) => (roll -= k[1]) < 0) ?? s.kinds[0];
       const spot = cells[Math.floor(rng() * cells.length)];
-      const size = least + Math.floor(rng() * (most - least + 1));
       const near = cells.filter((c) => distance(c, spot) <= 2);
-      const way = roams(kind), room = way === 'band' ? BAND : 1;
-      // More than fit on one cell come as several bands.
-      for (let left = size; left > 0; left -= room) {
-        const from = way === 'alone' && left < size ? cells : near;
-        const home = from[Math.floor(rng() * from.length)], band = way === 'band' ? { band: {} } : {};
-        if (!game.occupied(home.x, home.y)) for (let n = 0; n < Math.min(left, room); n++) spawn(game, kind, home, band);
+      // A company has some of every kind on the list.
+      for (const [kind, , least, most] of s.together ? s.kinds : [one]) {
+        const size = least + Math.floor(rng() * (most - least + 1));
+        const way = roams(kind), room = way === 'band' ? BAND : 1;
+        // More than fit on one cell come as several bands.
+        for (let left = size; left > 0; left -= room) {
+          const from = way === 'alone' && left < size ? cells : near;
+          const home = from[Math.floor(rng() * from.length)], band = way === 'band' ? { band: {} } : {};
+          if (!game.occupied(home.x, home.y)) for (let n = 0; n < Math.min(left, room); n++) spawn(game, kind, home, band);
+        }
       }
     }
   }
@@ -877,7 +880,7 @@ function monsterTurn(game, m, dt) {
   smoulders(game, m, dt);
   if (!alive(m)) return;
   if (kind.calls) court(game, m);
-  if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
+  if (m.stun > 0) { m.stun -= dt; m.dash = 0; if (m.plan?.name === 'mend') drop(m); return; }
   if (m.plan && carryOut(game, m, dt)) return;
 
   const d = distance(m.to, me.to);

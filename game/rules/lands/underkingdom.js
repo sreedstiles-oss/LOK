@@ -79,6 +79,9 @@ googogs.house(48, 36, 58, 44, 'thicket', 'dirt', { doors: [[48, 40]] }).put('cam
 
 // ---- the Troll King's courtyard, his palace, and what is under it ----
 
+// Reed's wish: trolls who fight as the heroes do, three or so at a time.
+const COMPANY = [['trollfighter', 1, 1, 1], ['trollwizard', 1, 0, 1], ['trollthaum', 1, 0, 1], ['trollmonk', 1, 0, 1]];
+
 // A third of the size it once was: the plan keeps its measures, for the saves,
 // and the rest of it is rock. From the gate there are two ways round to the
 // palace steps, north past the war engines or south through the kitchens. They
@@ -142,16 +145,31 @@ const lightning = plan(70, 54, 68, 'cave', 'rock');
   p.sow('rubble', 0.05, 'cave').sow('bones', 0.05, 'cave').put('campfire', [32, 10], [14, 40]).edge('rock');
 }
 
-const complex = plan(78, 56, 69, 'floor', 'greyrock');
+// No two rooms alike, and each a step or two from the next, with more than one
+// way round. Whoever flees from one room is soon in another.
+const complex = plan(48, 36, 69, 'floor', 'greyrock');
 {
-  const p = complex;
-  const r = [[4, 4, 14, 12], [24, 4, 38, 14], [48, 4, 60, 12], [66, 5, 73, 12], [4, 20, 16, 30], [26, 20, 44, 32], [54, 19, 72, 31], [24, 40, 38, 51], [48, 38, 72, 51]];
-  rooms(p, r, [[0, 1], [1, 2], [2, 3], [1, 5], [0, 4], [4, 5], [5, 6], [2, 6], [5, 7], [6, 8], [7, 8]], 'burnt');
-  p.put('ring', [30, 24], [31, 24], [30, 25], [31, 25], [38, 27], [39, 27]).put('pillar', [27, 7], [35, 7], [27, 11], [35, 11], [57, 22], [69, 22], [57, 28], [69, 28], [52, 41], [68, 41], [52, 48], [68, 48]).put('skullaltar', [63, 20]).put('fire', [60, 20], [66, 20]).put('table', [52, 7], [56, 7]).put('shelf', [26, 41], [27, 41], [28, 41]);
+  const p = complex, dig = (...boxes) => { for (const b of boxes) p.box(...b, 'burnt'); }, rock = (...at) => p.put('greyrock', ...at);
+  dig([37, 2, 45, 7], [41, 8, 45, 10]); // the steps from the court
+  dig([35, 5, 36, 6], [25, 2, 34, 8], [28, 9, 34, 11]); // where they eat
+  dig([43, 11, 44, 11], [38, 12, 45, 16]); // where the armour hangs
+  dig([30, 12, 31, 13], [37, 14, 37, 15], [24, 14, 36, 21]); // where they train
+  dig([41, 17, 42, 18], [37, 19, 38, 20], [39, 19, 45, 28]); // where they swear in
+  dig([33, 22, 34, 23], [38, 26, 38, 27], [30, 24, 37, 32], [26, 27, 29, 31]); // the way down
+  dig([24, 22, 24, 22], [25, 28, 25, 29], [17, 23, 24, 29]); // where they read
+  dig([19, 30, 20, 30], [24, 32, 25, 32], [26, 32, 27, 32], [17, 31, 23, 33]); // where they ask questions
+  dig([20, 20, 21, 22], [23, 17, 23, 18], [20, 12, 21, 13], [19, 14, 22, 19]); // where they sharpen
+  dig([23, 4, 24, 5], [14, 3, 22, 6], [18, 7, 22, 11]); // the bent gallery
+  dig([12, 4, 13, 5], [3, 2, 11, 8], [3, 9, 7, 10], [5, 11, 6, 12], [14, 11, 17, 12]); // the steps from the caverns
+  // Corners fallen in, and pillars of rock where nobody would have put them.
+  rock([37, 2], [38, 2], [37, 3], [45, 10], [25, 2], [25, 8], [26, 8], [34, 11], [38, 16], [39, 16], [24, 14], [25, 14], [24, 15], [36, 21], [35, 21], [45, 19], [44, 19], [45, 28], [30, 32], [31, 32], [37, 24], [26, 27], [17, 23], [18, 23], [17, 29], [23, 33], [22, 19], [14, 6], [22, 3], [11, 8], [10, 8], [3, 2],
+    [30, 6], [31, 6], [27, 18], [28, 18], [28, 19], [41, 24], [33, 27], [18, 5]);
+  p.put('ring', [32, 16], [33, 16], [32, 17], [33, 17], [26, 20]).put('table', [28, 4], [33, 9], [21, 26]).put('barrel', [33, 2], [34, 2], [34, 3]).put('stores', [41, 12], [42, 12], [40, 12]).put('pillar', [43, 14], [41, 21], [44, 25], [35, 26], [16, 4], [20, 9], [7, 4]);
+  p.put('skullaltar', [42, 20]).put('fire', [40, 19], [43, 19], [22, 33], [36, 32]).put('shelf', [19, 24], [20, 24], [21, 24], [18, 26], [18, 27], [23, 28]).put('anvil', [20, 15]).put('cot', [17, 32]).put('bones', [18, 33], [20, 32], [21, 31]);
   // Shelob's webs, and her master's door behind them.
-  p.box(4, 20, 16, 30, 'moss').sow('web', 0.3, 'moss').sow('bones', 0.1, 'moss');
-  p.house(3, 36, 18, 52, 'skull', 'dirty', { doors: [[10, 36]] }).box(10, 31, 11, 35, 'moss').put('carpet', [10, 38], [10, 39], [10, 40], [10, 41]).put('pillar', [6, 41], [15, 41], [6, 47], [15, 47]).put('fire', [5, 38], [16, 38]).put('table', [10, 49]).put('rug', [9, 45], [10, 45], [11, 45]);
-  p.sow('stain', 0.03, 'burnt').edge('greyrock');
+  p.blob(9, 17, 5.6, 4.4, 'moss', 0.1).box(5, 12, 6, 14, 'moss').box(13, 13, 15, 16, 'moss').box(9, 20, 10, 23, 'moss').sow('web', 0.3, 'moss').sow('bones', 0.1, 'moss').put('clear', [9, 23]);
+  p.house(2, 24, 15, 34, 'skull', 'dirty', { doors: [[9, 24]] }).put('carpet', [9, 25], [9, 26], [9, 27]).put('pillar', [5, 27], [13, 28], [6, 32]).put('fire', [4, 25], [14, 33]).put('table', [11, 32]).put('rug', [8, 29], [9, 29], [10, 29]);
+  p.sow('stain', 0.04, 'burnt').edge('greyrock');
 }
 
 // ---- those who gave up their bodies ----
@@ -245,7 +263,7 @@ export default {
       name: 'The goblin jungle', tint: 'rgba(20, 60, 30, .16)', plan: goblins,
       portals: [{ id: 'ukjungle', name: 'The goblin jungle', at: [33, 24], hidden: true }],
       falls: [{ at: [38, 23], to: ['ukcourt', 10, 18], floors: 2 }, { at: [38, 27], to: ['ukcourt', 12, 18], floors: 2 }, { at: [34, 27], to: ['ukcourt', 11, 19], floors: 2 }],
-      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }],
+      spawns: [{ packs: 21, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }, { packs: 3, together: true, kinds: COMPANY }],
     },
     ukgoogog: {
       name: 'Googog’s jungle', tint: 'rgba(20, 60, 30, .22)', plan: googogs, safe: [[48, 36, 58, 44]],
@@ -254,7 +272,7 @@ export default {
           trade: { gold: 20000, gives: { base: 'cellkey' }, label: 'Buy the key', done: 'The key is in your bag. The princess’s cell is in the south-west corner of the jail.',
             words: 'Psst. I took this off the Troll King’s own belt. It opens the cell with the princess in it. I’d go myself, but I’ve a bad knee, and I’m a coward. Twenty thousand, and that’s with the discount.' } },
       ],
-      spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }],
+      spawns: [{ packs: 22, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }, { packs: 2, together: true, kinds: COMPANY }],
     },
     ukcourt: {
       name: 'The Troll King’s courtyard', tint: 'rgba(70, 30, 10, .14)', plan: court,
@@ -269,13 +287,13 @@ export default {
         { id: 'stonecutter', name: 'Pell, a stonecutter', sprite: 190, at: [13, 38], front: [13, 39], role: 'advice', tips: ['It’s the king. He wanted it bigger than he is, so I made the pond smaller.', 'I’ve done the nose four times. He says it’s not his nose. It’s his nose.', 'The sergeant can’t steer once he runs. Stand in front of a wall, and don’t be there when he comes.', 'The engines stop when nobody’s left to load them. After that it’s quite a pleasant yard.', 'The stair in the kitchen goes down to the Yasnaki. The troops think it’s the cellar. We lose a few that way.'] },
       ],
       spawns: [
-        { box: [31, 28, 40, 35], packs: 2, kinds: [['trollsentry', 2, 1, 2], ['sentryarcher', 1, 2, 3]] },
+        { box: [31, 28, 40, 35], packs: 2, kinds: [['trollfighter', 2, 1, 1], ['sentryarcher', 1, 2, 3]] },
         { box: [20, 13, 27, 18], packs: 3, kinds: [['stonecrew', 1, 1, 1]] },
-        { box: [29, 13, 40, 20], packs: 3, kinds: [['sentryarcher', 1, 2, 3], ['trollsentry', 2, 1, 1], ['sentryorc', 1, 2, 3]] },
+        { box: [29, 13, 40, 20], packs: 3, kinds: [['sentryarcher', 1, 2, 3], ['trollfighter', 1, 1, 1], ['sentryorc', 1, 2, 3]] },
         { box: [18, 37, 40, 43], packs: 5, kinds: [['quickhob', 2, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
-        { box: [6, 30, 16, 43], packs: 2, kinds: [['trollsentry', 1, 1, 1]] },
+        { box: [6, 30, 16, 43], packs: 1, together: true, kinds: COMPANY },
       ],
-      bosses: [{ kind: 'drillsergeant', at: [23, 28], guards: ['quickhob', 2] }],
+      bosses: [{ kind: 'drillsergeant', at: [23, 28], guards: ['trollmonk', 2] }],
     },
     ukpalace: {
       name: 'The Troll King’s palace', plan: palace,
@@ -287,8 +305,9 @@ export default {
       ],
       spawns: [
         { box: [4, 4, 53, 13], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [4, 15, 53, 37], packs: 10, kinds: [['eliteguard', 3, 1, 2], ['lightninghob', 1, 1, 2]] },
-        { box: [4, 39, 38, 44], packs: 2, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [4, 15, 53, 37], packs: 3, kinds: [['eliteguard', 3, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [4, 15, 53, 37], packs: 6, together: true, kinds: COMPANY },
+        { box: [4, 39, 38, 44], packs: 1, together: true, kinds: COMPANY },
       ],
       bosses: [{ kind: 'trollking', at: [28, 49], guards: ['eliteguard', 1] }],
     },
@@ -301,25 +320,27 @@ export default {
         { id: 'ukbooks', name: 'A prisoner with a book', sprite: 192, at: [12, 15], front: [11, 15], role: 'advice', tips: ['They gave me a book to keep me quiet. It has ale on it. Most of the library has ale on it.', 'It says here that the trolls were in this land first. They were never clever. The Yasnaki put a crown on the strongest and told him he ruled the universe.', 'The Yasnaki wanted to live for ever. Some of them became ghouls, some became mummies by mistake, and one became the Overlord.', 'I’m not locked in. I just want to finish the chapter.'] },
       ],
       spawns: [
-        { box: [2, 11, 28, 12], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [14, 14, 28, 16], packs: 2, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [12, 2, 27, 9], packs: 3, kinds: [['eliteguard', 2, 1, 1], ['trollsentry', 1, 1, 2]] },
+        { box: [2, 11, 28, 12], packs: 3, kinds: [['jailer', 1, 1, 1]] },
+        { box: [14, 14, 28, 16], packs: 2, kinds: [['jailer', 1, 1, 1]] },
+        { box: [12, 2, 27, 9], packs: 3, together: true, kinds: [['trollwizard', 1, 1, 1], ['trollthaum', 1, 0, 1]] },
       ],
     },
     uklightning: {
       name: 'The caverns of lightning', dark: true, plan: lightning,
       spawns: [
-        { box: [2, 2, 67, 25], packs: 14, kinds: [['lightninghob', 3, 1, 3], ['lightningtroll', 2, 1, 2], ['hammertroll', 1, 1, 2]] },
-        { box: [2, 27, 67, 51], packs: 13, kinds: [['quickhob', 3, 1, 3], ['hammertroll', 2, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [2, 2, 67, 25], packs: 11, kinds: [['lightninghob', 3, 1, 3], ['lightningtroll', 2, 1, 2], ['hammertroll', 1, 1, 2]] },
+        { box: [2, 2, 67, 25], packs: 2, together: true, kinds: COMPANY },
+        { box: [2, 27, 67, 51], packs: 11, kinds: [['quickhob', 3, 1, 3], ['hammertroll', 2, 1, 2], ['lightninghob', 1, 1, 2]] },
+        { box: [2, 27, 67, 51], packs: 2, together: true, kinds: COMPANY },
       ],
     },
     ukyasnaki: {
-      name: 'The Yasnaki complex', dark: true, plan: complex,
+      name: 'The Yasnaki complex', dark: true, plan: complex, slot: [78, 56],
       spawns: [
-        { box: [18, 3, 74, 52], packs: 21, kinds: [['darkknight', 4, 1, 2], ['deepwizard', 2, 1, 2], ['deepassassin', 2, 1, 1]] },
-        { box: [4, 4, 14, 12], packs: 1, kinds: [['darkknight', 1, 1, 1]] },
+        { box: [14, 2, 46, 34], packs: 18, kinds: [['darkknight', 4, 1, 2], ['deepwizard', 2, 1, 2], ['deepassassin', 2, 1, 1]] },
+        { box: [3, 2, 11, 10], packs: 1, kinds: [['darkknight', 1, 1, 1]] },
       ],
-      bosses: [{ kind: 'shelob', at: [10, 26] }, { kind: 'carfel', at: [10, 46] }],
+      bosses: [{ kind: 'shelob', at: [9, 17] }, { kind: 'carfel', at: [9, 30] }],
     },
     ukundead: {
       name: 'The pool of blood', dark: true, tint: 'rgba(90, 0, 10, .14)', plan: undead,
@@ -346,9 +367,9 @@ export default {
     { from: ['ukjungle', 64, 44], to: ['ukcourt', 47, 31] },
     { from: ['ukpalace', 28, 6], to: ['ukcourt', 14, 28] },
     { from: ['ukpalace', 8, 28], to: ['ukjail', 3, 5] },
-    { from: ['ukcourt', 39, 41], to: ['ukyasnaki', 69, 8] },
-    { from: ['uklightning', 62, 46], to: ['ukyasnaki', 8, 8] },
-    { from: ['ukyasnaki', 66, 45], to: ['ukundead', 7, 7] },
+    { from: ['ukcourt', 39, 41], to: ['ukyasnaki', 43, 4] },
+    { from: ['uklightning', 62, 46], to: ['ukyasnaki', 5, 4] },
+    { from: ['ukyasnaki', 35, 30], to: ['ukundead', 7, 7] },
     { from: ['ukundead', 68, 47], to: ['ukcrypt', 7, 10] },
   ],
   quests: [
@@ -364,11 +385,11 @@ export default {
       ask: 'Now the thing we really called you for. The Troll King has the princess, in a cell under his palace. A goblin named Googog stole the key. A rope leads down from the first jungle to his. He’ll ask 20,000 for it, and I’m told he doesn’t haggle. The palace is past the jungle, across the courtyard, and the jail stair is in its west wing.', done: 'She walked in an hour ago, told the king to stand up straight, and went to bed. He’s been crying ever since. He made this potion himself. There’s only the one.' },
     { kind: 'trollking', count: 1, level: 29, title: 'Ruler of the universe', where: 'The south end of the palace', at: ['ukcourt', 14, 28], lair: ['ukpalace', 28, 49],
       ask: 'He calls himself King of the Trolls and Ruler of the Universe. The Yasnaki thought of the title. He sits at the south end of his palace, and he’s neither slow nor kind. End it, please, and we can open the east gate again.', done: 'His Majesty asks whether the universe is vacant. I believe he was joking. One can never be sure.' },
-    { kind: 'darkknight', count: 6, level: 29, title: 'The brotherhood again', where: 'The Yasnaki complex, below the caverns of lightning', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 35, 26],
+    { kind: 'darkknight', count: 6, level: 29, title: 'The brotherhood again', where: 'The Yasnaki complex, below the caverns of lightning', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 30, 17],
       ask: 'Trolls we understand. The Yasnaki are another matter. The stair in the south-east corner of the lightning caverns leads to their barracks. Dark knights, wizards, and some you won’t see at all. Six of any of them.', done: 'In our books it says we threw them out once. We should have locked the door after.' },
-    { kind: 'carfel', count: 1, level: 30, title: 'The master assassin', where: 'Behind Shelob, on the west side of the complex', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 10, 46],
+    { kind: 'carfel', count: 1, level: 30, title: 'The master assassin', where: 'Behind Shelob, on the west side of the complex', at: ['uklightning', 62, 46], lair: ['ukyasnaki', 9, 30],
       ask: 'The captain of the Yasnaki is Carfel, and you won’t see him coming, because nobody has. He keeps a spider named Shelob in front of his door, on the west side of the complex. She’s the friendly one.', done: 'I looked behind every curtain this morning, from habit. Now I can stop.' },
-    { kind: 'swordmaster', count: 1, level: 30, title: 'The Swordmaster', where: 'North of the pool of blood', at: ['ukyasnaki', 66, 45], lair: ['ukundead', 38, 17],
+    { kind: 'swordmaster', count: 1, level: 30, title: 'The Swordmaster', where: 'North of the pool of blood', at: ['ukyasnaki', 35, 30], lair: ['ukundead', 38, 17],
       ask: 'Below the Yasnaki complex are the ones who gave up their bodies. The Swordmaster keeps them in line, by a pool I’d rather not describe. His blade is so thin that you see the cut before the sword. Don’t go wading. Something else lives in there.', done: 'Then the dead have nobody to salute. Good.' },
     { kind: 'councilmummy', count: 4, level: 31, title: 'The high council', where: 'The crypt below the pool of blood', at: ['ukundead', 68, 47], lair: ['ukcrypt', 18, 40],
       ask: 'The council of the brotherhood got the words wrong, and became mummies. They guard the way to the Overlord. Their touch takes the strength out of you, so don’t let them hold on. Four.', done: 'And you’re no older than when you left. I checked your ears. It shows there first.' },

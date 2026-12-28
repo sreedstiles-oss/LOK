@@ -133,6 +133,11 @@ function settle(world, { x, y }, near) {
   return best && { x: best.x, y: best.y };
 }
 
+function walled(world, x, y) {
+  for (let cy = y - 1; cy <= y + 1; cy++) for (let cx = x - 1; cx <= x + 1; cx++) if (!world.at(cx, cy).solid) return false;
+  return true;
+}
+
 export function fromSave(area, saved) {
   const world = createWorld(area);
   const known = current(saved), save = relocate(known, world);
@@ -165,6 +170,11 @@ export function fromSave(area, saved) {
   for (const land of Object.keys(BOUNTIES)) if (game.quests[land].taken) takeQuests(game, land); // those that came after it was saved
   sendHome(game);
   unpack(save.explored, game.explored);
+  // Nobody can have seen the inside of a rock. Where a place has been built over, forget how it was.
+  for (let y = 0; y < world.height; y++) for (let x = 0; x < world.width; x++) {
+    const k = world.key(x, y);
+    if (game.explored[k] && walled(world, x, y)) game.explored[k] = 0;
+  }
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
   game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l, near) }));
   for (const g of save.fallen ?? []) {
