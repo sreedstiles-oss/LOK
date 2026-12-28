@@ -54,7 +54,7 @@ test('every boss has a fight of its own, and its acts follow each other', () => 
 
 // Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
 test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
-  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm'];
+  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     let hits = 0;
     for (const seed of [1, 2, 3]) {
@@ -302,6 +302,17 @@ test('the rift drake answers every quarter of its health with one big nova, at o
   }
 });
 
+test('the apparition can be in one place after another, and wights keep coming for it', real, () => {
+  const { game, boss, run } = stage('apparition'), { calls } = MONSTERS.apparition;
+  let places = 0, last = boss.to;
+  begin(game, boss, ['blink', { times: 3 }]);
+  run(4, () => { if (distance(boss.to, last) > 1) places++; last = boss.to; });
+  assert.equal(places, 3);
+  boss.hp = boss.maxHp * calls.at[1];
+  run(0.2);
+  assert.equal(game.monsters.filter((m) => m.kind === 'cryptguard').length, 2 * calls.count);
+});
+
 test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {
   const stay = (stunproof) => {
     const { game, boss, hero, run } = stage('autocrat');
@@ -373,4 +384,20 @@ test('a troll thaumaturge heals the troll who is worst off, unless it is stunned
     if (stunned) assert.equal(friend.hp, was);
     else assert.ok(friend.hp >= was + friend.maxHp * 0.29);
   }
+});
+
+test('a shot that homes turns after the hero, and burns out in the end', real, () => {
+  const { game, boss, run } = stage('lucy');
+  begin(game, boss, ['stalkers', { n: 1 }]);
+  boss.next = 99;
+  const ways = [];
+  run(12, () => {
+    const s = game.shots.find((shot) => shot.homes);
+    if (s) ways.push(Math.atan2(s.way.y, s.way.x));
+    // Round the boss in a circle, so that the shot has to turn.
+    const turn = game.time ?? ways.length / 20;
+    return { dx: Math.round(Math.cos(turn)), dy: Math.round(Math.sin(turn)) };
+  });
+  assert.ok(ways.length > 0 && new Set(ways.map((w) => w.toFixed(2))).size > 3, `${ways.length}`);
+  assert.ok(!game.shots.some((shot) => shot.homes));
 });

@@ -249,12 +249,16 @@ export const MONSTERS = {
   patient: M(1008, 'patient of Odrun', 36, { hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
   queenshade: M(1015, 'mirage of the queen', 37, { hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, tint: ['#8a8a8a', '#ffe9a0'], ...undead }),
   sunmote: M(1020, 'scrap of noon', 38, { hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
-  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', special: 'hail', ranged: 6, like: 'wight', ...undead }),
+  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', special: 'hail', ranged: 6, like: 'wight', xp: 4e9, ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
   // Bones that get up for the Autocrat.
   boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
+  kingsguard: M(197, 'guard of the Troll King', 28, { hp: 0.8, dmg: 0.8, opens: true, like: 'troll' }),
+  recruit: M(1054, 'troll recruit', 26, { hp: 0.4, dmg: 0.6, opens: true, like: 'troll' }),
+  sandspawn: M(1021, 'young sandling', 35, { hp: 0.6, dmg: 0.7, charges: true, speed: 3.2, like: 'sandling' }),
+  croclet: M(1003, 'young crocodile', 34, { hp: 0.5, dmg: 0.7, swims: true, speed: 3.6, like: 'senncroc' }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
   flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
   vampirebat: M(1060, 'vampire bat', 30, { hp: 0.6, dmg: 1.8, speed: 4.6, interval: 1.3, xp: 0 }),
@@ -352,14 +356,14 @@ Object.assign(MONSTERS, {
 });
 
 Object.assign(MONSTERS, {
-  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 5, dmg: 1.4, needs: 'silver', speed: 4.6, sight: 9,
-    calls: { kind: 'snowwolf', count: 2, at: [0.5], guarded: 1, says: 'Two wolves come out of the snow at his call.' }, loot: [
+  kingwolf: M(44, 'King Wolf', 20, { boss: true, hp: 8, dmg: 2, needs: 'silver', speed: 4.6, sight: 9,
+    calls: { kind: 'snowwolf', count: 2, at: [0.75, 0.5, 0.25], guarded: 1, says: 'Two wolves come out of the snow at his call.' }, loot: [
     { base: 'obsidianegg', qty: 1 }, { base: 'furboots', plus: 7, name: 'King Wolf’s fur boots', mods: { dex: 3, hp: 20 } },
   ] }),
   giant: M(54, 'giant', 21, { boss: true, rams: true, hp: 9.5, dmg: 1.75, stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
     { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'returnhammer', plus: 6, name: 'Giant’s hammer of the law', mods: { str: 5 } },
   ] }),
-  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2.2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
+  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 6, name: 'Sparky’s scales', mods: { con: 4, hp: 50, fire: 10, stun: 10, thorns: 19 } }, { base: 'dragongloves', plus: 6, name: 'Sparky’s claws', mods: { spark: 20, str: 4, dex: 4, int: 4, wis: 4, hp: 45 } },
   ] }),
   // Reed's idea. Poraph, father of giants, is the original's: he took the castle
@@ -372,7 +376,7 @@ Object.assign(MONSTERS, {
   yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
     { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Yoric’s frozen heart', mods: { str: 4, con: 4, fire: 40, hp: 50 } },
   ] }),
-  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.5, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.3, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
     { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8, thorns: 20 } }, { base: 'ring', name: 'Mama’s winter ring', mods: { str: 5, dex: 5, int: 5, wis: 5, fire: 40, hp: 45 } },
   ] }),
   // Reed's idea too. In the original he built the castle and was banished. That he
@@ -388,18 +392,20 @@ Object.assign(MONSTERS, {
 // a glowing blade does too, or no fighter could finish.
 const deepset = (kinds, plus) => ({ choice: kinds.map((k) => ({ base: k, plus })) });
 Object.assign(MONSTERS, {
-  rover: M(87, 'Rover', 27, { proper: true, boss: true, hp: 12, dmg: 2.3, needs: 'glow', magic: 'fire', fireproof: true, swims: true, speed: 5, sight: 9, loot: [
+  rover: M(87, 'Rover', 27, { proper: true, boss: true, hp: 13, dmg: 3, needs: 'glow', magic: 'fire', fireproof: true, swims: true, speed: 5, sight: 9, loot: [
     { base: 'amulet', name: 'Rover’s jade collar', mods: { hp: 65, fire: 25, con: 5, dex: 5, str: 5 } }, { base: 'wyvernmail', plus: 6, name: 'Rover’s scales', mods: { fire: 50, con: 5, hp: 75, thorns: 24 } }, { base: 'koboldgloves', plus: 7, name: 'Rover’s claws', mods: { flame: 27, str: 5, dex: 5, int: 5, wis: 5, hp: 62 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 14, dmg: 1.7, def: 1, needs: 'glow', stuns: 1, opens: true, speed: 3, sight: 9, loot: [
+  trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 15, dmg: 2.2, def: 1, needs: 'glow', stuns: 1, opens: true, speed: 3, sight: 9,
+    calls: { kind: 'kingsguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'The Troll King bellows, and two of his guard come running. While they stand, half of every blow goes to them instead.' }, loot: [
     { base: 'hummingbirdamulet' }, { base: 'trollcleaver', plus: 5 },
   ] }),
   // New, not the original's. He keeps the courtyard, and the key to its stocks.
-  drillsergeant: M(1050, 'drill sergeant', 28, { boss: true, size: 1.25, hp: 11, dmg: 1.8, shoves: true, opens: true, speed: 3.2, sight: 7, loot: [
+  drillsergeant: M(1050, 'drill sergeant', 28, { boss: true, size: 1.25, hp: 13, dmg: 2.5, shoves: true, opens: true, speed: 3.2, sight: 7,
+    calls: { kind: 'recruit', count: 3, at: [0.75, 0.5, 0.25], guarded: 1, says: 'The drill sergeant shouts a name, and three recruits answer.' }, loot: [
     { base: 'stockskey', qty: 1 }, { base: 'ring', name: 'Drill sergeant’s whistle', mods: { con: 5, str: 6, dex: 6, hp: 55 } },
   ] }),
-  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 7, dmg: 1.2, speed: 4, sight: 9,
-    calls: { kind: 'spiderling', count: 4, at: [0.6, 0.3], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [] }),
+  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 9, dmg: 1.9, speed: 4, sight: 9,
+    calls: { kind: 'spiderling', count: 4, at: [0.85, 0.65, 0.45, 0.25], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [] }),
   carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 12, dmg: 1.85, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
     calls: { kind: 'carfelshade', count: 2, at: [0.88, 0.76, 0.64, 0.52, 0.4, 0.28, 0.16], splits: true, guarded: 0.1, says: ['Carfel splits in three. Kill the copies, or your blows hardly touch him.', 'Carfel splits again.'] }, loot: [
     { base: 'carfeldagger', plus: 6 }, { base: 'carfeldagger', plus: 6 }, { base: 'ring', name: 'Carfel’s ring', mods: { str: 7, dex: 7, hp: 55 } }, { base: 'koboldbracer', plus: 5, name: 'Carfel’s bracer', mods: { dex: 5, str: 3, hp: 22 } },
@@ -408,7 +414,7 @@ Object.assign(MONSTERS, {
     calls: { kind: 'flyingsword', count: 3, first: 3, every: 6, most: 6, guarded: 1, says: ['The Swordmaster throws three swords in the air, and they stay there. One hit breaks them. Theirs is worse.', 'More swords leave the rack.'] }, loot: [
     { base: 'blackrapier', plus: 6, name: 'Swordmaster’s black rapier', mods: { str: 5, dex: 5, haste: 8 } },
   ] }),
-  kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', speed: 3.6, loot: [
+  kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 11, dmg: 2, ...venom, swims: 'only', speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'King lurker’s blood ring', mods: { con: 6, hp: 70, regen: 3 } },
   ] }),
   overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 22, dmg: 3, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
@@ -430,7 +436,7 @@ Object.assign(MONSTERS, {
     calls: { kind: 'vampirebat', count: 3, first: 1.5, again: 1, guarded: 1, says: ['Three vampire bats drop from the ceiling. If all of them die, Pazuzu calls three more. Leave one alive.', 'The last bat is dead, so Pazuzu calls three more.'] }, loot: [
     { base: 'ring', name: 'Pazuzu’s ring of the west wind', mods: { dex: 7, str: 7, int: 7, wis: 7, hp: 65 } },
   ]}),
-  riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 15.5, dmg: 2.2, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
+  riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 15.5, dmg: 2.7, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
     { base: 'bornscale', plus: 6, name: 'Ice dragon scales', mods: { con: 6, hp: 60, fire: 40, thorns: 32 } }, { base: 'borngloves', plus: 7, name: 'Ice dragon’s claws', mods: { frost: 30, str: 4, dex: 3, int: 6, wis: 6, hp: 70 } }, { base: 'drakepotion', qty: 1 },
   ]}),
   titan: M(54, 'Titan', 33, { boss: true, size: 1.8, rams: true, shoves: true, hp: 19, dmg: 2.5, needs: 'glow', stuns: 1.2, interval: 2.2, speed: 2.8, opens: true, sight: 9, loot: [
@@ -440,36 +446,38 @@ Object.assign(MONSTERS, {
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Rift drake’s torc', mods: { str: 7, dex: 7, int: 7, wis: 7, con: 5, hp: 95, stun: 10 } }, { base: 'bornscale', plus: 7, name: 'Rift drake’s scales', mods: { con: 7, hp: 70, fire: 40, stun: 12, thorns: 34 } }, { base: 'borngloves', plus: 7, name: 'Rift drake’s claws', mods: { spark: 32, str: 4, dex: 3, int: 7, wis: 7, hp: 75 } },
   ]}),
   apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, speed: 3.2, ...undead,
-    calls: { kind: 'cryptguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'Two wights step out of the walls. While they stand, half of every blow goes through the apparition.' }, loot: [
+    calls: { kind: 'cryptguard', count: 3, at: [0.9, 0.75, 0.6, 0.45, 0.3, 0.15], guarded: 0.5, says: ['Three wights step out of the walls. While they stand, half of every blow goes through the apparition.', 'More wights step out of the walls.'] }, loot: [
       { base: 'thorhammer', plus: 6, name: 'Apparition’s thunder hammer', mods: { str: 6, spark: 20 } }, { base: 'nighthelm', plus: 7, name: 'Apparition’s helm of night vision', mods: { con: 5, str: 5, dex: 5, int: 5, wis: 5, hp: 35 } },
     ]}),
-  lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 22, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,
-    calls: { kind: 'lucyspirit', count: 4, at: [0.7, 0.35], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
+  lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2.1, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,
+    calls: { kind: 'lucyspirit', count: 4, at: [0.8, 0.55, 0.3], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
       { base: 'bornscale', plus: 8, name: 'Lucy’s cloud scales', mods: { con: 8, hp: 85, fire: 45, stun: 12, thorns: 40 } }, { base: 'borngloves', plus: 8, name: 'Lucy’s claws', mods: { spark: 36, str: 5, dex: 4, int: 8, wis: 8, hp: 85 } }, { base: 'ring', name: 'Lucy’s ring of the open sky', mods: { str: 9, dex: 9, int: 9, wis: 9, hp: 80 } }, { base: 'drakepotion', qty: 3 },
     ]}),
 });
 
 // The lords of the Ouradh Desert, all new.
 Object.assign(MONSTERS, {
-  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 2.2, speed: 3.6, sight: 8, loot: [
+  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 2.2, speed: 3.6, sight: 8,
+    calls: { kind: 'croclet', count: 2, at: [0.75, 0.5, 0.25], guarded: 1, says: 'Two of Old Patience’s young come up out of the mud.' }, loot: [
     { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 7 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 8, name: 'Patience’s hide', mods: { con: 9, hp: 130, fire: 20, thorns: 42 } },
   ] }),
-  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 14, dmg: 2.2, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
+  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 14, dmg: 2.2, def: 1, needs: 'glow', speed: 3.2, sight: 9,
+    calls: { kind: 'sandspawn', count: 2, at: [0.75, 0.5, 0.25], guarded: 1, says: 'Something else moves under the sand. Two of them.' }, loot: [
     { base: 'thesskbow', plus: 7 }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
   ] }),
   odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 14, dmg: 1.8, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
-    calls: { kind: 'patient', count: 3, at: [0.7, 0.35], guarded: 0.45, says: 'Odrun rings a small bell, and three of his patients sit up. While they stand, less than half of every blow reaches him.' }, loot: [
+    calls: { kind: 'patient', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 0.45, says: 'Odrun rings a small bell, and three of his patients sit up. While they stand, less than half of every blow reaches him.' }, loot: [
       { base: 'amulet', name: 'Odrun’s bell', mods: { con: 9, str: 8, dex: 8, int: 8, wis: 8, death: 30, hp: 115, regen: 4 } }, { base: 'drakepotion', qty: 1 },
     ] }),
-  doorkeeper: M(1012, 'Doorkeeper', 38, { boss: true, size: 1.8, rams: true, shoves: true, hp: 20, dmg: 2.6, def: 2, needs: 'glow', fireproof: true, interval: 2.2, stuns: 1.1, speed: 2.6, sight: 8, loot: [
+  doorkeeper: M(1012, 'Doorkeeper', 38, { boss: true, size: 1.8, rams: true, shoves: true, hp: 20, dmg: 2.8, def: 2, needs: 'glow', fireproof: true, interval: 2.2, stuns: 1.1, speed: 2.6, sight: 8, loot: [
     { base: 'doormaul', plus: 7 }, { base: 'sunshield', plus: 8, name: 'Doorkeeper’s own door', mods: { con: 7, hp: 95, fire: 25 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  ismerai: M(1015, 'Queen Ismerai', 39, { proper: true, boss: true, size: 1.35, hp: 16.5, dmg: 2.1, def: 1, needs: 'glow', magic: 'fire', fireproof: true, ranged: 8, opens: true, speed: 3.4, sight: 10, ...undead,
-    calls: { kind: 'queenshade', count: 3, at: [0.66, 0.3], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
+  ismerai: M(1015, 'Queen Ismerai', 39, { proper: true, boss: true, size: 1.35, hp: 16.5, dmg: 2.6, def: 1, needs: 'glow', magic: 'fire', fireproof: true, ranged: 8, opens: true, speed: 3.4, sight: 10, ...undead,
+    calls: { kind: 'queenshade', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
       { base: 'mirage', plus: 7, name: 'Ismerai’s mirage' }, { base: 'noonstaff', plus: 7, name: 'Ismerai’s staff of noon' }, { base: 'ring', name: 'Ismerai’s seal', mods: { str: 11, dex: 11, int: 11, wis: 11, hp: 95, fire: 25 } }, { base: 'drakepotion', qty: 1 },
     ] }),
-  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 21.5, dmg: 2.1, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
-    calls: { kind: 'sunmote', count: 3, at: [0.75, 0.45], guarded: 0.45, says: 'Scraps of noon tear loose and circle the Hollow Sun. While they burn, less than half of every blow reaches it.' }, loot: [
+  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 21.5, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12,
+    calls: { kind: 'sunmote', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 0.45, says: 'Scraps of noon tear loose and circle the Hollow Sun. While they burn, less than half of every blow reaches it.' }, loot: [
       { base: 'nooncrown', plus: 8 }, { base: 'ring', name: 'Ring of the hollow sun', mods: { str: 12, dex: 12, int: 12, wis: 12, hp: 115, flame: 8 } }, { base: 'sunscale', plus: 9, name: 'Hollow Sun’s mantle', mods: { con: 12, hp: 170, fire: 50, thorns: 50 } }, { base: 'sungloves', plus: 8, name: 'Hollow Sun’s grasp', mods: { flame: 42, str: 9, dex: 9, int: 9, wis: 9, hp: 105 } }, { base: 'drakepotion', qty: 3 },
     ] }),
 });
