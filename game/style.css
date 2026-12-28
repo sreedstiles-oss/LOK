@@ -83,7 +83,7 @@ button { cursor: pointer; }
 .doors { justify-self: end; display: flex; gap: 5px; }
 .doors button { position: relative; width: 48px; height: 48px; padding: 9px; background: var(--slate); border: 2px solid var(--edge); }
 .doors button:hover { border-color: var(--plaster); }
-.toasts { position: absolute; top: 19%; left: 50%; translate: -50% 0; width: min(440px, calc(100vw - 24px)); display: grid; justify-items: center; gap: 8px; }
+.toasts { position: fixed; pointer-events: none; top: 19%; left: 50%; translate: -50% 0; width: min(440px, calc(100vw - 24px)); display: grid; justify-items: center; gap: 8px; }
 .toast { background: var(--slate); border: 2px solid var(--timber); padding: 6px 16px; text-align: center; animation: rise .25s; }
 .toast strong { display: block; font: 700 32px/1.1 Almendra, Georgia, serif; color: var(--plaster); }
 @keyframes rise { from { opacity: 0; transform: translateY(12px); } }
@@ -91,7 +91,7 @@ button { cursor: pointer; }
 
 /* ---- panels ---- */
 .veil { position: fixed; inset: 0; background: rgba(0, 0, 0, .55); display: grid; place-items: center; padding: 12px; }
-.panel { width: min(500px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--slate); border: 2px solid var(--timber); outline: 0; }
+.panel { width: min(500px, 100%); max-height: calc(100dvh - 24px); display: flex; flex-direction: column; background: var(--slate); border: 2px solid var(--timber); outline: 0; touch-action: manipulation; } /* or a phone takes a double tap for a zoom */
 .panel.wide { width: min(920px, 100%); }
 .panel header { display: flex; justify-content: space-between; align-items: center; background: var(--timber); color: #1c0905; padding: 0 0 0 18px; min-height: 50px; }
 .panel h2 { font-size: 28px; }

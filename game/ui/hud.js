@@ -53,7 +53,8 @@ export function createHud(root, art, maps, act) {
   const toasts = el('div', { class: 'toasts', role: 'status' });
   const hint = el('p', { class: 'hint', hidden: true });
   const pain = el('div', { class: 'pain' });
-  root.append(pain, plate, foe, corner, el('div', { class: 'bottom' }, log, belt, doors), toasts, hint);
+  root.append(pain, plate, foe, corner, el('div', { class: 'bottom' }, log, belt, doors), hint);
+  document.body.append(toasts); // over the panels, which refuse things too
 
   // These act the moment they are touched. A tap by a second finger, while the
   // first one is walking, never becomes a click on a phone.
