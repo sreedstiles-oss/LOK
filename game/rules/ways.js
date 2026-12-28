@@ -157,9 +157,9 @@ export function stand(game, m, dt) {
   } else if (m.kind === 'lurkerarm') {
     m.special -= dt;
     if (m.special > 0 || master.under) return;
-    m.special = 2.8;
-    const cells = round(m.to, 1).filter((c) => (c.x !== m.to.x || c.y !== m.to.y) && game.world.open(c.x, c.y));
-    game.zones.push({ cells, left: 1.05, total: 1.05, damage: might(master, 1), look: 'curse', by: called(kindOf(master)), of: m });
+    m.special = 3.4;
+    const cells = round(m.to, 2).filter((c) => (c.x !== m.to.x || c.y !== m.to.y) && gap(c, m.to) < 2.5 && game.world.open(c.x, c.y) && game.world.sees(m.to.x, m.to.y, c.x, c.y));
+    game.zones.push({ cells, left: 1.25, total: 1.25, damage: might(master, 1), look: 'curse', by: called(kindOf(master)), of: m });
   }
 }
 
@@ -267,7 +267,7 @@ export const OWN = {
   // The king lurker: arms come up round the hero.
   arms(f, { n = 2 }) {
     const { game, m, root } = f;
-    for (let i = 0; i < n && things(game, m, 'lurkerarm').length < 4; i++) { const at = pick(game, spots(game, m, game.me.to, 2, 3)); if (at) put(game, m, 'lurkerarm', at, { special: 1 + i * 0.7 }); }
+    for (let i = 0; i < n && things(game, m, 'lurkerarm').length < 4; i++) { const at = pick(game, spots(game, m, game.me.to, 2, 2).filter((c) => gap(c, game.me.to) < 2.5)); if (at) put(game, m, 'lurkerarm', at, { special: 1 + i * 0.7 }); }
     root(0.8);
   },
   // The ice dragon: blocks of ice fall, and then her breath takes everything

@@ -10,6 +10,7 @@ import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 import { toll } from './ways.js';
+import { GAZE, PROCS, count, due } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -32,8 +33,8 @@ function relieve(hero, count) {
 }
 
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
-const sound = (game, name) => game.events.push({ type: 'sound', name });
-const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
+export const sound = (game, name) => game.events.push({ type: 'sound', name });
+export const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
 
 // ---- the hero strikes ----
 
@@ -121,6 +122,7 @@ const LOW = 0.5, MEND = { below: 1 / 3, every: 60 };
 export function outlast(game, dt) {
   const { hero } = game;
   if (game.over || hero.hp <= 0) return;
+  due(game, dt);
   if (hero.regrow && hero.hp < hero.maxHp * LOW) hero.hp = Math.min(hero.maxHp * LOW, hero.hp + dt * hero.maxHp * hero.regrow / 100);
   if (hero.mend && hero.hp < hero.maxHp * MEND.below && !(game.time < game.mended)) {
     game.mended = game.time + MEND.every;
@@ -137,16 +139,23 @@ export function outlast(game, dt) {
 }
 const PROOF = { flame: 'fireproof', spark: 'lightningproof', frost: 'iceproof' };
 // A shot from the hero's gear, and not from the hero: so many times their level in damage.
-function throwAt(game, target, look, speed, low, high, from = game.me, then) {
+export function throwAt(game, target, look, speed, low, high, from = game.me, then, icon) {
   sound(game, look);
   // The list of shots may be being gone through just now, so these start after it.
-  (game.flames ??= []).push({ from: position(from), at: position(from), target, look, speed, land: () => { hurt(game, target, game.hero.level * between(game.rng, low, high), 'spell'); if (alive(target)) then?.(); } });
+  (game.flames ??= []).push({ from: position(from), at: position(from), target, look, speed, ...(icon && { icon }), land: () => { hurt(game, target, game.hero.level * between(game.rng, low, high), 'spell'); if (alive(target)) then?.(); } });
 }
-const hunters = (game, at, reach) => near(game, at, reach).filter((o) => alive(o) && !o.under && o.state === 'hunt');
+export const hunters = (game, at, reach) => near(game, at, reach).filter((o) => alive(o) && !o.under && o.state === 'hunt');
 // Rolls for each effect the hero's gear has, after a blow or a bolt at `m`.
 function bear(game, m) {
   const { hero, rng } = game;
   for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m);
+  for (const [k, effect] of Object.entries(PROCS)) if (hero[k] && alive(m) && rng() * 100 < hero[k]) effect(game, m);
+  if (alive(m)) count(game, m);
+}
+// Something goes off around `at`, who or whatever that is.
+export function bang(game, at, radius, look) {
+  sound(game, look === 'ice' ? 'ice' : 'boom');
+  game.events.push({ type: 'burst', ...position(at), radius, look });
 }
 
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
@@ -160,7 +169,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
     power *= ambush.power;
     sure = true;
   }
-  m.wise = game.decoy; // whoever is struck knows where the hero is
+  if (!game.decoy?.mirage) m.wise = game.decoy; // whoever is struck knows where the hero is
   if (w !== hero.thrown) game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
   wake(game, m);
   if (!sure && rng() > heroHitChance(game, m, w)) {
@@ -232,6 +241,7 @@ export function hurt(game, m, damage, tone = 'hit') {
     if (!damage) { float(game, m, 'glass', 'miss'); return; }
   }
   if (m.guarded) damage *= kindOf(m).calls.guarded;
+  if (m.seenBy > game.time) damage *= 1 + GAZE.more;
   if (game.hero.fury) damage *= 1 + (game.hero.fury / 100) * (1 - Math.max(0, game.hero.hp) / game.hero.maxHp);
   damage = Math.max(1, Math.round(damage));
   const { calls } = kindOf(m), next = calls?.splits && calls.at[m.called ?? 0];

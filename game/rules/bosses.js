@@ -754,7 +754,7 @@ export function begin(game, m, move) {
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
   const mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
-    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 12) return false;
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 9) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;
     const who = game.occupied(c.x, c.y);
