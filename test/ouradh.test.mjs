@@ -9,7 +9,7 @@ import { alive } from '../game/rules/combat.js';
 import { MAX_LEVEL, addToBag, createHero, equip, gainXp, rollStats, xpFor } from '../game/rules/hero.js';
 import { BASES, make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, landAt } from '../game/rules/places.js';
+import { BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
 import { createGame, travel, update, walkTo } from '../game/rules/sim.js';
 import { stock } from '../game/rules/town.js';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
@@ -19,10 +19,10 @@ import { dodger, meet } from './duel.mjs';
 
 const real = { skip: hasArea() ? false : 'needs game/area, see README' };
 const area = () => furnish(JSON.parse(readFileSync(AREA)));
-function setup({ level = 35, cls = 'fighter' } = {}) {
+function setup({ level = 35, cls = 'fighter', populate = false } = {}) {
   const rng = rngFrom(4), hero = createHero({ name: 'T', cls, stats: rollStats(cls, rng) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
-  return createGame(createWorld(area()), hero, { populate: false, random: rng });
+  return createGame(createWorld(area()), hero, { populate, random: rng });
 }
 const run = (game, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 20) { update(game, 1 / 20, { dx: 0, dy: 0 }); each(); } };
 
@@ -135,4 +135,45 @@ test('experience banked at the old cap is worth one level, not five', real, () =
   gainXp(hero, 10);
   assert.equal(hero.level, 36);
   assert.ok(MAX_LEVEL === 40);
+});
+
+test('the embalmers’ tombs are narrow, with somebody in every small tomb and a ring of ways through them', real, () => {
+  const { world } = setup(), L = LEVELS.ouradhtombs, at = (x, y) => ({ x: L.x0 + x, y: L.y0 + y });
+  const flood = (shut) => {
+    const seen = new Set(), todo = [at(5, 5)];
+    while (todo.length) {
+      const { x, y } = todo.pop(), k = world.key(x, y);
+      if (seen.has(k) || levelAt(x, y) !== 'ouradhtombs' || !world.open(x, y) || shut?.(x - L.x0, y - L.y0)) continue;
+      seen.add(k);
+      todo.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
+    }
+    return seen;
+  };
+  const open = [];
+  for (let y = L.y0; y <= L.y1; y++) for (let x = L.x0; x <= L.x1; x++) if (world.open(x, y)) open.push({ x, y });
+  assert.equal(flood().size, open.length);
+  // Through the tomb with two doors, or round it.
+  const master = world.key(L.x0 + 35, L.y0 + 35);
+  assert.ok(flood((x, y) => x === 15 && y === 12).has(master) && flood((x, y) => x >= 5 && x <= 6 && y === 18).has(master));
+  // Nothing but the workshop is wide: no five by five squares of open ground elsewhere.
+  const free = new Set(open.map((c) => world.key(c.x, c.y)));
+  for (const c of open.filter((o) => o.y - L.y0 < 28)) {
+    let wide = true;
+    for (let dy = 0; dy < 5; dy++) for (let dx = 0; dx < 5; dx++) wide &&= free.has(world.key(c.x + dx, c.y + dy));
+    assert.ok(!wide, `${c.x - L.x0},${c.y - L.y0}`);
+  }
+  const all = setup({ populate: true }).monsters.filter((m) => levelAt(m.home.x, m.home.y) === 'ouradhtombs');
+  assert.ok(all.length >= 30, String(all.length));
+});
+
+test('a hero who was in the old tombs wakes by the stair', real, () => {
+  const { x0, y0 } = LEVELS.ouradhtombs, pos = { x: x0 + 17, y: y0 + 14 };
+  const fresh = JSON.parse(JSON.stringify(toSave(setup())));
+  for (const layout of [4, 3, undefined]) {
+    const back = fromSave(area(), { ...fresh, layout, pos, mark: pos, loot: [{ ...pos, gold: 5, age: 0 }], fallen: [], fights: [{ kind: 'odrun', home: pos, to: pos, hp: 7 }] });
+    assert.ok(distance(back.me.to, { x: x0 + 5, y: y0 + 5 }) <= 2);
+    assert.deepEqual([back.mark, back.loot[0].x, back.loot[0].y], [back.me.to, back.me.to.x, back.me.to.y]);
+    const [lord] = back.monsters.filter((m) => m.kind === 'odrun');
+    assert.equal(lord.hp, lord.maxHp);
+  }
 });
