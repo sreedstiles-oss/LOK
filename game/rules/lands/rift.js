@@ -6,10 +6,12 @@
 // Difrod, Yasashii Kaza, who lives on each level, the hall in the crypt with a
 // hammer or a helm at its end, and Lucy behind one of three doors. New: every
 // map, the bounties and the warden who gives them, the shops, and that Pazuzu
-// is at home in his shrine. Left out: a floor of unseen walls under the house,
+// is at home in his shrine. The house as a maze, the hallway below it and the
+// bats are Reed's ideas. Left out: a floor of unseen walls under the house,
 // a plant that eats people, and that the way in went only one way.
 
 import { plan } from './draw.js';
+import house from './house.js';
 
 // ---- the lake, the town behind its broken wall, and the well ----
 
@@ -41,34 +43,34 @@ const town = plan(84, 56, 81, 'snow');
   p.edge('greyrock');
 }
 
-// ---- the haunted house, and the shrine in its basement ----
+// ---- the haunted house, and the shrine below it ----
 
-const mansion = plan(74, 50, 82, 'dirt', 'rock');
+// The house is a maze: small rooms, and one way through them all. house.js says
+// where they are. A few closets lead nowhere, and something waits in each.
+const mansion = plan(60, 42, 82, 'dirt', 'rock');
 {
-  const p = mansion;
-  p.caves([2, 2, 21, 47], 'cave', 0.38).box(4, 5, 9, 10, 'cave').road([[6, 8], [12, 18], [22, 25]], 2, 'cave').box(18, 22, 23, 28, 'grass').sow('deadweird', 0.05, 'cave').put('grave', [19, 22], [21, 28]);
-  p.house(24, 3, 71, 46, 'sooty', 'logs', { doors: [[24, 25]] }).wall('sooty', [25, 21, 70, 21], [25, 29, 70, 29], [36, 4, 36, 20], [48, 4, 48, 20], [59, 4, 59, 20], [38, 30, 38, 45], [54, 30, 54, 45])
-    .doors('sooty', [30, 21], [42, 21], [53, 21], [65, 21], [31, 29], [46, 29], [62, 29], [48, 12], [38, 37]);
-  p.box(25, 24, 70, 26, 'carpet').box(25, 25, 25, 25, 'carpet');
-  // Kitchen, laundry, library, master bedroom; then parlour, ballroom, study.
-  p.put('campfire', [30, 5]).put('table', [28, 11], [32, 11], [28, 14]).put('barrel', [26, 5], [26, 6]).put('cask', [34, 5], [34, 6]);
-  p.put('barrel', [38, 5], [40, 5]).put('spring', [44, 9]).put('stores', [46, 5], [45, 5]);
-  for (const y of [6, 9, 15, 18]) for (let x = 50; x < 58; x++) if (x !== 53) p.put('shelf', [x, y]);
-  p.put('cot', [68, 6]).put('rug', [64, 10], [65, 10], [66, 10], [64, 11], [65, 11], [66, 11]).put('fire', [61, 5]);
-  p.put('fire', [31, 44]).put('rug', [30, 37], [31, 37], [32, 37]).put('table', [28, 34], [34, 40]);
-  p.box(41, 33, 51, 42, 'rose').put('pillar', [42, 34], [50, 34], [42, 41], [50, 41]);
-  p.put('table', [57, 33], [67, 33]).put('skulls', [61, 40], [63, 40], [62, 41]).put('stain', [62, 34], [60, 36], [46, 37], [31, 13], [65, 14]);
-  p.sow('web', 0.012, 'logs').sow('stain', 0.015, 'logs').edge('rock');
+  const p = mansion, { box: [x0, y0, x1, y1], front: [fx, fy], rooms, doors, things } = house;
+  p.caves([2, 2, 12, 39], 'cave', 0.36).box(3, 4, 8, 9, 'cave').road([[5, 7], [9, 16], [12, fy]], 2, 'cave').box(11, fy - 3, x0 - 1, fy + 3, 'grass').sow('deadweird', 0.05, 'cave').put('grave', [12, fy - 3], [13, fy + 3]);
+  p.house(x0, y0, x1, y1, 'sooty', 'logs');
+  for (const [a, b, c, d] of rooms) p.wall('sooty', [a, b, c, b], [a, d, c, d], [a, b, a, d], [c, b, c, d]);
+  p.doors('sooty', [fx, fy], ...doors);
+  for (const [thing, at] of Object.entries(things)) p.put(thing, ...at);
+  p.sow('stain', 0.02, 'logs').edge('rock');
 }
 
+// Below it one long hallway, with coffins in its niches, that turns once and ends
+// at the shrine. The shrine is wide enough to get away from what he casts.
 const cellar = plan(56, 40, 83, 'dirt', 'rock');
 {
   const p = cellar;
-  p.box(4, 4, 15, 13, 'dirty').box(4, 18, 15, 25, 'dirty').box(4, 30, 15, 36, 'dirty').road([[10, 9], [10, 33]], 2, 'dirty').road([[10, 21], [26, 21]], 3, 'dirty');
-  p.box(24, 4, 51, 36, 'dirty').sow('stain', 0.03, 'dirty').sow('bones', 0.04, 'dirty');
-  // A rock like a skull, the shrine behind it, and pillars that stop fire.
-  p.blob(31, 21, 3, 2.4, 'skulls', 0).put('rock', [30, 20], [32, 20], [31, 22]).blob(43, 20, 6, 6, 'skulls', 0.03).put('skullaltar', [48, 20], [48, 21]).put('fire', [48, 17], [48, 24], [25, 5], [25, 35], [50, 5], [50, 35]);
-  p.put('pillar', [36, 12], [44, 10], [36, 29], [44, 31], [39, 20]).put('coffin', [6, 6], [13, 6], [6, 32], [13, 32]).put('barrel', [5, 24], [6, 24]).edge('rock');
+  p.box(2, 33, 49, 36, 'dirty').box(46, 20, 49, 36, 'dirty');
+  for (const [x, y] of [[8, 31], [17, 31], [29, 31], [38, 31], [13, 37], [22, 37], [34, 37], [43, 37]]) p.box(x, y, x + 1, y + 1, 'dirty').put('opencoffin', [x, y === 31 ? 31 : 38]).put('coffin', [x + 1, y === 31 ? 31 : 38]);
+  p.box(50, 29, 51, 30, 'dirty').put('opencoffin', [51, 29]).box(50, 24, 51, 24, 'dirty').put('coffin', [51, 24]);
+  p.box(5, 34, 46, 35, 'carpet').put('pillar', [11, 34], [20, 35], [26, 34], [37, 35], [47, 27]).put('fire', [2, 33], [49, 36], [49, 20]);
+  // The shrine: a rounded room, higher on one side, with the altar in its far corner.
+  p.box(24, 8, 44, 26, 'dirty').blob(28, 13, 12, 9, 'dirty', 0.08).blob(28, 13, 7, 6, 'skulls', 0.06).box(38, 3, 44, 7, 'rock').wall('skull', [45, 19, 45, 27]).doors('skull', [45, 23]);
+  p.put('skullaltar', [20, 11], [20, 12]).put('fire', [21, 8], [20, 16], [43, 9], [43, 25]).put('pillar', [35, 9], [38, 16], [33, 21], [25, 20], [41, 21]);
+  p.sow('stain', 0.04, 'dirty').sow('bones', 0.05, 'dirty').edge('rock');
 }
 
 // ---- eighty feet up: the glacier ----
@@ -140,6 +142,18 @@ const clouds = plan(80, 58, 88, 'air');
   p.box(65, 6, 71, 12, 'snow');
 }
 
+// Who lives in the house: somebody in every closet, and in four rooms of five.
+// Bats have the empty rooms, and some of the others too. The first hall and the
+// one with the stair are left alone.
+const bats = (box, packs = 1, least = 2) => ({ box, packs, kinds: [['housebat', 1, least, 3]] });
+const tenants = house.rooms.flatMap(([x0, y0, x1, y1], n) => {
+  const way = house.rooms.length - house.closets, box = [x0 + 1, y0 + 1, x1 - 1, y1 - 1];
+  if (n >= way) return [{ box, packs: 1, kinds: [['shadow', 1, 1, 1], ['houseghoul', 1, 2, 2]] }];
+  if (!n || n === way - 1) return [];
+  if (n % 5 === 2) return [bats(box, 1, 3)];
+  return [{ box, packs: 1, kinds: [['shade', 3, 1, 1], ['shadow', 1.5, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] }, ...(n % 5 === 0 || n % 5 === 3 ? [bats(box)] : [])];
+});
+
 export default {
   id: 'rift', name: 'Rift Glacier', rose: 'Compass Rose (unaligned)', home: ['rifttown', 27, 24], giver: 'warden', call: 'the warden',
   find: 'The warden, by the portal on the frozen lake, has work for you.',
@@ -175,6 +189,8 @@ export default {
         { id: 'riftsage', name: 'The old climber', sprite: 162, at: [25, 26], front: [26, 26], role: 'advice', tips: [
           'The town is south-east, behind what’s left of the wall. The rope to the glacier is north-east of it, by the frozen falls.',
           'There’s a well in the south-west, with a door on it. Something at the bottom keeps house.',
+          'The house down the well has one way through it, and it takes in nearly every room. If a door leads into a closet, go back.',
+          'Pazuzu has three bats. Kill the last one and he calls three more. Leave him one, and it’s only one.',
           'The blue ice up there burns bare feet. The furrier sells boots, and there’s a way round on the snow.',
           'The Titan’s maul comes down slowly, but it’s wide. Two paces back, and then in.',
           'The ice dragon breathes in a line. The Titan runs in one. Don’t stand in line.',
@@ -195,19 +211,26 @@ export default {
       ],
     },
     riftmansion: {
-      name: 'The haunted mansion', dark: true, plan: mansion,
-      portals: [{ id: 'riftmansion', name: 'The haunted mansion', at: [21, 25], hidden: true }],
+      name: 'The haunted mansion', dark: true, plan: mansion, slot: [74, 50], redrawn: true,
+      portals: [{ id: 'riftmansion', name: 'The haunted mansion', at: [13, 25], hidden: true }],
       spawns: [
-        { box: [2, 12, 20, 47], packs: 5, kinds: [['shade', 1, 1, 1], ['houseghoul', 2, 1, 2]] },
-        { box: [25, 4, 70, 20], packs: 12, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] },
-        { box: [28, 22, 70, 28], packs: 3, kinds: [['shade', 2, 1, 1], ['shadow', 1, 1, 1]] },
-        { box: [25, 30, 70, 45], packs: 10, kinds: [['shade', 3, 1, 2], ['shadow', 2, 1, 1], ['houseghoul', 2, 1, 2], ['housearcher', 2, 1, 3]] },
+        { box: [2, 12, 14, 39], packs: 3, kinds: [['shade', 1, 1, 1], ['houseghoul', 2, 1, 2]] },
+        ...tenants,
       ],
     },
     riftcellar: {
-      name: 'The shrine of Pazuzu', dark: true, tint: 'rgba(70, 20, 60, .16)', plan: cellar,
-      spawns: [{ box: [4, 17, 15, 36], packs: 3, kinds: [['shadow', 1, 1, 1], ['houseghoul', 1, 1, 2]] }],
-      bosses: [{ kind: 'pazuzu', at: [43, 20] }],
+      name: 'The shrine of Pazuzu', dark: true, tint: 'rgba(70, 20, 60, .16)', plan: cellar, slot: [56, 40], redrawn: true,
+      // New: who has come through the house once need not do it again.
+      portals: [{ id: 'riftcellar', name: 'The shrine of Pazuzu', at: [5, 35], hidden: true }],
+      spawns: [
+        { box: [9, 33, 18, 36], packs: 5, kinds: [['houseghoul', 3, 1, 2], ['housewraith', 2, 1, 1]] },
+        { box: [19, 33, 28, 36], packs: 5, kinds: [['houseghoul', 2, 1, 2], ['housewraith', 2, 1, 2], ['housevampire', 1, 1, 1]] },
+        { box: [29, 33, 38, 36], packs: 5, kinds: [['houseghoul', 1, 1, 2], ['housewraith', 2, 1, 2], ['housevampire', 2, 1, 1]] },
+        { box: [39, 33, 49, 36], packs: 5, kinds: [['housewraith', 1, 1, 2], ['housevampire', 2, 1, 1]] },
+        { box: [46, 21, 49, 32], packs: 5, kinds: [['houseghoul', 1, 1, 2], ['housevampire', 2, 1, 2]] },
+        bats([9, 33, 24, 36], 2, 3), bats([25, 33, 40, 36], 2, 3), bats([41, 33, 49, 36], 1, 3), bats([46, 21, 49, 32], 1, 3),
+      ],
+      bosses: [{ kind: 'pazuzu', at: [29, 14] }],
     },
     riftglacier: {
       name: 'The glacier', cold: true, plan: glacier, safe: [[24, 40, 32, 50]],
@@ -258,8 +281,8 @@ export default {
     },
   },
   links: [
-    { from: ['rifttown', 8, 47], to: ['riftmansion', 6, 7], by: 'pit' },
-    { from: ['riftmansion', 66, 42], to: ['riftcellar', 7, 9] },
+    { from: ['rifttown', 8, 47], to: ['riftmansion', 5, 6], by: 'pit' },
+    { from: ['riftmansion', ...house.stair], to: ['riftcellar', 3, 35] },
     { from: ['riftglacier', 8, 52], to: ['rifttown', 74, 10], by: 'rope' },
     { from: ['riftbridge', 8, 8], to: ['riftglacier', 80, 8], by: 'rope' },
     { from: ['rifthoard', 56, 43], to: ['riftbridge', 77, 48], by: 'rope' },
@@ -267,12 +290,12 @@ export default {
     { from: ['riftclouds', 68, 9], to: ['rifthoard', 8, 8], by: 'rope' },
   ],
   quests: [
-    { kind: 'shade', count: 5, level: 29, title: 'The house down the well', where: 'The haunted mansion. The well is in the south-west, behind a door', at: ['rifttown', 8, 47], lair: ['riftmansion', 42, 25],
+    { kind: 'shade', count: 5, level: 29, title: 'The house down the well', where: 'The haunted mansion. The well is in the south-west, behind a door', at: ['rifttown', 8, 47], lair: ['riftmansion', 22, 27],
       ask: 'You came through the Overlord’s ring, or somebody’s ring, and you’re still standing. Good. I’m the warden here. There’s a well in the south-west with a door on it, and a house at the bottom, and the house is occupied. Shades. They curse, so don’t stand about. Five.', done: 'The well’s stopped whispering. I’d got used to it, to be honest.' },
     { kind: 'rifttroll', count: 4, level: 30, title: 'Up the rope', where: 'The glacier. The rope is north-east of the town, by Difrod', at: ['rifttown', 74, 10], lair: ['riftglacier', 20, 30],
       ask: 'Trolls and ogres hold the glacier above us. When they’re hungry they come down the rope, one at a time, which is the only reason there’s still a town. Go up it the other way. Four trolls.', done: 'No visitors all night. The innkeeper’s complaining.' },
-    { kind: 'pazuzu', count: 1, level: 31, title: 'The west wind', where: 'The shrine under the haunted mansion', at: ['rifttown', 8, 47], lair: ['riftcellar', 43, 20],
-      ask: 'The house down the well has a basement, and the basement has a shrine to Pazuzu. People used to leave him things so that he’d stay away. Then they stopped. He throws curses and fire by turns, and there are pillars down there, so use them.', done: 'The wind’s gone round to the north. It’s colder, and I’ve never liked it better.' },
+    { kind: 'pazuzu', count: 1, level: 31, title: 'The west wind', where: 'The shrine under the haunted mansion, at the end of the long hallway', at: ['rifttown', 8, 47], lair: ['riftcellar', 29, 14],
+      ask: 'The house down the well has a basement, and the basement has a shrine to Pazuzu. People used to leave him things so that he’d stay away. Then they stopped. The house goes round and round, so give it time. He keeps three bats. If the last one dies he calls three more, so leave him one.', done: 'The wind’s gone round to the north. It’s colder, and I’ve never liked it better.' },
     { kind: 'riftgriffin', count: 3, level: 31, title: 'The lair in the rocks', where: 'The north-west corner of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 8, 9],
       ask: 'The griffins of Kesmai are pigeons. Ours nest in the rocks in the north-west of the glacier, and they’ve started taking the big sheep. We only had big sheep. Three.', done: 'I found one of the sheep. It’s fine. It’s just very quiet now.' },
     { kind: 'riftdragon', count: 1, level: 32, title: 'The ice dragon', where: 'The south-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 74, 46],

@@ -18,7 +18,10 @@ import { createWorld, distance } from './rules/world.js';
 const VERSION = 2;
 // How the other lands lie. Saves without it are from before they were made
 // smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
-const LAYOUT = 2;
+const LAYOUT = 3;
+// Levels drawn anew since then, by the layout that brought them, and where whoever
+// was in one wakes up: outside the front door of the haunted house.
+const REDRAWN = { 3: { levels: ['riftmansion', 'riftcellar'], wake: ['riftmansion', 12, 25] } };
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -102,8 +105,29 @@ function questsFrom(at, land) {
   return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
 }
 
-export function relocate(save, { width, height }) {
+export function relocate(save, world) {
   if (save.layout === LAYOUT) return save;
+  return rebuilt(save.layout ? save : shrunk(save, world), world);
+}
+// What a hero knew of a level that has been drawn anew no longer holds, and its
+// lord begins afresh. What lay on its ground lies where the hero wakes.
+function rebuilt(save, { width, height }) {
+  const { levels, wake: [level, dx, dy] } = REDRAWN[LAYOUT], wake = { x: LEVELS[level].x0 + dx, y: LEVELS[level].y0 + dy };
+  const old = ({ x, y }) => levels.includes(levelAt(x, y));
+  const go = (at) => (at && old(at) ? { ...at, ...wake } : at);
+  const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
+  const explored = new Uint8Array(width * height);
+  unpack(save.explored, explored);
+  explored.forEach((seen, k) => { if (seen && old(cell(k))) explored[k] = 0; });
+  return {
+    ...save, layout: LAYOUT, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
+    found: save.found.filter((k) => !old(cell(k))),
+    fights: save.fights?.filter((f) => !old(f.home)),
+    fallen: save.fallen?.filter((g) => !old(g.home)),
+    loot: save.loot?.map(go),
+  };
+}
+function shrunk(save, { width, height }) {
   const go = (at) => { if (!at) return at; const { x, y } = moved(at); return { ...at, x, y }; };
   const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
   const before = new Uint8Array(width * height), explored = new Uint8Array(width * height);
@@ -114,7 +138,7 @@ export function relocate(save, { width, height }) {
     if (!anew) explored[y * width + x] = 1;
   });
   return {
-    ...save, layout: LAYOUT, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
+    ...save, layout: 2, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
     found: save.found.map((k) => { const { x, y } = moved(cell(k)); return y * width + x; }),
     fights: save.fights?.map((f) => ({ ...f, home: go(f.home), to: go(f.to) })),
     fallen: save.fallen?.map((g) => ({ ...g, home: go(g.home) })),
@@ -161,6 +185,9 @@ export function fromSave(area, saved) {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];
   });
+  // Riftbound gear was once called cloudsteel, and bracers against stuns keep their name with them.
+  for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...(save.loot ?? []).map((l) => l.item)])
+    if (i?.name) i.name = i.name.replace(/^Cloudsteel/, 'Riftbound');
   // Elvis's ring once gave none of these.
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
     if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });

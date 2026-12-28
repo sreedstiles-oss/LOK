@@ -71,20 +71,22 @@ function ownFind(hero, rng, list, hard, always) {
   if (!options.length && always) options = those(good); // rather the last part of a set than anything else
   return options.length ? structuredClone(pick(rng, pick(rng, options))) : null;
 }
-function anyFind(hero, rng, level, luck = 2) {
+function anyFind(hero, rng, level, luck = 2, land) {
   // Each type is as likely as the next, however many things there are of it.
   for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
     const only = (b) => b.slot === type && (b.needsMods || b.level >= level - 8);
     for (let n = 0; n < 12; n++) {
-      const item = randomGear(rng, level, { luck, only });
+      const item = randomGear(rng, level, { luck, only, land });
       if (item && suits(hero, item)) return item;
     }
   }
   return null;
 }
 
-// What `kind` leaves, as entries for game.loot.
-export function spoils({ hero, rng }, kind) {
+// What `kind` leaves in `land`, as entries for game.loot. On Hard the sets of the
+// lands no longer keep apart: there everything is dire.
+export function spoils({ hero, rng }, kind, where) {
+  const land = kind.hard ? undefined : where;
   const { level } = kind, out = [], odds = kind.hard ? TEMPER.hard : TEMPER;
   const item = (i) => out.push({ item: i });
   if (kind.boss) {
@@ -95,12 +97,12 @@ export function spoils({ hero, rng }, kind) {
       return !!info(l).slot; // gear that no trade waits for is a find like any other
     });
     const own = rng() < (kind.own ?? OWN) ? ownFind(hero, rng, list, kind.hard, kind.own === 1) : null;
-    const find = own ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2);
+    const find = own ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2, land);
     if (find) { hero.lastFind = typeOf(find); item(kind.hard ? dire(find, level + 1, rng, own ? kind.was : level) : find); }
     if (rng() < odds.boss) item(make('temper'));
   } else {
     if (rng() < 0.65) out.push({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
-    if (rng() < 0.13) { const found = randomGear(rng, level); item(kind.hard && rng() < DIRE ? dire(found, level, rng) : found); }
+    if (rng() < 0.13) { const found = randomGear(rng, level, { land }); item(kind.hard && rng() < DIRE ? dire(found, level, rng) : found); }
     if (rng() < 0.03) item(make('recall'));
     if (level >= 7 && rng() < 0.03) item(make('ore'));
     if (kind.poison && rng() < 0.2) item(make('antidote'));

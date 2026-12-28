@@ -140,7 +140,9 @@ Shelob, the Swordmaster, the mined corridor and the Overlord; the well and the
 haunted house, the Titan, the ice dragon, the drake, the apparition, Lucy behind
 one of three doors, Ulfang's spear and Difrod's lesson. New: the maps, every
 number, the bounties, the warden, the two gear sets (kobold steel and
-cloudsteel), Pazuzu as a foe, and the ring behind the Overlord's throne that
+Riftbound), each found and sold only in its own land, the Riftborn gear that the lords
+of Rift Glacier leave, the haunted house as a maze (`node tools/draw_house.mjs` draws it)
+with the hallway below it, Pazuzu as a foe, and the ring behind the Overlord's throne that
 leads to the rift. Changed: glowing weapons hurt the Overlord, where it used to
 take magic, and anyone can reach Carfel. Each header in `lands/` says more.
 Above level 25 experience comes half as fast (`pay` in `monsters.js`), and armour

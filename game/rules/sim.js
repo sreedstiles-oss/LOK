@@ -843,7 +843,7 @@ function heroFights(game) {
   // Anyone who attacks up close gets an answer, unless the hero is hiding.
   // So does whoever stands between the hero and a target further back.
   const out = m && !inReach(game, m, hero.weapon.range);
-  if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && !fooled(game, n) && inReach(game, n, 1)) ?? m;
+  if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && !fooled(game, n) && !lastOne(game, n) && inReach(game, n, 1)) ?? m;
   if (!m || (hero.status.hidden && order?.type !== 'attack')) return;
   // Out of reach of the main hand, but not of what the other one throws.
   const thrown = hero.thrown && !inReach(game, m, hero.weapon.range);
@@ -1140,10 +1140,14 @@ function stroll(game, f, dt) {
     (x, y) => !world.at(x, y).water && !world.at(x, y).air && !game.folk.some((o) => o.to.x === x && o.to.y === y))));
 }
 
+// Whether this is the last of a court that is called anew once all are dead.
+// Nobody strikes it down without having been told to.
+const lastOne = (game, m) => !!m.master && !!kindOf(m.master).calls.again && !game.monsters.some((o) => o !== m && o.master === m.master && alive(o));
+
 // The spectres of a king. Each share of health he loses brings more of them,
 // and a king who has gone back to his throne and healed begins again. One who
 // only lost sight of the hero for a moment calls the last of them once more.
-// Others call by the clock, for as long as they fight.
+// Others call by the clock, for as long as they fight, or whenever none are left.
 function court(game, m, dt) {
   const { calls } = kindOf(m);
   const standing = game.monsters.filter((s) => s.master === m && alive(s));
@@ -1153,7 +1157,11 @@ function court(game, m, dt) {
     if (standing.length) { game.monsters = game.monsters.filter((s) => s.master !== m); game.near = null; }
     return;
   }
-  if (calls.every) {
+  if (calls.again) {
+    if (standing.length) { m.calling = calls.again; return; }
+    m.calling = (m.calling ?? calls.first) - dt;
+    if (m.calling > 0) return;
+  } else if (calls.every) {
     m.calling = (m.calling ?? calls.first) - dt;
     if (m.calling > 0 || standing.length + calls.count > calls.most) return;
     m.calling = calls.every;
@@ -1323,7 +1331,8 @@ function doors(game, dt, active) {
     else { game.doors.delete(key); changed = true; }
   }
   for (const m of [me, ...game.allies, ...active]) {
-    for (const cell of [m.from, m.to]) {
+    // Whoever leaps in the middle of a step does so from between two cells.
+    for (const cell of [{ x: Math.round(m.from.x), y: Math.round(m.from.y) }, m.to]) {
       if (!world.at(cell.x, cell.y).door) continue;
       const key = world.key(cell.x, cell.y);
       if (!game.doors.has(key)) {

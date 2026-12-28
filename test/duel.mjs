@@ -2,7 +2,7 @@
 // It says how often the hero wins, how long it takes, and how much health is
 // left. Needs the packed area. Run: node test/duel.mjs [class] [bosses] [rounds]
 // LEVEL sets the hero's level. Otherwise it is the boss's own, or 23 for the
-// lords of Axe Glacier, or `over` levels more with OVER. HARD=1 has the land on Hard.
+// lords of Axe Glacier, or `over` levels more with OVER. IGNORE=1 goes for the boss alone. HARD=1 has the land on Hard.
 
 import { readFileSync } from 'node:fs';
 import { CLASSES } from '../game/rules/classes.js';
@@ -157,6 +157,8 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const out = lurk();
       if (out) { input = step ?? out; update(game, 1 / 20, input); game.events.length = 0; continue; }
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
+      // Of a court that comes back once all are dead, one is left alive. ALL=1 is a hero who hasn't noticed.
+      if (about.calls?.again && helpers.length < 2 && !process.env.ALL) helpers.length = 0;
       const m = (!ignore && helpers.find((h) => !boss.guarded || h.master === boss)) || boss;
       if (isVisible(game, m)) {
         leaps(game, m);
@@ -190,7 +192,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   const kinds = list === 'all' ? [...new Set(BOSSES.map((b) => b.kind))] : list.split(',');
   for (const kind of kinds) {
     const level = Number(process.env.LEVEL ?? 0) || MONSTERS[kind].level + Number(process.env.OVER ?? 0);
-    const all = Array.from({ length: Number(rounds) }, (_, i) => duel(cls, kind, i + 1, { level }));
+    const all = Array.from({ length: Number(rounds) }, (_, i) => duel(cls, kind, i + 1, { level, ignore: !!process.env.IGNORE }));
     const mean = (key, of = all) => of.reduce((n, r) => n + r[key], 0) / (of.length || 1);
     const won = all.filter((r) => r.won);
     console.log(kind.padEnd(12), `level ${level}`.padEnd(9), `won ${won.length}/${all.length}`.padEnd(10), `${mean('time').toFixed(0)} s`.padEnd(6), `${mean('moves').toFixed(1)} moves`.padEnd(11), `left ${(mean('left', won) * 100).toFixed(0)}%`.padEnd(10), won.length < all.length ? `foe had ${(mean('foe', all.filter((r) => !r.won)) * 100).toFixed(0)}%` : '');

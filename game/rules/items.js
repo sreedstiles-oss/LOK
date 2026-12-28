@@ -8,6 +8,10 @@
 
 const weapon = (name, icon, skill, min, max, interval, price, level, more) => ({ slot: 'weapon', name, icon, skill, min, max, interval, price, level, ...more });
 const wear = (slot, name, icon, ac, price, level, more) => ({ slot, name, icon, ac, price, level, ...more });
+// Riftborn things, by what each gives besides cold and stuns. See below.
+const RARE = { rare: true, tone: 'legend' };
+const born = (name, icon, skill, min, max, interval, mods, more, text) => weapon(name, icon, skill, min, max, interval, 45000, 34, { glow: true, ...RARE, ...more, mods: { flame: 8, ...mods }, text });
+const wornBorn = (slot, name, icon, ac, fire, stun, mods, more, text) => wear(slot, name, icon, ac, 45000, 34, { ...RARE, ...more, mods: { fire, stun, ...mods }, text });
 
 export const BASES = {
   dagger: weapon('Dagger', 'dagger', 'dagger', 1, 5, 0.75, 10, 1),
@@ -58,31 +62,41 @@ export const BASES = {
   doomcrossbow: weapon('Doom crossbow', 'crossbow', 'bow', 20, 34, 1.5, 9000, 16, { glow: true, range: 8, twoHanded: true, rare: true }),
 
   // For the UnderKingdom and Rift Glacier. The two sets, kobold steel and
-  // cloudsteel, are new. `deep` things are sold only down there.
+  // Riftbound (once called cloudsteel, hence the keys), are new. `deep` things are
+  // sold only down there, and what has a `land` turns up only in that one.
   // From the original: the hummingbird sword, the black rapier, Carfel's
   // daggers, the Overlord's staff, the Titan's maul, Thor's hammer and
   // Ulfang's spear, with who has each. ESTIMATE: all figures.
-  koboldblade: weapon('Kobold steel sword', 'katana', 'sword', 24, 38, 1, 26000, 25, { glow: true, deep: true }),
-  kobolddagger: weapon('Kobold steel dagger', 'dagger', 'dagger', 19, 32, 0.75, 25000, 25, { glow: true, deep: true }),
-  koboldmace: weapon('Kobold steel mace', 'mace', 'mace', 25, 41, 1.15, 26000, 25, { glow: true, blunt: true, deep: true }),
-  koboldstaff: weapon('Kobold steel staff', 'staff', 'staff', 22, 35, 1.1, 26000, 25, { glow: true, blunt: true, twoHanded: true, deep: true, mods: { magic: 12 } }),
-  koboldbow: weapon('Kobold steel bow', 'bow', 'bow', 26, 42, 1.2, 27000, 25, { glow: true, range: 8, twoHanded: true, deep: true }),
-  cloudblade: weapon('Cloudsteel sword', 'greatsword', 'sword', 32, 49, 1, 55000, 30, { glow: true, deep: true }),
-  clouddagger: weapon('Cloudsteel dagger', 'dagger', 'dagger', 25, 41, 0.75, 53000, 30, { glow: true, deep: true }),
-  cloudmace: weapon('Cloudsteel mace', 'mace', 'mace', 33, 53, 1.15, 55000, 30, { glow: true, blunt: true, deep: true }),
-  cloudstaff: weapon('Cloudsteel staff', 'staff', 'staff', 29, 45, 1.1, 55000, 30, { glow: true, blunt: true, twoHanded: true, deep: true, mods: { magic: 17 } }),
-  cloudbow: weapon('Cloudsteel bow', 'bow', 'bow', 35, 54, 1.2, 56000, 30, { glow: true, range: 8, twoHanded: true, deep: true }),
+  koboldblade: weapon('Kobold steel sword', 'katana', 'sword', 24, 38, 1, 26000, 25, { glow: true, deep: true, land: 'underkingdom' }),
+  kobolddagger: weapon('Kobold steel dagger', 'dagger', 'dagger', 19, 32, 0.75, 25000, 25, { glow: true, deep: true, land: 'underkingdom' }),
+  koboldmace: weapon('Kobold steel mace', 'mace', 'mace', 25, 41, 1.15, 26000, 25, { glow: true, blunt: true, deep: true, land: 'underkingdom' }),
+  koboldstaff: weapon('Kobold steel staff', 'staff', 'staff', 22, 35, 1.1, 26000, 25, { glow: true, blunt: true, twoHanded: true, deep: true, land: 'underkingdom', mods: { magic: 12 } }),
+  koboldbow: weapon('Kobold steel bow', 'bow', 'bow', 26, 42, 1.2, 27000, 25, { glow: true, range: 8, twoHanded: true, deep: true, land: 'underkingdom' }),
+  cloudblade: weapon('Riftbound sword', 'greatsword', 'sword', 32, 49, 1, 55000, 30, { glow: true, deep: true, land: 'rift' }),
+  clouddagger: weapon('Riftbound dagger', 'dagger', 'dagger', 25, 41, 0.75, 53000, 30, { glow: true, deep: true, land: 'rift' }),
+  cloudmace: weapon('Riftbound mace', 'mace', 'mace', 33, 53, 1.15, 55000, 30, { glow: true, blunt: true, deep: true, land: 'rift' }),
+  cloudstaff: weapon('Riftbound staff', 'staff', 'staff', 29, 45, 1.1, 55000, 30, { glow: true, blunt: true, twoHanded: true, deep: true, land: 'rift', mods: { magic: 17 } }),
+  cloudbow: weapon('Riftbound bow', 'bow', 'bow', 35, 54, 1.2, 56000, 30, { glow: true, range: 8, twoHanded: true, deep: true, land: 'rift' }),
   hummingbird: weapon('Hummingbird', 'katana', 'sword', 21, 33, 0.7, 40000, 27, { glow: true, silver: true, rare: true, keep: true, mods: { dex: 4 }, text: 'Vulcan’s best, stolen from his forge. So light that it strikes three times where another sword strikes twice.' }),
   blackrapier: weapon('Black rapier', 'sword', 'sword', 27, 42, 0.95, 40000, 28, { glow: true, rare: true, mods: { ac: 4 }, text: 'The Swordmaster’s. So narrow that it can hardly be seen.' }),
   carfeldagger: weapon('Carfel’s dagger', 'dagger', 'dagger', 21, 35, 0.75, 38000, 27, { silver: true, glow: true, range: 6, offhand: true, rare: true, text: 'Silver, with the mark of the Yasnaki. It comes back when thrown.' }),
   // The Overlord's own arms, new but for the staff. Only he leaves them, and what
   // he leaves is nearly always one of these. They are made for level 33: better than
-  // cloudsteel, which is sold in the next land, and not as good as sunsteel. ESTIMATE.
+  // Riftbound gear, which is sold in the next land, and not as good as Riftborn. ESTIMATE.
   overblade: weapon('Overlord’s sword', 'greatsword', 'sword', 36, 55, 1, 40000, 33, { glow: true, rare: true, tone: 'legend', mods: { str: 4 }, text: 'He signed treaties with it. None of the others who signed are left.' }),
   overdagger: weapon('Overlord’s dagger', 'dagger', 'dagger', 28, 46, 0.75, 40000, 33, { glow: true, rare: true, tone: 'legend', mods: { dex: 4 }, text: 'For matters he didn’t want to put to the council.' }),
   overmace: weapon('Overlord’s mace', 'mace', 'mace', 37, 59, 1.15, 40000, 33, { glow: true, blunt: true, rare: true, tone: 'legend', mods: { str: 3, wis: 5, magic: 6 }, text: 'It called the council to order, and kept it that way.' }),
   overlordstaff: weapon('Staff of the Overlord', 'staff', 'staff', 33, 50, 1.1, 40000, 33, { glow: true, blunt: true, twoHanded: true, rare: true, tone: 'legend', mods: { magic: 20, mp: 80, ac: 10 }, text: 'Cold to the touch, and it hums when the dead are near.' }),
   overbow: weapon('Overlord’s bow', 'bow', 'bow', 40, 60, 1.2, 40000, 33, { glow: true, range: 9, twoHanded: true, rare: true, tone: 'legend', mods: { dex: 4 }, text: 'His reach was longer than anyone at the far end of the corridor thought.' }),
+  // Riftborn: what the lords of Rift Glacier leave, and nobody else. Better than the
+  // Overlord's, not as good as sunsteel but for its powers. Each piece keeps out some
+  // cold and shortens stuns, for that is how that land fights, and the weapons throw
+  // fire now and then. The names are Reed's, the figures ESTIMATE.
+  bornblade: born('Riftborn sword', 'greatsword', 'sword', 39, 58, 1, { str: 5 }, {}, 'It was never forged. Somebody pulled it out of the air, where the air was torn.'),
+  borndagger: born('Riftborn dagger', 'dagger', 'dagger', 30, 49, 0.75, { dex: 5 }, {}, 'The edge is a gap. Whatever it touches ends up on both sides.'),
+  bornmace: born('Riftborn mace', 'mace', 'mace', 40, 63, 1.15, { str: 4, wis: 6, magic: 8 }, { blunt: true }, 'It hums before a storm, and it’s always before a storm.'),
+  bornstaff: born('Riftborn staff', 'staff', 'staff', 35, 53, 1.1, { magic: 22, mp: 100, int: 4, wis: 4 }, { blunt: true, twoHanded: true }, 'There’s a light at the end of it, a long way off.'),
+  bornbow: born('Riftborn bow', 'bow', 'bow', 43, 64, 1.2, { dex: 5 }, { range: 9, twoHanded: true }, 'The arrow goes in at one place and comes out at another. Aim for the other.'),
   titanmaul: weapon('Titan’s maul', 'hammer', 'mace', 58, 92, 1.7, 60000, 31, { glow: true, blunt: true, twoHanded: true, rare: true, mods: { str: 4 }, text: 'Few can lift it. Nobody forgets it.' }),
   thorhammer: weapon('Hammer of Thor', 'hammer', 'mace', 32, 52, 1.2, 60000, 31, { glow: true, blunt: true, range: 7, offhand: true, rare: true, mods: { flame: 10 }, text: 'It comes back when thrown.' }),
   ulfangspear: weapon('Ulfang’s spear', 'icespear', 'sword', 34, 52, 1.1, 60000, 32, { glow: true, silver: true, range: 7, offhand: true, rare: true, keep: true, bane: 'lucy', text: 'Made for one dragon. It bites Lucy half as deep again, and comes back when thrown.' }),
@@ -117,15 +131,18 @@ export const BASES = {
   dragonplate: wear('body', 'Dragonsteel plate', 'plate', 18, 13000, 19, { weight: 'heavy' }),
   dragonrobe: wear('body', 'Dragonsilk robe', 'robe', 13, 12500, 19, { weight: 'light', mods: { mp: 60, magic: 6 } }),
   wyrmhide: wear('body', 'Wyrm hide armour', 'scales', 15, 12500, 19, { weight: 'light' }),
-  koboldplate: wear('body', 'Kobold steel plate', 'plate', 24, 27000, 25, { weight: 'heavy', deep: true }),
-  koboldrobe: wear('body', 'Kobold silk robe', 'robe', 18, 26500, 25, { weight: 'light', deep: true, mods: { mp: 90, magic: 9 } }),
-  wyvernmail: wear('body', 'Royal wyvern armour', 'scales', 20, 26500, 25, { weight: 'light', deep: true }),
-  cloudplate: wear('body', 'Cloudsteel plate', 'plate', 31, 57000, 30, { weight: 'heavy', deep: true }),
-  cloudrobe: wear('body', 'Cloudsilk robe', 'robe', 24, 56000, 30, { weight: 'light', deep: true, mods: { mp: 130, magic: 13 } }),
-  cloudscale: wear('body', 'Cloud scale armour', 'scales', 26, 56000, 30, { weight: 'light', deep: true }),
+  koboldplate: wear('body', 'Kobold steel plate', 'plate', 24, 27000, 25, { weight: 'heavy', deep: true, land: 'underkingdom' }),
+  koboldrobe: wear('body', 'Kobold silk robe', 'robe', 18, 26500, 25, { weight: 'light', deep: true, land: 'underkingdom', mods: { mp: 90, magic: 9 } }),
+  wyvernmail: wear('body', 'Royal wyvern armour', 'scales', 20, 26500, 25, { weight: 'light', deep: true, land: 'underkingdom' }),
+  cloudplate: wear('body', 'Riftbound plate', 'plate', 31, 57000, 30, { weight: 'heavy', deep: true, land: 'rift' }),
+  cloudrobe: wear('body', 'Riftbound robe', 'robe', 24, 56000, 30, { weight: 'light', deep: true, land: 'rift', mods: { mp: 130, magic: 13 } }),
+  cloudscale: wear('body', 'Riftscale armour', 'scales', 26, 56000, 30, { weight: 'light', deep: true, land: 'rift' }),
   overplate: wear('body', 'Overlord’s plate', 'plate', 35, 40000, 33, { weight: 'heavy', rare: true, tone: 'legend', mods: { str: 2, hp: 30 }, text: 'Black, and so cold that frost grows on the inside.' }),
   overrobe: wear('body', 'Overlord’s robe', 'robe', 27, 40000, 33, { weight: 'light', rare: true, tone: 'legend', mods: { mp: 155, magic: 15, int: 3, wis: 3, regen: 2 }, text: 'Purple, and much too long for anyone else.' }),
   overmail: wear('body', 'Overlord’s mail', 'scales', 29, 40000, 33, { weight: 'light', rare: true, tone: 'legend', mods: { dex: 2, hp: 30 }, text: 'He wore it under the purple. He trusted nobody.' }),
+  bornplate: wornBorn('body', 'Riftborn plate', 'plate', 37, 10, 4, { str: 3, hp: 40 }, { weight: 'heavy' }, 'Snow falls on the inside of it, very slowly, and never lands.'),
+  bornrobe: wornBorn('body', 'Riftborn robe', 'robe', 29, 10, 4, { mp: 165, magic: 16, int: 3, wis: 3, regen: 2 }, { weight: 'light' }, 'Cut from a piece of night sky. The stars on it aren’t ours.'),
+  bornscale: wornBorn('body', 'Riftborn scales', 'scales', 31, 10, 4, { dex: 3, hp: 40 }, { weight: 'light' }, 'Shed by something that lives on the other side.'),
   sunplate: wear('body', 'Sunsteel plate', 'plate', 39, 103000, 35, { weight: 'heavy', deep: 35 }),
   sunrobe: wear('body', 'Sunsilk robe', 'robe', 31, 101000, 35, { weight: 'light', deep: 35, mods: { mp: 180, magic: 18 } }),
   sunscale: wear('body', 'Sun scale armour', 'scales', 33, 101000, 35, { weight: 'light', deep: 35 }),
@@ -134,18 +151,20 @@ export const BASES = {
   steelshield: wear('shield', 'Steel shield', 'shield', 4, 1300, 11),
   yasshield: wear('shield', 'Yasnaki shield', 'shield', 6, 4600, 15),
   dragonshield: wear('shield', 'Dragonsteel shield', 'shield', 9, 11000, 19),
-  koboldshield: wear('shield', 'Kobold steel shield', 'shield', 12, 24000, 25, { deep: true }),
-  cloudshield: wear('shield', 'Cloudsteel shield', 'shield', 16, 51000, 30, { deep: true }),
+  koboldshield: wear('shield', 'Kobold steel shield', 'shield', 12, 24000, 25, { deep: true, land: 'underkingdom' }),
+  cloudshield: wear('shield', 'Riftbound shield', 'shield', 16, 51000, 30, { deep: true, land: 'rift' }),
   overshield: wear('shield', 'Overlord’s shield', 'shield', 18, 40000, 33, { rare: true, tone: 'legend', mods: { death: 10 }, text: 'His council stood behind it. He made sure of that.' }),
+  bornshield: wornBorn('shield', 'Riftborn shield', 'shield', 19, 8, 4, { con: 4 }, {}, 'Whatever hits it goes somewhere else. Nobody has asked where.'),
   sunshield: wear('shield', 'Sunsteel shield', 'shield', 20, 93000, 35, { deep: 35 }),
   cap: wear('head', 'Leather cap', 'hood', 1, 20, 1),
   helm: wear('head', 'Steel helm', 'helm', 2, 200, 5),
   winghelm: wear('head', 'Winged helm', 'winghelm', 4, 1300, 11),
   yashelm: wear('head', 'Yasnaki helm', 'helm', 6, 4600, 15),
   dragonhelm: wear('head', 'Dragonsteel helm', 'winghelm', 8, 11000, 19),
-  koboldhelm: wear('head', 'Kobold steel helm', 'winghelm', 11, 24000, 25, { deep: true }),
-  cloudhelm: wear('head', 'Cloudsteel helm', 'winghelm', 14, 51000, 30, { deep: true }),
+  koboldhelm: wear('head', 'Kobold steel helm', 'winghelm', 11, 24000, 25, { deep: true, land: 'underkingdom' }),
+  cloudhelm: wear('head', 'Riftbound helm', 'winghelm', 14, 51000, 30, { deep: true, land: 'rift' }),
   overcrown: wear('head', 'Overlord’s crown', 'crown', 16, 40000, 33, { rare: true, tone: 'legend', mods: { str: 2, dex: 2, int: 2, wis: 2 }, text: 'It never did come off easily.' }),
+  bornhelm: wornBorn('head', 'Riftborn helm', 'winghelm', 17, 6, 4, { str: 3, dex: 3, int: 3, wis: 3 }, {}, 'You hear the west wind in it, even indoors.'),
   sunhelm: wear('head', 'Sunsteel helm', 'winghelm', 18, 93000, 35, { deep: 35 }),
   nooncrown: wear('head', 'Crown of the returned noon', 'winghelm', 20, 125000, 38, { rare: true, night: true, mods: { hp: 100, str: 6, dex: 6, int: 6, wis: 6 }, text: 'You see further underground. It’s warm, and it’s always midday inside.' }),
   nighthelm: wear('head', 'Helm of night vision', 'winghelm', 13, 52000, 30, { rare: true, night: true, mods: { hp: 40 }, text: 'You see further underground.' }),
@@ -155,9 +174,10 @@ export const BASES = {
   crystalgloves: wear('hands', 'Crystal gauntlets', 'gauntlet', 3, 3000, 14, { fist: 15 }),
   yasgloves: wear('hands', 'Yasnaki gauntlets', 'gauntlet', 4, 5200, 16, { fist: 21, glow: true }),
   dragongloves: wear('hands', 'Dragonsteel gauntlets', 'gauntlet', 6, 12000, 20, { fist: 29, glow: true }),
-  koboldgloves: wear('hands', 'Kobold steel gauntlets', 'gauntlet', 8, 26000, 25, { deep: true, fist: 38, glow: true }),
-  cloudgloves: wear('hands', 'Cloudsteel gauntlets', 'gauntlet', 10, 55000, 30, { deep: true, fist: 49, glow: true }),
+  koboldgloves: wear('hands', 'Kobold steel gauntlets', 'gauntlet', 8, 26000, 25, { deep: true, land: 'underkingdom', fist: 38, glow: true }),
+  cloudgloves: wear('hands', 'Riftbound gauntlets', 'gauntlet', 10, 55000, 30, { deep: true, land: 'rift', fist: 49, glow: true }),
   overgloves: wear('hands', 'Overlord’s gauntlets', 'gauntlet', 11, 40000, 33, { fist: 55, glow: true, rare: true, tone: 'legend', mods: { str: 2, dex: 3 }, text: 'Whatever these take hold of goes numb.' }),
+  borngloves: wornBorn('hands', 'Riftborn gauntlets', 'gauntlet', 12, 5, 3, { str: 3, dex: 4 }, { fist: 59, glow: true }, 'Your hands arrive a little before you do.'),
   sungloves: wear('hands', 'Sunsteel gauntlets', 'gauntlet', 13, 100000, 35, { deep: 35, fist: 62, glow: true }),
   puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 28, glow: true, silver: true, rare: true, keep: true }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
@@ -165,9 +185,10 @@ export const BASES = {
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
   yasboots: wear('feet', 'Yasnaki boots', 'greaves', 5, 4600, 15),
   dragonboots: wear('feet', 'Dragonsteel boots', 'greaves', 7, 11000, 19),
-  koboldboots: wear('feet', 'Kobold steel boots', 'greaves', 9, 24000, 25, { deep: true }),
-  cloudboots: wear('feet', 'Cloudsteel boots', 'greaves', 12, 51000, 30, { deep: true }),
+  koboldboots: wear('feet', 'Kobold steel boots', 'greaves', 9, 24000, 25, { deep: true, land: 'underkingdom' }),
+  cloudboots: wear('feet', 'Riftbound boots', 'greaves', 12, 51000, 30, { deep: true, land: 'rift' }),
   overboots: wear('feet', 'Overlord’s boots', 'greaves', 13, 40000, 33, { rare: true, tone: 'legend', mods: { dex: 2, fire: 15 }, text: 'You could hear him coming for the whole length of the corridor.' }),
+  bornboots: wornBorn('feet', 'Riftborn boots', 'greaves', 14, 10, 3, { dex: 3 }, {}, 'They leave footprints in front of you.'),
   sunboots: wear('feet', 'Sunsteel boots', 'greaves', 15, 93000, 35, { deep: 35 }),
   furboots: wear('feet', 'Fur boots', 'boots', 3, 700, 8, { rare: true, mods: { fire: 25 }, text: 'Warm enough for the glacier.' }),
   // From the original, where a quest in another land gave them. Always at the tanner's here.
@@ -178,18 +199,20 @@ export const BASES = {
   steelbracer: wear('wrist', 'Steel bracer', 'bracers', 2, 1200, 11),
   yasbracer: wear('wrist', 'Yasnaki bracer', 'bracers', 3, 4400, 15),
   dragonbracer: wear('wrist', 'Dragonsteel bracer', 'bracers', 4, 10500, 19),
-  koboldbracer: wear('wrist', 'Kobold steel bracer', 'bracers', 5, 23000, 25, { deep: true }),
-  cloudbracer: wear('wrist', 'Cloudsteel bracer', 'bracers', 7, 49000, 30, { deep: true }),
+  koboldbracer: wear('wrist', 'Kobold steel bracer', 'bracers', 5, 23000, 25, { deep: true, land: 'underkingdom' }),
+  cloudbracer: wear('wrist', 'Riftbound bracer', 'bracers', 7, 49000, 30, { deep: true, land: 'rift' }),
   overbracer: wear('wrist', 'Overlord’s bracer', 'bracers', 8, 40000, 33, { rare: true, tone: 'legend', mods: { str: 1, int: 1, wis: 1, stun: 10 }, text: 'One of two. He kept them in different rooms.' }),
+  bornbracer: wornBorn('wrist', 'Riftborn bracer', 'bracers', 8, 4, 5, { str: 2, dex: 2, int: 2, wis: 2 }, {}, 'Cold on one side and warm on the other. It keeps changing its mind about which.'),
   sunbracer: wear('wrist', 'Sunsteel bracer', 'bracers', 9, 90000, 35, { deep: 35 }),
   leggings: wear('legs', 'Leather leggings', 'leggings', 1, 25, 1),
   chainleggings: wear('legs', 'Chain leggings', 'legplates', 2, 260, 5),
   steelleggings: wear('legs', 'Steel leggings', 'legplates', 3, 1300, 11),
   yasleggings: wear('legs', 'Yasnaki leggings', 'legplates', 5, 4800, 15),
   dragonleggings: wear('legs', 'Dragonsteel leggings', 'legplates', 7, 11500, 19),
-  koboldleggings: wear('legs', 'Kobold steel leggings', 'legplates', 10, 25000, 25, { deep: true }),
-  cloudleggings: wear('legs', 'Cloudsteel leggings', 'legplates', 13, 53000, 30, { deep: true }),
+  koboldleggings: wear('legs', 'Kobold steel leggings', 'legplates', 10, 25000, 25, { deep: true, land: 'underkingdom' }),
+  cloudleggings: wear('legs', 'Riftbound leggings', 'legplates', 13, 53000, 30, { deep: true, land: 'rift' }),
   overleggings: wear('legs', 'Overlord’s leggings', 'legplates', 15, 40000, 33, { rare: true, tone: 'legend', mods: { hp: 20 }, text: 'Worn thin at the knees, which is a surprise.' }),
+  bornleggings: wornBorn('legs', 'Riftborn leggings', 'legplates', 16, 8, 3, { con: 3, hp: 30 }, {}, 'They have walked further than you have.'),
   sunleggings: wear('legs', 'Sunsteel leggings', 'legplates', 17, 96000, 35, { deep: 35 }),
   ring: wear('ring', 'Ring', 'ring', 0, 120, 3, { needsMods: true }),
   // Rings of one power each, in four grades: see makeRing. Their price goes by their strength.
@@ -255,7 +278,7 @@ export const placesFor = (item) => PLACES[info(item).slot] ?? [info(item).slot];
 export const info = (item) => (item.up ? { ...BASES[item.base], ...item.up } : BASES[item.base]);
 export const make = (base, qty = 1) => (BASES[base].stack ? { base, qty } : { base });
 
-const OWNED = /’s|Yasnaki|Hummingbird|Overlord|Thor/; // names that keep their capital
+const OWNED = /’s|Yasnaki|Rift(?:born|bound|scale)|Hummingbird|Overlord|Thor/; // names that keep their capital
 export function itemName(item) {
   const b = info(item);
   let name = item.name ?? b.name;
@@ -296,9 +319,10 @@ function randomMods(rng, level, count) {
   return out;
 }
 
-export function randomGear(rng, level, { luck = 0, only } = {}) {
+// `land` is where it is found: a set that belongs to another land is not.
+export function randomGear(rng, level, { luck = 0, only, land } = {}) {
   const options = Object.entries(BASES).filter(([, b]) =>
-    b.slot && !b.rare && b.level <= level + 1 && (b.needsMods || b.level >= (level > 25 ? level - 9 : Math.min(level - 6, 5))) && (!only || only(b)));
+    b.slot && !b.rare && !(land && b.land && b.land !== land) && b.level <= level + 1 && (b.needsMods || b.level >= (level > 25 ? level - 9 : Math.min(level - 6, 5))) && (!only || only(b)));
   if (!options.length) return null;
   const [base, b] = pick(rng, options);
   if (base === 'ring' && rng() < 0.5) return randomRing(rng, level < 10 ? 0 : level < 17 ? 1 : level < 28 ? 2 : level < 36 ? 4 : 5);
@@ -365,8 +389,10 @@ const STOCK = {
 
 export function stockFor(kind, level, rng, always = [], deep = 0) {
   if (kind === 'potions') return ['antidote', 'recall'].map((id) => make(id));
-  const wanted = (b) => STOCK[kind](b) && (!b.deep || deep >= (b.deep === true ? 1 : b.deep));
-  level = Math.min(level, !deep ? 24 : deep < 35 ? 35 : 40); // none of them has anything better to offer
+  // The two deep lands each sell their own set, whatever the hero's level.
+  const land = !deep || deep >= 35 ? undefined : deep < 30 ? 'underkingdom' : 'rift';
+  const wanted = (b) => STOCK[kind](b) && (!b.deep || deep >= (b.deep === true ? 1 : b.deep)) && !(land && b.land && b.land !== land);
+  level = Math.min(level, !deep ? 24 : deep < 30 ? 31 : deep < 35 ? 35 : 40); // none of them has anything better to offer
   if (kind === 'jewels') return Array.from({ length: 6 }, () => randomGear(rng, level + 2, { only: wanted }));
   const plain = Object.entries(BASES)
     .filter(([, b]) => b.slot && wanted(b) && (b.stocked || (!b.rare && b.level <= level + 2 && b.level >= level - 7)))

@@ -12,7 +12,8 @@
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // One that `splits` does so at every share: no blow takes it past the next.
 // Or it calls them by the clock: `first` seconds into the fight and then `every`
-// so many, with never more than `most` of them about.
+// so many, with never more than `most` of them about. Or as soon as none are
+// left: `first` seconds into the fight, and `again` seconds after the last falls.
 // `frail` ones have a single point of health. A `blade` is a sword that flies by itself.
 // `size` is how much larger than its picture it is drawn. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
@@ -207,6 +208,10 @@ export const MONSTERS = {
   shadow: M(83, 'shadow', 29, { unseen: true, dmg: 1.05, speed: 3.8 }),
   houseghoul: M(19, 'house ghoul', 30, { ...venom, speed: 3.4, like: 'ghoul', ...undead }),
   housearcher: M(10, 'skeleton of the house', 30, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
+  housewraith: M(11, 'house wraith', 30, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
+  housevampire: M(56, 'house vampire', 31, { hp: 1.25, dmg: 1.15, speed: 3.8, interval: 1.4, drains: true, ...undead }),
+  // Reed asked for them: fast, weak, and never alone. They fly faster than the hero walks, and pay a third of the usual experience.
+  housebat: M(1060, 'blood bat', 29, { hp: 0.3, dmg: 0.35, speed: 5.6, interval: 1.2, xp: 65e7, opens: true, like: 'bat', tint: ['#5a2a2a', '#ff6a5a'] }),
   rifttroll: M(21, 'rift troll', 30, { hp: 1.3, dmg: 1.1, opens: true, like: 'troll' }),
   riftogre: M(71, 'rift ogre', 30, { hp: 1.5, dmg: 1.2, interval: 1.9, opens: true, like: 'ogre' }),
   riftwolf: M(5, 'rift wolf', 30, { hp: 0.75, dmg: 0.8, speed: 4.4, like: 'wolf' }),
@@ -250,6 +255,7 @@ export const MONSTERS = {
   boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
   flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
+  vampirebat: M(1060, 'vampire bat', 30, { hp: 0.6, dmg: 1.8, speed: 4.6, interval: 1.3, xp: 0 }),
   carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.7, dmg: 1.7, speed: 4.2, xp: 125e6, tint: ['#5a5a5a', '#5a6cff'] }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
@@ -423,29 +429,31 @@ Object.assign(MONSTERS, {
 // The lords of Rift Glacier. From the original: the Titan and his maul, the ice
 // dragon, the drake, the apparition's hall with Thor's hammer or the helm at
 // its end, and Lucy with her four spirits. Pazuzu had a shrine there. That he
-// is at home in it is new.
+// is at home in it is new, and so is the Riftborn gear, which only they leave.
+const RIFTBORN = 0.85; // how often a lord's find is from its own list (`own`, see loot.js)
 Object.assign(MONSTERS, {
-  pazuzu: M(81, 'Pazuzu', 31, { proper: true, boss: true, size: 1.4, hp: 11, dmg: 1.45, magic: 'curse', turns: ['curse', 'fire'], ranged: 7, speed: 3.6, opens: true, sight: 9, loot: [
-    { base: 'ring', name: 'Ring of the west wind', mods: { dex: 6, str: 4, hp: 50 } }, deepset(['cloudboots', 'cloudgloves', 'cloudbracer', 'cloudleggings'], 2),
-  ] }),
+  pazuzu: M(81, 'Pazuzu', 31, { proper: true, boss: true, size: 1.4, hp: 17, dmg: 2.4, magic: 'curse', turns: ['curse', 'fire'], ranged: 7, speed: 3.6, opens: true, sight: 9,
+    calls: { kind: 'vampirebat', count: 3, first: 1.5, again: 1, guarded: 1, says: ['Three vampire bats drop from the ceiling. If all of them die, Pazuzu calls three more. Leave one alive.', 'The last bat is dead, so Pazuzu calls three more.'] }, loot: [
+    { base: 'ring', name: 'Ring of the west wind', mods: { dex: 6, str: 4, hp: 50 } }, deepset(['bornboots', 'borngloves', 'bornbracer', 'bornleggings'], 4),
+  ], own: RIFTBORN }),
   riftdragon: M(88, 'ice dragon of the rift', 32, { boss: true, hp: 14, dmg: 1.8, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
-    { base: 'cloudscale', plus: 3, name: 'Ice dragon scales', mods: { fire: 40, hp: 40 } }, { base: 'drakepotion', qty: 1 },
-  ] }),
+    { base: 'cloudscale', plus: 3, name: 'Ice dragon scales', mods: { fire: 40, hp: 40 } }, { base: 'drakepotion', qty: 1 }, deepset(['bornhelm', 'bornboots', 'bornleggings'], 4),
+  ], own: RIFTBORN }),
   titan: M(54, 'Titan', 33, { boss: true, size: 1.8, rams: true, shoves: true, hp: 18, dmg: 2.1, needs: 'glow', stuns: 1.2, interval: 2.2, speed: 2.8, opens: true, sight: 9, loot: [
-    { base: 'titanmaul', plus: 5 }, { base: 'titanheart', qty: 1 }, deepset(['cloudplate', 'cloudrobe', 'cloudscale'], 3),
-  ] }),
+    { base: 'titanmaul', plus: 5 }, { base: 'titanheart', qty: 1 }, deepset(['bornplate', 'bornrobe', 'bornscale'], 4),
+  ], own: RIFTBORN }),
   riftdrake: M(87, 'rift drake', 33, { boss: true, hp: 13, dmg: 1.8, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
-    { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the rift', mods: { str: 6, dex: 6, int: 6, wis: 6, hp: 80 } }, deepset(['cloudhelm', 'cloudshield', 'cloudgloves'], 4),
-  ] }),
+    { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Torc of the rift', mods: { str: 6, dex: 6, int: 6, wis: 6, hp: 80 } }, deepset(['bornhelm', 'bornshield', 'borngloves'], 5),
+  ], own: RIFTBORN }),
   apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, speed: 3.2, ...undead,
     calls: { kind: 'cryptguard', count: 2, at: [0.7, 0.35], guarded: 0.5, says: 'Two wights step out of the walls. While they stand, half of every blow goes through the apparition.' }, loot: [
-      { choice: [{ base: 'thorhammer', plus: 6 }, { base: 'nighthelm', plus: 6 }] }, deepset(['cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow'], 4),
-    ] }),
+      { choice: [{ base: 'thorhammer', plus: 6 }, { base: 'nighthelm', plus: 6 }] }, deepset(['bornblade', 'bornmace', 'borndagger', 'bornstaff', 'bornbow', 'borngloves'], 5),
+    ], own: RIFTBORN }),
   lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,
     calls: { kind: 'lucyspirit', count: 4, at: [0.7, 0.35], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
       { base: 'cloudscale', plus: 8, name: 'Cloud dragon scales', mods: { con: 8, hp: 120, fire: 40 } }, { base: 'ring', name: 'Ring of the open sky', mods: { str: 9, dex: 9, int: 9, wis: 9, hp: 80 } }, { base: 'drakepotion', qty: 3 },
-      deepset(['cloudplate', 'cloudrobe', 'cloudblade', 'cloudmace', 'clouddagger', 'cloudstaff', 'cloudbow', 'cloudshield'], 8),
-    ] }),
+      deepset(['bornplate', 'bornrobe', 'bornblade', 'bornmace', 'borndagger', 'bornstaff', 'bornbow', 'bornshield', 'bornscale', 'borngloves'], 8),
+    ], own: RIFTBORN }),
 });
 
 // The lords of the Ouradh Desert, all new.
@@ -481,7 +489,7 @@ export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === q
 // The small fry roam in bands that share a cell, and so do all archers. Trolls
 // and wyverns keep near each other, as the original's did. Everyone else, such
 // as ghouls and spectres, goes alone. Reed's, from memory of the original.
-const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider']);
+const FODDER = new Set(['kobold', 'skeleton', 'goblin', 'orc', 'hobgoblin', 'boar', 'bee', 'wolf', 'rat', 'spider', 'piranha', 'hyena', 'chaosduck', 'berserker', 'ninja', 'yaswarrior', 'jackal', 'raider', 'bat']);
 const PACKS = new Set(['troll', 'wyvern']);
 export function roams(id) {
   const { like = id, archer } = MONSTERS[id];
