@@ -4,6 +4,7 @@
 // 1, levels took less experience, and four of the bosses were others. Those
 // saves still load: `current` turns one into version 2.
 
+import { regear } from './regear.js';
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
@@ -33,6 +34,9 @@ const REDRAWN = {
   riftclouds: { layout: 4, wake: ['riftclouds', 43, 7], rings: [[6, 39], [5, 29]] },
 };
 
+// Saves without it hold boss gear as it was before it followed one curve.
+const GEAR = 2;
+
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
   bytes.forEach((b, i) => { if (b) bits[i >> 3] |= 1 << (i & 7); });
@@ -54,7 +58,7 @@ export function toSave(game) {
   const { hero } = game;
   const here = (at) => distance(at, game.me.to) < NEARBY;
   return {
-    version: VERSION, layout: LAYOUT, at: Date.now(),
+    version: VERSION, layout: LAYOUT, gear: GEAR, at: Date.now(),
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
@@ -187,7 +191,7 @@ export function fromSave(area, saved) {
   const known = current(saved), save = relocate(known, world);
   const near = save === known ? null : reach(world);
   for (const k of save.found) world.found.add(k);
-  const hero = structuredClone(save.hero);
+  const hero = structuredClone(save.hero), lying = structuredClone(save.loot ?? []);
   hero.cooldowns ??= {};
   for (const [id, { cooldown }] of Object.entries(POTIONS)) if (hero.cooldowns[id] > cooldown) hero.cooldowns[id] = cooldown; // they were once longer
   if (hero.status?.venom && !hero.coats) delete hero.status.venom; // it once lasted by the clock
@@ -203,11 +207,12 @@ export function fromSave(area, saved) {
     return !RETIRED[i.base];
   });
   // Riftbound gear was once called cloudsteel, and bracers against stuns keep their name with them.
-  for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...(save.loot ?? []).map((l) => l.item)])
+  for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)])
     if (i?.name) i.name = i.name.replace(/^Cloudsteel/, 'Riftbound');
   // Elvis's ring once gave none of these.
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
     if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });
+  if (save.gear !== GEAR) for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) regear(i);
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
@@ -226,7 +231,7 @@ export function fromSave(area, saved) {
     if (game.explored[k] && walled(world, x, y)) game.explored[k] = 0;
   }
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
-  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l, near) }));
+  game.loot = lying.filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l, near) }));
   for (const g of save.fallen ?? []) {
     game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m) && !!m.hard === !!g.hard));
     game.graves.push(g);

@@ -5,7 +5,7 @@ import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS } from '../rules/monsters.js';
-import { GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, THANKS, info, itemName, mods, placesFor, powerOf, price, rarity, sellPrice } from '../rules/items.js';
+import { EFFECTS, GRADES, MOD_NAMES, ODDS, POINTS, SLOTS, THANKS, info, itemName, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
@@ -87,7 +87,8 @@ export function createPanels(root, art, maps, hooks) {
     const b = info(item), out = [];
     const line = (text, tone) => out.push(el('li', { class: tone }, text));
     if (b.slot === 'weapon') {
-      line(`${b.min + (item.plus ?? 0) * 1.5} to ${b.max + (item.plus ?? 0) * 1.5} damage, every ${b.interval} seconds`);
+      const more = plusDamage(b, item.plus), show = (n) => Number((n + more).toFixed(1));
+      line(`${show(b.min)} to ${show(b.max)} damage, every ${b.interval} seconds: ${Math.round(((b.min + b.max) / 2 + more) / b.interval)} a second`);
       line(`Uses ${SKILLS[b.skill].toLowerCase()} (yours is ${skillLevel(game.hero, b.skill)})`);
       if (b.range) line(`Reaches ${b.range} squares`);
       if (b.twoHanded) line('Needs both hands');
@@ -99,7 +100,7 @@ export function createPanels(root, art, maps, hooks) {
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
-    for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, 'good');
+    for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
     if (item.tempered) line(`Tempered ${item.tempered} of ${mostFor(item)} times`);
     if (item.dire) line(`Dire: made to outdo its kind, and takes ${TEMPER.dire} tempering potions`);
     if (b.text) line(b.text);
@@ -114,7 +115,7 @@ export function createPanels(root, art, maps, hooks) {
     const mine = at >= 0 ? trial.bag[at] : structuredClone(item);
     if (at < 0) trial.bag.length = Math.min(trial.bag.length, BAG_SIZE - 3), trial.bag.push(mine);
     if (equip(trial, mine)) return [];
-    const dps = (h) => { const d = weaponDamage(h); return ((d.min + d.max) / 2 / h.weapon.interval) * Math.min(0.97, 0.8 + (attackRating(h) - h.level) * 0.035); };
+    const dps = (h) => { const d = weaponDamage(h); return ((d.min + d.max) / 2 / h.weapon.interval) * (1 + h.haste / 100) * Math.min(0.97, 0.8 + (attackRating(h) - h.level) * 0.035); };
     return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof]]
       .filter(([, d]) => Math.abs(d) >= 0.1)
       .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now`));
@@ -309,7 +310,7 @@ export function createPanels(root, art, maps, hooks) {
       'The ring that brings you home will take you back again, if you use a second one here.',
       'There’s a graveyard in the east of the island, past the marsh. Stand in the middle and you can go below, and come back. Bring a strong arm: the ice dragon is down there.',
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
-      'Wights and wraiths would rather curse you from across the room. Don’t give them the room.',
+      'Wraiths would rather curse you from across the room. Wights bring the hail down on it. Keep walking.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
       'Ironbar, out east by the pit, can make something of ore and ytrill. The Trog hoards ytrill.',
       'Two old knights live in a cave in the far north-east. Fighters come back from there changed.',
