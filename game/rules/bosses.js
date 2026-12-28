@@ -177,7 +177,7 @@ export const FIGHTS = {
   ] },
   carfel: { every: [4.5, 6], acts: [
     { moves: [['blink'], ['cleave', { delay: 0.9 }], ['fan', { shots: 5, look: 'steel', speed: 6 }]] },
-    { at: 0.5, says: 'Carfel’s pupils step out of his shadow.', every: [3.5, 5], moves: [['blink'], ['fan', { shots: 7, times: 2, look: 'steel', speed: 6 }], ['blink'], ['cleave', { delay: 0.9, back: true }], ['hunt', { n: 4, look: 'steel' }]] },
+    { at: 0.5, says: 'Carfel stops playing with you.', every: [3.5, 5], moves: [['blink'], ['fan', { shots: 7, times: 2, look: 'steel', speed: 6 }], ['blink'], ['cleave', { delay: 0.9, back: true }], ['hunt', { n: 4, look: 'steel' }]] },
   ] },
   swordmaster: { every: [5, 6.5], acts: [
     { moves: [['cleave', { back: true }], ['cross'], ['charge', { delay: 0.8 }]] },

@@ -155,6 +155,8 @@ export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m)) return;
   if (m.guarded) damage *= kindOf(m).calls.guarded;
   damage = Math.max(1, Math.round(damage));
+  const { calls } = kindOf(m), next = calls?.splits && calls.at[m.called ?? 0];
+  if (next) damage = Math.min(damage, Math.max(0, m.hp - Math.floor(m.maxHp * next)));
   m.hp -= damage;
   m.flash = 0.12;
   wake(game, m);
@@ -174,11 +176,17 @@ export function wake(game, m) {
     }
 }
 
+// What is seen of the dead for a moment. A sword goes to pieces.
+function leaves(game, m) {
+  const { sprite, blade } = kindOf(m);
+  game.events.push(blade ? { type: 'burst', ...position(m), radius: 0.7, look: 'steel' } : { type: 'corpse', sprite, ...position(m) });
+}
+
 function kill(game, m) {
   const { hero, rng } = game;
   const kind = kindOf(m), { level } = kind;
   m.hp = 0;
-  game.events.push({ type: 'corpse', sprite: kind.sprite, ...position(m) });
+  leaves(game, m);
   sound(game, kind.boss ? 'bossdeath' : 'death');
   if (game.target === m) game.target = null;
 
@@ -190,7 +198,7 @@ function kill(game, m) {
 
   // Those that were called up leave nothing behind, and go when their master does.
   if (m.master) return;
-  for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; game.events.push({ type: 'corpse', sprite: kindOf(s).sprite, ...position(s) }); }
+  for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; leaves(game, s); }
 
   const at = { x: m.to.x, y: m.to.y };
   for (const thing of spoils(game, kind)) game.loot.push({ ...at, ...thing, age: 0 });

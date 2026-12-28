@@ -114,7 +114,7 @@ test('each lord has one move more on Hard, and it can be got away from', real, (
       Object.assign(hero, { hp: 1e6, maxHp: 1e6, regen: 0 });
       game.monsters = [boss];
       game.near = null;
-      boss.state = 'hunt';
+      Object.assign(boss, { state: 'hunt', calling: 99 });
       begin(game, boss, move);
       let step = null, lost = 0;
       for (let n = 0; n < 180; n++) {
