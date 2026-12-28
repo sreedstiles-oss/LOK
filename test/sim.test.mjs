@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
-import { BRACED, NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
+import { NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS, roams } from '../game/rules/monsters.js';
@@ -302,8 +302,9 @@ test('Hermann knights fighters of level 8, and Harriette pays knights for the ge
   assert.ok(giveAgate(game));
   assert.equal(knight(game), null);
   assert.equal(hero.cls, 'knight');
-  // All that a fighter has, and the vow.
-  assert.deepEqual(CLASSES.knight.abilities.map((a) => a.id), [...CLASSES.fighter.abilities.map((a) => a.id), 'vow']);
+  // All that a fighter has, with the vow in place of Heal.
+  assert.deepEqual(CLASSES.knight.abilities.map((a) => a.id), CLASSES.fighter.abilities.map((a) => a.id));
+  assert.deepEqual([CLASSES.fighter, CLASSES.knight].map((c) => c.abilities.at(-1).name), ['Heal', 'Knight’s vow']);
   assert.ok(known(hero).some((a) => a.id === 'vow'));
   assert.equal(game.me.sprite, CLASSES.knight.sprites[hero.body]);
   const before = hero.maxHp;
@@ -477,29 +478,118 @@ test('a giant charges up to three squares, stuns for half a second, and needs fi
   assert.ok(game.me.stun > 0);
 });
 
-test('bracing takes 60% off all damage for a second, holds off stuns and pushes, and is back after ten', () => {
+test('a fighter’s Heal gives back as much health as the vow, and does no more', () => {
+  const { game, hero } = setup(['.'], [0, 0], 'fighter');
+  hero.level = 8;
+  refresh(hero);
+  hero.hp = 5;
+  hero.status.poison = 5;
+  use(game, CLASSES.fighter.abilities.at(-1));
+  assert.equal(Math.round(hero.hp), Math.round(5 + hero.maxHp * 0.75));
+  assert.ok(hero.status.poison && !hero.status.ward);
+  hero.hp = 5;
+  use(game, CLASSES.fighter.abilities.at(-1)); // too soon
+  assert.equal(hero.hp, 5);
+});
+
+const moveOf = (id) => CLASSES.fighter.abilities.find((a) => a.id === id);
+test('a brace takes half of all damage for two seconds, holds off stuns and pushes, and is back after ten', () => {
   const { game, hero } = setup(wide, [10, 2]);
   hero.level = 6;
   hero.hp = hero.maxHp = 1000;
-  const brace = CLASSES.fighter.abilities.find((a) => a.id === 'brace');
-  use(game, brace);
+  use(game, moveOf('brace'));
+  run(game, 1.9);
+  hero.hp = 1000;
   hurtHero(game, 100, 'a test');
-  assert.equal(hero.hp, 1000 - 100 * BRACED);
+  assert.equal(hero.hp, 950);
   assert.equal(stunHero(game, 2), false);
   shove(game, { x: 9, y: 2 }, SHOVE.charge);
   assert.ok(!game.me.stun && !game.me.shoved);
-  run(game, 1.1);
-  use(game, brace); // too soon
+  run(game, 0.2);
+  use(game, moveOf('brace')); // too soon
   hero.hp = 1000;
   hurtHero(game, 100, 'a test');
   assert.equal(hero.hp, 900);
   assert.equal(stunHero(game, 2), true);
   shove(game, { x: 9, y: 2 }, SHOVE.charge);
   assert.ok(game.me.stun && game.me.shoved);
-  run(game, 9);
-  use(game, brace);
+  run(game, 8);
+  use(game, moveOf('brace'));
   assert.ok(hero.status.brace);
 });
+
+test('the slam pushes everyone beside the hero back a square, bosses too, and strikes them for half of what was absorbed', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.level = 6;
+  hero.hp = hero.maxHp = 1000;
+  const foe = (kind, x, y) => Object.assign(spawn(game, kind, { x, y }), { hp: 5000, maxHp: 5000, stun: 9 });
+  game.swing = 9;
+  const beside = [foe('troll', 11, 2), foe('troll', 9, 1), foe('giant', 9, 2)], far = foe('troll', 13, 2);
+  const starts = beside.map((m) => ({ ...m.to }));
+  use(game, moveOf('brace'));
+  hurtHero(game, 400, 'a test');
+  run(game, 1.8);
+  assert.ok(beside.every((m, i) => m.hp === 5000 && distance(m.to, starts[i]) === 0));
+  run(game, 0.4);
+  for (const [i, m] of beside.entries()) {
+    assert.equal(m.hp, 4900);
+    assert.equal(distance(m.to, starts[i]), 1);
+    assert.equal(distance(m.to, game.me.to), 2);
+    assert.deepEqual(position(m), { x: m.to.x + (m.off?.x ?? 0), y: m.to.y + (m.off?.y ?? 0) }); // there already, though stunned
+  }
+  assert.equal(far.hp, 5000);
+  assert.equal(far.to.x, 13);
+});
+
+test('a slam barely hurts one that only a glowing weapon bites', () => {
+  const { game, hero } = setup(wide, [10, 2]);
+  hero.level = 6;
+  hero.hp = hero.maxHp = 1000;
+  game.swing = 9;
+  const king = Object.assign(spawn(game, 'trollking', { x: 11, y: 2 }), { stun: 9 }), { hp } = king;
+  use(game, moveOf('brace'));
+  hurtHero(game, 400, 'a test');
+  run(game, 2.1);
+  assert.deepEqual([hp - king.hp, king.to.x], [35, 12]);
+});
+
+test('a slam against a wall still strikes, one that absorbed nothing only pushes', () => {
+  const { game, hero } = setup(['###', '...', '###'], [1, 1]);
+  hero.level = 6;
+  hero.hp = hero.maxHp = 1000;
+  game.swing = 9; // no blows but the slam
+  const m = Object.assign(spawn(game, 'troll', { x: 2, y: 1 }), { hp: 5000, maxHp: 5000, stun: 9 });
+  use(game, moveOf('brace'));
+  hurtHero(game, 400, 'a test');
+  run(game, 2.1);
+  assert.deepEqual([m.hp, m.to.x], [4900, 2]);
+  const open = setup(wide, [10, 2]);
+  open.hero.level = 6;
+  const n = Object.assign(spawn(open.game, 'troll', { x: 11, y: 2 }), { stun: 9 });
+  use(open.game, moveOf('brace'));
+  run(open.game, 2.1);
+  assert.deepEqual([n.hp, n.to.x], [n.maxHp, 12]);
+});
+
+test('a war cry gives one of everything for every five levels, for a minute, and is ready again after half of it', () => {
+  const { game, hero } = setup(wide, [1, 2]);
+  hero.level = 34;
+  refresh(hero);
+  const { str, dex, con } = hero.now, { haste } = hero, pace = stride(game);
+  use(game, moveOf('cry'));
+  assert.deepEqual(hero.now, { ...hero.now, str: str + 6, dex: dex + 6, con });
+  assert.equal(hero.haste, haste + 6);
+  assert.ok(Math.abs(stride(game) / pace - 1.06) < 0.01);
+  run(game, 28);
+  assert.ok(hero.cooldowns.cry > 0);
+  run(game, 3);
+  assert.equal(hero.cooldowns.cry, 0);
+  assert.equal(fromSaveOf(hero).now.str, str + 6);
+  run(game, 32);
+  assert.deepEqual([hero.now.str, hero.now.dex, hero.haste, hero.fleet], [str, dex, haste, 0]);
+});
+// A hero as a save gives it back: figures worked out anew.
+const fromSaveOf = (hero) => { const copy = structuredClone(hero); refresh(copy); return copy; };
 
 test('a giant five squares away can’t reach the hero with a charge', () => {
   const { game } = setup(wide, [10, 2]);
@@ -711,7 +801,8 @@ test('Refresh restores a tenth of health and 15% of mana five times, three quart
 
 test('buttons run from attacks to buffs, and end with the heal', () => {
   const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
-  assert.equal(order('knight'), 'power sweep roar brace wind vow');
+  assert.equal(order('knight'), 'power sweep roar brace cry vow');
+  assert.equal(order('fighter'), order('knight'));
   assert.equal(order('martial'), 'kick roundhouse chainkick stormfist flurry jumpkick focus mend');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
   assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');

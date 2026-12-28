@@ -70,6 +70,7 @@ const SOUNDS = {
   death: () => { tone(210, 45, 0.45, { type: 'sawtooth', loud: 0.18 }); noise(900, 120, 0.35, { loud: 0.25 }); },
   bossdeath: () => { tone(130, 28, 1.6, { type: 'sawtooth', loud: 0.4 }); noise(700, 60, 1.4, { loud: 0.5, type: 'lowpass' }); chime([196, 247, 294, 392], 0.16); },
   roar: () => { tone(95, 55, 0.7, { type: 'sawtooth', loud: 0.35 }); noise(320, 110, 0.7, { loud: 0.4 }); },
+  warcry: () => { tone(150, 260, 0.35, { type: 'sawtooth', loud: 0.3 }); tone(225, 390, 0.35, { type: 'sawtooth', loud: 0.2 }); tone(260, 170, 0.6, { type: 'sawtooth', loud: 0.3, delay: 0.33 }); noise(500, 900, 0.8, { loud: 0.35 }); },
   force: () => { tone(500, 1200, 0.16, { type: 'triangle', loud: 0.25 }); tone(760, 1700, 0.13, { loud: 0.12, delay: 0.03 }); },
   fire: () => noise(500, 1800, 0.4, { loud: 0.4, q: 0.7 }),
   ice: () => { chime([1760, 2217, 2637], 0.03, 0.1, 'sine'); noise(5000, 7500, 0.25, { loud: 0.12, q: 4 }); },

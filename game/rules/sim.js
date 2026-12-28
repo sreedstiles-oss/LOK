@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -581,6 +581,8 @@ function clocks(game, dt) {
     if (hero.status[k] <= 0) {
       delete hero.status[k];
       if (k === 'light') look(game);
+      if (k === 'cry') refresh(hero);
+      if (k === 'brace') slam(game, (m) => passable(game, m));
     }
   }
   game.calm += dt;
@@ -629,7 +631,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + hero.fleet / 100);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -880,6 +882,11 @@ function monsterTurn(game, m, dt) {
   smoulders(game, m, dt);
   if (!alive(m)) return;
   if (kind.calls) court(game, m, dt);
+  if (m.pushed) {
+    advance(m, dt, SHOVE.speed, () => null);
+    if (isMoving(m)) return;
+    m.pushed = false;
+  }
   if (m.stun > 0) { m.stun -= dt; m.dash = 0; if (m.plan?.name === 'mend') drop(m); return; }
   if (m.plan && carryOut(game, m, dt)) return;
 

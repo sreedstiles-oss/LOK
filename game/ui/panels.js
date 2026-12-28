@@ -358,7 +358,7 @@ export function createPanels(root, art, maps, hooks) {
     if (hero.cls === 'knight') return favour(npc, 'Well met. My sister Harriette has a use for the dragon’s gem, should you ever come by it.');
     if (hero.cls !== 'fighter') return favour(npc, 'You came a long way to see an old knight. I make knights of fighters, and you’re no fighter.');
     if (hero.level < KNIGHT_LEVEL) return favour(npc, `You got past the griffins, so you’ve something in you. Come back at level ${KNIGHT_LEVEL} and we’ll talk about knighthood.`);
-    return favour(npc, 'Kneel, if you want it. You keep all you know of fighting. The ring adds a vow: say it when you’re nearly done for, and you’ll be mended, cleansed and shielded.', 'Become a knight', knight, 'Rise. You are a knight, and the ring is yours.');
+    return favour(npc, 'Kneel, if you want it. You keep all you know of fighting. The ring makes a vow of your healing: say it when you’re nearly done for, and you’ll be mended, cleansed and shielded.', 'Become a knight', knight, 'Rise. You are a knight, and the ring is yours.');
   }
   function agate(npc) {
     const { hero } = game;

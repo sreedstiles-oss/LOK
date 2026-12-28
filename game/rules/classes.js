@@ -10,8 +10,8 @@
 // left fighters with nothing but blows, a martial artist's Roundhouse, Chain kick, Storm fist and Mend, a thief's parry, riposte, decoy, trap,
 // knives and healing in the shadows, the whole summoner, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
-// and the martial artist's kicks grow, what Mend does, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter with one ability
-// more, where the original's had five small spells.
+// and the martial artist's kicks grow, what Mend does, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter whose Heal
+// has become a vow, where the original's had five small spells. Brace slam, Heal and War cry are Reed's.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
 const LIGHT = { status: 'light', time: 180, text: 'You see further underground for 3 minutes.' };
@@ -19,10 +19,14 @@ const CURE = { wounds: [0.3, 0.8], text: 'Closes 30 to 80% of your wounds.' };
 const MOVES = [
   A('power', 'Heavy blow', 'heavyblow', 3, 22, 4, 'strike', { power: 2, text: 'One blow for double damage.' }),
   A('sweep', 'Sweep', 'sweep', 5, 30, 6, 'sweep', { power: 1.3, text: 'Strikes everyone next to you.' }),
-  A('brace', 'Brace', 'brace', 6, 15, 10, 'buff', { status: 'brace', time: 1, text: 'For 1 second you take 60% less damage, and nothing can stun or push you.' }),
-  A('roar', 'War cry', 'roar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
-  A('wind', 'Second wind', 'heal', 9, 20, 45, 'heal', { share: 0.4, text: 'Restores 40% of your health.' }),
+  A('brace', 'Brace slam', 'brace', 6, 15, 10, 'buff', { status: 'brace', time: 2,
+    text: 'For 2 seconds you absorb 50% of all damage, and nothing can stun or push you. Then you push everyone next to you back a square, and strike each of them for half of what you absorbed.' }),
+  A('roar', 'Stunning roar', 'stunroar', 7, 30, 18, 'roar', { time: 2.5, text: 'Stops everything within 2 squares for a moment.' }),
+  A('cry', 'War cry', 'roar', 9, 20, 30, 'buff', { status: 'cry', time: 60, glow: 'fire', radius: 2.5, sound: 'warcry',
+    text: 'A great shout. For 1 minute, you and your allies have 1 strength, 1 dexterity, 1% attack speed and 1% run speed more for every 5 levels you have.' }),
 ];
+// One skill, which knighthood makes more of. It keeps its id, and so its button.
+const HEAL = A('vow', 'Heal', 'heal', 8, 0, 60, 'heal', { share: 0.75, text: 'Restores 75% of your health. A knight’s does more.' });
 const STRENGTH = { status: 'strength', time: 40, text: 'You hit much harder for 40 seconds.' };
 
 export const CLASSES = {
@@ -30,13 +34,13 @@ export const CLASSES = {
     name: 'Fighter', main: 'str', sprites: [29, 30], hp: 44, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 1.15,
     heavy: true, shield: true, offhand: true, start: { sword: 3 }, gear: ['shortsword', 'leather', 'woodshield'],
     text: 'The best with any weapon, and no magic. From level 8, Hermann can make a fighter a knight.',
-    abilities: MOVES,
+    abilities: [...MOVES, HEAL],
   },
   knight: {
     earned: true, // not chosen at the start: Hermann makes knights of fighters
     name: 'Knight', main: 'str', sprites: [32, 31], hp: 44, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 1.15,
     heavy: true, shield: true, offhand: true, start: { sword: 3 }, gear: ['shortsword', 'leather', 'woodshield'],
-    text: 'A fighter with the ring of knighthood, and the vow that goes with it.',
+    text: 'A fighter with the ring of knighthood, and a vow in place of Heal.',
     abilities: [
       ...MOVES,
       A('vow', 'Knight’s vow', 'vow', 1, 0, 60, 'heal', { share: 0.75, cleanses: true, ward: 0.1, time: 30,
@@ -134,7 +138,7 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 // The order of the buttons, and so of the number keys. Attacks come first, by
 // level. These follow, with the heal at the far right: on a phone the right thumb
 // has the buffs and heals.
-const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'shield', 'wind', 'cleanse', 'heal', 'refresh', 'mend', 'vow'];
+const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'cry', 'shield', 'cleanse', 'heal', 'refresh', 'mend', 'vow'];
 export const forThumb = (a) => THUMB.includes(a.id);
 // A summoner's spirits stand together, and what they do together comes after them.
 // The martial artist's switch is the last before the buffs, within easy reach of the right thumb.

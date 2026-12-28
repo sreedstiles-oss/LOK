@@ -256,8 +256,13 @@ same, and Lucy smells whoever hides. The numbers are `SHADOWS` and `SENSES` in `
 `DECOY`, `TRAP` and `VENOM` in `combat.js`, `guardOf` in `hero.js`, and the
 thief's entry in `classes.js`.
 
-Fighters and knights can brace (new): for one second they take 60% less damage
-and can't be stunned or pushed. It is meant for the one blow they can't walk out of.
+Fighters and knights have a Brace slam (new): for two seconds they absorb half of all
+damage and can't be stunned or pushed. Then everyone next to them, bosses too, is pushed
+back a square and takes half of what was absorbed (`slam` in `combat.js`). Heal gives back
+75% of their health every 60 seconds, and becomes the knight's vow, on the same button,
+when Hermann knights them. War cry gives them and their allies 1 strength,
+1 dexterity, 1% attack speed and 1% run speed for every 5 levels, for a minute. The shout
+that stops foes is Stunning roar.
 
 A martial artist mends (new): half their health, one ailment ended, and a shield
 worth a tenth of their health, every 40 seconds. Roundhouse strikes everyone next to
@@ -282,7 +287,7 @@ there for its usual time, but not off it, and the other way round.
 `DIRE=1` puts the hero in dire gear.
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
-by themselves. A knight is a fighter with one ability more, the vow, instead of
+by themselves. A knight is a fighter whose Heal has become a vow, instead of
 the original's five spells. The returning hammer and the returning axe can be
 held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe.

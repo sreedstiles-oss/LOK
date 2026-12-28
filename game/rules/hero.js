@@ -56,6 +56,8 @@ const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAV
 const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30 };
 const EFFECTS = [...Object.keys(MOST), 'thorns'];
 
+const CRY = 5; // Reed's: a war cry gives one of everything for so many levels
+
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
@@ -68,6 +70,10 @@ export function refresh(hero) {
   }
   const s = {};
   for (const k of Object.keys(hero.stats)) s[k] = hero.stats[k] + total[k];
+  // A war cry. It goes for whoever is with the hero, too: see allies.js.
+  const roused = hero.status?.cry > 0 ? Math.floor(hero.level / CRY) : 0;
+  s.str += roused;
+  s.dex += roused;
   hero.now = s;
   // The original's figures, for the constitution and casting stat of most heroes.
   const gained = hero.level - FIRST_LEVEL;
@@ -81,6 +87,8 @@ export function refresh(hero) {
   hero.deathproof = Math.min(75, total.death);
   hero.stunproof = Math.min(75, total.death + total.stun);
   for (const k of EFFECTS) hero[k] = Math.min(MOST[k] ?? Infinity, total[k]);
+  hero.haste += roused;
+  hero.fleet = roused; // how much faster they run, in hundredths
   hero.feather = !!c.feather || Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.night = !!c.night || Object.values(hero.gear).some((item) => item && info(item).night);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
