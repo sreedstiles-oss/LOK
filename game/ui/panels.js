@@ -256,8 +256,11 @@ export function createPanels(root, art, maps, hooks) {
       ring && hero.bag.includes(ring) && !free && el('p', { class: 'dim' }, 'It’s in your bag. All four of your ring places are taken, so choose there what to swap.'),
       poor && el('p', { class: 'dim' }, `You need ${number(cost - hero.gold)} more gold.`),
       el('h3', {}, 'What’s in the box'),
-      el('table', { class: 'odds' }, Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)} in 100`), el('td', {}, `+${POINTS[g][tier]}, or ${POINTS[g][tier] * 5}% for death rings`), el('td', {}, leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`)))),
-      el('p', { class: 'dim' }, 'Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. The last column is what a ring gives of each other stat, constitution among them, rolled one by one. You can wear four, and they add up.')] };
+      el('table', { class: 'odds' },
+        el('tr', {}, ['Ring', 'Odds', 'Its power', 'Other stats'].map((t) => el('th', { scope: 'col' }, t))),
+        Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)}%`),
+          el('td', {}, `+${POINTS[g][tier]}`), el('td', {}, leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`)))),
+      el('p', { class: 'dim' }, 'Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. A Death ring protects 5% for each point. Every ring also gives some of each stat it isn’t named for, rolled one by one. You can wear four, and they add up.')] };
   }
 
   // ---- people ----
