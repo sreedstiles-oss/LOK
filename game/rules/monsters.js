@@ -8,6 +8,8 @@
 // 'glow': any other weapon does a fraction of its damage. Magic always bites).
 // `turns` are the kinds of bolt it throws one after another, even up close.
 // drains (its blows take stamina and mana), sniffs (finds a hidden hero).
+// `special` is a great move for those who aren't bosses: 'slam', 'storm' (three
+// marks that burst) or 'hail' (what every wight does). See special() in sim.js.
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // One that `splits` does so at every share: no blow takes it past the next.
@@ -47,7 +49,7 @@ export const MONSTERS = {
   wolf: M(5, 'wolf', 5, { hp: 0.8, dmg: 0.85, speed: 4 }),
   spider: M(25, 'spider', 5, { hp: 0.8, dmg: 0.8, poison: true, nets: true, speed: 3.4 }),
   bear: M(24, 'bear', 5, { hp: 1.35, dmg: 1.05 }),
-  wight: M(12, 'wight', 6, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, ...undead }),
+  wight: M(12, 'wight', 6, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, ...undead }),
   crocodile: M(15, 'crocodile', 6, { hp: 1.2, swims: true, speed: 2.8 }),
   hobgoblin: M(20, 'hobgoblin', 7, { opens: true }),
   hobmage: M(20, 'hobgoblin caster', 8, { hp: 0.8, dmg: 0.95, magic: 'ice', ranged: 6, opens: true, like: 'hobgoblin' }),
@@ -126,7 +128,7 @@ export const MONSTERS = {
   seathaum: M(206, 'dark thaumaturge', 18, { hp: 0.95, dmg: 0.9, magic: 'curse', ranged: 6, opens: true, like: 'sorcerer' }),
   templetroll: M(197, 'temple troll', 18, { hp: 1.3, dmg: 1.1, def: 1, opens: true, like: 'troll' }),
   templearcher: M(9, 'temple archer', 17, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
-  altarwight: M(12, 'altar wight', 18, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  altarwight: M(12, 'altar wight', 18, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   altarwraith: M(11, 'altar wraith', 19, { hp: 1.1, def: 1, speed: 3.4, like: 'wraith', ...undead }),
   altarspectre: M(13, 'altar spectre', 19, { magic: 'curse', ranged: 6, dmg: 0.9, hp: 0.9, like: 'spectre', ...venom, ...undead }),
   altarghoul: M(19, 'altar ghoul', 19, { ...venom, speed: 3.4, hp: 1.1, like: 'ghoul', ...undead }),
@@ -140,7 +142,7 @@ export const MONSTERS = {
   icegoblin: M(209, 'glacier goblin', 16, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
   iceorc: M(9, 'glacier orc', 17, { hp: 1.05, opens: true, like: 'orc' }),
   icearcher: M(9, 'glacier archer', 17, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
-  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   icewyvern: M(17, 'snow wyvern', 18, { def: 2, speed: 3.6, like: 'wyvern' }),
   icewraith: M(11, 'frozen wraith', 18, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
   snowwolf: M(5, 'snow wolf', 18, { hp: 0.75, dmg: 0.8, speed: 4.2, like: 'wolf' }),
@@ -222,7 +224,7 @@ export const MONSTERS = {
   riftwyrm: M(55, 'large wyrm', 32, { hp: 2.2, dmg: 1.2, def: 1, like: 'greatwyrm' }),
   golem: M(67, 'golem', 33, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, treasure: 'crystalshaft', odds: 0.3 }),
   ironwraith: M(11, 'iron wraith', 33, { hp: 1.2, def: 2, speed: 3.2, drains: true, like: 'wraith', ...undead }),
-  cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   cryptarcher: M(10, 'crypt archer', 33, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   cloudspirit: M(45, 'cloud spirit', 34, { hp: 1, dmg: 0.9, magic: 'lightning', ranged: 6, lightningproof: true, treasure: 'spearhead', odds: 0.4 }),
 
@@ -247,7 +249,7 @@ export const MONSTERS = {
   patient: M(1008, 'patient of Odrun', 36, { hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
   queenshade: M(1015, 'mirage of the queen', 37, { hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, tint: ['#8a8a8a', '#ffe9a0'], ...undead }),
   sunmote: M(1020, 'scrap of noon', 38, { hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
-  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', ranged: 6, like: 'wight', ...undead }),
+  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', special: 'hail', ranged: 6, like: 'wight', ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),

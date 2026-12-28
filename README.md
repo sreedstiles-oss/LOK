@@ -45,6 +45,9 @@ remake's wiki, which may differ from the original.
 | Prices of chain, plate, crossbow and recall ring; which armour beats which | All other prices, all weapon figures |
 | Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
 
+Every wight calls down hail besides its curses, which is new. `HAIL` in
+`game/rules/sim.js` holds the numbers.
+
 Two things are new, not the original's: the stair between dungeon level 2 and
 the Trog's cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here

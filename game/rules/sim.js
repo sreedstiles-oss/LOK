@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -927,7 +927,7 @@ function monsterTurn(game, m, dt) {
     // Their great moves are still for the hero.
     m.dash = 0;
     if (seesHero && ready(game, m, d)) { begin(game, m); return; }
-    if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
+    if (seesHero && maySpecial(game, m, d) && special(game, m)) return;
     chaseOther(game, m, dt, speed, can, m.prey, () => strikeAlly(game, m, m.prey));
     return;
   }
@@ -954,7 +954,7 @@ function monsterTurn(game, m, dt) {
       throwNet(game, m);
     }
     if (seesHero && ready(game, m, d)) { begin(game, m); return; }
-    if (seesHero && kind.special && m.special <= 0 && d <= 6) { special(game, m); return; }
+    if (seesHero && maySpecial(game, m, d) && special(game, m)) return;
     // One who can both throw and charge comes closer once the charge is ready.
     const stalks = kind.rams && kind.ranged && !wading && m.ram <= 0 && !!chase()?.closer;
     if (kind.archer && m.band && seesHero && skirmish(game, m, dt, speed, can, d)) return;
@@ -1189,11 +1189,74 @@ function ram(game, m) {
   if (kindOf(m).shoves) shove(game, m.to, SHOVE.charge);
 }
 
+// Every wight calls down hail: a huge storm on the hero and more in sight of them.
+// The ground is marked first, for long enough to walk out of the middle. Then it
+// falls for `time` seconds, hurting every `beat` and slowing whoever is in it and
+// for `lingers` more. It outlasts the wight. Its `power` grows with the wight's
+// level, as gear does. However many wights there are, they take turns, `gap`
+// seconds apart, there is always a way out, and where storms overlap they hurt no
+// more than one does. ESTIMATE: the numbers.
+export const HAIL = { size: 3, others: 3, apart: [6, 8], delay: 1.6, time: 5, beat: 1, power: [0.7, 0.012], lingers: 1, every: [7, 10], gap: 3, reach: 8, react: 0.3 };
+function hail(game, m) {
+  const { me, rng, world } = game, kind = kindOf(m);
+  const marked = game.zones.flatMap((z) => z.cells);
+  const fall = (at, delay) => {
+    const cells = around(game, at, HAIL.size).filter((c) => Math.hypot(c.x - at.x, c.y - at.y) <= HAIL.size + 0.3 && !isSafe(c.x, c.y));
+    if (!cells.length || !wayOut(game, [...marked, ...cells])) return false;
+    marked.push(...cells);
+    const damage = base(kind.level).dmg * kind.dmg * (HAIL.power[0] + HAIL.power[1] * kind.level);
+    game.zones.push({ cells, left: delay, total: delay, damage, look: 'ice', by: called(kind), stays: HAIL.time, hail: true });
+    return true;
+  };
+  // Whoever is hemmed in or slowed is left alone until they could walk away again.
+  if (!fall({ ...me.to }, HAIL.delay)) { m.special = 0.5; return false; }
+  m.special = HAIL.every[0] + rng() * (HAIL.every[1] - HAIL.every[0]);
+  if (!(game.time - game.hailed < 30)) tell(game, `${called(kind).replace(/^t/, 'T')} calls down the hail.`, 'bad');
+  game.hailed = game.time;
+  const turn = Math.floor(rng() * 8);
+  for (let n = 0, more = 0; n < 8 && more < HAIL.others; n++) {
+    const a = ((turn + n * 3) * Math.PI) / 4, far = HAIL.apart[0] + rng() * (HAIL.apart[1] - HAIL.apart[0]); // thrice an eighth, so that they don't bunch up
+    const at = { x: me.to.x + Math.round(Math.cos(a) * far), y: me.to.y + Math.round(Math.sin(a) * far) };
+    if (world.open(at.x, at.y) && world.sees(me.to.x, me.to.y, at.x, at.y, game.doors) && fall(at, HAIL.delay + 0.4 * (more + 1))) more++;
+  }
+  sound(game, 'curse');
+  return true;
+}
+// Whether the hero can walk to a cell that isn't among `marked` before the hail
+// falls, and without passing through what has struck by then.
+function wayOut(game, marked) {
+  const { hero, me, world } = game, hot = new Set(marked.map((c) => world.key(c.x, c.y)));
+  const pace = WALK * (hero.status.slow ? SLOW : 1), steps = Math.floor((HAIL.delay - HAIL.react) * pace);
+  const struck = new Map(); // when each cell is first struck
+  for (const z of game.zones) for (const c of z.cells) { const key = world.key(c.x, c.y); struck.set(key, Math.min(struck.get(key) ?? Infinity, Math.max(0, z.left))); }
+  const seen = new Set([world.key(me.to.x, me.to.y)]);
+  if (!hot.has(world.key(me.to.x, me.to.y))) return true;
+  let edge = [me.to];
+  for (let n = 0; n < steps; n++) {
+    const next = [];
+    for (const c of edge) for (const [dx, dy] of DIRS) {
+      const x = c.x + dx, y = c.y + dy, key = world.key(x, y), t = world.at(x, y);
+      if (seen.has(key) || !world.canStep(c.x, c.y, dx, dy) || t.water || t.air || t.fire || t.lava || game.occupied(x, y) || struck.get(key) <= HAIL.react + (n + 1) / pace) continue;
+      if (!hot.has(key)) return true;
+      seen.add(key);
+      next.push({ x, y });
+    }
+    edge = next;
+  }
+  return false;
+}
+
 // The heavy hitters mark the ground before the blow lands, so the hero can step
 // away. Bosses have moves of their own, in bosses.js.
+function maySpecial(game, m, d) {
+  const { special: move } = kindOf(m);
+  if (!move || m.special > 0) return false;
+  return move === 'hail' ? d <= HAIL.reach && !(game.time - game.hailed < HAIL.gap) : d <= 6;
+}
 function special(game, m) {
   const { me, rng, world } = game;
   const kind = kindOf(m);
+  if (kind.special === 'hail') return hail(game, m);
   m.special = 8 + rng() * 4;
   const warn = (at, r, delay, power, look) => {
     const cells = [];
@@ -1208,6 +1271,7 @@ function special(game, m) {
     warn(me.to, 1, 1.1, 1.6, kind.magic);
     for (let i = 0; i < 2; i++) warn({ x: me.to.x + Math.round(rng() * 6 - 3), y: me.to.y + Math.round(rng() * 6 - 3) }, 1, 1.5, 1.6, kind.magic);
   }
+  return true;
 }
 
 // ---- the rest of the world ----
@@ -1298,6 +1362,11 @@ function zones(game, dt) {
     if (z.left > 0) return true;
     z.burning = !!z.stays;
     if (z.nets) { sound(game, 'net'); return z.burning; }
+    if (z.hail) {
+      sound(game, 'ice');
+      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+      return smoulder(game, z, within, 0);
+    }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
     for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
@@ -1310,10 +1379,18 @@ function zones(game, dt) {
     return z.burning;
   });
 }
-// Fire, venom or a web that stays on the ground for a while. ESTIMATE: how much it burns.
+// Fire, venom, hail or a web that stays on the ground for a while. ESTIMATE: how much it burns.
 const EMBERS = { every: 0.5, share: 0.18 };
 function smoulder(game, z, within, dt) {
   z.stays -= dt;
+  if (z.hail) {
+    const { hero, me } = game;
+    if (!within || me.shoved) return z.stays > 0;
+    const walked = !hero.status.slow;
+    if (slowHero(hero, HAIL.lingers) && walked) tell(game, 'The hail beats you to your knees.', 'bad');
+    if (!(game.time < me.pelted)) { me.pelted = game.time + HAIL.beat - 1e-6; hurtHero(game, z.damage, z.by, z.look); }
+    return z.stays > 0;
+  }
   z.tick = Math.max(0, (z.tick ?? EMBERS.every) - dt);
   if (within && !game.me.shoved && !z.tick) {
     z.tick = EMBERS.every;
