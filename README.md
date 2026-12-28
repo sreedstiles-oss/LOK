@@ -45,6 +45,9 @@ remake's wiki, which may differ from the original.
 | Prices of chain, plate, crossbow and recall ring; which armour beats which | All other prices, all weapon figures |
 | Knighthood, the agate gem's 37 health, the black broadsword's ingredients | The forge's price, and where ore comes from |
 
+Every wight calls down hail besides its curses, which is new. `HAIL` in
+`game/rules/sim.js` holds the numbers.
+
 Two things are new, not the original's: the stair between dungeon level 2 and
 the Trog's cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
@@ -141,7 +144,7 @@ haunted house, the Titan, the ice dragon, the drake, the apparition, Lucy behind
 one of three doors, Ulfang's spear and Difrod's lesson. New: the maps, every
 number, the bounties, the warden, the two gear sets (kobold steel and
 Riftbound), each found and sold only in its own land, the Riftborn gear that the lords
-of Rift Glacier leave, the haunted house as a maze (`node tools/draw_house.mjs` draws it)
+of Rift Glacier leave, each piece named after its lord, the haunted house as a maze (`node tools/draw_house.mjs` draws it)
 with the hallway below it, Pazuzu as a foe, and the ring behind the Overlord's throne that
 leads to the rift. Changed: glowing weapons hurt the Overlord, where it used to
 take magic, and anyone can reach Carfel. Each header in `lands/` says more.
@@ -193,6 +196,20 @@ how it went.
 The Autocrat of Leng is new as a foe. He sits in the dungeons under the mountain
 wilderness, is a step harder than Vlad, and is the queen's eleventh bounty. Vlad
 stays the lord whose fall opens Hard mode (`lord` in `lands/leng.js`).
+
+What a boss leaves bears its name, and is as good as the boss was hard. That is new
+too. The one to four things each is known for are its `loot` in `monsters.js`. Half of
+its finds are from there, and the rest are made in `trophies.js`: the best make
+for its level in its land, with health, the finder's main stat and a gift of the
+boss's own, all from one curve over levels 7 to 40. From level 13 on, its weapons,
+gloves, amulets and rings also do something: throw fire, ice or lightning, crush,
+take back health, or strike faster, and its body armour and shields hurt whoever hits
+the hero (`bear` in `combat.js`). Only the Overlord differs, who leaves his own set.
+Each dragon's scales are better than the last one's, which `test/trophies.test.mjs` checks.
+Weapons for two hands do more a second than any for one from the same act, and the + on a
+slow weapon counts for more in each blow (`plusDamage` in `items.js`). `game/regear.js`
+turns boss gear in older saves into what it is now, with its tempering on top.
+`TROPHIES=1 node test/duel.mjs knight lucy 10` has a hero who wears such things.
 
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody

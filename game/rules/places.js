@@ -219,7 +219,7 @@ export const QUESTS = [
   { kind: 'orc', count: 6, gold: 220, xp: 5000, title: 'Orcs that read', where: 'Dungeon level 2', at: [50, 47],
     ask: 'Some of the orcs got at the books in the old library. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
   { kind: 'wight', count: 4, gold: 320, xp: 10000, title: 'Curses on the second level', where: 'Dungeon level 2, towards the temple in the south-east', at: [62, 72],
-    ask: 'Wights. They stand off and curse you, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
+    ask: 'Wights. They stand off, curse you and call down hail, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
   { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'The Trog', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
     ask: 'He was a fighter once. Now he’s part troll, part ogre, and lives over the Shrine of Bones. The easy way: go down at the western ruins, then down again in the far south. In the next room there’s a stair up to his cave. There’s a rope from the shrine too, if you can find your way in.', done: 'Poor devil. Whatever he had on him is yours.' },
   { kind: 'centaur', count: 4, gold: 700, xp: 24000, title: 'The centaurs’ woods', where: 'The eastern woods, and the isle north of the graveyard', at: [96, 14],

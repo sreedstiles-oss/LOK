@@ -44,7 +44,7 @@ test('every boss leaves gold and one find, for any profession, never of one type
 test('all that a boss is known for can still be won, along with many other types', () => {
   const game = setup(), seen = new Set(), types = new Set();
   for (let n = 0; n < 1500; n++) for (const i of itemsOf(spoils(game, MONSTERS.cursedking))) { seen.add(i.name ?? i.base); types.add(info(i).slot ?? i.base); }
-  for (const what of ['Crown of the cursed king', 'drakepotion', 'dragonplate', 'dragonblade', 'temper']) assert.ok(seen.has(what), what);
+  for (const what of ['Crown of the cursed king', 'drakepotion', 'Poraph’s royal plate', 'Poraph’s cursed sword', 'temper']) assert.ok(seen.has(what), what);
   for (const slot of ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring']) assert.ok(types.has(slot), slot);
 });
 
