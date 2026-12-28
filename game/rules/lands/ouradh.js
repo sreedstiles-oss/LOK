@@ -8,29 +8,23 @@
 
 import { plan } from './draw.js';
 
-// ---- Tamarisk, between its wall and the river ----
+// ---- Tamarisk, a camp by a stream ----
 
-const town = plan(76, 56, 91, 'dune');
+// Drawn anew for Reed, a third of what it was and without a wall: a ring of tents
+// round one fire, and whoever lives in them sits in front.
+const TENTS = [[9, 4, 'red'], [16, 4, 'blue'], [5, 6, 'green'], [19, 6, 'purple'], [4, 10, 'red'], [4, 13, 'sand'], [5, 16, 'blue'], [8, 18, 'green'], [11, 19, 'inn'], [15, 19, 'purple'], [19, 16, 'sand'], [20, 12, 'red']];
+const town = plan(29, 24, 91, 'dune');
 {
   const p = town;
-  p.sow('creosote', 0.03, 'dune').sow('stones', 0.015, 'dune');
-  p.box(60, 0, 75, 55, 'grass').blob(70, 28, 8, 40, 'water', 0.03).sow('palm', 0.1, 'grass');
-  p.box(3, 53, 40, 54, 'alfalfa').box(10, 51, 34, 52, 'grass').sow('palm', 0.08, 'grass', [8, 50, 40, 53]);
-  p.house(4, 8, 58, 50, 'mudbrick', 'dune', { gaps: [[29, 8], [30, 8], [31, 8], [58, 26], [58, 27], [58, 28]] });
-  p.road([[30, 3], [30, 26]], 3, 'slabs').road([[8, 27], [59, 27]], 3, 'slabs').box(20, 22, 40, 32, 'slabs');
-  p.box(59, 26, 65, 28, 'planks');
-  // North of the street: the armourer, the bowyer, the house of the sick, the gym, the lockers.
-  for (const x of [7, 17, 36, 47]) p.house(x, 12, x + 8, 20, 'mudbrick', 'planks', { doors: [[x + 4, 20]] }).box(x + 4, 21, x + 4, 26, 'slabs');
-  p.box(8, 16, 14, 16, 'counter').put('anvil', [9, 13]).box(18, 16, 24, 16, 'counter').put('barrel', [19, 13], [24, 13]);
-  p.put('ring', [38, 17], [42, 17]).box(48, 16, 54, 16, 'counter');
-  // South of it: the inn, the apothecary, the furrier, the wizard, the glassmaker.
-  for (const x of [7, 17, 27, 37, 47]) p.house(x, 36, x + 8, 44, 'mudbrick', 'planks', { doors: [[x + 4, 36]] }).box(x + 4, 28, x + 4, 35, 'slabs').box(x + 1, 40, x + 7, 40, 'counter');
-  p.box(26, 23, 34, 31, 'paving');
-  p.put('cask', [8, 43], [9, 43]).put('table', [9, 38]).put('shelf', [18, 43], [19, 43], [24, 43], [38, 43], [39, 43], [44, 43]).put('campfire', [48, 43]).put('barrel', [28, 43], [34, 43]);
-  p.put('palm', [22, 24], [38, 24], [22, 31], [38, 31], [12, 24], [50, 31], [12, 31], [48, 24], [10, 47], [20, 47], [34, 47], [44, 47], [54, 47]).put('fountain', [36, 29]).put('brazier', [26, 23], [34, 23]);
-  p.edge('cliff').box(60, 1, 74, 54, 'clear');
-  for (let y = 0; y < 56; y++) p.put('cliff', [75, y]);
-  p.box(28, 1, 32, 5, 'dune').box(29, 2, 31, 7, 'slabs');
+  p.sow('stones', 0.02, 'dune').sow('creosote', 0.02, 'dune').blob(13, 12, 6.4, 5.8, 'trodden', 0.04).road([[13, 1], [13, 8]], 2, 'trodden', 0.05);
+  // The stream: narrow enough to jump, if one were ten years younger.
+  p.road([[25, 1], [24, 6], [25, 11], [24, 16], [26, 22]], 5, 'grass').sow('palm', 0.12, 'grass').sow('reeds', 0.04, 'grass').road([[25, 1], [24, 6], [25, 11], [24, 16], [26, 22]], 2, 'lake');
+  p.box(18, 10, 21, 10, 'trodden').box(22, 10, 24, 10, 'planks');
+  for (const [x, y, cloth] of TENTS) for (let r = 0; r < 2; r++) for (let c = 0; c < (cloth === 'inn' ? 3 : 2); c++) p.put(`tent${cloth}${c},${r}`, [x + c, y + r]);
+  p.put('campfire', [13, 12]).put('rug', [11, 11], [11, 13], [15, 13]).put('cauldron', [14, 11]);
+  p.put('anvil', [11, 5]).put('barrel', [8, 5], [18, 5], [6, 15]).put('strawman', [6, 9]).put('cask', [10, 20], [14, 20]).put('table', [10, 19]).put('brazier', [17, 20], [7, 17]);
+  p.put('palm', [3, 8], [11, 2], [16, 2], [3, 19], [22, 19], [21, 4]);
+  p.edge('cliff').put('clear', [13, 1], [14, 1]);
 }
 
 // ---- the river, north of the town ----
@@ -193,51 +187,50 @@ const bottom = plan(50, 48, 98, 'unlit', 'blackrock');
 }
 
 export default {
-  id: 'ouradh', name: 'The Ouradh Desert', rose: 'Compass Rose (unaligned)', home: ['tamarisk', 30, 28], giver: 'dalma', call: 'the harbour mistress',
-  find: 'Dalma, the harbour mistress, stands in the square of Tamarisk with a list.',
+  id: 'ouradh', name: 'The Ouradh Desert', rose: 'Compass Rose (unaligned)', home: ['tamarisk', 13, 14], giver: 'dalma', call: 'the harbour mistress',
+  find: 'Dalma, the harbour mistress, stands by the fire in Tamarisk with a list.',
   offer: 'This is the list. It’s all one trouble, really, if you follow it far enough down. Take the lot, and cross them off as they come.',
   over: 'It’s noon. Real noon. Nobody knows where to stand. I’ve got a harbour with water in it, and no idea how to run one. Go and get some shade, you’ve earned it.',
   levels: {
     tamarisk: {
-      name: 'Tamarisk', plan: town, safe: [[4, 6, 66, 50]],
-      portals: [{ id: 'tamarisk', name: 'Tamarisk', at: [30, 25], town: true }],
+      name: 'Tamarisk', plan: town, slot: [76, 56], redrawn: true, safe: [[1, 3, 27, 22]],
+      portals: [{ id: 'tamarisk', name: 'Tamarisk', at: [13, 8], town: true }],
       npcs: [
-        { id: 'dalma', name: 'Dalma, the harbour mistress', sprite: 1030, at: [34, 27], front: [33, 27], role: 'bounties' },
-        { id: 'sunjeweler', name: 'The golden jeweler', sprite: 1034, gilded: true, at: [26, 27], front: [27, 27], role: 'jeweler' },
-        { id: 'sunarms', name: 'The coppersmith', sprite: 1031, at: [11, 14], front: [11, 17], role: 'shop', stock: 'armoury', deep: 35 },
-        { id: 'sunbows', name: 'The bowyer', sprite: 1032, at: [21, 14], front: [21, 17], role: 'shop', stock: 'bows', deep: 35 },
-        { id: 'sungym', name: 'The old campaigner', sprite: 1033, at: [40, 14], front: [40, 16], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'], says: 'Everything out there is patient. So hit first, and then hit again, and don’t stop to admire it.' },
-        { id: 'sunlockers', name: 'Your locker', sprite: 1034, at: [50, 14], front: [50, 17], role: 'locker' },
-        { id: 'sunthief', name: 'The night porter', sprite: 1035, at: [52, 14], front: [52, 17], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'No shadows at midday, they say. We haven’t had a midday in years. Good for business.', refuse: 'I carry bags. At night. That’s all there is to it.' },
-        { id: 'suninn', name: 'The innkeeper', sprite: 1032, at: [11, 42], front: [11, 39], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
-        { id: 'sunherbs', name: 'The apothecary', sprite: 1033, at: [21, 42], front: [21, 39], role: 'shop', stock: 'potions' },
-        { id: 'sunfurs', name: 'The tentmaker', sprite: 1031, at: [31, 42], front: [31, 39], role: 'shop', stock: 'hides', deep: 35 },
-        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [41, 42], front: [41, 39], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, across the street. He’ll shout. You’ll like it.' },
-        { id: 'glassmaker', name: 'Sefa the glassmaker', sprite: 1034, at: [51, 42], front: [51, 39], role: 'favour',
+        { id: 'dalma', name: 'Dalma, the harbour mistress', sprite: 1030, at: [15, 10], front: [14, 10], role: 'bounties' },
+        { id: 'sunjeweler', name: 'The golden jeweler', sprite: 1034, gilded: true, at: [18, 8], front: [17, 8], role: 'jeweler' },
+        { id: 'sunarms', name: 'The coppersmith', sprite: 1031, at: [10, 6], front: [10, 7], role: 'shop', stock: 'armoury', deep: 35 },
+        { id: 'sunbows', name: 'The bowyer', sprite: 1032, at: [7, 8], front: [8, 8], role: 'shop', stock: 'bows', deep: 35 },
+        { id: 'sungym', name: 'The old campaigner', sprite: 1033, at: [6, 11], front: [7, 11], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'], says: 'Everything out there is patient. So hit first, and then hit again, and don’t stop to admire it.' },
+        { id: 'sunlockers', name: 'Your locker', sprite: 1034, at: [18, 17], front: [17, 16], role: 'locker' },
+        { id: 'sunthief', name: 'The night porter', sprite: 1035, at: [19, 15], front: [18, 15], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'No shadows at midday, they say. We haven’t had a midday in years. Good for business.', refuse: 'I carry bags. At night. That’s all there is to it.' },
+        { id: 'suninn', name: 'The innkeeper', sprite: 1032, at: [12, 18], front: [12, 17], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
+        { id: 'sunherbs', name: 'The apothecary', sprite: 1033, at: [9, 17], front: [9, 16], role: 'shop', stock: 'potions' },
+        { id: 'sunfurs', name: 'The tentmaker', sprite: 1031, at: [6, 14], front: [7, 14], role: 'shop', stock: 'hides', deep: 35 },
+        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [7, 16], front: [8, 16], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, two tents along. He’ll shout. You’ll like it.' },
+        { id: 'glassmaker', name: 'Sefa the glassmaker', sprite: 1034, at: [15, 18], front: [15, 17], role: 'favour',
           trade: { needs: ['blackglass', 'sunshard'], gives: { base: 'noonlantern' }, label: 'Give the black glass and the splinter', done: 'The Noon Lantern is yours. Wear it as an amulet.',
             lacking: 'I can make a lamp that burns in the pit, where no other does. It wants glass from down there, the crawlers carry it in their backs. And it wants a splinter of old noon to burn. The queen’s guards wear one each. Bring me both.',
             words: 'Don’t look at it while I join them. I said don’t look. There. It’s only a little noon, but it’s real, and it’ll show you the floor.' } },
-        { id: 'sunhealer', name: 'The healer', sprite: 1030, at: [42, 28], front: [42, 27], role: 'heal' },
-        { id: 'sunpriest', name: 'The last honest priest', sprite: 1034, at: [44, 28], front: [44, 27], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We used to pray at noon. Now I just pray, and keep an eye on the sky.', refuse: 'I teach those who pray. The healer beside me sees to everyone, and swears less.' },
-        { id: 'haru', name: 'Haru the ferryman', sprite: 1032, at: [63, 26], front: [63, 27], role: 'favour',
+        { id: 'sunhealer', name: 'The healer', sprite: 1030, at: [19, 13], front: [18, 13], role: 'heal' },
+        { id: 'sunpriest', name: 'The last honest priest', sprite: 1034, at: [19, 11], front: [18, 11], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We used to pray at noon. Now I just pray, and keep an eye on the sky.', refuse: 'I teach those who pray. The healer beside me sees to everyone, and swears less.' },
+        { id: 'haru', name: 'Haru the ferryman', sprite: 1032, at: [23, 10], front: [22, 10], role: 'favour',
           trade: { needs: ['riverheart'], once: true, label: 'Give the river’s heart', done: 'Your health is 30 higher, for good, and your mana too if you have any.',
             lacking: 'The river had a heart, my grandmother said, a green stone as big as a fist. Then something old and patient swallowed it. If you ever cut that something open, bring me what you find. I know what to do with it.',
             words: 'That’s it. Hold it under. Now drink. All of it. My grandmother did this, and she rowed until she was ninety, and then she walked.', after: 'You can feel it, can’t you? Like a current. Don’t fight it.' } },
-        { id: 'sunsage', name: 'The water carrier', sprite: 1031, at: [24, 29], front: [25, 29], role: 'advice', tips: [
-          'The road goes out by the north gate. The river first, then the dunes, then the temple.',
+        { id: 'sunsage', name: 'The water carrier', sprite: 1031, at: [16, 6], front: [16, 7], role: 'advice', tips: [
+          'The path goes north out of the camp. The river first, then the dunes, then the temple.',
           'If the sand has rings in it, walk round. It won’t swallow you, but it’ll hold your ankles while something else does.',
           'Boots that fall like a feather don’t sink either. Nor do thieves.',
           'The tombs are behind the door in the cliff, in the north-west of the dunes.',
           'Not every statue in the temple is a statue. There’s no way to tell. I’ve asked.',
           'The queen’s light goes round like the hand of a clock. Walk ahead of it, or let it pass and step in behind.',
           'When the thing in the well goes dark, everything it can see burns, except where a little light falls. Get to the light.',
-          'Down in the pit you’ll see five paces, if that. Sefa, across from the lockers, makes a lamp for it.',
+          'Down in the pit you’ll see five paces, if that. Sefa, beside the inn’s tent, makes a lamp for it.',
           'Old Patience lies on the mud in the wide part of the river. There’s a bar of mud on the north side that you can walk.',
           'The worm feels your steps. When the sand goes still, move.',
         ] },
       ],
-      critters: [[1040, 14, 48, 4], [1040, 40, 48, 4], [1041, 62, 18, 3], [1041, 63, 38, 3], [1031, 36, 25, 4], [1033, 18, 27, 5]],
-      spawns: [{ box: [64, 4, 74, 52], packs: 2, water: true, kinds: [['senncroc', 1, 1, 1]] }],
+      critters: [[1040, 22, 7, 2], [1041, 23, 17, 2], [1040, 5, 21, 3], [1031, 11, 9, 3], [1033, 15, 15, 3]],
     },
     sennriver: {
       name: 'The river Senn', plan: river,
@@ -301,7 +294,7 @@ export default {
     },
   },
   links: [
-    { from: ['tamarisk', 30, 2], to: ['sennriver', 6, 52], by: 'trail' },
+    { from: ['tamarisk', 13, 2], to: ['sennriver', 6, 52], by: 'trail' },
     { from: ['sennriver', 85, 6], to: ['ouradhdunes', 6, 54], by: 'trail' },
     { from: ['ouradhdunes', 14, 6], to: ['ouradhtombs', 5, 5] },
     { from: ['ouradhdunes', 78, 7], to: ['noontemple', 3, 46], by: 'trail' },
@@ -311,8 +304,8 @@ export default {
     { from: ['darkpit', 39, 37], to: ['wellbottom', 25, 42], by: 'pit' },
   ],
   quests: [
-    { kind: 'senncroc', count: 4, level: 35, title: 'Low water', where: 'The river Senn, out of the north gate', at: ['tamarisk', 30, 2], lair: ['sennriver', 30, 27],
-      ask: 'I’m the harbour mistress. That’s the harbour, the brown bit. The river drops a hand’s width every year, and the crocodiles don’t drop with it, so they’re all in what’s left. Go out by the north gate and make some room. Four.', done: 'The ferry got across without losing an oar. First time since spring.' },
+    { kind: 'senncroc', count: 4, level: 35, title: 'Low water', where: 'The river Senn, north of the camp', at: ['tamarisk', 13, 2], lair: ['sennriver', 30, 27],
+      ask: 'I’m the harbour mistress. That’s the harbour, the brown bit. The river drops a hand’s width every year, and the crocodiles don’t drop with it, so they’re all in what’s left. Follow the stream north to the Senn and make some room. Four.', done: 'The ferry got across without losing an oar. First time since spring.' },
     { kind: 'raider', count: 5, level: 35, title: 'People who take water', where: 'The camp on the north bank of the Senn', at: ['sennriver', 24, 40], lair: ['sennriver', 46, 9],
       ask: 'There’s a camp on the north bank, over the old bridge. They used to sell us dates. Now they stop the caravans for the water skins and leave the gold. That’s how you know it’s bad. Five of them.', done: 'I sent the water back up to their children. Don’t tell the council.' },
     { kind: 'patience', count: 1, level: 36, title: 'Old Patience', where: 'The mud island where the Senn is widest, in the east', at: ['sennriver', 57, 36], lair: ['sennriver', 74, 33],
