@@ -5,7 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -588,6 +588,7 @@ function clocks(game, dt) {
   game.calm += dt;
   const resting = game.calm > 5;
   hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((poisoned ? 0 : hero.maxHp * (hero.status.hidden ? SHADOWS : resting ? 0.035 : 0)) + hero.regen));
+  outlast(game, dt);
   // ESTIMATE: the original's spells were this cheap, but how fast mana returned is not on record.
   hero.mp = Math.min(hero.maxMp, hero.mp + dt * (0.8 + hero.maxMp * (resting ? 0.04 : 0.012)));
   if (poisoned) {
@@ -631,7 +632,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + hero.fleet / 100);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -1389,8 +1390,7 @@ function zones(game, dt) {
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
     for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
-    if (within) {
-      hurtHero(game, z.damage, z.by, z.look);
+    if (within && hurtHero(game, z.damage, z.by, z.look) !== false) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
       if (z.stuns && !game.over && stunHero(game, z.stuns)) tell(game, 'It knocks the wits out of you.', 'bad');

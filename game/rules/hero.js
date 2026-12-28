@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, THANKS, info, make, mods, placesFor, plusDamage, price } from './items.js';
+import { BASES, DRAKE, EFFECTS, THANKS, info, make, mods, placesFor, plusDamage, price } from './items.js';
 
 export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
@@ -53,15 +53,15 @@ export function gateOf(hero) {
 const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAVOURS[id]?.[what] ?? 0), 0);
 
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
-const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30 };
-const EFFECTS = [...Object.keys(MOST), 'thorns'];
+const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30,
+  stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90 };
 
 const CRY = 5; // Reed's: a war cry gives one of everything for so many levels
 
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, flame: 0, spark: 0, frost: 0, crush: 0, leech: 0, haste: 0, thorns: 0 };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, ...Object.fromEntries(EFFECTS.map((k) => [k, 0])) };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;

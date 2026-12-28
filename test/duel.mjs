@@ -39,8 +39,8 @@ const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'k
 const LOOT = ['Crown of the cursed king', 'Claws of Asmodeus', 'Rover’s jade collar', 'Carfel’s ring', 'Signet of the Autocrat', 'Wendy’s whirlwind ring', 'Daisy’s ring of fire and ice'];
 
 // TROPHIES=1 is a hero who has been after the bosses: two thirds of the gear bears
-// the name of one up to six levels below, and the best armour of a dragon, rings
-// and amulet that any of those before this level are known for.
+// the name of one up to six levels below, and the best armour of a dragon, rings,
+// amulet, bracers and leggings that any of those before this level are known for.
 function decorate(hero, level, rng, needs) {
   const lords = Object.entries(MONSTERS).filter(([id, m]) => m.boss && m.level < level).sort(([, a], [, b]) => a.level - b.level);
   const known = lords.flatMap(([, m]) => m.loot.flatMap((l) => l.choice ?? [l])).filter((l) => info(l).slot && suits(hero, l));
@@ -56,6 +56,9 @@ function decorate(hero, level, rng, needs) {
   if (hide && rng() < 0.67) hero.gear.body = structuredClone(hide);
   if (amulet) hero.gear.amulet = structuredClone(amulet);
   known.filter((l) => l.base === 'ring').slice(-4).forEach((l, i) => { hero.gear[`ring${i ? i + 1 : ''}`] = structuredClone(l); });
+  // And the last leggings and two bracers with a power of their own.
+  const last = (type) => known.filter((l) => l.name && info(l).slot === type);
+  for (const [slot, item] of [['legs', last('legs').at(-1)], ['wrist', last('wrist').at(-1)], ['wrist2', last('wrist').at(-2)]]) if (item) hero.gear[slot] = structuredClone(item);
   Object.assign(hero, { drakes: Math.min(10, Math.floor(level / 3)), boon: level > 15 ? AGATE_HEALTH : 0 });
 }
 

@@ -79,28 +79,73 @@ function poison(game, m, w) {
 const LEECH = 0.02; // the most of the hero's health that a single blow gives back
 const FROST = 3, CRUSH = 1.2, JUMPS = 2;
 const GEAR = {
-  flame: (game, m, throwAt) => throwAt(m, 'fire', 13, 2, 3),
-  spark: (game, m, throwAt) => {
-    throwAt(m, 'lightning', 20, 1.6, 2.6);
-    for (const n of near(game, m.to, 3).filter((o) => o !== m && !o.under && o.state === 'hunt').slice(0, JUMPS)) throwAt(n, 'lightning', 20, 1, 1.6, m);
+  flame: (game, m) => throwAt(game, m, 'fire', 13, 2, 3),
+  spark: (game, m) => {
+    throwAt(game, m, 'lightning', 20, 1.6, 2.6);
+    for (const n of hunters(game, m.to, 3).filter((o) => o !== m).slice(0, JUMPS)) throwAt(game, n, 'lightning', 20, 1, 1.6, m);
   },
-  frost: (game, m, throwAt) => throwAt(m, 'ice', 13, 1.4, 2.2, game.me, () => { m.slowed = Math.max(m.slowed ?? 0, FROST); }),
+  frost: (game, m) => throwAt(game, m, 'ice', 13, 1.4, 2.2, game.me, () => { m.slowed = Math.max(m.slowed ?? 0, FROST); }),
   crush: (game, m) => {
     sound(game, 'thud');
     hurt(game, m, game.hero.level * between(game.rng, 1.4, 2.2), 'big');
     if (alive(m)) stun(game, m, CRUSH);
   },
+  twin: (game, m) => {
+    game.events.push({ type: 'swing', from: position(game.me), to: position(m) });
+    hurt(game, m, game.hero.level * between(game.rng, 1.8, 2.8), 'big');
+  },
 };
+// What bracers and leggings do when the hero is hit up close, killed someone, or is
+// in a bad way. ESTIMATE: all of it.
+const WEB = 2, SHAKE = 1;
+const ANSWERS = {
+  chill: (game, m) => { m.slowed = Math.max(m.slowed ?? 0, FROST); float(game, m, 'slowed', 'spell'); },
+  web: (game, m) => { sound(game, 'net'); stun(game, m, WEB); float(game, m, 'stuck', 'spell'); },
+  quake: (game) => {
+    sound(game, 'boom');
+    game.events.push({ type: 'burst', ...position(game.me), radius: 1.5, look: 'steel' });
+    for (const m of hunters(game, game.me.to, 1)) { hurt(game, m, game.hero.level * between(game.rng, 1.2, 2), 'big'); if (alive(m)) stun(game, m, SHAKE); }
+  },
+};
+function answer(game, m) {
+  for (const [k, effect] of Object.entries(ANSWERS)) if (game.hero[k] && alive(m) && game.rng() * 100 < game.hero[k]) effect(game, m);
+}
+const STORM = { reach: 5, bolts: 3 };
+function thunder(game, m) {
+  if (!game.hero.thunder || game.rng() * 100 >= game.hero.thunder) return;
+  for (const n of hunters(game, m.to, STORM.reach).filter((o) => o !== m && !kindOf(o).lightningproof).slice(0, STORM.bolts)) throwAt(game, n, 'lightning', 20, 2.5, 4, m);
+}
+// Called at every step: health that comes back in need, and the heat of the Hollow Sun.
+const LOW = 0.5, MEND = { below: 1 / 3, every: 60 };
+export function outlast(game, dt) {
+  const { hero } = game;
+  if (game.over || hero.hp <= 0) return;
+  if (hero.regrow && hero.hp < hero.maxHp * LOW) hero.hp = Math.min(hero.maxHp * LOW, hero.hp + dt * hero.maxHp * hero.regrow / 100);
+  if (hero.mend && hero.hp < hero.maxHp * MEND.below && !(game.time < game.mended)) {
+    game.mended = game.time + MEND.every;
+    const back = Math.round(hero.maxHp * hero.mend / 100);
+    hero.hp = Math.min(hero.maxHp, hero.hp + back);
+    float(game, game.me, `+${back}`, 'heal');
+    say(game, 'The bandage pulls tight, and the worst of it closes.', 'good');
+  }
+  if (!hero.scorch) return;
+  game.scorch = (game.scorch ?? 0) + dt;
+  if (game.scorch < 1) return;
+  game.scorch = 0;
+  for (const m of hunters(game, game.me.to, 1)) if (!kindOf(m).fireproof) hurt(game, m, hero.scorch, 'spell');
+}
 const PROOF = { flame: 'fireproof', spark: 'lightningproof', frost: 'iceproof' };
+// A shot from the hero's gear, and not from the hero: so many times their level in damage.
+function throwAt(game, target, look, speed, low, high, from = game.me, then) {
+  sound(game, look);
+  // The list of shots may be being gone through just now, so these start after it.
+  (game.flames ??= []).push({ from: position(from), at: position(from), target, look, speed, land: () => { hurt(game, target, game.hero.level * between(game.rng, low, high), 'spell'); if (alive(target)) then?.(); } });
+}
+const hunters = (game, at, reach) => near(game, at, reach).filter((o) => alive(o) && !o.under && o.state === 'hunt');
 // Rolls for each effect the hero's gear has, after a blow or a bolt at `m`.
 function bear(game, m) {
   const { hero, rng } = game;
-  const throwAt = (target, look, speed, low, high, from = game.me, then) => {
-    sound(game, look);
-    // The list of shots may be being gone through just now, so these start after it.
-    (game.flames ??= []).push({ from: position(from), at: position(from), target, look, speed, land: () => { hurt(game, target, hero.level * between(rng, low, high), 'spell'); if (alive(target)) then?.(); } });
-  };
-  for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m, throwAt);
+  for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m);
 }
 
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
@@ -182,6 +227,7 @@ export function opened(game, skill) {
 export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m)) return;
   if (m.guarded) damage *= kindOf(m).calls.guarded;
+  if (game.hero.fury) damage *= 1 + (game.hero.fury / 100) * (1 - Math.max(0, game.hero.hp) / game.hero.maxHp);
   damage = Math.max(1, Math.round(damage));
   const { calls } = kindOf(m), next = calls?.splits && calls.at[m.called ?? 0];
   if (next) damage = Math.min(damage, Math.max(0, m.hp - Math.floor(m.maxHp * next)));
@@ -223,6 +269,7 @@ function kill(game, m) {
   const xp = Math.max(1, Math.round(Math.min(worth, xpFor(hero.level) * (kind.boss ? 0.6 : 0.09))));
   say(game, `You killed ${called(kind)}. ${xp} experience.`);
   reward(game, xp);
+  thunder(game, m);
 
   // Those that were called up leave nothing behind, and go when their master does.
   if (m.master) return;
@@ -660,8 +707,9 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
-    hurtHero(game, damage, called(kind), far ? magic : null);
+    if (hurtHero(game, damage, called(kind), far ? magic : null) === false) return; // it went right through
     if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
+    if (!far && !game.over) answer(game, m);
     if (kind.drains && !game.over) {
       // From the original: their touch takes the vigour out of a hero. ESTIMATE: how much.
       hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);
@@ -713,6 +761,7 @@ export function shove(game, from, squares) {
   const { world, me } = game;
   const at = me.to;
   if (world.at(at.x, at.y).lava || game.hero.status.brace) return; // no deeper
+  if (game.hero.steady && game.rng() * 100 < game.hero.steady) { float(game, me, 'stood fast', 'heal'); return; }
   const turn = Math.atan2(at.y - from.y, at.x - from.x);
   const ways = [0, 1, -1].map((n) => {
     const dx = Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy = Math.round(Math.sin(turn + (n * Math.PI) / 4));
@@ -776,14 +825,26 @@ export function slowHero(hero, seconds) {
 }
 
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
+// What no gear turns aside: it isn't a foe's.
+const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
+const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the hero's health
+// Returns false if it went right through the hero.
 export function hurtHero(game, damage, by, look) {
-  const { hero } = game;
+  const { hero } = game, foes = !NATURE.has(by);
   if (game.over) return;
+  if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
   if (hero.status.brace) {
     hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
     damage *= BRACED;
+  }
+  if (foes && hero.hp < hero.maxHp * LOW) damage *= 1 - hero.grit / 100;
+  if (foes && hero.guard && damage > hero.maxHp * DOOR.from && !(game.time < game.shut)) {
+    game.shut = game.time + DOOR.every;
+    damage *= 1 - hero.guard / 100;
+    float(game, game.me, 'slammed shut', 'heal');
+    sound(game, 'thud');
   }
   damage = Math.max(1, Math.round(damage));
   game.calm = 0;

@@ -266,11 +266,21 @@ export const MOD_NAMES = {
   flame: '% chance that a hit throws a fireball', spark: '% chance that a hit throws lightning, which jumps to two more foes',
   frost: '% chance that a hit throws ice, which slows for 3 seconds', crush: '% chance that a hit crushes and stuns',
   leech: '% of each blow’s damage comes back as health', haste: '% faster blows', thorns: 'damage to whoever hits you up close',
+  // Those of the lords' bracers and leggings: see trophies.js.
+  stride: '% faster running', steady: '% chance to stand fast when something pushes you',
+  chill: '% chance that whoever hits you up close is slowed for 3 seconds', web: '% chance that whoever hits you up close is stuck in a web for 2 seconds',
+  quake: '% chance that a hit on you up close shakes the ground, which hurts and stuns everyone next to you',
+  grit: '% less damage from foes while you have less than half your health', fury: '% more damage at the most, the more health you have lost',
+  twin: '% chance that a copy of you strikes too', thunder: '% chance that a foe you kill calls lightning down on three others nearby',
+  regrow: '% of your health back each second while you have less than half', mend: '% of your health back when you fall below a third, once a minute',
+  fade: '% chance that a foe’s blow or spell goes right through you', guard: '% of a hard blow stopped, once every 10 seconds',
+  scorch: 'damage each second to every foe next to you',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
-export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns']; // more than a number: shown in the colour of legends
+export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns',
+  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {

@@ -63,6 +63,14 @@ const rowOf = (item) => {
   return plus === undefined ? undefined : [null, null, plus, {}];
 };
 
+// Named things that have since been given more, such as a power of their own.
+export function renew(item) {
+  const now = item?.name && !item.dire && finds.find((f) => f.name === item.name && f.base === item.base);
+  if (!now?.mods) return;
+  if (now.plus) item.plus = Math.max(item.plus ?? 0, now.plus + (item.tempered ?? 0));
+  item.mods = { ...item.mods, ...Object.fromEntries(Object.entries(now.mods).map(([k, v]) => [k, Math.max(v, item.mods?.[k] ?? 0)])) };
+}
+
 export function regear(item) {
   const row = item && rowOf(item);
   if (!row) return;
