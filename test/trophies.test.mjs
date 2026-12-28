@@ -9,10 +9,11 @@ import { heroStrike, hurt, hurtHero, monsterStrike, outlast, shove } from '../ga
 import { BASES, EFFECTS, info, itemName, make, mods } from '../game/rules/items.js';
 import { spoils } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { BOSSES, landAt } from '../game/rules/places.js';
+import { BOSSES, LEVELS, isSafe, landAt } from '../game/rules/places.js';
 import { LORDS, makes, trophy } from '../game/rules/trophies.js';
-import { createGame, spawn, travel } from '../game/rules/sim.js';
+import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
+import { PROCS } from '../game/rules/procs.js';
 import { regear, renew } from '../game/regear.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
@@ -237,4 +238,63 @@ test('Carfel’s bracer from an older save gets its power, and keeps what was te
   const old = { base: 'koboldbracer', plus: 8, tempered: 3, name: 'Carfel’s bracer', mods: { dex: 5, str: 3, hp: 22 } };
   renew(old);
   assert.deepEqual([old.plus, old.mods.twin, old.mods.str], [9, 12, 4]);
+});
+
+// Open ground outside the towns, where nobody stops hunting.
+function clearing({ world }) {
+  const L = LEVELS.island, around = [-3, -2, -1, 0, 1, 2, 3];
+  for (let y = L.y0 + 4; y < L.y1 - 4; y++) for (let x = L.x0 + 4; x < L.x1 - 4; x++)
+    if (around.every((dx) => around.every((dy) => world.open(x + dx, y + dy) && !isSafe(x + dx, y + dy) && !world.at(x + dx, y + dy).water && !world.stairs.has(world.key(x + dx, y + dy))))) return { x, y };
+  throw new Error('no clearing');
+}
+
+test('what the lords’ most special things do with a hit', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  for (const k of Object.keys(PROCS)) {
+    const game = arena(), { hero } = game, wild = clearing(game);
+    travel(game, { x: wild.x, y: wild.y + 1 });
+    game.monsters = [];
+    const [foe, by] = [0, 1].map((n) => spawn(game, 'giantbear', { x: wild.x + n, y: wild.y }, { state: 'hunt' }));
+    for (const m of [foe, by]) Object.assign(m, { hp: 1e6, maxHp: 1e6 });
+    hero.gear = { legs: { base: 'leggings', name: 'Test', mods: { [k]: 30 } }, weapon: make('longsword') };
+    refresh(hero);
+    assert.equal(hero[k], 30, k);
+    const real = game.rng;
+    game.rng = () => 0.29;
+    heroStrike(game, foe, 0.001, hero.weapon, true);
+    game.rng = real;
+    hero[k] = 0;
+    const before = [foe.hp, by.hp];
+    let stunned = foe.stun, slowed = foe.slowed ?? 0;
+    const struck = foe.wise, gusty = game.gust;
+    if (k === 'mirage') assert.ok(game.decoy.mirage && !struck);
+    hero.maxHp = 1e6; hero.hp = 5e5;
+    for (let t = 0; t < 100; t++) { game.target = null; game.order = null; game.swing = 9; update(game, 0.05, { dx: 0, dy: 0 }); }
+    const lost = [1e6 - foe.hp, 1e6 - by.hp];
+    if (k === 'gust') assert.ok(gusty > 0);
+    else if (k === 'gaze') { foe.seenBy = game.time + 1; const was = foe.hp; hurt(game, foe, 100); assert.equal(was - foe.hp, 120); }
+    else if (k !== 'mirage') assert.ok(lost[0] > 30 && lost[0] < 30 * 6, `${k}: ${lost}`);
+    if (['noon', 'toll', 'orbs', 'winter', 'ghosts', 'breath'].includes(k)) assert.ok(lost[1] > 15, `${k}: ${lost} ${before}`);
+    if (k === 'sand') assert.ok(stunned > 1);
+    if (k === 'winter') assert.ok(slowed > 0);
+  }
+});
+
+test('the drill sergeant’s whistle adds to every fifth hit in a row on the same foe', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const game = arena(), { hero } = game, foe = game.monsters[0];
+  hero.gear = { ring: { base: 'ring', name: 'Test', mods: { drill: 1000 } }, weapon: make('longsword') };
+  refresh(hero);
+  const big = [];
+  for (let i = 0; i < 10; i++) { const was = foe.hp; heroStrike(game, foe, 0.001, hero.weapon, true); big.push(was - foe.hp > 900); }
+  assert.deepEqual(big, [0, 0, 0, 0, 1, 0, 0, 0, 0, 1].map(Boolean));
+});
+
+test('each power of procs.js is on something a boss of acts 4 to 7 is known for, and older saves get it', () => {
+  const all = bosses.filter(([id]) => LATE.includes(landOf[id])).flatMap(([id]) => known(id));
+  for (const k of [...Object.keys(PROCS), 'drill']) assert.ok(EFFECTS.includes(k) && all.some((l) => mods(l)[k]), k);
+  const ring = { base: 'ring', name: 'Lucy’s ring of the open sky', mods: { str: 12, dex: 9, int: 9, wis: 9, hp: 80 } };
+  renew(ring);
+  assert.deepEqual([ring.mods.cloud, ring.mods.str], [7, 12]);
+  const dire = { base: 'ring', dire: true, name: 'Lucy’s ring of the open sky', mods: { str: 15 } };
+  renew(dire);
+  assert.deepEqual(dire.mods, { cloud: 7, str: 15 });
 });

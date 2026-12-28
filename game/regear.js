@@ -2,6 +2,7 @@
 // save from then holds it with its old name and figures, and `regear` makes each
 // what it is now. Whatever tempering added stays on top.
 
+import { EFFECTS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
 
 // [name then, name now, + then, powers then]
@@ -65,7 +66,12 @@ const rowOf = (item) => {
 
 // Named things that have since been given more, such as a power of their own.
 export function renew(item) {
-  const now = item?.name && !item.dire && finds.find((f) => f.name === item.name && f.base === item.base);
+  const now = item?.name && finds.find((f) => f.name === item.name && f.base === item.base);
+  if (item?.dire && now?.mods) {
+    // Raised above all this already, but for what it never had.
+    item.mods = { ...Object.fromEntries(Object.entries(now.mods).filter(([k]) => EFFECTS.includes(k))), ...item.mods };
+    return;
+  }
   if (!now?.mods) return;
   if (now.plus) item.plus = Math.max(item.plus ?? 0, now.plus + (item.tempered ?? 0));
   item.mods = { ...item.mods, ...Object.fromEntries(Object.entries(now.mods).map(([k, v]) => [k, Math.max(v, item.mods?.[k] ?? 0)])) };
