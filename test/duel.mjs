@@ -13,6 +13,7 @@ import { make, makeRing } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { AGATE_HEALTH } from '../game/rules/town.js';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { AREA, herd, idle, leaps, lurker, rngFrom, worthBracing } from './bot.mjs';
 
@@ -32,6 +33,8 @@ const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonpla
 const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale', sunplate: 'sunscale' };
 const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace', 'sunmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow', 'sunbow'] };
 const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger', 'sundagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade', 'sunblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff', 'sunstaff'] };
+
+const LOOT = ['Crown of the cursed king', 'Claws of Asmodeus', 'Jade pendant', 'Carfel’s ring', 'Signet of the Autocrat', 'Whirlwind ring', 'Fire and ice ring'];
 
 export function dressed(cls, level, needs) {
   const rng = rngFrom(level);
@@ -57,6 +60,15 @@ export function dressed(cls, level, needs) {
   if (level >= 20) {
     for (const base of [caster ? 'intring' : 'deathring', 'strring', 'dexring', 'wisring']) { addToBag(hero, makeRing(base, 'rare', 4)); equip(hero, hero.bag.at(-1)); }
     hero.drakes = 5;
+  }
+  // LOOTED=1 is a hero who has beaten the lords on the way and wears what they
+  // left, as Reed's does: 729 health at level 29, twice that of the plain one.
+  if (process.env.LOOTED && level >= 27) {
+    for (const [slot, item] of Object.entries(hero.gear)) if (/^kobold/.test(item.base)) hero.gear[slot].plus = 6;
+    for (const slot of Object.keys(hero.gear)) if (/^ring|amulet/.test(slot)) delete hero.gear[slot];
+    const won = Object.values(MONSTERS).flatMap((m) => m.loot ?? []).flatMap((l) => l.choice ?? [l]);
+    for (const name of LOOT) { addToBag(hero, { ...make(won.find((l) => l.name === name).base), ...won.find((l) => l.name === name) }); equip(hero, hero.bag.at(-1)); }
+    Object.assign(hero, { drakes: 10, boon: AGATE_HEALTH });
   }
   refresh(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });

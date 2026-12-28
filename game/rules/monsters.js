@@ -190,7 +190,7 @@ export const MONSTERS = {
   deepskeleton: M(10, 'Yasnaki skeleton', 29, { bones: true, like: 'skeleton', ...undead }),
   deeparcher: M(10, 'drowned archer', 29, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   councilmummy: M(195, 'mummy of the council', 30, { hp: 1.7, dmg: 1.05, needs: 'glow', drains: true, speed: 2.1, like: 'mummy', ...undead }),
-  councilshade: M(62, 'shade of the council', 30, { hp: 0.6, dmg: 0.5, magic: 'curse', ranged: 6, speed: 3.2, ...undead }),
+  councilshade: M(62, 'shade of the council', 30, { hp: 0.8, dmg: 1.3, magic: 'curse', ranged: 6, speed: 3.2, xp: 1e9, ...undead }),
 
   // Rift Glacier. The kinds and where they live are the original's, from the
   // older Island of Kesmai.
@@ -241,7 +241,7 @@ export const MONSTERS = {
   boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
   flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
-  carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.7, dmg: 1.7, speed: 4.2, tint: ['#5a5a5a', '#5a6cff'] }),
+  carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.7, dmg: 1.7, speed: 4.2, xp: 125e6, tint: ['#5a5a5a', '#5a6cff'] }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
 
@@ -397,8 +397,8 @@ Object.assign(MONSTERS, {
   kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Ring of the blood pool', mods: { con: 5, hp: 60, regen: 3 } },
   ] }),
-  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 17, dmg: 1.75, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
-    calls: { kind: 'councilshade', count: 2, at: [0.6, 0.25], guarded: 0.5, says: 'The Overlord calls his council. While they stand, half of every blow goes through him.' }, ...undead, loot: [
+  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 22, dmg: 3, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
+    calls: { kind: 'councilshade', count: 3, at: [0.8, 0.6, 0.4, 0.2], guarded: 0.2, says: ['The Overlord calls his council. While they stand, your blows hardly touch him.', 'The council gets up again.'] }, ...undead, loot: [
       { base: 'overlordstaff', plus: 5 }, { base: 'bowl', qty: 1 }, { base: 'drakepotion', qty: 2 },
       { base: 'koboldrobe', plus: 6, name: 'Purple robe of the Overlord', mods: { int: 5, wis: 5, regen: 4, hp: 60 } },
       { base: 'amulet', name: 'Eye of the Overlord', mods: { str: 5, con: 5, hp: 90, regen: 4, death: 25 } },
