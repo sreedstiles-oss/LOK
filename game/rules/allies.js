@@ -114,6 +114,7 @@ function foeFor(game, a) {
 
 function allyTurn(game, a, dt) {
   const about = CREATURES[a.ally], { me, world } = game;
+  const roused = 1 + game.hero.fleet / 100; // by a war cry
   // They grow with the summoner.
   const most = healthOf(game, a.ally);
   if (most !== a.maxHp) { a.hp *= most / a.maxHp; a.maxHp = most; }
@@ -125,7 +126,7 @@ function allyTurn(game, a, dt) {
   const foe = a.foe = about.power ? foeFor(game, a) : null, range = about.range ?? 1;
   if (foe && !isMoving(a) && canReach(game, a, foe, range)) {
     if (a.swing <= 0) {
-      a.swing = about.interval * between(game.rng, 0.9, 1.1);
+      a.swing = (about.interval * between(game.rng, 0.9, 1.1)) / roused;
       strike(game, a, foe);
     }
     return;
@@ -133,7 +134,7 @@ function allyTurn(game, a, dt) {
   const goal = foe ?? me, close = foe ? range : ROAM, away = distance(a.to, me.to);
   // On the way back to the summoner they keep up, even with one who runs. With
   // nothing to do they drift about.
-  const speed = foe ? about.speed : away > ROAM ? 5.2 * (away > 4 ? 1.6 : 1) : 1.8;
+  const speed = roused * (foe ? about.speed : away > ROAM ? 5.2 * (away > 4 ? 1.6 : 1) : 1.8);
   advance(a, dt, speed, () => {
     if (!distance(a.to, me.to)) return isMoving(me) ? null : room(game, a.to); // out from under the summoner's feet
     if (foe ? canReach(game, a, foe, close) : distance(a.to, me.to) <= close) return foe ? null : drift(game, a);

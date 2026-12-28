@@ -152,7 +152,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
     if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
     const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
-    if (share < (cure?.ward ? 0.4 : 0.6) && cure && hero[purse(hero)] >= cure.cost) use(game, cure);
+    if (share < (cure?.share ? 0.4 : 0.6) && cure && hero[purse(hero)] >= cure.cost) use(game, cure);
     else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
     else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
     if (hero.status.poison && share < 0.7) quaff(game, 'antidote');

@@ -559,8 +559,10 @@ const EFFECTS = {
   buff(game, a) {
     game.hero.status[a.status] = a.time;
     if (a.coats) game.hero.coats = a.coats;
-    game.events.push({ type: 'burst', ...position(game.me), radius: 0.8, look: 'holy' });
-    sound(game, 'holy');
+    if (a.status === 'brace') game.hero.absorbed = 0;
+    if (a.status === 'cry') refresh(game.hero);
+    game.events.push({ type: 'burst', ...position(game.me), radius: a.radius ?? 0.8, look: a.glow ?? 'holy' });
+    sound(game, a.sound ?? 'holy');
     if (a.status === 'hidden') {
       game.target = null;
       game.order = null;
@@ -683,6 +685,30 @@ export const FIREBALL = { speed: 4, width: 0.45, range: 14, power: 0.75 };
 // Pushes the hero away from `from`, a few squares at most. If one of the three
 // ways that lead away ends in lava, it is that one. ESTIMATE: all the numbers.
 export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
+// What a hero who has braced gives back in the end, to everyone next to them: a
+// push of one square, bosses too, and this share of the damage absorbed. It is a
+// blow like any other to those who only silver or a glowing weapon hurts. Reed's.
+export const SLAM = 0.5;
+export function slam(game, mayStand) {
+  const { hero, me, world } = game, blow = (hero.absorbed ?? 0) * SLAM;
+  hero.absorbed = 0;
+  game.events.push({ type: 'burst', ...position(me), radius: 1.5, look: 'steel' });
+  sound(game, 'boom');
+  for (const m of near(game, me.to, 1)) {
+    if (m.under || m.flight) continue;
+    const { needs, speed } = kindOf(m), { x, y } = m.to;
+    const turn = Math.atan2(y - me.to.y, x - me.to.x), can = mayStand(m);
+    const to = [0, 1, -1].map((n) => ({ dx: Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy: Math.round(Math.sin(turn + (n * Math.PI) / 4)) }))
+      .find(({ dx, dy }) => world.canStep(x, y, dx, dy) && can(x + dx, y + dy));
+    if (to && speed) {
+      const { off, ...at } = m;
+      Object.assign(m, { from: position(at), to: { x: x + to.dx, y: y + to.dy }, t: 0, pushed: true, dash: 0, rush: 0, way: null });
+    }
+    if (blow) hurt(game, m, blow * (needs && !hero.weapon[needs] ? GLANCES : 1), 'big');
+    else wake(game, m);
+  }
+}
+
 export function shove(game, from, squares) {
   const { world, me } = game;
   const at = me.to;
@@ -749,13 +775,16 @@ export function slowHero(hero, seconds) {
   return true;
 }
 
-export const BRACED = 0.4; // what is left of the damage to a hero who has braced
+export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
 export function hurtHero(game, damage, by, look) {
   const { hero } = game;
   if (game.over) return;
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
-  if (hero.status.brace) damage *= BRACED;
+  if (hero.status.brace) {
+    hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
+    damage *= BRACED;
+  }
   damage = Math.max(1, Math.round(damage));
   game.calm = 0;
   if (hero.status.ward) {

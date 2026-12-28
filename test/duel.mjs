@@ -177,7 +177,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const fresh = known(hero).find((a) => a.kind === 'refresh' && !(hero.cooldowns[a.id] > 0));
       if (fresh && (share < 0.7 || hero.mp < hero.maxMp * 0.4)) use(game, fresh);
       const cure = known(hero).find((a) => a.kind === 'heal' && !(hero.cooldowns[a.id] > 0));
-      if (cure && share < (cure.ward ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
+      if (cure && share < (cure.share ? 0.4 : 0.6) && hero[purse(hero)] >= cure.cost) use(game, cure);
       else if (share < 0.6 && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
       else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
       const out = lurk();
