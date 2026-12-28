@@ -138,7 +138,7 @@ button.tile:hover { background: var(--stone); }
 .details.fine h3 { color: var(--fine); } .details.rare h3 { color: var(--rare); } .details.legend h3 { color: var(--legend); }
 .facts { list-style: none; margin: 0 0 14px; padding: 0; }
 .better { color: var(--good); } .worse { color: var(--bad); }
-.facts .good { color: var(--fine); }
+.facts .good { color: var(--fine); } .facts .effect { color: #ff9a5c; }
 .purse { display: flex; align-items: center; gap: 8px; color: var(--rare); font-weight: 700; font-size: 19px; }
 .purse .icon { width: 24px; height: 24px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -7,10 +7,11 @@
 
 import { classOf, canHold, canWear, refresh, skillLevel, takeFromBag } from './hero.js';
 import { dire } from './hard.js';
-import { DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
+import { BASES, DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
 import { NPCS } from './places.js';
+import { LORDS, makes, partOf, trophy } from './trophies.js';
 
-export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere, unless its entry has another `own`
+export const OWN = 0.5; // how often a boss's find is from its own list, not made in trophies.js, unless its entry has another `own`
 // A hundred lesser creatures fall for each boss, so even a small chance of theirs
 // adds up to more potions than the bosses leave. `below`: creatures further than
 // this below the hero never have one. `plenty`: with this many unused, only bosses do.
@@ -71,6 +72,20 @@ function ownFind(hero, rng, list, hard, always) {
   if (!options.length && always) options = those(good); // rather the last part of a set than anything else
   return options.length ? structuredClone(pick(rng, pick(rng, options))) : null;
 }
+const cutOf = (base) => partOf(BASES[base]);
+// Any type of gear, made after the boss that leaves it.
+function trophyFind(hero, rng, kind, land) {
+  if (!LORDS[kind.id]) return null;
+  const level = kind.was ?? kind.level;
+  for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
+    // Who is known for their scales or claws leaves those, not a second kind.
+    const known = ['body', 'hands'].includes(type) ? kind.loot.filter((l) => BASES[l.base]?.slot === type).map((l) => cutOf(l.base)) : [];
+    const fits = tailored(hero, makes(kind.id, level, land, type).filter((base) => !known.includes(cutOf(base))).map((base) => trophy(hero, kind.id, level, base)).filter((i) => suits(hero, i)));
+    const fresh = fits.filter((i) => !spare(hero, i, kind.hard));
+    if (fresh.length) return pick(rng, fresh);
+  }
+  return null; // the hero has all there is
+}
 function anyFind(hero, rng, level, luck = 2, land) {
   // Each type is as likely as the next, however many things there are of it.
   for (const type of TYPES.filter((t) => t !== hero.lastFind).map((t) => [rng(), t]).sort(([a], [b]) => a - b).map(([, t]) => t)) {
@@ -97,8 +112,8 @@ export function spoils({ hero, rng }, kind, where) {
       return !!info(l).slot; // gear that no trade waits for is a find like any other
     });
     const own = rng() < (kind.own ?? OWN) ? ownFind(hero, rng, list, kind.hard, kind.own === 1) : null;
-    const find = own ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2, land);
-    if (find) { hero.lastFind = typeOf(find); item(kind.hard ? dire(find, level + 1, rng, own ? kind.was : level) : find); }
+    const find = own ?? trophyFind(hero, rng, kind, where) ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2, land);
+    if (find) { hero.lastFind = typeOf(find); item(kind.hard ? dire(find, level + 1, rng, own || find.name ? kind.was : level) : find); }
     if (rng() < odds.boss) item(make('temper'));
   } else {
     if (rng() < 0.65) out.push({ gold: Math.max(1, Math.round(level * between(rng, 1.5, 5))) });
@@ -115,7 +130,7 @@ export function spoils({ hero, rng }, kind, where) {
 // ---- the tempering potion ----
 
 // What one potion adds to a ring or an amulet, by what it gives. Anything else is 1.
-const STEP = { hp: 6, mp: 6, fire: 5, death: 5, flame: 5 };
+const STEP = { hp: 6, mp: 6, fire: 5, death: 5, flame: 5, spark: 5, frost: 5, crush: 3, leech: 1, haste: 2, thorns: 5 };
 const JEWELS = ['ring', 'amulet'];
 
 // What a potion could raise in this thing: [power, amount]. Weapons and armour

@@ -1,6 +1,6 @@
 // One boss, one hero of a fitting level, in the boss's own lair, many times over.
-// It says how often the hero wins, how long it takes, and how much health is
-// left. Needs the packed area. Run: node test/duel.mjs [class] [bosses] [rounds]
+// It says how often the hero wins, how long it takes, how much health is
+// left, and how low it went. Needs the packed area. Run: node test/duel.mjs [class] [bosses] [rounds]
 // LEVEL sets the hero's level. Otherwise it is the boss's own, or 23 for the
 // lords of Axe Glacier, or `over` levels more with OVER. IGNORE=1 goes for the boss alone. HARD=1 has the land on Hard.
 
@@ -11,6 +11,8 @@ import { dire } from '../game/rules/hard.js';
 import { addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { info, make, makeRing } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
+import { suits } from '../game/rules/loot.js';
+import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { AGATE_HEALTH } from '../game/rules/town.js';
@@ -34,7 +36,28 @@ const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dra
 const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace', 'sunmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow', 'sunbow'] };
 const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger', 'sundagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade', 'sunblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff', 'sunstaff'] };
 
-const LOOT = ['Crown of the cursed king', 'Claws of Asmodeus', 'Jade pendant', 'Carfel’s ring', 'Signet of the Autocrat', 'Whirlwind ring', 'Fire and ice ring'];
+const LOOT = ['Crown of the cursed king', 'Claws of Asmodeus', 'Rover’s jade collar', 'Carfel’s ring', 'Signet of the Autocrat', 'Wendy’s whirlwind ring', 'Daisy’s ring of fire and ice'];
+
+// TROPHIES=1 is a hero who has been after the bosses: two thirds of the gear bears
+// the name of one up to six levels below, and the best armour of a dragon, rings
+// and amulet that any of those before this level are known for.
+function decorate(hero, level, rng, needs) {
+  const lords = Object.entries(MONSTERS).filter(([id, m]) => m.boss && m.level < level).sort(([, a], [, b]) => a.level - b.level);
+  const known = lords.flatMap(([, m]) => m.loot.flatMap((l) => l.choice ?? [l])).filter((l) => info(l).slot && suits(hero, l));
+  const late = lords.filter(([id, m]) => LORDS[id] && m.level >= level - 6);
+  for (const [slot, item] of Object.entries(hero.gear)) {
+    if (/^ring|amulet/.test(slot) || (slot === 'weapon' && needs === 'silver') || !late.length || rng() > 0.67) continue;
+    const [id, m] = late[Math.floor(rng() * late.length)], { slot: type, skill, icon } = info(item);
+    const base = makes(id, m.level, landAt(...BOSSES.find((b) => b.kind === id).at), type).find((b) => (type === 'weapon' ? info(make(b)).skill === skill : type !== 'body' || (info(make(b)).icon === icon)));
+    const glows = !base || type !== 'weapon' || needs !== 'glow' || info(make(base)).glow; // never a step back from what bites
+    if (base && glows) hero.gear[slot] = trophy(hero, id, m.level, base);
+  }
+  const hide = known.filter((l) => info(l).slot === 'body' && info(l).icon === 'scales').at(-1), amulet = known.filter((l) => info(l).slot === 'amulet').at(-1);
+  if (hide && rng() < 0.67) hero.gear.body = structuredClone(hide);
+  if (amulet) hero.gear.amulet = structuredClone(amulet);
+  known.filter((l) => l.base === 'ring').slice(-4).forEach((l, i) => { hero.gear[`ring${i ? i + 1 : ''}`] = structuredClone(l); });
+  Object.assign(hero, { drakes: Math.min(10, Math.floor(level / 3)), boon: level > 15 ? AGATE_HEALTH : 0 });
+}
 
 export function dressed(cls, level, needs) {
   const rng = rngFrom(level);
@@ -76,6 +99,7 @@ export function dressed(cls, level, needs) {
     for (const name of LOOT) { addToBag(hero, { ...make(won.find((l) => l.name === name).base), ...won.find((l) => l.name === name) }); equip(hero, hero.bag.at(-1)); }
     Object.assign(hero, { drakes: 10, boon: AGATE_HEALTH });
   }
+  if (process.env.TROPHIES) decorate(hero, level, rng, needs);
   refresh(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
   return hero;
@@ -141,7 +165,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
   const { game, boss: first, next } = set ?? meet(cls, kind, seed, level, hard), { hero } = game;
   let boss = first;
   const away = dodger(game), lurk = lurker(game), start = game.time;
-  let input = { dx: 0, dy: 0 }, moves = 0, plan = null;
+  let input = { dx: 0, dy: 0 }, moves = 0, plan = null, low = 1;
   while ((alive(boss) || (boss = next?.() ?? boss, alive(boss))) && !game.over && game.time - start < 400) {
     const about = MONSTERS[boss.kind];
     const step = away();
@@ -181,10 +205,11 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
     update(game, 1 / 20, input);
     if (boss.plan && boss.plan !== plan) moves++;
     plan = boss.plan;
+    low = Math.min(low, hero.hp / hero.maxHp);
     spy(game, boss);
     game.events.length = 0;
   }
-  return { won: !alive(boss) && !game.over, time: game.time - start, left: game.over ? 0 : hero.hp / hero.maxHp, foe: boss.hp / boss.maxHp, by: game.over?.by, moves };
+  return { won: !alive(boss) && !game.over, time: game.time - start, left: game.over ? 0 : hero.hp / hero.maxHp, foe: boss.hp / boss.maxHp, by: game.over?.by, moves, low: Math.max(0, low) };
 }
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
@@ -195,6 +220,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     const all = Array.from({ length: Number(rounds) }, (_, i) => duel(cls, kind, i + 1, { level, ignore: !!process.env.IGNORE }));
     const mean = (key, of = all) => of.reduce((n, r) => n + r[key], 0) / (of.length || 1);
     const won = all.filter((r) => r.won);
-    console.log(kind.padEnd(12), `level ${level}`.padEnd(9), `won ${won.length}/${all.length}`.padEnd(10), `${mean('time').toFixed(0)} s`.padEnd(6), `${mean('moves').toFixed(1)} moves`.padEnd(11), `left ${(mean('left', won) * 100).toFixed(0)}%`.padEnd(10), won.length < all.length ? `foe had ${(mean('foe', all.filter((r) => !r.won)) * 100).toFixed(0)}%` : '');
+    console.log(kind.padEnd(12), `level ${level}`.padEnd(9), `won ${won.length}/${all.length}`.padEnd(10), `${mean('time').toFixed(0)} s`.padEnd(6), `${mean('moves').toFixed(1)} moves`.padEnd(11), `left ${(mean('left', won) * 100).toFixed(0)}%`.padEnd(10), `lowest ${(mean('low') * 100).toFixed(0)}%`.padEnd(12), won.length < all.length ? `foe had ${(mean('foe', all.filter((r) => !r.won)) * 100).toFixed(0)}%` : '');
   }
 }

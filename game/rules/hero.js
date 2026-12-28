@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, THANKS, info, make, mods, placesFor, price } from './items.js';
+import { BASES, DRAKE, THANKS, info, make, mods, placesFor, plusDamage, price } from './items.js';
 
 export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
@@ -52,10 +52,14 @@ export function gateOf(hero) {
 
 const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAVOURS[id]?.[what] ?? 0), 0);
 
+// What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
+const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30 };
+const EFFECTS = [...Object.keys(MOST), 'thorns'];
+
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, flame: 0 };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, flame: 0, spark: 0, frost: 0, crush: 0, leech: 0, haste: 0, thorns: 0 };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;
@@ -76,7 +80,7 @@ export function refresh(hero) {
   hero.fireproof = Math.min(75, total.fire);
   hero.deathproof = Math.min(75, total.death);
   hero.stunproof = Math.min(75, total.death + total.stun);
-  hero.flame = total.flame;
+  for (const k of EFFECTS) hero[k] = Math.min(MOST[k] ?? Infinity, total[k]);
   hero.feather = !!c.feather || Object.values(hero.gear).some((item) => item && info(item).feather);
   hero.night = !!c.night || Object.values(hero.gear).some((item) => item && info(item).night);
   hero.hp = Math.min(hero.hp ?? hero.maxHp, hero.maxHp);
@@ -115,7 +119,7 @@ function bareHands(hero) {
 export function weaponDamage(hero, weapon = hero.weapon) {
   const { min, max, plus, interval, skill, edge } = weapon;
   const s = skill === 'bow' || skill === 'dagger' || skill === 'hand' ? Math.max(hero.now.str, hero.now.dex) : hero.now.str;
-  const bonus = (1.15 * skillLevel(hero, skill) + Math.max(0, s - 11) * 0.5) * interval + plus * 1.5;
+  const bonus = (1.15 * skillLevel(hero, skill) + Math.max(0, s - 11) * 0.5) * interval + plusDamage(weapon, plus);
   return { min: (min + bonus) * edge, max: (max + bonus) * edge };
 }
 export const attackRating = (hero, weapon = hero.weapon) => skillLevel(hero, weapon.skill) + Math.max(0, hero.now.dex - 11) / 3 + weapon.plus;

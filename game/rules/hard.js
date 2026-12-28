@@ -54,7 +54,7 @@ export function hardKind(id, level) {
 
 // How good gear of a level is. It follows the steps from one steel to the next in items.js.
 const worth = (level) => 3 + 0.6 * level + 0.022 * level * level;
-const MOST = { fire: 60, death: 60, stun: 35, flame: 40 };
+const MOST = { fire: 60, death: 60, stun: 35, flame: 40, spark: 45, frost: 45, crush: 25, leech: 8, haste: 14 };
 const raised = (mods, by) => Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Math.max(v, Math.min(MOST[k] ?? Infinity, Math.round(v * by)))]));
 
 // Makes a find dire: whatever it was made of, it is as good as something of
