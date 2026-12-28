@@ -194,9 +194,10 @@ export const FIGHTS = {
   ] },
 
   // Rift Glacier.
-  pazuzu: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['pull', { r: 1 }], ['hunt', { n: 4 }], ['wave', { look: 'curse' }]] },
-    { at: 0.5, says: 'The west wind gets up.', every: [4, 5.5], moves: [['wheel', { arms: 3 }], ['blink'], ['wave', { look: 'fire', times: 2 }], ['pull', { r: 2, delay: 1.4 }]] },
+  // Every other thing he does is a nova. Reed's idea, like the bats (see monsters.js).
+  pazuzu: { every: [2, 2.6], reach: 8, acts: [
+    { moves: [['nova'], ['hunt', { n: 4 }], ['nova'], ['pull', { r: 1 }], ['nova'], ['wave', { look: 'curse' }]] },
+    { at: 0.5, says: 'The west wind gets up.', every: [1.8, 2.4], moves: [['nova'], ['wheel', { arms: 3 }], ['nova'], ['blink'], ['nova'], ['wave', { look: 'fire', times: 2 }], ['nova'], ['pull', { r: 2, delay: 1.4 }]] },
   ] },
   riftdragon: { every: [5, 6.5], reach: 8, acts: [
     { moves: [['breath', { stays: 3 }], ['stripes']] },
@@ -305,6 +306,12 @@ const MOVES = {
   // The ground all round. Step away.
   stamp({ about, m, mark, root, stuns }, { r = 2, delay = 1.2, power = 1.8, look = 'steel', push, stays }) {
     mark(about(m.to, r), delay, power, look, { stuns, stays, ...(push && { shoves: { ...m.to } }) });
+    root(delay);
+  },
+  // A burst all round, that stuns. Get out of it, or lose a second and whatever comes with it.
+  nova({ about, m, mark, root, game }, { r = 3, delay = 1.1, power = 0.9, hold = 1, look }) {
+    mark(about(m.to, r), delay, power, look, { stuns: hold, slows: false });
+    sound(game, 'force');
     root(delay);
   },
   // Rings that run outward one after another. Step in behind one, or keep ahead.
@@ -618,7 +625,7 @@ function rays({ game: { world }, m }, ways, len) {
 // ---- the fight itself ----
 
 // Some moves only reach so far, and are passed over while the hero is further off.
-const EXTENT = { stamp: ({ r = 2 }) => r, quake: ({ rings = 4 }) => rings, cleave: ({ len = 3 }) => len };
+const EXTENT = { stamp: ({ r = 2 }) => r, nova: ({ r = 3 }) => r, quake: ({ rings = 4 }) => rings, cleave: ({ len = 3 }) => len };
 function nextMove(m, act, d) {
   for (let n = 0; n < act.moves.length; n++) {
     const i = ((m.act === act.n ? m.next : 0) + n) % act.moves.length, [name, how = {}] = act.moves[i];

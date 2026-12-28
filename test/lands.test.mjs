@@ -110,13 +110,14 @@ test('a ring out in the lands is news once, when it is first seen, and a save re
 });
 
 test('every bounty of the lands has its quarry, and pays no less than the one before', real, () => {
-  const game = setup({ populate: true, seed: 3 });
+  // How many there are of a kind is up to chance, so this goes by the mean of a few worlds.
+  const games = [1, 2, 3, 4].map((seed) => setup({ populate: true, seed }));
   for (const { id } of LANDS) {
     let last = 0;
     for (const q of BOUNTIES[id].list) {
       const where = levelAt(...(q.lair ?? q.at));
       const there = NPCS.some((n) => n.id === q.kind && n.role === 'captive' && levelAt(...n.at) === where) ? 1
-        : game.monsters.filter((m) => countsAs(m.kind, q.kind) && levelAt(m.home.x, m.home.y) === where).length;
+        : games.reduce((n, g) => n + g.monsters.filter((m) => countsAs(m.kind, q.kind) && levelAt(m.home.x, m.home.y) === where).length, 0) / games.length;
       assert.ok(there >= Math.min(q.count, 3), `${id}, ${q.title}: ${there}`);
       assert.ok(q.gold > 0 && q.xp >= last, q.title);
       last = q.xp;
@@ -527,7 +528,8 @@ test('from any spot of the old, larger lands a hero wakes on open ground of the 
     const [w, h] = level.slot ?? [level.plan.width, level.plan.height];
     for (let y = 1; y < h; y += 6) for (let x = 1; x < w; x += 7) {
       const to = settle(world, relocate({ ...fresh, pos: { x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y } }, world).pos, near);
-      assert.equal(levelAt(to.x, to.y), id);
+      // Whoever was in the haunted house, or below it, wakes at its door.
+      assert.equal(levelAt(to.x, to.y), id === 'riftcellar' ? 'riftmansion' : id);
       assert.ok(near.has(world.key(to.x, to.y)), `${id} ${x},${y}`);
     }
   }

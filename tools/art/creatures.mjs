@@ -135,6 +135,15 @@ const worm = (id, [light, mid, dark], big) => {
     ${big ? `${path('M7 10 L1 3 L11 6 Z M15 3 L15 -3 L21 3 Z M29 6 L36 1 L33 10 Z M5 21 L-2 22 L7 27 Z', GOLD)}` : ''}`;
 };
 
+const bat = () => {
+  const fur = shade('bf', ['#8a5a5c', '#4e2a30', '#1f0e14'], [0, 0, 0.6, 1]), skin = shade('bw', ['#b04a4a', '#6e2030', '#2c0a14'], [0, 0, 0.8, 1]), bone = '#d99a8a';
+  return `${path('M27 28 Q22 12 6 8 Q0 18 1 34 Q6 29 11 34 Q14 30 18 36 Q22 32 27 38 Z', skin)}${path('M33 28 Q38 12 54 8 Q60 18 59 34 Q54 29 49 34 Q46 30 42 36 Q38 32 33 38 Z', skin)}
+    ${line('M27 28 Q22 13 6 8 L11 34 M6 8 L1 34 M6 8 Q14 20 18 36 M33 28 Q38 13 54 8 L49 34 M54 8 L59 34 M54 8 Q46 20 42 36', bone, 1.1)}
+    ${path('M30 22 Q37 25 36 36 Q34 46 30 49 Q26 46 24 36 Q23 25 30 22 Z', fur)}${line('M28 48 L26 54 M32 48 L34 54', '#1f0e14', 1.8)}
+    ${path('M24 17 L21 5 L29 13 Z M36 17 L39 5 L31 13 Z', fur)}${dot(30, 19, 6.8, fur, 6.4)}
+    ${dot(27.2, 17.6, 1.5, '#ffd23a')}${dot(32.8, 17.6, 1.5, '#ffd23a')}${path('M26.6 21.6 L33.4 21.6 L32.2 23.4 L31.6 26 L30.8 23.4 L29.2 23.4 L28.4 26 L27.8 23.4 Z', '#fff6dc')}`;
+};
+
 const goat = () => `${line('M22 38 L20 52 M27 40 L27 54 M38 35 L40 49 M42 33 L46 46', '#6b5a48', 2.4)}${path('M20 28 Q30 22 43 24 Q48 30 43 36 Q30 43 21 39 Q17 34 20 28 Z', shade('gt', ['#fff8ea', '#cbbca2', '#7a6a54']))}
   ${path('M22 31 L14 22 L8 27 L10 31 L17 37 Z', '#e8dcc4')}${line('M15 22 Q18 14 25 15 M12 23 Q13 16 19 13', '#5b4630', 1.9)}${dot(12, 26.4, 1, '#120a05')}${line('M10 31 L10 36', '#a89878', 1.8)}`;
 const heron = () => `${line('M29 40 L28 56 M33 40 L35 55', '#3d3a30', 1.5)}${path('M20 32 Q30 24 46 30 L53 37 Q38 43 27 40 Q21 38 20 32 Z', shade('hr', ['#f2f6fa', '#9fb1c2', '#50647a']))}${line('M23 34 Q14 28 19 20 Q23 14 17 10', '#dfe7ee', 3)}${dot(17, 9, 3, '#eef3f7')}${path('M15 8 L4 12 L15 11.4 Z', '#e0a92e')}${line('M18 7 L26 6', '#24313f', 1.4)}${dot(16.6, 8.6, 0.8, '#120a05')}`;
@@ -211,6 +220,8 @@ export const CREATURES = {
   1019: hollow(),
   1020: mote(),
   1021: worm('sl', ['#f2dcb0', '#b98a58', '#5f3c20']),
+  // Pazuzu's, under the haunted house of Rift Glacier.
+  1060: bat(),
   // The people of Tamarisk, and what they keep.
   1030: townsman('t0', ['#8fc4e8', '#3d78a8', '#1b3c5c'], ['#fffbe8', '#d9cda8', '#8b7c56'], '#e0b34a'),
   1031: townsman('t1', ['#f3d9a0', '#c0914a', '#6b4a1e'], ['#d8634a', '#94301f', '#4a120c'], '#3d78a8'),

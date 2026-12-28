@@ -6,6 +6,7 @@ import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
+import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 
@@ -201,7 +202,7 @@ function kill(game, m) {
   for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; leaves(game, s); }
 
   const at = { x: m.to.x, y: m.to.y };
-  for (const thing of spoils(game, kind)) game.loot.push({ ...at, ...thing, age: 0 });
+  for (const thing of spoils(game, kind, landAt(at.x, at.y))) game.loot.push({ ...at, ...thing, age: 0 });
   game.onKill?.(m.kind, m);
   if (m.home) {
     const back = game.time + (kind.boss ? 1200 : between(rng, 150, 240));

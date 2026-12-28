@@ -8,7 +8,7 @@ import { hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
-import { isVisible, spawn, travel, update } from '../game/rules/sim.js';
+import { attack, isVisible, spawn, travel, update } from '../game/rules/sim.js';
 import { distance } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea } from './bot.mjs';
@@ -231,6 +231,56 @@ test('the Swordmaster keeps calling swords that strike every two seconds or so, 
   assert.ok(blows >= 1 && blows <= 3, String(blows));
   hurt(game, boss, 1e6);
   assert.equal(swords().length, 0);
+});
+
+test('Pazuzu calls three bats, and three more once all are dead, but none while one lives', real, () => {
+  const { game, boss, run } = stage('pazuzu'), { calls } = MONSTERS.pazuzu;
+  const bats = () => game.monsters.filter((m) => m.kind === 'vampirebat' && m.hp > 0);
+  run(calls.first + 0.2);
+  assert.equal(bats().length, 3);
+  assert.ok(!boss.guarded);
+  for (const m of bats().slice(1)) hurt(game, m, 1e6);
+  run(6);
+  assert.equal(bats().length, 1);
+  hurt(game, bats()[0], 1e6);
+  run(calls.again + 0.2);
+  assert.equal(bats().length, 3);
+  hurt(game, boss, 1e6);
+  assert.equal(bats().length, 0);
+});
+
+test('a hero who hasn’t been told to leaves the last bat alone', real, () => {
+  const { game, boss } = stage('pazuzu');
+  boss.stun = 60;
+  for (let t = 0; t < 60; t++) update(game, 1 / 20, { dx: 0, dy: 0 });
+  const [last, ...others] = game.monsters.filter((m) => m.kind === 'vampirebat' && m.hp > 0);
+  for (const m of others) hurt(game, m, 1e6);
+  const full = () => { Object.assign(game.hero, { hp: game.hero.maxHp }); Object.assign(boss, { stun: 60, plan: null }); };
+  const { hp } = last;
+  Object.assign(game, { target: null, order: null });
+  for (let t = 0; t < 200; t++) { full(); update(game, 1 / 20, { dx: 0, dy: 0 }); }
+  assert.equal(last.hp, hp);
+  assert.ok(distance(last.to, game.me.to) <= 2);
+  attack(game, last);
+  for (let t = 0; t < 200; t++) { full(); update(game, 1 / 20, { dx: 0, dy: 0 }); }
+  assert.ok(last.hp < hp);
+});
+
+test('Pazuzu’s nova stuns whoever stays near for a second, less with bracers on, and is every other move', real, () => {
+  const stay = (stunproof) => {
+    const { game, boss, hero, run } = stage('pazuzu');
+    boss.calling = 99;
+    travel(game, { x: boss.to.x + 1, y: boss.to.y });
+    boss.state = 'hunt';
+    hero.stunproof = stunproof;
+    begin(game, boss, ['nova']);
+    let stun = 0;
+    run(2, () => { stun = Math.max(stun, game.me.stun); });
+    return stun;
+  };
+  assert.ok(Math.abs(stay(0) - 1) < 0.06);
+  assert.ok(Math.abs(stay(50) - 0.5) < 0.06);
+  for (const { moves } of FIGHTS.pazuzu.acts) assert.ok(moves.every(([name], n) => (name === 'nova') === !(n & 1)));
 });
 
 test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {
