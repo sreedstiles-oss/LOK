@@ -412,11 +412,12 @@ Object.assign(MONSTERS, {
   ] }),
   overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 22, dmg: 3, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
     calls: { kind: 'councilshade', count: 3, at: [0.8, 0.6, 0.4, 0.2], guarded: 0.2, says: ['The Overlord calls his council. While they stand, your blows hardly touch him.', 'The council gets up again.'] }, ...undead, loot: [
-      { base: 'overlordstaff', plus: 5 }, { base: 'bowl', qty: 1 }, { base: 'drakepotion', qty: 2 },
-      { base: 'koboldrobe', plus: 6, name: 'Purple robe of the Overlord', mods: { int: 5, wis: 5, regen: 4, hp: 60 } },
+      { base: 'bowl', qty: 1 },
+      // All his own (see items.js), a weapon twice as likely as any other part.
+      ...[1, 2].map(() => deepset(['overblade', 'overmace', 'overdagger', 'overlordstaff', 'overbow'], 4)),
+      deepset(['overplate', 'overrobe', 'overmail'], 4), deepset(['overcrown', 'overshield', 'overgloves'], 4), deepset(['overboots', 'overleggings', 'overbracer'], 4),
       { base: 'amulet', name: 'Eye of the Overlord', mods: { str: 5, con: 5, hp: 90, regen: 4, death: 25 } },
-      deepset(['koboldplate', 'wyvernmail', 'koboldshield', 'koboldblade', 'koboldmace', 'kobolddagger', 'koboldbow'], 7),
-    ] }),
+    ], own: 1 }),
 });
 
 // The lords of Rift Glacier. From the original: the Titan and his maul, the ice

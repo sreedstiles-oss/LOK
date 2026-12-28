@@ -9,7 +9,7 @@ import { CLASSES } from '../game/rules/classes.js';
 import { alive, inNova, known, purse } from '../game/rules/combat.js';
 import { dire } from '../game/rules/hard.js';
 import { addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
-import { make, makeRing } from '../game/rules/items.js';
+import { info, make, makeRing } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
@@ -51,6 +51,12 @@ export function dressed(cls, level, needs) {
   for (const base of [arm, ...kit]) {
     if (!base || ((caster || cls === 'thief' || cls === 'martial') && /shield/.test(base))) continue; // a martial artist's hands are empty
     addToBag(hero, { ...make((caster ? CLOTH[base] : (cls === 'thief' || cls === 'martial') && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+  }
+  // OVERLORD=1 is a hero who has all that the Overlord leaves.
+  if (process.env.OVERLORD) for (const [slot, item] of Object.entries(hero.gear)) {
+    const base = { dagger: 'overdagger', sword: 'overblade', mace: 'overmace', staff: 'overlordstaff', bow: 'overbow' }[info(item).skill]
+      ?? { shield: 'overshield', head: 'overcrown', body: caster ? 'overrobe' : skill === 'sword' ? 'overplate' : 'overmail', hands: 'overgloves', feet: 'overboots', legs: 'overleggings', wrist: 'overbracer', wrist2: 'overbracer' }[slot];
+    hero.gear[slot] = { ...make(base), plus: 4 };
   }
   if (process.env.OFF && cls === 'thief') { addToBag(hero, { ...make(process.env.OFF), plus }); equip(hero, hero.bag.at(-1), 'shield'); }
   // DIRE=1 is a hero who has been at it for a while: dire gear, tempered twice.
