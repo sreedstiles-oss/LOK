@@ -893,7 +893,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && distance(m.to, m.home) > 14)) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 20))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1072,8 +1072,12 @@ function skirmish(game, m, dt, speed, can, d) {
 function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
+  // A boss after the hero stops at the edge of its ground, and only goes back,
+  // and heals, once the hero has gone much further.
+  const tied = kind.boss && m.state === 'hunt' && m.home;
   return (x, y) => {
     const t = world.at(x, y);
+    if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
@@ -1264,6 +1268,13 @@ function shots(game, dt) {
   game.shots = game.shots.filter((s) => {
     if (s.of && !alive(s.of)) return false;
     if (s.way) {
+      if (s.homes) {
+        // It turns after the hero, but only so fast.
+        const to = position(me), now = Math.atan2(s.way.y, s.way.x);
+        const off = ((Math.atan2(to.y - s.at.y, to.x - s.at.x) - now + Math.PI * 3) % (Math.PI * 2)) - Math.PI, turn = now + Math.max(-s.homes * dt, Math.min(s.homes * dt, off));
+        s.way = { x: Math.cos(turn), y: Math.sin(turn) };
+        s.life -= dt;
+      }
       s.at.x += s.way.x * s.speed * dt;
       s.at.y += s.way.y * s.speed * dt;
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
@@ -1274,6 +1285,7 @@ function shots(game, dt) {
         return burst();
       }
       if (world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque) return burst();
+      if (s.homes) return s.life > 0 || burst();
       return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < FIREBALL.range;
     }
     const goal = position(s.target);
