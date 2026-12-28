@@ -209,10 +209,11 @@ export const FIGHTS = {
     { at: 0.6, says: 'The Titan pulls up a boulder in each hand.', moves: [['rain', { n: 8, look: 'steel' }], ['charge', { squares: 8, dazed: 2.5 }], ['quake', { rings: 5, power: 1.6 }]] },
     { at: 0.3, says: 'The Titan jumps, and the whole glacier with him.', every: [4.5, 6], moves: [['pounce', { r: 2, delay: 1.2, look: 'steel', times: 2 }], ['quake', { rings: 6, power: 1.6 }], ['rain', { n: 10, look: 'steel' }]] },
   ] },
-  riftdrake: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['hunt', { n: 5 }], ['breath']] },
-    { at: 0.6, says: 'The rift drake throws lightning at everything.', moves: [['stripes', { times: 3 }], ['charge', { squares: 8, look: 'lightning' }], ['breath']] },
-    { at: 0.3, says: 'The air around the rift drake turns white.', every: [4, 5.5], moves: [['wheel', { arms: 4 }], ['stripes', { times: 4 }], ['hunt', { n: 6 }]] },
+  riftdrake: { every: [2.2, 3], reach: 9, acts: [
+    { moves: [['wheel', { arms: 3 }], ['hunt', { n: 5 }], ['rings', { rings: 3, count: 12 }], ['breath']] },
+    { at: 0.75, says: 'The rift drake draws a deep breath, and every coin in the hoard crackles. Run.', opens: ['storm'], moves: [['curtain', { times: 2 }], ['wheel', { arms: 2, both: true }], ['stripes', { times: 3 }], ['seeds', { n: 3 }], ['charge', { squares: 8, look: 'lightning' }]] },
+    { at: 0.5, says: 'The rift drake breathes in again. Run.', opens: ['storm', { rings: 3 }], moves: [['wheel', { arms: 4 }], ['seeds', { n: 4 }], ['rings', { rings: 5, count: 12 }], ['hunt', { n: 6 }], ['curtain', { times: 3 }], ['breath']] },
+    { at: 0.25, says: 'The air around the rift drake turns white. Run.', every: [1.6, 2.2], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 3, both: true, n: 26 }], ['curtain', { times: 4 }], ['stripes', { times: 4 }], ['seeds', { n: 5 }], ['rings', { rings: 5, count: 14 }]] },
   ] },
   apparition: { every: [5, 6.5], reach: 8, acts: [
     { moves: [['blink'], ['rings', { rings: 2 }], ['rain', { n: 3 }]] },
@@ -570,10 +571,51 @@ const MOVES = {
     for (let ring = 0; ring < rings; ring++) for (let n = 0; n < count; n++) f.ball(delay + ring * gap, ((n + ring / 2) / count) * TURN, { speed });
     f.root(delay + (rings - 1) * gap);
   },
-  wheel(f, { arms = 3, n = 22 }) {
-    const { rng } = f.game, spin = rng() < 0.5 ? 1 : -1, start = rng() * TURN;
-    for (let i = 0; i < n; i++) for (let arm = 0; arm < arms; arm++) f.ball(0.7 + i * 0.16, start + (arm / arms) * TURN + spin * i * 0.21);
-    f.root(0.7 + n * 0.16);
+  // With `both`, a second one turns against the first, and they cross like petals.
+  wheel(f, { arms = 3, n = 22, both }) {
+    const { rng } = f.game, spin = rng() < 0.5 ? 1 : -1, start = rng() * TURN, gap = both ? 0.26 : 0.16;
+    for (let i = 0; i < n; i++) for (let arm = 0; arm < arms; arm++) for (const way of both ? [1, -1] : [1]) f.ball(0.7 + i * gap, start + (arm / arms) * TURN + way * spin * i * 0.21);
+    f.root(0.7 + n * gap);
+  },
+  // A burst that fills the room, for the moments when a boss is worst hurt. Run
+  // out of it, and then mind what flies out behind it.
+  storm(f, { r = 5, delay = 2.1, power = 2.2, rings = 2, count = 14, gap = 0.7 }) {
+    const { about, game, m, mark, root } = f;
+    mark(about(m.to, r), delay, power, undefined, { stuns: 1, slows: false });
+    game.events.push({ type: 'burst', ...position(m), radius: 2.5, look: f.look });
+    for (let ring = 0; ring < rings; ring++) for (let n = 0; n < count; n++) f.ball(delay + ring * gap, ((n + ring / 2) / count) * TURN);
+    root(delay + (rings - 1) * gap);
+  },
+  // Rows of shots that cross the room from one side after another, each with a gap to stand in.
+  curtain(f, { times = 2, wide = 6, off = 6, delay = 0.5, gap = 1.7, speed }) {
+    const { game: { me, rng, world }, later, root } = f;
+    let last = -1;
+    for (let n = 0; n < times; n++) later(delay + n * gap, () => {
+      const at = { ...me.to }, sides = [0, 1, 2, 3].filter((s) => s !== last), side = last = sides[Math.floor(rng() * sides.length)];
+      const [dx, dy] = [[1, 0], [0, 1], [-1, 0], [0, -1]][side], hole = Math.floor(rng() * 5) - 2;
+      for (let k = -wide; k <= wide; k++) {
+        if (Math.abs(k - hole) < 1) continue;
+        // From as far off as the room allows.
+        let from = null;
+        for (let far = off; far >= 3 && !from; far--) {
+          const c = { x: at.x - dx * far + dy * k, y: at.y - dy * far + dx * k };
+          if (world.open(c.x, c.y) && world.sees(at.x, at.y, c.x, c.y)) from = c;
+        }
+        if (from) f.ball(0, Math.atan2(dy, dx), { from, speed });
+      }
+    });
+    root(delay + (times - 1) * gap);
+  },
+  // Seeds of light on the ground, one of them under the hero, that each burst into a ring of shots.
+  seeds(f, { n = 3, delay = 1.2, gap = 0.45, count = 8, power = 1.3 }) {
+    const { about, game: { me, rng, world }, later, mark, root } = f;
+    for (let i = 0; i < n; i++) later(i * gap, () => {
+      const spots = i ? round(me.to, 4).filter((c) => distance(c, me.to) >= 2 && world.open(c.x, c.y) && world.sees(me.to.x, me.to.y, c.x, c.y)) : [];
+      const at = spots[Math.floor(rng() * spots.length)] ?? { ...me.to }, turn = rng() * TURN;
+      mark(about(at, 1), delay, power, undefined, { stuns: 0, slows: false });
+      for (let k = 0; k < count; k++) f.ball(delay, turn + (k / count) * TURN, { from: at });
+    });
+    root(delay + (n - 1) * gap);
   },
   fan(f, { shots = 5, times = 1, delay = 0.7, gap = 0.65, spread = 0.32, look, speed = 5 }) {
     const { game: { me }, m, later, root } = f;
@@ -638,8 +680,11 @@ const actOf = (m) => {
   return { ...acts[n], n };
 };
 
+// Some acts open with a move of their own, that doesn't wait for its turn.
+const opener = (m, act) => (m.act !== act.n && act.n > (m.act ?? 0) ? act.opens : null);
+
 // Whether the next move can begin.
-export const ready = (game, m, d) => !!fightOf(m) && !m.plan && m.special <= 0 && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 || !!opener(m, actOf(m))) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 
@@ -647,7 +692,7 @@ export const ready = (game, m, d) => !!fightOf(m) && !m.plan && m.special <= 0 &
 export function begin(game, m, move) {
   const { rng, world } = game;
   const kind = kindOf(m), fight = fightOf(m), act = actOf(m), { n } = act;
-  const i = nextMove(m, act, distance(m.to, game.me.to));
+  const first = !move && opener(m, act), i = first ? -1 : nextMove(m, act, distance(m.to, game.me.to));
   if (m.act !== n) {
     // It can only be news when the health has fallen, not when the fight begins.
     if (act.says && n > (m.act ?? 0)) {
@@ -656,7 +701,7 @@ export function begin(game, m, move) {
     }
     m.act = n;
   }
-  const [name, how = {}] = move ?? act.moves[i];
+  const [name, how = {}] = move ?? (first || act.moves[i]);
   m.next = i + 1;
   const every = act.every ?? fight.every;
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
@@ -681,10 +726,10 @@ export function begin(game, m, move) {
       if (!open.length) return;
       game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...more });
     },
-    ball(at, turn, { look = f.look, speed = FIREBALL.speed } = {}) {
+    ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source } = {}) {
       const loose = () => {
         // Of those let go at the same moment, only one can hit.
-        const from = position(m), volley = game.time;
+        const from = { ...(source ?? position(m)) }, volley = game.time;
         game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley });
         plan.balls--;
         if (plan.heard !== plan.time) { plan.heard = plan.time; sound(game, look === 'steel' ? 'arrow' : look); }
