@@ -73,7 +73,9 @@ for (const land of LANDS) {
       const { flat, extra } = plan.cells[y][x];
       (rows[o.y - FIRST_ROW + y] ??= [])[o.x + x] = flat ? extra : names;
     }));
-    parts.levels[id] = { ...about, land: land.id, x0: o.x, y0: o.y, x1: o.x + plan.width - 1, y1: o.y + plan.height - 1 };
+    parts.levels[id] = { ...about, land: land.id, x0: o.x, y0: o.y, x1: o.x + plan.width - 1, y1: o.y + plan.height - 1,
+      // With the room it once took: a save from then can still hold a place there.
+      room: [o.x + (level.slot?.[0] ?? plan.width) - 1, o.y + (level.slot?.[1] ?? plan.height) - 1] };
     parts.npcs.push(...npcs.map((n) => ({ ...n, at: at(id, n.at), front: at(id, n.front) })));
     parts.spawns.push(...spawns.map((s) => ({ ...s, box: [...at(id, s.box ?? [1, 1]), ...at(id, s.box?.slice(2) ?? [plan.width - 2, plan.height - 2])] })));
     parts.bosses.push(...bosses.map((b) => ({ guards: null, ...b, at: at(id, b.at) })));

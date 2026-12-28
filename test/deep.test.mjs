@@ -223,7 +223,7 @@ test('the sergeant’s key frees the cook, once', real, () => {
 
 test('a hero saved where the old courtyard was built over wakes on the nearest open ground', real, () => {
   const { x0, y0 } = LEVELS.ukcourt, world = createWorld(load());
-  const wake = (x, y) => {
+  const wake = (x, y, { x0, y0 } = LEVELS.ukcourt) => {
     const game = setup({ level: 28 }), save = JSON.parse(JSON.stringify(toSave(game)));
     save.pos = { ...save.pos, x: x0 + x, y: y0 + y };
     return fromSave(load(), save).me.to;
@@ -231,6 +231,11 @@ test('a hero saved where the old courtyard was built over wakes on the nearest o
   const kept = wake(15, 28), moved = wake(72, 40);
   assert.deepEqual([kept.x - x0, kept.y - y0], [15, 28]);
   assert.ok(world.open(moved.x, moved.y) && moved.x - x0 >= 40 && moved.x - x0 <= 50);
+  // The jail had a hall, a library and a guard room beyond where it now ends.
+  for (const [x, y] of [[43, 20], [50, 8], [14, 35], [30, 6]]) {
+    const { x: at, y: down } = wake(x, y, LEVELS.ukjail);
+    assert.ok(world.open(at, down) && levelAt(at, down) === 'ukjail', `${x},${y}`);
+  }
 });
 
 test('trolls of all four trades are about in and around the palace, in company', real, () => {

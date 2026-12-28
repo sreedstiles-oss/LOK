@@ -94,7 +94,7 @@ const BEYOND = Object.entries(parts.levels);
 export function levelAt(x, y) {
   if (inLockers(x, y)) return 'inn';
   if (y < 43) return 'island';
-  if (y > 117) return BEYOND.find(([, l]) => x >= l.x0 && x <= l.x1 && y >= l.y0 && y <= l.y1)?.[0] ?? BEYOND[0][0];
+  if (y > 117) return BEYOND.find(([, l]) => x >= l.x0 && x <= l.room[0] && y >= l.y0 && y <= l.room[1])?.[0] ?? BEYOND[0][0];
   if (y > 85) return 'under';
   return x < 36 ? 'halls1' : x < 72 ? 'halls2' : x < 108 ? 'halls3' : 'halls4';
 }
