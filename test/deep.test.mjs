@@ -9,6 +9,7 @@ import { armourShare, heroStrike } from '../game/rules/combat.js';
 import { BASES, info, make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
+import { moved } from '../game/rules/lands/index.js';
 import { MINE, armed, createGame, free, sightOf, spawn, travel, update, useItem } from '../game/rules/sim.js';
 import { isDone, stock, trade } from '../game/rules/town.js';
 import { createWorld, furnish } from '../game/rules/world.js';
@@ -149,9 +150,9 @@ test('the Overlord’s corridor is darker than any other place, and a light help
 });
 
 test('Lucy smells a hidden hero, and calls four spirits who shield her', real, () => {
-  const game = setup({ level: 35 }), { x0, y0 } = LEVELS.riftclouds;
-  travel(game, { x: x0 + 17, y: y0 + 44 });
-  const m = spawn(game, 'lucy', { x: x0 + 17, y: y0 + 39 });
+  const game = setup({ level: 35 }), { x0, y0 } = LEVELS.riftclouds, lair = moved({ x: x0 + 17, y: y0 + 39 });
+  travel(game, { x: lair.x, y: lair.y + 5 });
+  const m = spawn(game, 'lucy', lair);
   Object.assign(game.hero, { maxHp: 1e6, hp: 1e6 });
   game.hero.status.hidden = 5;
   for (let t = 0; t < 20; t++) update(game, 1 / 20, { dx: 0, dy: 0 });

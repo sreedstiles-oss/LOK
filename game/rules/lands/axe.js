@@ -237,7 +237,7 @@ export default {
           says: 'Hiding’s no use up here. Your breath gives you away. So we learn to be quick.', refuse: 'You found the door. Now find it again, from the other side.' },
       ],
       spawns: [
-        { box: [2, 2, 30, 47], packs: 17, kinds: [['ogre', 4, 1, 2], ['icehob', 2, 2, 3], ['snowwolf', 2, 2, 3], ['rockworm', 3, 1, 1], ['icespectre', 1, 1, 1], ['icegargoyle', 1, 1, 2]] },
+        { box: [2, 2, 30, 47], packs: 17, kinds: [['ogre', 4, 1, 2], ['icehob', 2, 2, 3], ['snowwolf', 2, 2, 3], ['rockworm', 5, 1, 1], ['icespectre', 1, 1, 1], ['icegargoyle', 1, 1, 2]] },
         { box: [31, 2, 42, 47], packs: 6, kinds: [['icelizard', 1, 1, 1]] },
         { box: [45, 15, 70, 46], packs: 13, kinds: [['ogre', 3, 1, 2], ['icehob', 2, 2, 3], ['iceorc', 1, 3, 3], ['icespectre', 1, 1, 1], ['icewraith', 1, 1, 2]] },
       ],

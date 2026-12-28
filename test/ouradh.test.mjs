@@ -53,15 +53,18 @@ test('sunsteel is sold in Tamarisk and nowhere else', real, () => {
 });
 
 test('quicksand slows whoever walks in it, but not those who fall like a feather', real, () => {
-  const { x0, y0 } = LEVELS.ouradhdunes, from = { x: x0 + 26, y: y0 + 22 };
+  // Somewhere with five squares of it in a row.
+  const L = LEVELS.ouradhdunes, { world } = setup();
+  let from = null;
+  for (let y = L.y0; y <= L.y1 && !from; y++) for (let x = L.x0; x <= L.x1 && !from; x++) if ([0, 1, 2, 3, 4].every((n) => world.at(x, y + n).mire)) from = { x, y };
   const steps = (boots) => {
     const game = setup();
     if (boots) { addToBag(game.hero, make(boots)); equip(game.hero, game.hero.bag.at(-1)); }
     travel(game, from);
     assert.ok(game.world.at(from.x, from.y).mire);
-    walkTo(game, { x: from.x + 7, y: from.y });
-    run(game, 1.5);
-    return game.me.to.x - from.x;
+    walkTo(game, { x: from.x, y: from.y + 4 });
+    run(game, 0.8);
+    return game.me.to.y - from.y;
   };
   const feather = Object.keys(BASES).find((id) => BASES[id].slot === 'feet' && BASES[id].feather);
   assert.ok(feather);

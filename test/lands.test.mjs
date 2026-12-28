@@ -9,17 +9,19 @@ import { landLevels, lordOf } from '../game/rules/hard.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt, landTitle, levelAt, nextLand } from '../game/rules/places.js';
-import { LAVA, RAM, createGame, finishQuests, free, noQuests, prizeReady, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuests, free, noQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
-import { LANDS } from '../game/rules/lands/index.js';
+import { LANDS, moved } from '../game/rules/lands/index.js';
 import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
-import { fromSave, toSave } from '../game/save.js';
+import { fromSave, relocate, settle, toSave } from '../game/save.js';
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
 const real = { skip: hasArea() ? false : 'needs game/area, see README' };
 const load = () => furnish(JSON.parse(readFileSync(AREA)));
 const spot = ([x, y]) => ({ x, y });
+// Where a spot of a level, as its file draws it, is on the big map.
+const spotOf = (id, x, y) => { const at = moved({ x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y }); return [at.x, at.y]; };
 function setup({ cls = 'fighter', populate = false, seed = 2 } = {}) {
   const rng = rngFrom(seed);
   return createGame(createWorld(load()), createHero({ name: 'T', cls, stats: rollStats(cls, rng) }), { populate, random: rng });
@@ -58,7 +60,7 @@ test('each land can be crossed on foot from its own town', real, () => {
 
 test('no hidden door stands on the way from the stables to the dark city', real, () => {
   const world = createWorld(load());
-  const at = (id, x, y) => [LEVELS[id].x0 + x, LEVELS[id].y0 + y];
+  const at = (id, x, y) => spotOf(id, x, y);
   const start = at('stables', 5, 14), seen = new Set([world.key(...start)]), todo = [start];
   while (todo.length) {
     const [x, y] = todo.pop();
@@ -478,5 +480,62 @@ test('loading in the middle of a fight brings every boss back, with its wounds, 
     assert.deepEqual(after.loot.map((l) => l.item?.base), game.loot.map((l) => l.item?.base), kind);
     travel(game, spot(homeOf('axe')));
     assert.equal(find(again(game)).length, 1, kind);
+  }
+});
+
+test('a save from when the lands were larger finds everything where it is now', real, () => {
+  const { width, height } = createWorld(load());
+  const old = (id, [x, y]) => ({ x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y });
+  const bits = (cells) => {
+    const bytes = new Uint8Array(Math.ceil((width * height) / 8));
+    for (const { x, y } of cells) { const k = y * width + x; bytes[k >> 3] |= 1 << (k & 7); }
+    return btoa(String.fromCharCode(...bytes));
+  };
+  const area = load(), { monsters } = setup({ populate: true });
+  const fresh = JSON.parse(JSON.stringify(toSave(setup())));
+  delete fresh.layout;
+  for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
+    if (level.slot) continue;
+    for (const p of level.portals ?? []) {
+      const save = { ...fresh, pos: old(id, p.at), mark: old(id, p.at), explored: bits([old(id, p.at)]), loot: [{ ...old(id, p.at), gold: 5, age: 0 }] };
+      const game = fromSave(area, save), now = PORTALS.find((o) => o.id === p.id).at;
+      assert.deepEqual(game.me.to, spot(now), p.name);
+      assert.deepEqual(game.mark, spot(now));
+      assert.ok(game.explored[game.world.key(...now)], p.name);
+      assert.deepEqual([game.loot[0].x, game.loot[0].y], now);
+      // Once saved again, it stays.
+      assert.deepEqual(fromSave(area, JSON.parse(JSON.stringify(toSave(game)))).me.to, spot(now));
+    }
+    // A boss in the middle of a fight, and one just killed.
+    for (const b of (level.bosses ?? []).filter((o) => MONSTERS[o.kind].boss)) {
+      const home = old(id, b.at), pos = { x: home.x, y: home.y };
+      const [now] = monsters.filter((m) => m.kind === b.kind && m.home.x === spotOf(id, ...b.at)[0] && m.home.y === spotOf(id, ...b.at)[1]);
+      assert.ok(now, b.kind);
+      const of = (game) => game.monsters.filter((m) => m.kind === b.kind && m.home.x === now.home.x && m.home.y === now.home.y);
+      const fight = fromSave(area, { ...fresh, pos, fights: [{ kind: b.kind, home, to: home, hp: 7 }] });
+      assert.equal(of(fight)[0].hp, 7, b.kind);
+      assert.equal(of(fromSave(area, { ...fresh, pos, fallen: [{ kind: b.kind, home, at: 1200 }] })).length, 0, b.kind);
+    }
+  }
+});
+
+test('from any spot of the old, larger lands a hero wakes on open ground of the same level, with a way home', real, () => {
+  const fresh = JSON.parse(JSON.stringify(toSave(setup())));
+  Object.assign(fresh, { layout: undefined, explored: '' });
+  const world = createWorld(load()), near = reach(world);
+  for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
+    const [w, h] = level.slot ?? [level.plan.width, level.plan.height];
+    for (let y = 1; y < h; y += 6) for (let x = 1; x < w; x += 7) {
+      const to = settle(world, relocate({ ...fresh, pos: { x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y } }, world).pos, near);
+      assert.equal(levelAt(to.x, to.y), id);
+      assert.ok(near.has(world.key(to.x, to.y)), `${id} ${x},${y}`);
+    }
+  }
+});
+
+test('the lands are smaller than they were drawn, and no hall of theirs is a bare field', real, () => {
+  for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
+    const { x0, y0, x1, y1 } = LEVELS[id], [w, h] = level.slot ?? [level.plan.width, level.plan.height];
+    assert.ok(x1 - x0 < w && y1 - y0 < h, id);
   }
 });

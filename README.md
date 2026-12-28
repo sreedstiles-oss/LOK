@@ -97,6 +97,16 @@ brushes), the same way each time. `lands/index.js` lays the levels out below the
 underworld. New lands go at the end of its list, and a plan keeps its size, or
 old saves lose their place.
 
+The levels are played smaller than they are drawn: `lands/cuts.js` lists the rows
+and columns that are taken out of each plan, about a quarter of them, and a third
+in the UnderKingdom. Everything in a land's file, and in the cuts, counts in the
+plan as it is drawn. `node tools/cut_lands.mjs` works the cuts out anew; it keeps
+whatever was joined joined, and leaves out nobody and nothing with a place of its
+own. A level keeps the room on the big map that it had (`slot` if it was drawn
+anew), so the others stay put. When cuts change, raise `LAYOUT` in `save.js` and
+move the saves along, as `relocate` does for those from before there were any.
+`CROWDING` in `lands/index.js` says how much closer together the creatures are.
+
 Stairs, ropes and pits are taken with a button that shows while the hero stands
 on one, or the E key. Walking over them does nothing.
 
