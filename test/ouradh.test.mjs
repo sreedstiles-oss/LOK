@@ -177,3 +177,56 @@ test('a hero who was in the old tombs wakes by the stair', real, () => {
     assert.equal(lord.hp, lord.maxHp);
   }
 });
+
+test('the temple, the queen’s halls and the pit are small and full, and all of each can be reached, two ways', real, () => {
+  const game = setup({ populate: true }), { world } = game;
+  // Where one comes in, where one goes on, a way through that is shut, and another.
+  for (const [id, from, to, one, other, most] of [
+    ['noontemple', [3, 46], [14, 11], [9, 26], [19, 25], 750],
+    ['queenshalls', [17, 36], [18, 9], [21, 35], [12, 35], 750],
+    ['darkpit', [6, 6], [39, 37], null, null, 700],
+  ]) {
+    const L = LEVELS[id], key = ([x, y]) => world.key(L.x0 + x, L.y0 + y);
+    const flood = (shut) => {
+      const seen = new Set(), todo = [{ x: L.x0 + from[0], y: L.y0 + from[1] }];
+      while (todo.length) {
+        const { x, y } = todo.pop(), k = world.key(x, y);
+        if (seen.has(k) || levelAt(x, y) !== id || !world.open(x, y) || (shut && k === key(shut))) continue;
+        seen.add(k);
+        if (world.stairs.has(k)) todo.push(world.stairs.get(k)); // the door between the paws
+        todo.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
+      }
+      return seen;
+    };
+    let open = 0;
+    for (let y = L.y0; y <= L.y1; y++) for (let x = L.x0; x <= L.x1; x++) if (world.open(x, y)) open++;
+    assert.equal(flood().size, open, id);
+    assert.ok(open <= most, `${id}: ${open}`);
+    for (const shut of one ? [one, other] : []) assert.ok(flood(shut).has(key(to)), `${id} without ${shut}`);
+    const all = game.monsters.filter((m) => levelAt(m.home.x, m.home.y) === id).length;
+    assert.ok(all / open >= 0.028, `${id}: ${all} on ${open}`);
+  }
+});
+
+test('a hero who was in the old temple, halls or pit wakes where one comes in, and still knows the ring', real, () => {
+  const fresh = JSON.parse(JSON.stringify(toSave(setup()))), { width } = createWorld(area());
+  for (const [id, way, ring] of [['noontemple', [3, 46], [40, 44]], ['queenshalls', [17, 37]], ['darkpit', [7, 7], [2, 5]]]) {
+    const { x0, y0 } = LEVELS[id], pos = { x: x0 + 20, y: y0 + 20 }, found = ring ? [(y0 + ring[1]) * width + x0 + ring[0]] : [];
+    for (const layout of [5, 4]) {
+      const back = fromSave(area(), { ...fresh, layout, pos, mark: pos, found });
+      assert.ok(distance(back.me.to, { x: x0 + way[0], y: y0 + way[1] }) <= 2, id);
+      if (ring) { const [x, y] = PORTALS.find((p) => p.id === id).at; assert.ok(back.world.found.has(y * width + x), id); }
+    }
+  }
+});
+
+test('the sphinx stands in one piece, and the door between her paws leads in and out', real, () => {
+  const { world } = setup(), { x0, y0 } = LEVELS.noontemple, all = area();
+  const names = (x, y) => all.stacks[all.cells[y0 + y][x0 + x]].map((id) => all.tiles[id].name);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 11; x++) if (y < 7 || x < 3 || x > 7) assert.ok(names(9 + x, 31 + y).includes(`Sphinx ${x},${y}`), `${x},${y}`);
+  assert.ok(world.open(x0 + 14, y0 + 37));
+  const inside = world.stairs.get(world.key(x0 + 14, y0 + 37));
+  assert.deepEqual([inside.x, inside.y], [x0 + 14, y0 + 28]);
+  const out = world.stairs.get(world.key(inside.x, inside.y));
+  assert.deepEqual([out.x, out.y], [x0 + 14, y0 + 37]);
+});
