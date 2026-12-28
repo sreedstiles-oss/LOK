@@ -185,6 +185,7 @@ export const MONSTERS = {
   trollwizard: M(1055, 'troll wizard', 27, { hp: 0.8, dmg: 0.85, magic: 'fire', turns: ['fire', 'ice'], ranged: 7, opens: true, like: 'troll' }),
   trollthaum: M(1056, 'troll thaumaturge', 27, { hp: 0.95, dmg: 0.8, magic: 'curse', ranged: 6, opens: true, like: 'troll' }),
   trollmonk: M(1057, 'troll martial artist', 28, { hp: 1.05, dmg: 0.7, def: 1, interval: 0.8, speed: 4, opens: true, like: 'troll' }),
+  jailer: M(1058, 'troll jailer', 28, { hp: 1.45, dmg: 1.1, interval: 1.8, opens: true, like: 'troll' }),
   eliteguard: M(197, 'elite troll guard', 28, { hp: 1.5, dmg: 1.2, def: 1, opens: true }),
   darkknight: M(206, 'dark knight', 28, { hp: 1.2, def: 2, opens: true }),
   deepwizard: M(205, 'Yasnaki wizard', 28, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'darkknight' }),

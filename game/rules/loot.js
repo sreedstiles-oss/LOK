@@ -11,7 +11,10 @@ import { DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
 import { NPCS } from './places.js';
 
 export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere
-export const TEMPER = { boss: 0.5, other: 0.02, below: 8, most: 5, dire: 10, hard: { boss: 1, other: 0.04 } }; // `below`: creatures further than this below the hero never have one
+// A hundred lesser creatures fall for each boss, so even a small chance of theirs
+// adds up to more potions than the bosses leave. `below`: creatures further than
+// this below the hero never have one. `plenty`: with this many unused, only bosses do.
+export const TEMPER = { boss: 0.7, other: 0.003, below: 8, plenty: 5, most: 5, dire: 10, hard: { boss: 1, other: 0.006 } };
 
 const between = (rng, min, max) => min + rng() * (max - min);
 export const mostFor = (item) => (item.dire ? TEMPER.dire : TEMPER.most);
@@ -92,7 +95,7 @@ export function spoils({ hero, rng }, kind) {
     if (level >= 7 && rng() < 0.03) item(make('ore'));
     if (kind.poison && rng() < 0.2) item(make('antidote'));
     if (kind.treasure && rng() < (kind.odds ?? 0.1)) item(make(kind.treasure));
-    if (level >= hero.level - TEMPER.below && rng() < odds.other) item(make('temper'));
+    if (level >= hero.level - TEMPER.below && owned(hero, 'temper') < TEMPER.plenty && rng() < odds.other) item(make('temper'));
   }
   return out;
 }

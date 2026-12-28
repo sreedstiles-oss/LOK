@@ -265,6 +265,8 @@ export const TRICKS = {
   trollfighter: { every: [5, 8], acts: [{ moves: [['cleave', { len: 2, delay: 1, power: 1.4 }], ['charge', { squares: 5, power: 1.3, dazed: 2 }]] }] },
   // Fire where the hero stands, and then gone from beside them.
   trollwizard: { every: [5, 7.5], reach: 7, acts: [{ moves: [['rain', { n: 1, delay: 1.2, power: 1.4 }], ['blink', { look: 'ice', power: 1.1 }]] }] },
+  // Throws a hook on a chain, and hauls the hero in to be hit.
+  jailer: { every: [5, 7.5], acts: [{ moves: [['pull', { r: 1, delay: 1, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.9, power: 1.2 }]] }] },
   // Heals the others. Kill it first, or stun it while it prays.
   trollthaum: { every: [4, 6], reach: 7, acts: [{ moves: [['mend'], ['hunt', { n: 2, r: 0, look: 'curse' }]] }] },
   // A flying kick, and a sweep that throws the hero back.

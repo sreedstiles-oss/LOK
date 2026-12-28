@@ -226,7 +226,7 @@ test('a troll’s tricks strike whoever stands still, and nobody who leaves the 
     assert.ok(still >= 2, `${kind}, ${move[0]}: ${still} of 3`);
     assert.ok(hits <= 1, `${kind}, ${move[0]}: ${hits} of 3 on the move`);
   }
-  for (const kind of ['trollfighter', 'trollmonk']) {
+  for (const kind of ['trollfighter', 'trollmonk', 'jailer']) {
     const { game, m, run } = troll(kind);
     m.to = { x: game.me.to.x, y: game.me.to.y - 1 };
     begin(game, m, TRICKS[kind].acts[0].moves.find(([n]) => n === 'stamp' || n === 'cleave'));

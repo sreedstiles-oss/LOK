@@ -243,3 +243,22 @@ test('trolls of all four trades are about in and around the palace, in company',
   const alone = hall.filter((m) => m.kind !== 'trollfighter' && !hall.some((o) => o !== m && Math.hypot(o.to.x - m.to.x, o.to.y - m.to.y) <= 6));
   assert.deepEqual(alone, []);
 });
+
+test('the jail has its jailers, and the library those who read', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(4)) }), { random: rngFrom(4) });
+  const here = game.monsters.filter((m) => levelAt(m.to.x, m.to.y) === 'ukjail');
+  assert.ok(here.filter((m) => m.kind === 'jailer').length >= 3);
+  assert.ok(here.some((m) => m.kind === 'trollwizard'));
+  assert.ok(here.every((m) => ['jailer', 'trollwizard', 'trollthaum'].includes(m.kind)));
+});
+
+test('a map forgets what has been built over, and nothing else', real, () => {
+  const { x0, y0, x1, y1 } = LEVELS.ukcourt, game = setup({ level: 28 }), key = (x, y) => game.world.key(x0 + x, y0 + y);
+  for (const [x, y] of [[72, 40], [90, 5], [25, 30], [17, 20], [41, 20]]) game.explored[key(x, y)] = 1;
+  travel(game, { x: x0 + 15, y: y0 + 28 });
+  update(game, 1 / 20, { dx: 0, dy: 0 });
+  const back = fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.ok(!back.explored[key(72, 40)] && !back.explored[key(90, 5)]);
+  for (const [x, y] of [[25, 30], [17, 20], [41, 20], [15, 28]]) assert.ok(back.explored[key(x, y)], `${x},${y}`);
+  assert.equal(back.explored.reduce((n, v) => n + v, 0), game.explored.reduce((n, v) => n + v, 0) - 2);
+});
