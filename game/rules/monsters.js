@@ -10,6 +10,10 @@
 // drains (its blows take stamina and mana), sniffs (finds a hidden hero).
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
+// One that `splits` does so at every share: no blow takes it past the next.
+// Or it calls them by the clock: `first` seconds into the fight and then `every`
+// so many, with never more than `most` of them about.
+// `frail` ones have a single point of health. A `blade` is a sword that flies by itself.
 // `size` is how much larger than its picture it is drawn. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
@@ -195,7 +199,7 @@ export const MONSTERS = {
   deepskeleton: M(10, 'Yasnaki skeleton', 29, { bones: true, like: 'skeleton', ...undead }),
   deeparcher: M(10, 'drowned archer', 29, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   councilmummy: M(195, 'mummy of the council', 30, { hp: 1.7, dmg: 1.05, needs: 'glow', drains: true, speed: 2.1, like: 'mummy', ...undead }),
-  councilshade: M(62, 'shade of the council', 30, { hp: 0.6, dmg: 0.5, magic: 'curse', ranged: 6, speed: 3.2, ...undead }),
+  councilshade: M(62, 'shade of the council', 30, { hp: 0.8, dmg: 1.3, magic: 'curse', ranged: 6, speed: 3.2, xp: 1e9, ...undead }),
 
   // Rift Glacier. The kinds and where they live are the original's, from the
   // older Island of Kesmai.
@@ -245,7 +249,8 @@ export const MONSTERS = {
   // Bones that get up for the Autocrat.
   boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
-  carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.3, dmg: 0.45, speed: 4.2, tint: ['#5a5a5a', '#5a6cff'] }),
+  flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
+  carfelshade: M(207, 'shadow of Carfel', 27, { hp: 0.7, dmg: 1.7, speed: 4.2, xp: 125e6, tint: ['#5a5a5a', '#5a6cff'] }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
 
@@ -394,18 +399,19 @@ Object.assign(MONSTERS, {
     calls: { kind: 'spiderling', count: 4, at: [0.6, 0.3], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [
     deepset(['koboldboots', 'koboldgloves', 'koboldleggings'], 2),
   ] }),
-  carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 9, dmg: 1.1, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
-    calls: { kind: 'carfelshade', count: 2, at: [0.5], guarded: 1, says: 'Two more of Carfel come out of the dark. One hit tells them from the real one.' }, loot: [
+  carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 12, dmg: 1.85, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
+    calls: { kind: 'carfelshade', count: 2, at: [0.88, 0.76, 0.64, 0.52, 0.4, 0.28, 0.16], splits: true, guarded: 0.1, says: ['Carfel splits in three. Kill the copies, or your blows hardly touch him.', 'Carfel splits again.'] }, loot: [
     { base: 'carfeldagger', plus: 5 }, { base: 'carfeldagger', plus: 5 }, { base: 'ring', name: 'Carfel’s ring', mods: { str: 6, dex: 6, hp: 40 } }, { base: 'koboldbracer', plus: 4, name: 'Carfel’s bracer', mods: { dex: 4 } },
   ] }),
-  swordmaster: M(200, 'Swordmaster', 30, { boss: true, size: 1.2, hp: 11, dmg: 1.4, def: 2, interval: 1.1, needs: 'glow', drains: true, speed: 3.8, opens: true, sight: 9, ...undead, loot: [
+  swordmaster: M(200, 'Swordmaster', 30, { boss: true, size: 1.2, hp: 15, dmg: 1.85, def: 2, interval: 1.1, needs: 'glow', drains: true, speed: 3.8, opens: true, sight: 9, ...undead,
+    calls: { kind: 'flyingsword', count: 3, first: 3, every: 6, most: 6, guarded: 1, says: ['The Swordmaster throws three swords in the air, and they stay there. One hit breaks them. Theirs is worse.', 'More swords leave the rack.'] }, loot: [
     { base: 'blackrapier', plus: 4 }, deepset(['koboldhelm', 'koboldshield', 'koboldgloves', 'koboldboots'], 5),
   ] }),
   kinglurker: M(199, 'king lurker', 29, { boss: true, size: 1.4, hp: 8, dmg: 1.2, ...venom, swims: 'only', speed: 3.6, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Ring of the blood pool', mods: { con: 5, hp: 60, regen: 3 } },
   ] }),
-  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 17, dmg: 1.75, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
-    calls: { kind: 'councilshade', count: 2, at: [0.6, 0.25], guarded: 0.5, says: 'The Overlord calls his council. While they stand, half of every blow goes through him.' }, ...undead, loot: [
+  overlord: M(186, 'Overlord', 31, { boss: true, size: 1.4, hp: 22, dmg: 3, def: 1, needs: 'glow', drains: true, shoves: true, magic: 'ice', iceproof: true, ranged: 9, opens: true, sight: 10, speed: 2.8,
+    calls: { kind: 'councilshade', count: 3, at: [0.8, 0.6, 0.4, 0.2], guarded: 0.2, says: ['The Overlord calls his council. While they stand, your blows hardly touch him.', 'The council gets up again.'] }, ...undead, loot: [
       { base: 'overlordstaff', plus: 5 }, { base: 'bowl', qty: 1 }, { base: 'drakepotion', qty: 2 },
       { base: 'koboldrobe', plus: 6, name: 'Purple robe of the Overlord', mods: { int: 5, wis: 5, regen: 4, hp: 60 } },
       { base: 'amulet', name: 'Eye of the Overlord', mods: { str: 5, con: 5, hp: 90, regen: 4, death: 25 } },
