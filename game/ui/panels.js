@@ -17,16 +17,36 @@ export function createPanels(root, art, maps, hooks) {
   let open = null; // { id, arg }
   let chosen = null; // the item whose details are showing
   let back = null;
+  let tapped = null; // the last tap on a tile: { item, ondouble, at, x, y }
+  let settled = 0; // when stray taps after a double tap are over
   const box = el('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
   const veil = el('div', { class: 'veil', hidden: true, onpointerdown: (e) => { if (e.target === veil && !open?.stay) close(); } }, box);
   root.append(veil);
+  // The panel is drawn anew at each tap, so the browser's own dblclick can't be relied on. And it
+  // grows as an item's details open, which moves the tiles: what counts is where the finger fell,
+  // and the item meant is the one the first tap hit.
+  const DOUBLE_TAP = 400, NEAR = 24;
+  box.addEventListener('click', (e) => {
+    const now = performance.now(), first = tapped;
+    tapped = null;
+    if (first?.ondouble && now - first.at < DOUBLE_TAP && Math.hypot(e.clientX - first.x, e.clientY - first.y) < NEAR) {
+      e.stopPropagation();
+      settled = now + DOUBLE_TAP;
+      first.ondouble(first.item);
+    // What has moved can slide a button under the finger, such as the one that sells every plain
+    // thing, so buttons stay dead until the tapping pauses.
+    } else if (now < settled) {
+      settled = now + DOUBLE_TAP;
+      if (e.target.closest('.action')) e.stopPropagation();
+    }
+  }, true);
 
   const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, hard, captive, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
     open = { id, arg, stay: id === 'fell' };
-    chosen = null;
+    chosen = tapped = null;
     veil.hidden = false;
     draw();
     box.focus({ preventScroll: true });
@@ -103,7 +123,7 @@ export function createPanels(root, art, maps, hooks) {
     if (!item) return el('div', { class: 'tile empty' }, label ? el('small', {}, label) : null);
     return el('button', {
       class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''}`, 'aria-label': itemName(item), title: itemName(item),
-      onclick: () => { onpick(item); redo(); }, ondblclick: ondouble && (() => ondouble(item)),
+      onclick: (e) => { tapped = { item, ondouble, at: performance.now(), x: e.clientX, y: e.clientY }; onpick(item); redo(); },
     }, icon(info(item).icon), item.qty > 1 ? el('span', { class: 'count' }, String(item.qty)) : null, item.plus ? el('span', { class: 'plus' }, `+${item.plus}`) : null,
       info(item).power ? el('span', { class: 'power' }, `${info(item).short} ${powerOf(item).replace('%', '')}`) : null);
   }
@@ -149,7 +169,7 @@ export function createPanels(root, art, maps, hooks) {
         el('div', { class: 'worn' }, Object.entries(SLOTS).filter(([slot]) => slot !== 'weapon' && slot !== 'shield').map(([slot, label]) => tile(hero.gear[slot], { onpick: pick, label }))),
         el('h3', {}, `Carrying ${hero.bag.length} of ${BAG_SIZE}`),
         el('div', { class: 'grid' }, Array.from({ length: BAG_SIZE }, (_, i) => tile(hero.bag[i], { onpick: pick, ondouble: wear })))),
-      details([actions, chosen !== null && temperings(chosen)], 'Pick something to see what it does. Double-click to put it on.')) };
+      details([actions, chosen !== null && temperings(chosen)], 'Pick something to see what it does. Double-tap to put it on.')) };
   }
 
   // One button for each thing a potion can do for this item, if the hero has a potion.
@@ -182,8 +202,14 @@ export function createPanels(root, art, maps, hooks) {
     const mine = hero.bag.includes(chosen);
     const cost = chosen && (mine ? sellPrice(chosen) : price(chosen));
     const old = hero.bag.filter((i) => info(i).slot && rarity(i) === 'plain' && !i.grade);
+    const sellOne = (item) => attempt(() => {
+      const problem = sell(game, item);
+      if (!problem) hooks.toast(`Sold: ${itemName(item)}, ${number(sellPrice(item))} gold.`);
+      if (!hero.bag.includes(item)) chosen = null;
+      return problem;
+    }, 'coins');
     const actions = !chosen ? [] : mine
-      ? [button(`Sell for ${number(cost)} gold`, () => attempt(() => { const c = chosen, problem = sell(game, c); if (!hero.bag.includes(c)) chosen = null; return problem; }, 'coins'), { class: 'action main' })]
+      ? [button(`Sell for ${number(cost)} gold`, () => sellOne(chosen), { class: 'action main' })]
       : [
         button(`Buy for ${number(cost)} gold`, () => attempt(() => buy(game, npc, chosen), 'coins'), { class: 'action main', disabled: hero.gold < cost }),
         info(chosen).slot && canWear(hero, chosen) && button('Buy and put on', () => attempt(() => {
@@ -199,9 +225,9 @@ export function createPanels(root, art, maps, hooks) {
         el('h3', {}, 'For sale'),
         el('div', { class: 'grid goods' }, goods.map((item) => el('div', { class: 'priced' }, tile(item, { onpick: (i) => { chosen = i; } }), el('small', { class: price(item) > hero.gold ? 'bad' : '' }, number(price(item)))))),
         el('h3', {}, 'Your bag'),
-        el('div', { class: 'grid' }, hero.bag.length ? hero.bag.map((item) => tile(item, { onpick: (i) => { chosen = i; } })) : el('p', { class: 'dim' }, 'Nothing to sell.')),
+        el('div', { class: 'grid' }, hero.bag.length ? hero.bag.map((item) => tile(item, { onpick: (i) => { chosen = i; }, ondouble: sellOne })) : el('p', { class: 'dim' }, 'Nothing to sell.')),
         old.length > 1 && button(`Sell ${old.length} plain things for ${number(old.reduce((n, i) => n + sellPrice(i), 0))} gold`, () => attempt(() => { chosen = null; for (const i of old) sell(game, i); }, 'coins'))),
-      el('div', {}, el('p', { class: 'purse' }, icon('gold'), `${number(hero.gold)} gold`), details(actions, 'Pick something to buy or sell.'))) };
+      el('div', {}, el('p', { class: 'purse' }, icon('gold'), `${number(hero.gold)} gold`), details(actions, 'Pick something to buy or sell. Double-tap a thing in your bag to sell it at once.'))) };
   }
 
   // A ring for a price, and no saying which.
@@ -296,12 +322,13 @@ export function createPanels(root, art, maps, hooks) {
   function locker(npc) {
     const { hero } = game;
     const mine = hero.bag.includes(chosen);
-    const actions = chosen ? [button(mine ? 'Put it away' : 'Take it out', () => attempt(() => { const problem = mine ? stow(game, chosen) : takeOut(game, chosen); if (!problem) chosen = null; return problem; }, 'pick'), { class: 'action main' })] : [];
-    const grid = (items, empty) => el('div', { class: 'grid' }, items.length ? items.map((item) => tile(item, { onpick: (i) => { chosen = i; } })) : el('p', { class: 'dim' }, empty));
+    const move = (item) => attempt(() => { const problem = hero.bag.includes(item) ? stow(game, item) : takeOut(game, item); if (!problem) chosen = null; return problem; }, 'pick');
+    const actions = chosen ? [button(mine ? 'Put it away' : 'Take it out', () => move(chosen), { class: 'action main' })] : [];
+    const grid = (items, empty) => el('div', { class: 'grid' }, items.length ? items.map((item) => tile(item, { onpick: (i) => { chosen = i; }, ondouble: move })) : el('p', { class: 'dim' }, empty));
     return { title: npc.name, wide: true, body: el('div', { class: 'split' },
       el('div', {}, el('h3', {}, `Locker, ${hero.locker.length} of ${LOCKER_SIZE}`), grid(hero.locker, 'Empty. What you leave here is safe.'),
         el('h3', {}, `Bag, ${hero.bag.length} of ${BAG_SIZE}`), grid(hero.bag, 'Nothing to put away.')),
-      details(actions, 'Pick something to move it.')) };
+      details(actions, 'Pick something to move it, or double-tap it.')) };
   }
 
   // The old masters: what they say, and what they can do for the hero.
