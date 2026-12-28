@@ -7,7 +7,7 @@
 import { regear } from './regear.js';
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
-import { BASES, POTIONS } from './rules/items.js';
+import { BASES, POTIONS, enrich } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
 import { MONSTERS } from './rules/monsters.js';
@@ -34,8 +34,9 @@ const REDRAWN = {
   riftclouds: { layout: 4, wake: ['riftclouds', 43, 7], rings: [[6, 39], [5, 29]] },
 };
 
-// Saves without it hold boss gear as it was before it followed one curve.
-const GEAR = 2;
+// Saves without it hold boss gear as it was before it followed one curve, and those
+// before 3 hold rings of one power that gave nothing else.
+const GEAR = 3;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -212,7 +213,10 @@ export function fromSave(area, saved) {
   // Elvis's ring once gave none of these.
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
     if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });
-  if (save.gear !== GEAR) for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) regear(i);
+  for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) {
+    if (!save.gear) regear(i);
+    if ((save.gear ?? 0) < 3) enrich(Math.random, i);
+  }
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);

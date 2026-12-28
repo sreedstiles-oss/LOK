@@ -129,7 +129,9 @@ many could be worn is a choice made here. The golden jewelers, one in the square
 of each town, are new. They sell a ring unseen, for 5,000 gold in Kesmai, 10,000 in
 Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom 30,000 in Rift Glacier and
 35,000 in the Ouradh Desert. `ODDS` and `POINTS` in
-`game/rules/items.js` say how likely each grade is and what it gives. The price
+`game/rules/items.js` say how likely each grade is and what it gives. Such a ring
+also gives some of each stat it isn't named for, rolled one by one: at most 2 in
+Kesmai, and up to 6 from Rift Glacier on (`MOST`). Better grades can't roll the lowest. The price
 of a +6 strength ring is the original's, and the others follow from it. The odds,
 the strengths and the prices from Oakvael on are estimates.
 
