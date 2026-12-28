@@ -236,6 +236,35 @@ export function createRenderer(canvas, area, atlas) {
     ctx.fill();
   }
 
+  // A sword that flies by itself, point towards the hero. It draws back before
+  // it strikes, and its edge goes red.
+  function drawBlade(game, m, x, y) {
+    const { to } = game.me, p = position(m), soon = m.state === 'hunt' && m.swing > 0 && m.swing < 0.6 ? 1 - m.swing / 0.6 : 0;
+    const turn = Math.atan2(to.y - p.y, to.x - p.x), bob = calm.matches ? 0 : Math.sin(game.time * 5 + m.home.x * 2 + m.home.y) * 3;
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y + 22, 17, 5, 0, 0, 7);
+    ctx.fill();
+    ctx.translate(x - Math.cos(turn) * soon * 9, y - 4 + bob - Math.sin(turn) * soon * 9);
+    ctx.rotate(turn);
+    const piece = (fill, ...points) => {
+      ctx.beginPath();
+      points.forEach(([px, py]) => ctx.lineTo(px, py));
+      ctx.closePath();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = soon ? `rgba(255,70,40,${0.4 + soon * 0.6})` : '#10141c';
+      ctx.stroke();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    };
+    piece('#dfe8f2', [-10, -4.5], [18, -4], [27, 0], [-10, 0]);
+    piece('#8a9bb0', [-10, 0], [27, 0], [18, 4], [-10, 4.5]);
+    piece('#d9a63a', [-14, -10], [-10, -10], [-10, 10], [-14, 10]);
+    piece('#5b3a22', [-24, -2.5], [-14, -2.5], [-14, 2.5], [-24, 2.5]);
+    ctx.restore();
+  }
+
   const sizeOf = (m) => ((m.kind && kindOf(m).size) || m.size || 1) * (m.snug ?? 1);
 
   function drawMover(game, m, alpha = 1) {
@@ -261,6 +290,7 @@ export function createRenderer(canvas, area, atlas) {
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
     ctx.globalAlpha = alpha;
+    if (m.kind && kindOf(m).blade) { drawBlade(game, m, x + T / 2, y + T / 2); ctx.globalAlpha = 1; return; }
     const [sx, sy, w, h, ox, oy] = area.sprites[m.sprite];
     const size = sizeOf(m);
     if (size !== 1) {

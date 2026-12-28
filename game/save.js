@@ -43,7 +43,10 @@ export function toSave(game) {
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
     quests: structuredClone(game.quests), won: game.won, slain: [...game.slain], hard: { ...game.hard }, hardSlain: [...game.hardSlain],
     found: [...game.world.found], explored: pack(game.explored),
-    fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called }) => ({ kind, home, to, hp, called })),
+    fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called, guarded }) => ({
+      // The helpers are not kept, so whoever they shielded calls them again.
+      kind, home, to, hp, called: guarded ? called - 1 : called,
+    })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
     loot: structuredClone(game.loot),
     allies: game.allies.map(({ ally, hp, paid }) => ({ ally, hp, paid })),

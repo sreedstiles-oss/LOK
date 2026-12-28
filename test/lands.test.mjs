@@ -470,7 +470,7 @@ test('loading in the middle of a fight brings every boss back, with its wounds, 
     assert.deepEqual(back.to, boss.to, kind);
 
     // Killed: it stays dead, and its things wait to be picked up. From far away it is back.
-    boss.guarded = false;
+    Object.assign(boss, { guarded: false, called: 99 }); // whoever splits has done so
     hurt(game, boss, 1e9);
     game.monsters = game.monsters.filter((m) => m.hp > 0);
     const after = again(game);

@@ -59,6 +59,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);
+      boss.calling = 99; // the ground alone, and nobody else
       begin(game, boss, move);
       let n = 0, step = null;
       if (run(9, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > 0) hits++;
@@ -174,6 +175,62 @@ test('the Rat King’s rats come when he is hurt, and don’t shield him', real,
   run(0.2);
   assert.ok(game.monsters.some((m) => m.master === boss));
   assert.ok(!boss.guarded);
+});
+
+test('Carfel splits at every eighth of his health, however hard the blow, and the copies have to fall first', real, () => {
+  const { game, boss, run } = stage('carfel'), { calls } = MONSTERS.carfel;
+  const copies = () => game.monsters.filter((m) => m.master === boss && m.hp > 0);
+  assert.ok(calls.at.every((share, i) => { const lost = (calls.at[i - 1] ?? 1) - share; return lost >= 0.1 && lost <= 0.15; }));
+  for (const share of calls.at) {
+    hurt(game, boss, 1e6);
+    assert.equal(boss.hp, Math.floor(boss.maxHp * share));
+    run(0.1);
+    assert.equal(copies().length, calls.count);
+    const { hp } = boss;
+    hurt(game, boss, 100);
+    assert.equal(hp - boss.hp, 10);
+    boss.hp = hp;
+    for (const s of copies()) hurt(game, s, 1e6);
+    run(0.1);
+    assert.ok(!boss.guarded);
+  }
+  hurt(game, boss, 1e6);
+  assert.ok(boss.hp <= 0);
+});
+
+test('Carfel’s copies are back after a reload, and only the last of them when he finds a hero he had lost', real, () => {
+  const { game, boss, run } = stage('carfel');
+  const copies = (g) => g.monsters.filter((m) => m.kind === 'carfelshade' && m.hp > 0).length;
+  for (let n = 0; n < 3; n++) { hurt(game, boss, 1e6); run(0.1); for (const s of game.monsters.filter((m) => m.master && n < 2)) hurt(game, s, 1e6); run(0.1); }
+  assert.equal(copies(game), 2);
+  const again = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
+  update(again, 1 / 20, { dx: 0, dy: 0 });
+  assert.equal(copies(again), 2);
+  boss.state = 'idle';
+  run(0.05);
+  boss.state = 'hunt';
+  run(0.5);
+  assert.equal(copies(game), 2);
+});
+
+test('the Swordmaster keeps calling swords that strike every two seconds or so, and any hit breaks one', real, () => {
+  const { game, boss, run } = stage('swordmaster'), { calls } = MONSTERS.swordmaster;
+  const swords = () => game.monsters.filter((m) => m.kind === 'flyingsword' && m.hp > 0);
+  run(calls.first + 0.1);
+  assert.equal(swords().length, calls.count);
+  assert.ok(swords().every((m) => m.maxHp === 1) && !boss.guarded);
+  hurt(game, swords()[0], 1);
+  assert.equal(swords().length, calls.count - 1);
+  run(calls.every * 3);
+  assert.ok(swords().length > calls.count && swords().length <= calls.most);
+  // One of them, and how often it strikes.
+  const [one] = swords();
+  for (const m of swords().slice(1)) hurt(game, m, 1);
+  let blows = 0, last = one.swing;
+  run(calls.every * 0.6, () => { boss.calling = 99; if (one.swing > last) blows++; last = one.swing; });
+  assert.ok(blows >= 1 && blows <= 3, String(blows));
+  hurt(game, boss, 1e6);
+  assert.equal(swords().length, 0);
 });
 
 test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {

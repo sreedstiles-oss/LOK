@@ -138,7 +138,7 @@ export function reach(world, { secrets = true, swim = true } = {}) {
   return seen;
 }
 
-const healthOf = (m) => Math.round(base(kindOf(m).level).hp * kindOf(m).hp);
+const healthOf = (m) => (kindOf(m).frail ? 1 : Math.round(base(kindOf(m).level).hp * kindOf(m).hp));
 export function spawn(game, kind, at, extra = {}) {
   const k = MONSTERS[kind], land = landAt(at.x, at.y);
   const hard = game.hard[land] ? hardLevel(kind, land, game.hero.level) : 0;
@@ -876,7 +876,7 @@ function monsterTurn(game, m, dt) {
   }
   smoulders(game, m, dt);
   if (!alive(m)) return;
-  if (kind.calls) court(game, m);
+  if (kind.calls) court(game, m, dt);
   if (m.stun > 0) { m.stun -= dt; m.dash = 0; return; }
   if (m.plan && carryOut(game, m, dt)) return;
 
@@ -1138,17 +1138,23 @@ function stroll(game, f, dt) {
 }
 
 // The spectres of a king. Each share of health he loses brings more of them,
-// and a king who has gone back to his throne and healed begins again.
-function court(game, m) {
+// and a king who has gone back to his throne and healed begins again. One who
+// only lost sight of the hero for a moment calls the last of them once more.
+// Others call by the clock, for as long as they fight.
+function court(game, m, dt) {
   const { calls } = kindOf(m);
   const standing = game.monsters.filter((s) => s.master === m && alive(s));
   m.guarded = standing.length > 0 && calls.guarded < 1;
   if (m.state !== 'hunt') {
-    m.called = 0;
+    m.called = Math.max(0, (calls.at ?? []).filter((share) => m.hp / m.maxHp <= share).length - 1);
     if (standing.length) { game.monsters = game.monsters.filter((s) => s.master !== m); game.near = null; }
     return;
   }
-  if (!(m.hp / m.maxHp <= calls.at[m.called ?? 0])) return;
+  if (calls.every) {
+    m.calling = (m.calling ?? calls.first) - dt;
+    if (m.calling > 0 || standing.length + calls.count > calls.most) return;
+    m.calling = calls.every;
+  } else if (!(m.hp / m.maxHp <= calls.at[m.called ?? 0])) return;
   m.called = (m.called ?? 0) + 1;
   for (let n = 0; n < calls.count; n++) {
     const s = spawnBeside(game, calls.kind, m.to, 3);
@@ -1158,7 +1164,7 @@ function court(game, m) {
   }
   m.guarded = calls.guarded < 1;
   sound(game, 'curse');
-  tell(game, calls.says, 'bad');
+  tell(game, [calls.says].flat()[Math.min(m.called, [calls.says].flat().length) - 1], 'bad');
 }
 
 // A giant covers up to three squares in a moment, and whoever it runs into is stunned.

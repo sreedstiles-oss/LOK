@@ -117,7 +117,8 @@ export function meet(cls, kind, seed, level = MONSTERS[kind].level, hard = false
   travel(game, near[Math.floor(rng() * Math.min(6, near.length))]);
   return { game, boss };
 }
-export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {}, set } = {}) {
+export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {}, set, ignore } = {}) {
+  // With `ignore`, the hero goes for the boss whoever else is there.
   // `set` is another fight than one in a boss's lair: { game, boss, next }, where `next` says who follows a dead foe.
   const { game, boss: first, next } = set ?? meet(cls, kind, seed, level, hard), { hero } = game;
   let boss = first;
@@ -138,7 +139,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       const out = lurk();
       if (out) { input = step ?? out; update(game, 1 / 20, input); game.events.length = 0; continue; }
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
-      const m = helpers.find((h) => !boss.guarded || h.master === boss) ?? boss;
+      const m = (!ignore && helpers.find((h) => !boss.guarded || h.master === boss)) || boss;
       if (isVisible(game, m)) {
         leaps(game, m);
         for (const a of known(hero).slice().reverse()) {
