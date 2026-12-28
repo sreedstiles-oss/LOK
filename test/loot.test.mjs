@@ -76,7 +76,12 @@ test('tempering potions: often from bosses, seldom from others, never from the f
   const share = (id, n) => { let k = 0; for (let i = 0; i < n; i++) k += itemsOf(spoils(game, MONSTERS[id])).some((i) => i.base === 'temper'); return k / n; };
   assert.ok(Math.abs(share('asmodeus', 2000) - TEMPER.boss) < 0.05);
   const other = Object.keys(MONSTERS).find((id) => !MONSTERS[id].boss && MONSTERS[id].level === 20);
-  assert.ok(Math.abs(share(other, 20000) - TEMPER.other) < 0.005);
+  assert.ok(Math.abs(share(other, 100000) - TEMPER.other) < 0.001);
+  // Whoever has plenty, also in the locker, gets more only from bosses.
+  addToBag(game.hero, make('temper', 3));
+  game.hero.locker.push(make('temper', 2));
+  assert.equal(share(other, 20000), 0);
+  assert.ok(share('asmodeus', 200) > 0);
   assert.equal(share('kobold', 5000), 0);
 });
 

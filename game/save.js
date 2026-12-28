@@ -10,7 +10,7 @@ import { BASES, POTIONS } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
-import { BOUNTIES, isSafe, START } from './rules/places.js';
+import { BOUNTIES, LEVELS, isSafe, levelAt, START } from './rules/places.js';
 import { createGame, look, makeRoom, noQuests, sendHome, takeQuests } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
@@ -98,6 +98,24 @@ function questsFrom(at, land) {
   return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
 }
 
+// A place can be built over between two visits. Whoever, or whatever, was there
+// is on the nearest open ground of the same level.
+function settle(world, { x, y }) {
+  if (world.open(x, y)) return { x, y };
+  const { x0, y0, x1, y1 } = LEVELS[levelAt(x, y)];
+  let best = null;
+  for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
+    const t = world.at(cx, cy), d = Math.hypot(cx - x, cy - y);
+    if (world.open(cx, cy) && !t.water && !t.lava && !t.air && !t.fire && !t.door && (!best || d < best.d)) best = { x: cx, y: cy, d };
+  }
+  return best && { x: best.x, y: best.y };
+}
+
+function walled(world, x, y) {
+  for (let cy = y - 1; cy <= y + 1; cy++) for (let cx = x - 1; cx <= x + 1; cx++) if (!world.at(cx, cy).solid) return false;
+  return true;
+}
+
 export function fromSave(area, saved) {
   const save = current(saved);
   const world = createWorld(area);
@@ -121,16 +139,21 @@ export function fromSave(area, saved) {
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
   if (hero.hp <= 0) hero.hp = hero.maxHp;
-  const { x, y } = save.pos;
-  const game = createGame(world, hero, { at: world.open(x, y) ? [x, y] : START, hard: save.hard });
-  Object.assign(game, { time: save.time, mark: save.mark, won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
+  const { x, y } = settle(world, save.pos) ?? { x: START[0], y: START[1] };
+  const game = createGame(world, hero, { at: [x, y], hard: save.hard });
+  Object.assign(game, { time: save.time, mark: save.mark && settle(world, save.mark), won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
   // Before there were other lands, there was one list of bounties.
   for (const [land, at] of Object.entries(save.quests ?? { kesmai: save.quest })) game.quests[land] = questsFrom(at, land);
   for (const land of Object.keys(BOUNTIES)) if (game.quests[land].taken) takeQuests(game, land); // those that came after it was saved
   sendHome(game);
   unpack(save.explored, game.explored);
+  // Nobody can have seen the inside of a rock. Where a place has been built over, forget how it was.
+  for (let y = 0; y < world.height; y++) for (let x = 0; x < world.width; x++) {
+    const k = world.key(x, y);
+    if (game.explored[k] && walled(world, x, y)) game.explored[k] = 0;
+  }
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
-  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]);
+  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l) }));
   for (const g of save.fallen ?? []) {
     game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m) && !!m.hard === !!g.hard));
     game.graves.push(g);
