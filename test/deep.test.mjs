@@ -267,3 +267,17 @@ test('a map forgets what has been built over, and nothing else', real, () => {
   for (const [x, y] of [[25, 30], [17, 20], [41, 20], [15, 28]]) assert.ok(back.explored[key(x, y)], `${x},${y}`);
   assert.equal(back.explored.reduce((n, v) => n + v, 0), game.explored.reduce((n, v) => n + v, 0) - 2);
 });
+
+test('an Immortal sapphire ring from before it raised any stat gets them, once', real, () => {
+  const game = setup({ level: 30 }), { hero } = game;
+  const old = () => ({ base: 'ring', name: 'Immortal sapphire ring', plus: 1, tempered: 1, mods: { ac: 12, death: 20, hp: 76 } });
+  hero.gear.ring = old();
+  hero.locker.push(old());
+  const again = (g) => fromSave(load(), JSON.parse(JSON.stringify(toSave(g))));
+  const once = again(game), twice = again(once);
+  const now = { ...old(), mods: { ac: 12, death: 20, hp: 76, str: 4, dex: 4, int: 4, wis: 4 } };
+  for (const { hero: back } of [once, twice]) {
+    assert.deepEqual([back.gear.ring, back.locker.at(-1)], [now, now]);
+    assert.equal(back.now.str, back.stats.str + 4);
+  }
+});

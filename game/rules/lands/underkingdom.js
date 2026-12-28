@@ -206,8 +206,8 @@ export default {
         { id: 'ukbows', name: 'The bowyer and weaver', sprite: 188, at: [31, 33], front: [31, 31], role: 'shop', stock: 'bows', deep: 25 },
         { id: 'ukbalm', name: 'The vendor by the pool', sprite: 188, at: [38, 20], front: [38, 21], role: 'shop', stock: 'potions' },
         { id: 'elvis', name: 'Elvis', sprite: 190, at: [26, 21], front: [25, 21], role: 'favour',
-          trade: { needs: ['bowl'], gives: { base: 'ring', name: 'Immortal sapphire ring', mods: { ac: 12, death: 20, hp: 70 } }, label: 'Give the bowl', done: 'The immortal sapphire ring is yours.',
-            lacking: 'The Overlord took my bowl. Peanut butter and bananas, friend, and I hadn’t had but the one bite. You bring it on home, and there’s a ring in it for you.',
+          trade: { needs: ['bowl'], gives: { base: 'ring', name: 'Immortal sapphire ring', mods: { ac: 12, death: 20, hp: 70, str: 4, dex: 4, int: 4, wis: 4 } }, label: 'Give the bowl', done: 'The immortal sapphire ring is yours.',
+            lacking: 'The Overlord took my bowl. Peanut butter and bananas, friend, and I hadn’t had but the one bite. You bring it on home, and the Immortal sapphire ring is yours.',
             words: 'Well, bless my soul. Is it still warm? It’s still warm. Here, you take this ring. I never did play guitar with it on.' } },
         { id: 'uksage', name: 'The old kobold', sprite: 190, at: [29, 14], front: [30, 14], role: 'advice', tips: [
           'The stair by the pool goes to the lower city. From there it’s east to the jungles and the Troll King, and west to the caverns of lightning and the Yasnaki.',

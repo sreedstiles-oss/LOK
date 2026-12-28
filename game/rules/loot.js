@@ -10,7 +10,7 @@ import { dire } from './hard.js';
 import { DRAKE, info, make, mods, placesFor, randomGear } from './items.js';
 import { NPCS } from './places.js';
 
-export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere
+export const OWN = 0.6; // how often a boss's find is from its own list, not from anywhere, unless its entry has another `own`
 // A hundred lesser creatures fall for each boss, so even a small chance of theirs
 // adds up to more potions than the bosses leave. `below`: creatures further than
 // this below the hero never have one. `plenty`: with this many unused, only bosses do.
@@ -51,14 +51,24 @@ export function suits(hero, item) {
   return hero.cls !== 'martial' && !!hero.skills[b.skill] && skillLevel(hero, b.skill) >= best / 2;
 }
 // A second crown is of no use. A second ring is.
-const spare = (hero, item, hard) => (item.name || info(item).rare) && things(hero).filter((i) => i.base === item.base && i.name === item.name && !!i.dire === !!hard).length >= (info(item).offhand ? 2 : placesFor(item).length);
+const spare = (hero, item, hard) => (item.name || info(item).rare) && things(hero).filter((i) => i.base === item.base && i.name === item.name && !!i.dire === !!hard).length >= (info(item).offhand || canHold(hero, item) ? 2 : placesFor(item).length);
 
 const typeOf = (item) => info(item).slot ?? (info(item).use ? 'potion' : 'treasure');
 const TYPES = ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring'];
 
-function ownFind(hero, rng, list, hard) {
-  const good = (item) => suits(hero, item) && !spare(hero, item, hard) && typeOf(item) !== hero.lastFind;
-  const options = list.map((l) => (l.choice ?? [l]).filter(good)).filter((l) => l.length);
+// Of the body armour that a boss may leave, the cut that the profession is best in.
+const cutFor = ({ heavy, main }) => (heavy ? 'plate' : main === 'int' || main === 'wis' ? 'robe' : 'scales');
+function tailored(hero, choice) {
+  const cut = cutFor(classOf(hero));
+  if (!choice.some((i) => info(i).slot === 'body' && info(i).icon === cut)) return choice;
+  return choice.filter((i) => info(i).slot !== 'body' || info(i).icon === cut);
+}
+
+function ownFind(hero, rng, list, hard, always) {
+  const good = (item) => suits(hero, item) && !spare(hero, item, hard);
+  const those = (fits) => list.map((l) => tailored(hero, l.choice ?? [l]).filter(fits)).filter((l) => l.length);
+  let options = those((item) => good(item) && typeOf(item) !== hero.lastFind);
+  if (!options.length && always) options = those(good); // rather the last part of a set than anything else
   return options.length ? structuredClone(pick(rng, pick(rng, options))) : null;
 }
 function anyFind(hero, rng, level, luck = 2) {
@@ -84,7 +94,7 @@ export function spoils({ hero, rng }, kind) {
       if (wanted(hero, l.base)) { item(structuredClone(l)); return false; }
       return !!info(l).slot; // gear that no trade waits for is a find like any other
     });
-    const own = rng() < OWN ? ownFind(hero, rng, list, kind.hard) : null;
+    const own = rng() < (kind.own ?? OWN) ? ownFind(hero, rng, list, kind.hard, kind.own === 1) : null;
     const find = own ?? anyFind(hero, rng, level + 2, kind.hard ? 3 : 2);
     if (find) { hero.lastFind = typeOf(find); item(kind.hard ? dire(find, level + 1, rng, own ? kind.was : level) : find); }
     if (rng() < odds.boss) item(make('temper'));

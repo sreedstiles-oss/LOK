@@ -135,6 +135,9 @@ export function fromSave(area, saved) {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];
   });
+  // Elvis's ring once gave none of these.
+  for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
+    if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);

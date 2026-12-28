@@ -48,6 +48,25 @@ test('all that a boss is known for can still be won, along with many other types
   for (const slot of ['weapon', 'shield', 'head', 'body', 'legs', 'wrist', 'hands', 'feet', 'amulet', 'ring']) assert.ok(types.has(slot), slot);
 });
 
+test('the Overlord leaves his own arms and nothing else until the hero has them all', () => {
+  const body = { fighter: 'overplate', knight: 'overplate', martial: 'overmail', thief: 'overmail', wizard: 'overrobe', summoner: 'overrobe', thaum: 'overrobe' };
+  const arm = { fighter: 'overblade', knight: 'overblade', martial: 'overgloves', thief: 'overdagger', wizard: 'overlordstaff', summoner: 'overlordstaff', thaum: 'overmace' };
+  for (const cls of Object.keys(CLASSES)) {
+    const game = setup(cls, 31), { hero } = game;
+    addToBag(hero, make('bowl'));
+    const got = [];
+    for (let n = 0; n < 20; n++) {
+      const [find] = itemsOf(spoils(game, MONSTERS.overlord)).filter((i) => i.base !== 'temper');
+      if (!/^over/.test(find.base) && find.name !== 'Eye of the Overlord') break;
+      hero.locker.push(find);
+      got.push(find.base);
+    }
+    for (const base of [body[cls], arm[cls], 'overcrown', 'overgloves', 'overboots', 'overleggings', 'overbracer', 'amulet']) assert.ok(got.includes(base), `${cls}: ${base} not in ${got}`);
+    assert.equal(got.filter((b) => ['overplate', 'overmail', 'overrobe'].includes(b)).length, 1, cls);
+    assert.equal(got.filter((b) => b === 'overbracer').length, 2, cls);
+  }
+});
+
 test('what a trade needs comes on top until the hero has it, or has what it was for', () => {
   for (const [boss, base, gives] of [['kingwolf', 'obsidianegg', 'obsidianaxe'], ['shidosha', 'buddha', 'puckgloves'], ['yoric', 'yetidagger', 'halberd'], ['trog', 'ytrill'], ['dragon', 'agate'], ['titan', 'titanheart'], ['overlord', 'bowl'], ['trollking', 'hummingbirdamulet', 'hummingbird']]) {
     const game = setup();

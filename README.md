@@ -193,6 +193,8 @@ A boss leaves one find each time, new here, where the original's left several
 things. Six times in ten it is from the boss's own list in `monsters.js`, or else
 anything of its level. It is always something the hero's profession can use, and never
 the same type twice running. Gold, and what a trade still needs, come on top.
+The Overlord is the exception: his find is always from his own set of arms, one
+for every profession, until the hero has all of it.
 Tempering potions are new too: bosses have one seven times in ten, and about one in
 three hundred other creatures does, unless it is more than eight levels below the
 hero or the hero has five unused. One potion makes a
