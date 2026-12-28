@@ -79,14 +79,28 @@ googogs.house(48, 36, 58, 44, 'thicket', 'dirt', { doors: [[48, 40]] }).put('cam
 
 // ---- the Troll King's courtyard, his palace, and what is under it ----
 
+// A third of the size it once was: the plan keeps its measures, for the saves,
+// and the rest of it is rock. From the gate there are two ways round to the
+// palace steps, north past the war engines or south through the kitchens. They
+// meet in the drill yard.
 const court = plan(92, 56, 65, 'floor', 'rock');
 {
   const p = court;
-  p.caves([56, 3, 89, 52], 'cave', 0.4).road([[82, 8], [70, 22], [52, 28]], 3, 'cave').road([[70, 22], [82, 46]], 2, 'cave').box(79, 5, 85, 11, 'cave').box(79, 43, 85, 49, 'cave').sow('bones', 0.05, 'cave').sow('stalagmite', 0.03, 'cave').sow('rubble', 0.03, 'cave');
-  p.box(3, 3, 53, 52, 'slabs').blob(43, 12, 6, 4, 'pool', 0.1).sow('rubble', 0.02, 'slabs').sow('stain', 0.01, 'slabs').put('stone', [42, 26], [42, 31]);
-  for (let x = 7; x < 38; x += 6) p.put('pillar', [x, 8], [x, 48]);
-  p.put('fire', [38, 24], [38, 33], [10, 14], [30, 14]);
-  p.house(6, 18, 36, 40, 'sandstone', 'tiles', { gaps: [[36, 28], [36, 29]] }).box(12, 28, 41, 29, 'carpet').put('pillar', [14, 23], [20, 23], [26, 23], [32, 23], [14, 35], [20, 35], [26, 35], [32, 35]);
+  p.box(42, 24, 50, 34, 'cave').sow('bones', 0.06, 'cave').sow('stalagmite', 0.06, 'cave', [43, 24, 50, 26]).box(42, 28, 47, 31, 'cave');
+  p.house(5, 12, 41, 44, 'sandstone', 'slabs', { gaps: [[41, 28], [41, 29]] });
+  p.box(18, 13, 40, 20, 'gravel').box(18, 22, 29, 35, 'dirt').box(18, 37, 40, 43, 'cobble').box(6, 13, 16, 24, 'grass').box(6, 33, 16, 43, 'grass').box(6, 25, 16, 32, 'tiles');
+  p.wall('sandstone', [17, 13, 17, 43], [18, 21, 40, 21], [18, 36, 40, 36], [30, 22, 30, 35]);
+  p.put('clear', [17, 28], [17, 29], [23, 21], [24, 21], [35, 21], [36, 21], [23, 36], [24, 36], [35, 36], [36, 36]);
+  // The gate, and the stocks behind it.
+  p.put('banner', [39, 26], [39, 31]).box(33, 24, 37, 27, 'torn').put('stain', [34, 26]).put('stores', [32, 22], [33, 22], [38, 22], [39, 22]).put('barrel', [31, 34], [32, 34], [31, 33]).put('table', [38, 34]).put('bones', [33, 27], [36, 30]).put('rubble', [40, 35], [33, 32]).put('brazier', [31, 22], [40, 22]);
+  // North: two engines, with the stones that go in them, and what the stones have done.
+  p.put('engine', [21, 16], [26, 16]).put('rubble', [19, 14], [20, 14], [23, 14], [28, 14], [32, 18], [36, 15], [38, 19], [33, 14], [30, 19]).put('stones', [19, 15], [24, 14], [28, 15]).put('brazier', [31, 13], [40, 13]);
+  // The middle: the drill yard, with recruits of straw.
+  p.put('strawman', [19, 24], [19, 27], [19, 30], [19, 33], [28, 24], [28, 33]).box(22, 27, 25, 30, 'slabs').put('banner', [22, 23], [26, 23]).put('stain', [21, 32], [26, 26]);
+  // South: the kitchens.
+  p.put('cauldron', [29, 40]).put('table', [24, 39], [26, 39], [32, 39], [34, 39], [24, 42], [26, 42], [32, 42], [34, 42]).put('cask', [19, 43], [20, 43], [21, 43]).put('barrel', [18, 38], [18, 39]).put('stores', [27, 37], [28, 37], [30, 37], [31, 37]).put('bones', [28, 42], [30, 41], [37, 38]);
+  // West: the steps, between a pond nobody has cleaned and a garden for a king in stone.
+  p.box(14, 28, 16, 29, 'carpet').blob(11, 18, 3.6, 3, 'pool', 0.06).sow('yellowflowers', 0.07, 'grass').sow('bush', 0.05, 'grass').put('reeds', [7, 17], [15, 18], [9, 21], [13, 21], [10, 14]).put('smalltree', [6, 43], [16, 43], [6, 34], [16, 13], [6, 23]).box(10, 36, 12, 38, 'slabs').put('kingstatue', [11, 37]).put('rubble', [12, 38], [10, 38]).put('banner', [10, 26], [10, 31]).put('brazier', [16, 26], [16, 31]);
   p.edge('rock');
 }
 
@@ -207,7 +221,7 @@ export default {
         { id: 'venomthief', name: 'The thief of the plains', sprite: 114, at: [91, 55], front: [90, 55], role: 'train', skills: ['magic', 'dagger'], only: ['thief'], says: 'I left the city because it was crowded. Sit. We’ll talk about venom.', refuse: 'I came out here so that nobody would talk to me. Look how that’s going.' },
       ],
       critters: [[190, 26, 16, 5], [188, 36, 26, 5], [1, 40, 14, 4], [7, 33, 22, 1]],
-      falls: [{ at: [87, 5], to: ['ukgoogog', 13, 12], floors: 2 }, { at: [87, 9], to: ['ukjungle', 32, 21], floors: 1 }, { at: [87, 13], to: ['ukcourt', 43, 12], floors: 3 }],
+      falls: [{ at: [87, 5], to: ['ukgoogog', 13, 12], floors: 2 }, { at: [87, 9], to: ['ukjungle', 32, 21], floors: 1 }, { at: [87, 13], to: ['ukcourt', 11, 17], floors: 3 }],
       spawns: [
         { box: [54, 2, 96, 58], packs: 20, kinds: [['greenwyvern', 3, 1, 3], ['redwyvern', 2, 1, 2], ['whitewyvern', 2, 1, 2], ['bluewyvern', 1, 1, 2]] },
         { box: [2, 38, 53, 58], packs: 12, kinds: [['greenwyvern', 3, 1, 3], ['redwyvern', 1, 1, 2], ['whitewyvern', 1, 1, 2]] },
@@ -229,7 +243,7 @@ export default {
     ukjungle: {
       name: 'The goblin jungle', tint: 'rgba(20, 60, 30, .16)', plan: goblins,
       portals: [{ id: 'ukjungle', name: 'The goblin jungle', at: [33, 24], hidden: true }],
-      falls: [{ at: [38, 23], to: ['ukcourt', 41, 11], floors: 2 }, { at: [38, 27], to: ['ukcourt', 45, 13], floors: 2 }, { at: [34, 27], to: ['ukcourt', 42, 13], floors: 2 }],
+      falls: [{ at: [38, 23], to: ['ukcourt', 10, 18], floors: 2 }, { at: [38, 27], to: ['ukcourt', 12, 18], floors: 2 }, { at: [34, 27], to: ['ukcourt', 11, 19], floors: 2 }],
       spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 2, 1, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 1], ['goblinfist', 3, 1, 1]] }],
     },
     ukgoogog: {
@@ -242,12 +256,25 @@ export default {
       spawns: [{ packs: 24, kinds: [['goblinwizard', 2, 2, 3], ['junglearcher', 1, 2, 3], ['jungletroll', 2, 1, 2], ['junglebull', 2, 1, 2], ['goblinfist', 3, 1, 2]] }],
     },
     ukcourt: {
-      name: 'The Troll King’s courtyard', dark: true, plan: court,
+      name: 'The Troll King’s courtyard', tint: 'rgba(70, 30, 10, .14)', plan: court,
+      // The engines throw at whoever is in the north yard or the drill yard, for as long as anyone serves them.
+      weather: 'engines', crew: 'stonecrew', range: [[18, 13, 40, 20], [18, 22, 29, 35]],
       portals: [{ id: 'ukcourt', name: 'The Troll King’s courtyard', at: [46, 29], hidden: true }],
-      spawns: [
-        { box: [3, 3, 53, 52], packs: 15, kinds: [['trollsentry', 3, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
-        { box: [55, 3, 89, 52], packs: 11, kinds: [['trollsentry', 2, 1, 2], ['sentryorc', 1, 2, 3], ['sentryarcher', 1, 2, 3], ['quickhob', 2, 1, 2]] },
+      npcs: [
+        { id: 'kingscook', name: 'Mother Crumb, the king’s cook', sprite: 1052, at: [35, 25], front: [35, 26], role: 'favour',
+          trade: { needs: ['stockskey'], once: true, gives: { base: 'drakepotion', qty: 1 }, label: 'Unlock the stocks', done: 'The cook had a drake potion in her apron.', after: 'I’m only sitting here until my knees remember how. Go on. Mind the step, and don’t eat the stew.',
+            lacking: 'Six days in the stocks, for an onion. He said he’d asked for no onion. The drill sergeant has the key, in the yard behind this wall. You can go round by the north, but the engines throw stones there until somebody sees to the crew. Or by the south, through my kitchen. I daren’t think what they’ve done to my kitchen.',
+            words: 'Is that the key? Oh, bless you. Here, this was for the king’s birthday. He can have an onion.' } },
+        { id: 'stonecutter', name: 'Pell, a stonecutter', sprite: 190, at: [13, 38], front: [13, 39], role: 'advice', tips: ['It’s the king. He wanted it bigger than he is, so I made the pond smaller.', 'I’ve done the nose four times. He says it’s not his nose. It’s his nose.', 'The sergeant can’t steer once he runs. Stand in front of a wall, and don’t be there when he comes.', 'The engines stop when nobody’s left to load them. After that it’s quite a pleasant yard.', 'The stair in the kitchen goes down to the Yasnaki. The troops think it’s the cellar. We lose a few that way.'] },
       ],
+      spawns: [
+        { box: [31, 28, 40, 35], packs: 2, kinds: [['trollsentry', 2, 1, 2], ['sentryarcher', 1, 2, 3]] },
+        { box: [20, 13, 27, 18], packs: 3, kinds: [['stonecrew', 1, 1, 1]] },
+        { box: [29, 13, 40, 20], packs: 3, kinds: [['sentryarcher', 1, 2, 3], ['trollsentry', 2, 1, 1], ['sentryorc', 1, 2, 3]] },
+        { box: [18, 37, 40, 43], packs: 5, kinds: [['quickhob', 2, 1, 2], ['hammertroll', 2, 1, 2], ['lightninghob', 2, 1, 3]] },
+        { box: [6, 30, 16, 43], packs: 2, kinds: [['trollsentry', 1, 1, 1]] },
+      ],
+      bosses: [{ kind: 'drillsergeant', at: [23, 28], guards: ['quickhob', 2] }],
     },
     ukpalace: {
       name: 'The Troll King’s palace', plan: palace,
@@ -316,10 +343,10 @@ export default {
     { from: ['ukcity', 58, 38], to: ['ukjungle', 8, 8] },
     { from: ['ukcity', 8, 40], to: ['uklightning', 8, 8] },
     { from: ['ukjungle', 40, 28], to: ['ukgoogog', 12, 10], by: 'rope' },
-    { from: ['ukjungle', 64, 44], to: ['ukcourt', 82, 8] },
+    { from: ['ukjungle', 64, 44], to: ['ukcourt', 47, 31] },
     { from: ['ukpalace', 28, 6], to: ['ukcourt', 14, 28] },
     { from: ['ukpalace', 8, 28], to: ['ukjail', 30, 6] },
-    { from: ['ukcourt', 82, 46], to: ['ukyasnaki', 69, 8] },
+    { from: ['ukcourt', 39, 41], to: ['ukyasnaki', 69, 8] },
     { from: ['uklightning', 62, 46], to: ['ukyasnaki', 8, 8] },
     { from: ['ukyasnaki', 66, 45], to: ['ukundead', 7, 7] },
     { from: ['ukundead', 68, 47], to: ['ukcrypt', 7, 10] },

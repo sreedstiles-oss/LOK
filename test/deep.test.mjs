@@ -143,7 +143,7 @@ test('a mine goes off a moment after it is trodden on, and can be outrun', real,
 });
 
 test('the Overlord’s corridor is darker than any other place, and a light helps', real, () => {
-  const crypt = LEVELS.ukcrypt, plain = LEVELS.ukcourt, bare = { status: {} }, lit = { status: { light: 5 } };
+  const crypt = LEVELS.ukcrypt, plain = LEVELS.uklightning, bare = { status: {} }, lit = { status: { light: 5 } };
   assert.ok(sightOf(bare, crypt) < sightOf(lit, crypt) && sightOf(lit, crypt) <= sightOf(bare, plain));
   assert.equal(sightOf({ status: {}, night: true }, plain), sightOf(lit, plain));
 });
@@ -164,4 +164,71 @@ test('Lucy smells a hidden hero, and calls four spirits who shield her', real, (
 
 test('what the bosses of the deep carry exists', () => {
   for (const [id, m] of Object.entries(MONSTERS)) for (const l of m.loot ?? []) for (const i of l.choice ?? [l]) assert.ok(BASES[i.base], `${id}: ${i.base}`);
+});
+
+test('the Troll King’s courtyard is small, with two ways round and nothing shut off', real, () => {
+  const world = createWorld(load()), l = LEVELS.ukcourt, at = (x, y) => [l.x0 + x, l.y0 + y];
+  const reach = (closed = () => false) => {
+    const seen = new Set(), todo = [at(46, 29)];
+    while (todo.length) {
+      const [x, y] = todo.pop(), key = `${x},${y}`;
+      if (seen.has(key) || x < l.x0 || y < l.y0 || x > l.x1 || y > l.y1 || !world.open(x, y) || closed(x - l.x0, y - l.y0)) continue;
+      seen.add(key);
+      todo.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    return seen;
+  };
+  const all = reach(), steps = String(at(15, 28));
+  let open = 0;
+  for (let y = l.y0; y <= l.y1; y++) for (let x = l.x0; x <= l.x1; x++) if (world.open(x, y)) open++;
+  assert.equal(all.size, open);
+  assert.ok(open < 1300, String(open));
+  const north = (x, y) => y === 21, south = (x, y) => y === 36;
+  assert.ok(reach(north).has(steps) && reach(south).has(steps));
+  assert.ok(!reach((x, y) => north(x, y) || south(x, y)).has(steps));
+});
+
+test('the war engines throw while somebody serves them, and only into their own yards', real, () => {
+  const game = setup({ level: 28 }), { x0, y0 } = LEVELS.ukcourt;
+  Object.assign(game.hero, { maxHp: 1e6, hp: 1e6 });
+  const stones = (x, y) => {
+    travel(game, { x: x0 + x, y: y0 + y });
+    let seen = 0;
+    game.events.length = 0;
+    for (let t = 0; t < 20 * 20; t++) {
+      const was = game.zones.length;
+      update(game, 1 / 20, { dx: 0, dy: 0 });
+      if ((game.zones.length) > was) seen++;
+    }
+    return seen;
+  };
+  assert.equal(stones(30, 17), 0);
+  const crew = spawn(game, 'stonecrew', { x: x0 + 39, y: y0 + 42 });
+  Object.assign(crew, { asleep: true });
+  assert.ok(stones(30, 17) > 0);
+  assert.equal(stones(10, 40), 0);
+  game.monsters = game.monsters.filter((m) => m !== crew);
+  assert.equal(stones(30, 17), 0);
+  assert.ok(game.events.some((e) => e.text?.includes('fall silent')));
+});
+
+test('the sergeant’s key frees the cook, once', real, () => {
+  const game = setup({ level: 28 }), cook = who('kingscook');
+  assert.ok(MONSTERS.drillsergeant.loot.some((l) => l.base === 'stockskey'));
+  assert.ok(!isDone(game.hero, cook));
+  addToBag(game.hero, make('stockskey'));
+  trade(game, cook);
+  assert.ok(isDone(game.hero, cook) && has(game, 'drakepotion') && !has(game, 'stockskey'));
+});
+
+test('a hero saved where the old courtyard was built over wakes on the nearest open ground', real, () => {
+  const { x0, y0 } = LEVELS.ukcourt, world = createWorld(load());
+  const wake = (x, y) => {
+    const game = setup({ level: 28 }), save = JSON.parse(JSON.stringify(toSave(game)));
+    save.pos = { ...save.pos, x: x0 + x, y: y0 + y };
+    return fromSave(load(), save).me.to;
+  };
+  const kept = wake(15, 28), moved = wake(72, 40);
+  assert.deepEqual([kept.x - x0, kept.y - y0], [15, 28]);
+  assert.ok(world.open(moved.x, moved.y) && moved.x - x0 >= 40 && moved.x - x0 <= 50);
 });

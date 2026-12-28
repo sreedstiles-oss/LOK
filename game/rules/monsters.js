@@ -177,6 +177,8 @@ export const MONSTERS = {
   junglebull: M(26, 'jungle minotaur', 27, { hp: 1.3, dmg: 1.1, charges: true, opens: true, like: 'minotaur' }),
   goblinfist: M(209, 'goblin martial artist', 27, { hp: 1.2, dmg: 0.85, interval: 0.8, speed: 4.2, charges: true, opens: true }),
   trollsentry: M(197, 'troll sentry', 27, { hp: 1.3, dmg: 1.05, opens: true, like: 'troll' }),
+  // New, not the original's: who serves the war engines in the courtyard.
+  stonecrew: M(1051, 'engine hand', 26, { hp: 0.9, dmg: 0.9, ranged: 5, opens: true, like: 'troll' }),
   eliteguard: M(197, 'elite troll guard', 28, { hp: 1.5, dmg: 1.2, def: 1, opens: true }),
   darkknight: M(206, 'dark knight', 28, { hp: 1.2, def: 2, opens: true }),
   deepwizard: M(205, 'Yasnaki wizard', 28, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'darkknight' }),
@@ -376,6 +378,10 @@ Object.assign(MONSTERS, {
   ] }),
   trollking: M(194, 'Troll King', 29, { boss: true, size: 1.35, rams: true, shoves: true, hp: 14, dmg: 1.7, def: 1, needs: 'glow', stuns: 1, opens: true, speed: 3, sight: 9, loot: [
     { base: 'hummingbirdamulet' }, deepset(['koboldplate', 'koboldrobe', 'wyvernmail'], 3), deepset(['koboldblade', 'koboldmace', 'koboldstaff', 'kobolddagger'], 3),
+  ] }),
+  // New, not the original's. He keeps the courtyard, and the key to its stocks.
+  drillsergeant: M(1050, 'drill sergeant', 28, { boss: true, size: 1.25, hp: 11, dmg: 1.8, shoves: true, opens: true, speed: 3.2, sight: 7, loot: [
+    { base: 'stockskey', qty: 1 }, deepset(['koboldhelm', 'koboldgloves', 'koboldleggings', 'koboldbracer'], 3), { base: 'ring', name: 'The sergeant’s whistle', mods: { con: 4, str: 4, hp: 40 } },
   ] }),
   shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 7, dmg: 1.2, speed: 4, sight: 9,
     calls: { kind: 'spiderling', count: 4, at: [0.6, 0.3], guarded: 1, says: 'An egg sac bursts, and Shelob’s young pour out.' }, loot: [

@@ -68,6 +68,19 @@ function hewn(id, keeper) {
     : `${line('M22 24 L38 24 M22 36 L38 36', lapis, 1.8)}${dot(30, 30, 3.6, GOLD)}${line('M37 9 L33 20 L36 27', side, 0.9)}`}`;
 }
 
+// A troll: more belly than legs, long arms, and a head that sits low.
+function troll(id, [light, mid, dark], { shirt = '', head = '', hands = '' } = {}) {
+  const hide = shade(`${id}t`, [light, mid, dark]);
+  return `${path('M21 42 L29 42 L28 58 L17 58 Z', hide)}${path('M31 42 L40 42 L43 58 L32 58 Z', hide)}
+    ${path('M17 21 Q30 15 43 21 Q50 36 41 46 Q30 51 19 46 Q10 36 17 21 Z', hide)}
+    ${shirt}
+    ${line('M17 23 Q8 30 9 42', hide, 5.6)}${line('M43 23 Q52 30 51 42', hide, 5.6)}${dot(9, 43, 3.4, mid)}${dot(51, 43, 3.4, mid)}
+    ${path('M20 13 L13 8 L18 17 Z M40 13 L47 8 L42 17 Z', hide)}${dot(30, 13, 9.4, hide, 8.4)}
+    ${path('M24 15 Q30 13 36 15 L35 20 Q30 22 25 20 Z', light)}${path('M26 18 L27.4 13.6 L28.6 18 Z M31.4 18 L32.6 13.6 L34 18 Z', '#fff6dc')}${line('M25.4 18.2 L34.6 18.2', '#2a120a', 1)}
+    ${line('M24 8.6 L28.6 10.4 M36 8.6 L31.4 10.4', dark, 1.5)}${dot(26.6, 11.4, 1.1, '#ffd23a')}${dot(33.4, 11.4, 1.1, '#ffd23a')}
+    ${head}${hands}`;
+}
+
 // ---- those on all fours, or none: drawn as they lie ----
 
 const crocodile = (id, [light, mid, dark], belly, eye) => {
@@ -206,6 +219,22 @@ export const CREATURES = {
   1034: townsman('t4', ['#fffbe8', '#d9cda8', '#8b7c56'], ['#8fc4e8', '#3d78a8', '#1b3c5c'], '#a85a78'),
   1035: townsman('t5', ['#8a7ab0', '#4d3e74', '#241a3c'], ['#8a7ab0', '#4d3e74', '#241a3c'], '#e0b34a'),
   1040: goat(),
+  // The Troll King's courtyard: the sergeant, an engine hand, and the cook in the stocks.
+  1050: lean(troll('ds', ['#a9c07a', '#647f42', '#2e3f1e'], {
+    shirt: `${path('M18 21 Q30 27 42 21 Q48 34 42 42 L18 42 Q12 34 18 21 Z', shade('dc', ['#d8503a', '#982418', '#4c0e0a']))}${line('M19 23 L40 41 M41 23 L20 41', '#e8d8a8', 2)}${path('M17 40 L43 40 L43 44 L17 44 Z', '#3a2210')}${dot(30, 42, 2.6, GOLD)}${line('M38 43 L39 49', '#e0a92e', 1.6)}${dot(39, 50, 1.8, GOLD)}`,
+    head: `${path('M20 9 Q21 0 30 0 Q39 0 40 9 L43 10 L17 10 Z', STEEL)}${path('M29 -4 L31 -4 L33 1 L27 1 Z', '#d8503a')}${line('M27 20 L25 26', '#e8d8a8', 0.8)}${dot(25, 27, 1.8, GOLD)}`,
+    hands: `${line('M51 46 L54 14', '#6b431f', 3.2)}${path('M49 16 L52 2 L58 3 L59 16 L55 20 Z', shade('db', ['#a87844', '#6e4a26', '#38220e']))}${line('M51 6 L48 4 M50 12 L47 11 M58 7 L61 6 M59 13 L62 13', '#dfe6ec', 1.8)}` }), { size: 1 }),
+  1051: lean(troll('eh', ['#b8a68a', '#7c6a50', '#3c3022'], {
+    shirt: `${path('M20 24 L40 24 L43 48 L17 48 Z', shade('ea', ['#9a6a38', '#6a431e', '#33200e']))}${line('M20 24 L18 20 M40 24 L42 20', '#33200e', 1.6)}${path('M24 34 L36 34 L36 41 L24 41 Z', '#4a2e14')}`,
+    head: `${path('M20 10 Q22 3 30 3 Q38 3 40 10 Q30 6 20 10 Z', '#6a431e')}${line('M20 10 Q30 6 40 10', '#d0a060', 1.2)}`,
+    hands: `${dot(30, 45, 10.6, shade('es', ['#e6e6e0', '#9a9a94', '#4a4a48'], [0.1, 0, 0.8, 1]), 9)}${line('M25 41 L29 44 L27 49 M34 40 L36 45', '#5a5a56', 1)}${line('M10 42 L20 47 M50 42 L40 47', '#7c6a50', 5)}` }), { size: 0.98 }),
+  1052: `${path('M16 40 L26 34 L44 38 L48 57 L18 58 Z', shade('ck', ['#fff8ea', '#d6c8a8', '#7e6e50']))}${path('M26 42 L38 43 L40 57 L24 57 Z', shade('cl', ['#e88a6a', '#b0492c', '#5c1e10']))}
+    ${path('M4 22 L52 14 L56 20 L56 33 L8 42 L4 36 Z', shade('cs', ['#c08a4c', '#8a5a2a', '#4a2c12']))}${line('M5 30 L55 21.6', '#2c1806', 1.4)}${line('M9 25 L20 23 M12 37 L20 35.6 M42 18 L51 16.6 M43 31 L52 29.4', '#5c3614', 1)}
+    ${line('M8 40 L10 57 M53 32 L55 53', '#6a431e', 3.6)}
+    ${path('M20 20 L12 14 L21 25 Z M38 17 L47 9 L39 22 Z', '#c99a5c')}${dot(30, 23, 9, shade('cf', ['#eec48a', '#c0884c', '#6e4520']), 8.4)}${path('M24 26 L20 31 L30 31.6 L36 27 Z', '#eec48a')}${dot(21.4, 30, 1.3, '#1a0f08')}
+    ${dot(26, 21.6, 1.3, '#1a0f08')}${dot(34, 20.6, 1.3, '#1a0f08')}${line('M24 18.6 L28 19.4 M36 17.4 L32 18.8', '#6e4520', 1.1)}
+    ${path('M22 16 Q18 8 25 8 Q27 2 33 6 Q41 5 39 14 Z', '#fffdf4')}${line('M22 16 Q30 12 39 14', '#b8ac90', 1.4)}
+    ${dot(12, 30, 2.8, '#c0884c')}${dot(47, 24, 2.8, '#c0884c')}${line('M12 30 L10 34 M12 30 L13 35 M47 24 L46 29 M47 24 L49 28', '#c0884c', 1.6)}${dot(52, 26, 2.2, '#dfe6ec')}`,
   1041: heron(),
 };
 export const DEFS = () => defs.join('');

@@ -167,6 +167,24 @@ const sarcophagus = `${own}<path d="M4 10 L34 2 L56 24 L56 40 L28 54 L4 26 Z" fi
 const well = `${own}<ellipse cx="28" cy="33" rx="26" ry="21" fill="#7a5632"/><ellipse cx="25" cy="27" rx="25" ry="20" fill="url(#sx)"/><ellipse cx="25" cy="27" rx="17.6" ry="13" fill="#07040f"/><path d="M8 27 Q25 48 42 27 Q38 14 25 14 Q12 14 8 27 Z" fill="#160d2c"/><path d="M14 30 Q25 40 37 30" stroke="#5a4690" stroke-width="1.4" fill="none"/><path d="M4 20 L10 23 M2 32 L8 31 M12 43 L15 38 M27 47 L26 41 M40 41 L36 36 M50 29 L43 28 M46 17 L40 20 M32 7 L30 14 M17 8 L20 15" stroke="#7a5632" stroke-width="1.6"/>`;
 const sunaltar = `${own}<path d="M2 16 L12 4 L46 4 L56 24 L56 50 L14 56 L2 38 Z" fill="#8a6238"/><path d="M2 16 L12 4 L46 4 L56 24 L14 30 Z" fill="url(#sx)"/><path d="M14 30 L56 24 L56 50 L14 56 Z" fill="url(#sx)"/><circle cx="29" cy="15.5" r="7.4" fill="url(#gx)"/><circle cx="29.6" cy="16" r="5" fill="#150a20"/><path d="M18 36 L52 31 M18 48 L52 43" stroke="#2f62b8" stroke-width="3"/>`;
 
+// The Troll King's courtyard. A war engine, its arm thrown forward, and a stone in the cup.
+const wood = `<defs>${grad('wx', ['#d09a5a', '#8f5f2e', '#4a2c12'])}${grad('ix', ['#f2f6fa', '#9aa4ac', '#454d54'])}${grad('rx', ['#f0604a', '#b02a1c', '#5c100a'])}${grad('kx', ['#e6e4dc', '#a5a298', '#55534c'])}</defs>`;
+const beam = (d, w) => `<path d="${d}" fill="none" stroke="#2c1806" stroke-width="${w + 2}"/><path d="${d}" fill="none" stroke="url(#wx)" stroke-width="${w}"/>`;
+const engine = `${wood}${beam('M40 70 L88 62 M48 94 L96 86', 7)}${beam('M44 68 L52 94 M84 62 L93 87', 6)}
+  <circle cx="45" cy="76" r="8" fill="url(#wx)" stroke="#2c1806" stroke-width="2"/><circle cx="45" cy="76" r="2.4" fill="#2c1806"/><circle cx="56" cy="92" r="8" fill="url(#wx)" stroke="#2c1806" stroke-width="2"/><circle cx="56" cy="92" r="2.4" fill="#2c1806"/><circle cx="94" cy="84" r="8" fill="url(#wx)" stroke="#2c1806" stroke-width="2"/><circle cx="94" cy="84" r="2.4" fill="#2c1806"/>
+  ${beam('M58 68 L46 34 M80 84 L68 48', 6)}${beam('M43 36 L72 47', 6)}${beam('M80 74 L26 20', 6.4)}<path d="M66 68 L78 80 M72 64 L84 76" stroke="#e8d8a8" stroke-width="3"/>
+  <path d="M12 16 Q16 30 32 28 L34 18 L22 8 Z" fill="url(#wx)" stroke="#2c1806" stroke-width="1.6"/><circle cx="20" cy="14" r="9.4" fill="url(#kx)"/><path d="M14 12 L19 16 L18 21 M24 8 L26 14" stroke="#55534c" stroke-width="1.2" fill="none"/>`;
+const cauldron = `${wood}<path d="M10 54 L22 46 M50 54 L40 46 M30 58 L30 46" stroke="#6a431e" stroke-width="5"/><path d="M14 50 Q14 42 19 38 Q20 45 25 42 Q28 34 32 40 Q38 34 40 44 Q46 42 47 51 Q38 57 30 56 Q20 57 14 50 Z" fill="#f0661a"/><path d="M22 50 Q25 43 29 48 Q34 41 38 50 Q30 55 22 50 Z" fill="#ffd34d"/>
+  <path d="M6 18 Q2 38 18 45 L42 45 Q58 38 54 18 Z" fill="#23262a"/><path d="M9 22 Q8 36 19 42" stroke="#6d757c" stroke-width="2.6" fill="none"/><ellipse cx="30" cy="17" rx="25" ry="10" fill="#4a5056"/><ellipse cx="30" cy="16.6" rx="20.6" ry="7.4" fill="#6a8a2a"/><circle cx="22" cy="16" r="3" fill="#a8c44e"/><circle cx="34" cy="19" r="2.2" fill="#a8c44e"/><path d="M38 17 L49 1 L52 3 L43 18 Z" fill="#e8dcc0"/><circle cx="50" cy="1.6" r="3" fill="#e8dcc0"/><circle cx="53" cy="4.6" r="2.6" fill="#e8dcc0"/>`;
+const strawman = `${wood}${beam('M64 78 L34 42', 5)}${beam('M26 64 L62 36', 4.4)}<path d="M30 42 L44 32 L62 56 L48 68 Z" fill="#e2bb55"/><path d="M34 42 L50 62 M39 38 L55 58 M43 35 L59 54" stroke="#9c7420" stroke-width="1.5"/><path d="M38 56 L53 44" stroke="#8a2417" stroke-width="3.4"/>
+  <path d="M23 66 L30 60 L31 70 L24 72 Z M59 33 L66 30 L68 38 L60 41 Z" fill="#f0d680"/><circle cx="28" cy="28" r="11" fill="#e8c87a"/><path d="M22 24 l4 4 m0 -4 l-4 4 M31 23 l4 4 m0 -4 l-4 4 M23 34 Q29 31 34 33" stroke="#4a2c12" stroke-width="1.7" fill="none"/><path d="M17 20 Q22 9 34 14 Q41 18 40 24 Q30 14 17 20 Z" fill="url(#ix)"/><path d="M58 40 L46 62" stroke="#dfe6ec" stroke-width="2.4"/>`;
+const banner = `${wood}${beam('M84 90 L24 16', 4.4)}${beam('M14 26 L38 8', 4)}<path d="M14 27 L38 9 L70 48 L62 50 L62 58 L52 58 L46 66 Z" fill="url(#rx)"/><path d="M19 29 L38 14 L41 18 L22 33 Z" fill="#f0c84a"/><path d="M34 38 L38 28 L42 33 L48 30 L48 37 L54 42 L46 48 Z" fill="#f0c84a"/><circle cx="43" cy="39" r="1.7" fill="#5c100a"/><circle cx="48" cy="41" r="1.4" fill="#5c100a"/><circle cx="23" cy="14" r="4" fill="#f0c84a"/>`;
+// A king in stone, with the legs and one arm done, and the nose begun again.
+const kingstatue = `${wood}<path d="M48 76 L78 68 L97 80 L97 93 L66 99 L48 88 Z" fill="url(#kx)"/><path d="M66 99 L66 87 L97 80 L97 93 Z" fill="#6c6a62"/><path d="M48 76 L78 68 L97 80 L66 87 Z" fill="#d8d6cc"/>
+  <path d="M58 80 L48 60 L62 56 L70 78 Z M72 77 L64 55 L74 50 L85 74 Z" fill="url(#kx)"/><path d="M30 38 Q34 26 52 28 Q72 34 77 52 Q70 64 54 64 Q38 58 30 38 Z" fill="url(#kx)"/><path d="M34 42 Q24 50 30 62 L38 60 Q36 52 42 48 Z" fill="url(#kx)"/><path d="M58 30 L74 24 L78 34 L66 40 Z" fill="#8a877c"/>
+  <circle cx="32" cy="24" r="14" fill="url(#kx)"/><path d="M18 18 L16 4 L24 10 L30 1 L34 10 L44 6 L43 18 Q30 9 18 18 Z" fill="#c9c6ba"/><path d="M23 23 l5 2 M34 21 l5 0 M26 32 Q32 35 39 30" stroke="#4c4a44" stroke-width="2" fill="none"/><path d="M29 24 L27 30 L33 29 Z" fill="#f2f0e8"/><path d="M46 40 L56 52 M60 44 L66 56" stroke="#7a786e" stroke-width="1.4"/>
+  <path d="M72 66 L90 40 M80 71 L97 46 M75 62 L83 67 M80 54 L88 59 M85 47 L93 52" stroke="#8f5f2e" stroke-width="2.6"/>`;
+
 const thing = (svg, w, h, ox, oy, more = {}) => ({ svg, w, h, ox, oy, order: 5, ...more });
 
 export const TILES = {
@@ -175,5 +193,7 @@ export const TILES = {
   'Dune Sand': ground(dune), 'Quicksand': ground(quicksand), 'Noon Paving': ground(paving), 'Noon Mosaic': ground(mosaic), 'Unlit Floor': ground(unlitFloor),
   'Date Palm': thing(palm, 90, 98, 33, 43), 'Noon Obelisk': thing(obelisk, 100, 100, 45, 45, { solid: true }), 'Noon Pillar': thing(pillar, 100, 100, 45, 45, { solid: true }),
   'Noon Statue': thing(statue, 100, 100, 45, 45, { solid: true }), 'Brazier': thing(brazier, 60, 60, 8, 8, { solid: true }), 'Painted Sarcophagus': thing(sarcophagus, 60, 60, 3, 3, { solid: true }),
+  'War Engine': thing(engine, 100, 100, 45, 45, { solid: true }), 'Cauldron': thing(cauldron, 60, 60, 3, 5, { solid: true }), 'Straw Recruit': thing(strawman, 72, 84, 20, 30, { solid: true }),
+  'Troll Banner': thing(banner, 90, 96, 38, 43, { solid: true }), 'Unfinished King': thing(kingstatue, 100, 100, 45, 45, { solid: true }),
   'The Well of Noon': thing(well, 60, 60, 3, 3), 'Noon Altar': thing(sunaltar, 60, 60, 3, 3, { solid: true }),
 };

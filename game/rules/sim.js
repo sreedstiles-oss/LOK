@@ -1201,6 +1201,7 @@ const SKIES = {
   sand: { every: [9, 16], size: 2, share: 0.16, look: 'steel', by: 'a sandstorm', says: 'The wind rises.' },
   lightning: { every: [6, 11], size: 1, share: 0.2, look: 'lightning', by: 'the lightning', says: 'The air crackles.' },
   snow: { every: [12, 20], size: 2, share: 0.13, look: 'ice', by: 'the blizzard', says: 'The wind bites.' },
+  engines: { every: [5, 8], size: 1, share: 0.14, look: 'steel', by: 'a stone from the war engines', says: 'An engine creaks, and a stone comes over the wall.', over: 'Nobody is left to load the war engines. They fall silent.' },
 };
 const CHILL = { every: 2.5, share: 0.03, warm: 20 };
 function weather(game, dt) {
@@ -1208,7 +1209,12 @@ function weather(game, dt) {
   const level = LEVELS[levelAt(me.to.x, me.to.y)];
   const sky = SKIES[level.weather];
   if (isSafe(me.to.x, me.to.y)) return;
-  if (sky) {
+  // Some of it is somebody's work, and stops when they are dead.
+  const served = !level.crew || game.monsters.some((m) => m.kind === level.crew && alive(m));
+  if (level.crew && game.served && !served) tell(game, sky.over, 'good');
+  game.served = !!level.crew && served;
+  const within = !level.range || level.range.some(([x0, y0, x1, y1]) => me.to.x >= level.x0 + x0 && me.to.x <= level.x0 + x1 && me.to.y >= level.y0 + y0 && me.to.y <= level.y0 + y1);
+  if (sky && served && within) {
     game.storm = (game.storm ?? 8) - dt;
     if (game.storm <= 0) {
       game.storm = sky.every[0] + rng() * (sky.every[1] - sky.every[0]);

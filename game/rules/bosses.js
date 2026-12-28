@@ -167,6 +167,10 @@ export const FIGHTS = {
     { at: 0.6, says: 'The Troll King tears down his own hall.', moves: [['rain', { n: 7, look: 'steel' }], ['charge', { times: 2, dazed: 2 }], ['quake', { rings: 5 }]] },
     { at: 0.25, says: 'The Troll King has nothing left to lose.', every: [4, 5.5], moves: [['quake', { rings: 5, power: 1.7 }], ['charge', { times: 3, dazed: 2 }], ['cleave', { back: true }]] },
   ] },
+  drillsergeant: { every: [5, 6.5], acts: [
+    { moves: [['charge', { squares: 7, delay: 1, dazed: 2.5 }], ['stripes', { look: 'steel' }]] },
+    { at: 0.5, says: 'The drill sergeant blows his whistle. “Again! From the top!”', every: [4, 5.5], moves: [['stripes', { times: 3, look: 'steel' }], ['charge', { squares: 7, times: 2, delay: 0.95, dazed: 2.5 }], ['stamp']] },
+  ] },
   shelob: { every: [5, 7], acts: [
     { moves: [['webs'], ['pounce', { look: 'curse' }]] },
     { at: 0.6, says: 'Something small is running all over the walls.', moves: [['webs', { n: 5 }], ['burrow', { times: 2, look: 'curse', up: true }], ['stamp', { look: 'curse', stays: 3 }]] },
@@ -264,7 +268,7 @@ const LEARNED = {
   harvey: ['stripes', { times: 3 }], pitwyrm: ['quake', { rings: 3 }], wendy: ['rings', { rings: 3 }],
   kingwolf: ['hunt', { n: 4, look: 'steel' }], giant: ['cleave', { back: true }], sparky: ['pounce', { times: 2 }],
   cursedking: ['rings', { rings: 3 }], yoric: ['rings', { rings: 3 }], mama: ['stripes', { times: 3 }], asmodeus: ['stripes', { times: 3 }],
-  rover: ['rings', { rings: 3 }], trollking: ['pounce', { times: 2, look: 'steel' }], shelob: ['hunt', { n: 4, look: 'curse' }],
+  rover: ['rings', { rings: 3 }], trollking: ['pounce', { times: 2, look: 'steel' }], drillsergeant: ['cleave', { back: true }], shelob: ['hunt', { n: 4, look: 'curse' }],
   carfel: ['cross', { times: 2 }], swordmaster: ['pounce', { times: 2, look: 'steel' }], kinglurker: ['hunt', { n: 4, look: 'curse', delay: 1.6 }],
   overlord: ['sweep', { twice: true }], pazuzu: ['rings', { rings: 3 }], riftdragon: ['wave', { times: 2 }],
   titan: ['stripes', { times: 3, look: 'steel' }], riftdrake: ['pounce', { times: 2 }], apparition: ['sweep'], lucy: ['wave', { times: 2 }],

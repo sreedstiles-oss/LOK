@@ -26,6 +26,7 @@ const THING = {
   shelf: 'Bookshelf (horz)', stores: 'Storage Shelves (horz)',
   bones: 'Floor littered with crushed and splintered bones.', stain: 'Blood Stains', rubble: 'Dungeon Rubble', grave: ['An overgrown grave.', 'Tombstone 2'], freshgrave: ['A fresh grave.', 'Tombstone 1'],
   fountain: ['Fountain Pool', 'Fountain Center Piece (vertical)'], bars: 'Black Metal Bars (horz)', vbars: 'Black Metal Bars (vert)', falls: 'Waterfall (horz)',
+  engine: 'War Engine', cauldron: 'Cauldron', strawman: 'Straw Recruit', banner: 'Troll Banner', kingstatue: 'Unfinished King',
   palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
 };
 // Each way of building a wall: along, down and corner pieces, its doors, and
