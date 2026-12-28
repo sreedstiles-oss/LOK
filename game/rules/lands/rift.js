@@ -75,71 +75,80 @@ const cellar = plan(56, 40, 83, 'dirt', 'rock');
 
 // ---- eighty feet up: the glacier ----
 
-const glacier = plan(88, 60, 84, 'snow');
+// Drawn anew for Reed, as is everything above it: small glades among the rocks,
+// close to each other and no two alike, instead of one wide field of snow.
+const glacier = plan(48, 36, 84, 'snow', 'greyrock');
 {
   const p = glacier;
-  p.blob(46, 30, 24, 16, 'ice', 0.12).blob(74, 46, 10, 9, 'ice', 0.1).sow('snowpine', 0.07, 'snow').sow('stones', 0.03, 'snow').sow('greyrock', 0.03, 'ice').sow('greyrock', 0.02, 'snow');
-  // Paths round the ice, so nobody has to cross it.
-  p.road([[8, 52], [20, 50], [46, 52], [62, 54]], 3, 'snow', 0.08).road([[20, 50], [16, 30], [20, 10], [46, 8], [68, 12], [80, 8]], 3, 'snow', 0.08).road([[62, 54], [66, 36], [68, 12]], 3, 'snow', 0.08);
-  // The griffins' lair in the north-west, the Titan's ring of stones, Kaza's hut.
-  p.box(2, 2, 14, 16, 'greyrock').blob(8, 9, 5, 5, 'cave', 0.06).road([[8, 9], [18, 12]], 3, 'cave').sow('bones', 0.15, 'cave');
-  p.blob(66, 13, 9, 6, 'slate', 0.06).put('stone', [60, 9], [72, 9], [60, 17], [72, 17]).put('rubble', [64, 16], [69, 10]);
-  p.house(24, 40, 32, 47, 'log', 'planks', { doors: [[28, 47]] }).put('rug', [27, 43], [28, 43], [29, 43]).put('campfire', [31, 41]).box(27, 48, 29, 50, 'snow');
-  p.blob(74, 46, 5, 4, 'ice', 0).sow('bones', 0.12, 'ice', [68, 40, 80, 52]);
-  p.box(5, 49, 11, 55, 'snow').box(77, 5, 83, 11, 'snow').edge('greyrock');
+  p.blob(6, 29, 4, 4, 'snow', 0.08).blob(18, 30, 6, 3, 'snow', 0.12).blob(6, 20, 4, 4, 'snow', 0.1).blob(24, 19, 7, 5, 'ice', 0.14).blob(32, 30, 4, 3, 'snow', 0.12);
+  p.road([[8, 30], [16, 30], [28, 31]], 2, 'snow', 0.08).road([[6, 27], [6, 21]], 2, 'snow', 0.08).road([[8, 20], [19, 19]], 2, 'snow', 0.1).road([[18, 29], [21, 22]], 2, 'snow', 0.08).road([[32, 29], [37, 27]], 2, 'snow');
+  // Kaza's hut, between the wolves and the pond.
+  p.house(9, 22, 16, 27, 'log', 'planks', { doors: [[13, 27]] }).put('rug', [12, 24], [13, 24], [14, 24]).put('campfire', [15, 23]).box(13, 28, 13, 28, 'snow');
+  // The griffins' lair in the north-west.
+  p.blob(8, 8, 6, 5, 'cave', 0.1).road([[6, 18], [7, 11]], 3, 'cave', 0.06).road([[13, 8], [22, 9], [24, 15]], 2, 'snow', 0.08).blob(20, 7, 4, 3, 'snow', 0.1).sow('bones', 0.14, 'cave');
+  // The Titan's ring of stones, with the rope up behind him, and the ice dragon's hollow.
+  p.blob(36, 10, 8, 6, 'slate', 0.06).put('stone', [31, 7], [41, 7], [31, 13], [41, 13]).put('rubble', [34, 13], [39, 6]).road([[30, 18], [34, 14]], 3, 'snow', 0.06).box(42, 3, 46, 8, 'snow');
+  p.blob(39, 25, 7, 6, 'ice', 0.08).sow('bones', 0.12, 'ice', [32, 19, 46, 32]).road([[38, 19], [37, 14]], 2, 'snow');
+  p.sow('snowpine', 0.07, 'snow').sow('stones', 0.05, 'snow').sow('greyrock', 0.03, 'ice', [17, 14, 30, 24]).box(5, 27, 7, 30, 'snow').box(43, 4, 45, 6, 'snow').edge('greyrock');
 }
 
 // ---- higher: the bridge of ice, and the wyrms' caves south of it ----
 
-const bridge = plan(86, 56, 85, 'air');
+const bridge = plan(42, 38, 85, 'air');
 {
   const p = bridge;
-  p.box(0, 0, 85, 16, 'greyrock').blob(16, 9, 13, 6, 'snow', 0.06).blob(44, 9, 19, 6, 'snow', 0.06).blob(72, 9, 11, 6, 'snow', 0.06).box(5, 5, 78, 11, 'snow').sow('snowpine', 0.05, 'snow').sow('stones', 0.03, 'snow');
-  p.box(0, 28, 85, 55, 'greyrock').caves([2, 31, 83, 53], 'cave', 0.38).box(42, 28, 47, 34, 'cave').road([[44, 33], [30, 42], [10, 46]], 3, 'cave', 0.05).road([[44, 33], [60, 42], [77, 48]], 3, 'cave', 0.05);
-  // The bridge itself. It is wide enough, if one doesn't look down.
-  p.box(43, 12, 46, 30, 'ice').box(42, 11, 47, 13, 'snow');
-  p.sow('stalagmite', 0.03, 'cave').sow('bones', 0.06, 'cave').sow('rubble', 0.04, 'cave').box(74, 45, 80, 51, 'cave').box(6, 6, 10, 10, 'snow').edge('greyrock');
+  // A ledge, the bridge, and a floe halfway where the griffins sit.
+  p.box(0, 0, 41, 6, 'greyrock').box(0, 7, 3, 11, 'greyrock').blob(9, 6, 7, 4, 'snow', 0.08).blob(20, 7, 6, 3, 'snow', 0.12).box(4, 4, 9, 8, 'snow').sow('snowpine', 0.08, 'snow').sow('stones', 0.05, 'snow');
+  p.road([[21, 9], [21, 13], [28, 13], [28, 18]], 2, 'ice').blob(29, 13, 3, 2, 'ice', 0.08).box(20, 8, 23, 9, 'snow');
+  // The wyrms' caves: three hollows and the bends between them.
+  p.box(0, 20, 41, 37, 'greyrock').box(0, 19, 19, 19, 'greyrock').box(33, 18, 41, 19, 'greyrock').box(28, 19, 29, 22, 'cave');
+  p.blob(27, 24, 5, 3, 'cave', 0.12).blob(10, 26, 7, 4, 'cave', 0.16).blob(20, 32, 6, 3, 'cave', 0.14).blob(35, 31, 5, 4, 'cave', 0.12);
+  p.road([[24, 24], [17, 25], [12, 25]], 2, 'cave', 0.1).road([[10, 28], [15, 32]], 2, 'cave', 0.08).road([[25, 32], [31, 32]], 2, 'cave', 0.1).road([[29, 26], [34, 29]], 2, 'cave', 0.08);
+  p.sow('stalagmite', 0.04, 'cave').sow('bones', 0.07, 'cave').sow('rubble', 0.04, 'cave').box(36, 31, 38, 33, 'cave').box(5, 5, 8, 7, 'snow').edge('greyrock');
 }
 
 // ---- the hoard, and the small building at fourteen hundred feet ----
 
-const hoard = plan(66, 50, 86, 'cave', 'greyrock');
+const hoard = plan(44, 32, 86, 'cave', 'greyrock');
 {
   const p = hoard;
-  p.box(3, 34, 62, 47, 'snow').sow('snowpine', 0.07, 'snow').sow('stones', 0.03, 'snow').road([[56, 42], [40, 40], [14, 42]], 3, 'snow').box(53, 39, 59, 45, 'snow');
-  p.house(8, 36, 18, 45, 'mountain', 'slab', { doors: [[18, 41]] }).put('pillar', [10, 38], [16, 38], [10, 43], [16, 43]).box(19, 40, 21, 42, 'snow');
-  // The drake's cave, with what it has brought home.
-  p.road([[36, 40], [36, 28]], 5, 'cave').blob(36, 18, 18, 11, 'cave', 0.08).blob(38, 15, 8, 5, 'skulls', 0.05).road([[20, 16], [8, 8]], 3, 'cave').box(5, 5, 11, 11, 'cave');
-  p.put('pillar', [28, 14], [28, 22], [44, 22], [46, 12]).sow('bones', 0.12, 'cave').sow('stalagmite', 0.02, 'cave').edge('greyrock');
+  p.blob(35, 25, 5, 4, 'snow', 0.08).blob(22, 26, 6, 3, 'snow', 0.14).road([[32, 25], [24, 26], [13, 25]], 2, 'snow', 0.06).sow('snowpine', 0.08, 'snow').sow('stones', 0.05, 'snow').box(34, 24, 38, 27, 'snow');
+  p.house(3, 20, 11, 28, 'mountain', 'slab', { doors: [[11, 25]] }).put('pillar', [5, 22], [9, 22], [5, 26], [9, 26]).box(12, 24, 13, 26, 'snow');
+  // The drake's cave, with what it has brought home. One way in is wide, the other is behind it.
+  p.blob(25, 11, 11, 7, 'cave', 0.12).blob(27, 9, 6, 4, 'skulls', 0.08).road([[23, 24], [21, 16]], 3, 'cave', 0.06).road([[36, 22], [38, 14], [34, 11]], 2, 'cave', 0.08).road([[15, 9], [6, 7]], 2, 'cave', 0.08).box(4, 5, 8, 9, 'cave');
+  p.put('pillar', [19, 8], [20, 14], [31, 14], [32, 7]).sow('bones', 0.12, 'cave').sow('stalagmite', 0.03, 'cave').box(5, 6, 7, 8, 'cave').edge('greyrock');
 }
 
-const crypt = plan(70, 62, 87, 'slab', 'rock');
+// Small tombs of all shapes, and two ways through them to the north hallway: the
+// golems' in the west, or by the archers in the east.
+const crypt = plan(44, 38, 87, 'slab', 'rock');
 {
   const p = crypt;
-  p.box(29, 50, 40, 58, 'slab').box(33, 6, 36, 52, 'slab');
-  // Halls on both sides of the long one, two and two.
-  for (const y of [38, 24]) for (const x of [6, 44]) {
-    p.box(x, y, x + 19, y + 9, 'slab').put('pillar', [x + 4, y + 2], [x + 15, y + 2], [x + 4, y + 7], [x + 15, y + 7]).put('coffin', [x + 7, y + 1], [x + 12, y + 1], [x + 7, y + 8], [x + 12, y + 8]);
-    p.box(x < 30 ? 26 : 37, y + 4, x < 30 ? 32 : 43, y + 5, 'slab');
-  }
-  p.road([[15, 28], [15, 42]], 2, 'slab').road([[54, 28], [54, 42]], 2, 'slab');
-  // The apparition's hall, at the end of the north hallway.
-  p.box(20, 4, 49, 18, 'dirty').put('pillar', [25, 7], [44, 7], [25, 15], [44, 15], [31, 11], [38, 11]).put('fire', [21, 5], [48, 5], [21, 17], [48, 17]).put('opencoffin', [34, 5], [35, 5]).box(34, 8, 35, 49, 'carpet');
-  p.sow('bones', 0.05, 'slab').sow('stain', 0.02, 'dirty').sow('rubble', 0.03, 'slab').put('altar', [31, 52]).edge('rock');
+  p.box(17, 30, 26, 36, 'slab').put('altar', [18, 31]);
+  p.box(5, 27, 13, 33, 'slab').put('pillar', [7, 29], [11, 31]).put('coffin', [8, 27], [9, 27], [6, 33]).box(14, 31, 16, 32, 'slab');
+  p.box(2, 16, 8, 24, 'slab').put('pillar', [4, 18], [6, 22]).put('coffin', [2, 20], [8, 18]).box(6, 25, 7, 26, 'slab');
+  p.box(11, 18, 17, 23, 'slab').put('coffin', [13, 18], [14, 23]).put('pillar', [15, 20]).box(9, 21, 10, 22, 'slab');
+  p.box(30, 29, 40, 35, 'slab').put('pillar', [33, 31], [37, 33]).put('coffin', [35, 29], [39, 35], [31, 35]).box(27, 32, 29, 33, 'slab');
+  p.box(34, 17, 41, 25, 'slab').put('pillar', [36, 19], [39, 23]).put('coffin', [41, 20], [34, 24]).box(37, 26, 38, 28, 'slab');
+  p.box(24, 20, 31, 26, 'slab').put('pillar', [27, 24]).put('coffin', [25, 26], [30, 20]).box(32, 21, 33, 22, 'slab');
+  // The north hallway, and the apparition's hall at the end of it.
+  p.box(19, 13, 21, 24, 'slab').box(18, 20, 18, 21, 'slab').box(22, 23, 23, 24, 'slab');
+  p.box(13, 2, 30, 12, 'dirty').box(13, 2, 15, 4, 'rock').box(28, 10, 30, 12, 'rock').put('pillar', [17, 4], [26, 4], [16, 10], [25, 10]).put('fire', [13, 5], [30, 2], [13, 12], [30, 9]).put('opencoffin', [21, 2], [22, 2]).box(20, 6, 20, 22, 'carpet');
+  p.sow('bones', 0.05, 'slab').sow('stain', 0.03, 'dirty').sow('rubble', 0.03, 'slab').box(20, 32, 22, 35, 'slab').edge('rock');
 }
 
 // ---- five thousand four hundred feet: nothing but cloud ----
 
-const clouds = plan(80, 58, 88, 'air');
+const clouds = plan(50, 34, 88, 'air');
 {
   const p = clouds;
-  for (const [x, y, w, h] of [[68, 9, 8, 6], [48, 10, 9, 6], [26, 9, 11, 6], [66, 28, 9, 7], [68, 48, 8, 6], [50, 38, 6, 13]]) p.blob(x, y, w, h, 'snow', 0.1);
-  p.road([[68, 9], [48, 10], [26, 9]], 3, 'snow').road([[68, 9], [66, 28], [68, 48]], 3, 'snow').road([[66, 28], [50, 32]], 3, 'snow').road([[48, 10], [50, 32]], 3, 'snow').road([[68, 48], [50, 46]], 3, 'snow');
-  p.sow('stone', 0.012, 'snow');
+  for (const [x, y, w, h] of [[43, 6, 5, 4], [33, 5, 4, 3], [44, 17, 4, 4], [35, 15, 3, 3], [41, 27, 5, 4]]) p.blob(x, y, w, h, 'snow', 0.1);
+  p.road([[43, 6], [33, 5], [30, 9]], 2, 'snow').road([[43, 8], [44, 17], [41, 27]], 2, 'snow').road([[44, 17], [35, 15], [30, 17]], 2, 'snow').road([[41, 27], [31, 26]], 2, 'snow');
+  p.sow('stone', 0.02, 'snow');
   // Three doors. Two of them are cupboards.
-  p.house(3, 24, 44, 54, 'dragon', 'marble', { doors: [[44, 29], [44, 39], [44, 49]] }).wall('dragon', [37, 25, 37, 53], [38, 34, 43, 34], [38, 44, 43, 44]).put('clear', [37, 38], [37, 39], [37, 40]).box(45, 27, 47, 51, 'snow');
-  p.blob(17, 39, 9, 8, 'blue', 0.04).put('pillar', [10, 30], [24, 30], [10, 48], [24, 48], [31, 34], [31, 44]).put('altar', [40, 27], [40, 51]).put('bones', [12, 36], [15, 44], [21, 42], [14, 33], [20, 35]);
-  p.box(65, 6, 71, 12, 'snow');
+  p.house(2, 4, 28, 31, 'dragon', 'marble', { doors: [[28, 8], [28, 17], [28, 26]] }).wall('dragon', [23, 5, 23, 30], [24, 12, 27, 12], [24, 22, 27, 22]).put('clear', [23, 16], [23, 17], [23, 18]).box(29, 6, 31, 28, 'snow');
+  p.blob(12, 17, 7, 7, 'blue', 0.05).put('pillar', [6, 9], [18, 9], [6, 25], [18, 25], [20, 13], [20, 21]).put('altar', [25, 6], [25, 29]).put('bones', [8, 14], [10, 22], [15, 20], [9, 11], [14, 13]);
+  p.box(41, 4, 45, 8, 'snow');
 }
 
 // Who lives in the house: somebody in every closet, and in four rooms of five.
@@ -205,9 +214,9 @@ export default {
       ],
       critters: [[60, 60, 39, 6], [59, 70, 39, 5], [97, 28, 25, 3]],
       spawns: [
-        { box: [2, 2, 20, 42], packs: 5, kinds: [['riftwolf', 2, 2, 3], ['rifttiger', 1, 1, 1]] },
-        { box: [40, 6, 68, 22], packs: 4, kinds: [['riftwolf', 2, 2, 3], ['rifttroll', 1, 1, 1]] },
-        { box: [14, 40, 42, 54], packs: 4, kinds: [['riftwolf', 1, 2, 3], ['shade', 1, 1, 1]] },
+        { box: [2, 2, 20, 42], packs: 7, kinds: [['riftwolf', 2, 2, 3], ['rifttiger', 1, 2, 2]] },
+        { box: [40, 6, 68, 22], packs: 7, kinds: [['riftwolf', 2, 2, 3], ['rifttroll', 1, 1, 2]] },
+        { box: [14, 40, 42, 54], packs: 6, kinds: [['riftwolf', 1, 2, 3], ['shade', 1, 1, 1]] },
       ],
     },
     riftmansion: {
@@ -233,84 +242,92 @@ export default {
       bosses: [{ kind: 'pazuzu', at: [29, 14] }],
     },
     riftglacier: {
-      name: 'The glacier', cold: true, plan: glacier, safe: [[24, 40, 32, 50]],
+      name: 'The glacier', cold: true, plan: glacier, slot: [88, 60], redrawn: true, safe: [[9, 22, 16, 28]],
       npcs: [
-        { id: 'kaza', name: 'Yasashii Kaza', sprite: 143, at: [28, 42], front: [28, 44], role: 'train', skills: ['hand'], says: 'The name means gentle wind. You’ll see why when you’re lying down.' },
+        { id: 'kaza', name: 'Yasashii Kaza', sprite: 143, at: [13, 23], front: [13, 25], role: 'train', skills: ['hand'], says: 'The name means gentle wind. You’ll see why when you’re lying down.' },
       ],
       spawns: [
-        { box: [16, 4, 84, 56], packs: 21, kinds: [['rifttroll', 4, 1, 2], ['riftogre', 3, 1, 1], ['riftwolf', 2, 2, 3], ['rifttiger', 2, 1, 1], ['riftlizard', 2, 1, 1]] },
-        { box: [3, 4, 14, 15], packs: 5, kinds: [['riftgriffin', 1, 1, 2]] },
+        { box: [11, 27, 36, 34], packs: 6, kinds: [['riftwolf', 2, 2, 3], ['rifttiger', 2, 2, 3], ['rifttroll', 2, 1, 2]] },
+        { box: [2, 16, 11, 24], packs: 3, kinds: [['rifttroll', 2, 1, 2], ['riftwolf', 1, 2, 3]] },
+        { box: [14, 13, 33, 25], packs: 9, kinds: [['rifttroll', 4, 2, 2], ['riftogre', 2, 1, 1], ['riftlizard', 2, 1, 2], ['rifttiger', 1, 2, 3]] },
+        { box: [2, 2, 15, 14], packs: 4, kinds: [['riftgriffin', 1, 2, 3]] },
+        { box: [16, 3, 27, 13], packs: 3, kinds: [['rifttiger', 1, 2, 3], ['riftogre', 1, 1, 1]] },
       ],
-      bosses: [{ kind: 'titan', at: [66, 13] }, { kind: 'riftdragon', at: [74, 46] }],
+      bosses: [{ kind: 'titan', at: [36, 10] }, { kind: 'riftdragon', at: [39, 25] }],
     },
     riftbridge: {
-      name: 'The bridge of ice', cold: true, plan: bridge,
-      portals: [{ id: 'riftbridge', name: 'The bridge of ice', at: [40, 9], hidden: true }],
+      name: 'The bridge of ice', cold: true, plan: bridge, slot: [86, 56], redrawn: true,
+      portals: [{ id: 'riftbridge', name: 'The bridge of ice', at: [8, 5], hidden: true }],
       spawns: [
-        { box: [14, 3, 82, 14], packs: 8, kinds: [['darkling', 2, 1, 1], ['rifttiger', 2, 1, 1], ['riftlizard', 1, 1, 2]] },
-        { box: [2, 34, 83, 53], packs: 17, kinds: [['riftwyrm', 3, 1, 1], ['darkling', 3, 1, 1], ['riftlizard', 1, 1, 2]] },
+        { box: [11, 3, 27, 10], packs: 4, kinds: [['rifttiger', 1, 2, 3]] },
+        { box: [21, 11, 32, 18], packs: 3, kinds: [['riftgriffin', 1, 2, 2]] },
+        { box: [20, 20, 33, 28], packs: 4, kinds: [['darkling', 2, 1, 1], ['riftlizard', 2, 1, 2]] },
+        { box: [2, 21, 26, 36], packs: 10, kinds: [['riftwyrm', 3, 1, 1], ['darkling', 2, 1, 1], ['riftlizard', 1, 1, 2]] },
+        { box: [27, 27, 41, 36], packs: 3, kinds: [['riftwyrm', 2, 1, 1], ['riftlizard', 1, 1, 2]] },
       ],
     },
     rifthoard: {
-      name: 'The drake’s hoard', plan: hoard,
-      portals: [{ id: 'rifthoard', name: 'The drake’s hoard', at: [56, 40], hidden: true }],
+      name: 'The drake’s hoard', plan: hoard, slot: [66, 50], redrawn: true,
+      portals: [{ id: 'rifthoard', name: 'The drake’s hoard', at: [35, 24], hidden: true }],
       spawns: [
-        { box: [20, 35, 50, 46], packs: 5, kinds: [['darkling', 2, 1, 2], ['riftgriffin', 1, 1, 1], ['riftwyrm', 1, 1, 1]] },
+        { box: [12, 20, 31, 30], packs: 6, kinds: [['darkling', 2, 1, 2], ['riftgriffin', 2, 2, 3]] },
+        { box: [32, 10, 42, 21], packs: 2, kinds: [['riftwyrm', 1, 1, 1]] },
+        { box: [10, 4, 35, 19], packs: 7, kinds: [['darkling', 1, 1, 2], ['riftlizard', 1, 2, 2]] },
       ],
-      bosses: [{ kind: 'riftdrake', at: [38, 16] }],
+      bosses: [{ kind: 'riftdrake', at: [27, 9] }],
     },
     riftcrypt: {
-      name: 'The crypt', dark: true, plan: crypt, safe: [[29, 53, 40, 58]],
-      npcs: [{ id: 'riftspirit', name: 'The lawful spirit', sprite: 14, at: [31, 56], front: [32, 56], role: 'heal' }],
+      name: 'The crypt', dark: true, plan: crypt, slot: [70, 62], redrawn: true, safe: [[17, 30, 26, 36]],
+      npcs: [{ id: 'riftspirit', name: 'The lawful spirit', sprite: 14, at: [18, 34], front: [19, 34], role: 'heal' }],
       spawns: [
-        { box: [6, 24, 26, 48], packs: 8, kinds: [['golem', 2, 1, 1], ['ironwraith', 2, 1, 2]] },
-        { box: [43, 24, 63, 48], packs: 10, kinds: [['golem', 2, 1, 1], ['ironwraith', 2, 1, 2], ['cryptwight', 1, 1, 2], ['cryptarcher', 1.5, 1, 3]] },
-        { box: [33, 21, 36, 46], packs: 3, kinds: [['cryptwight', 1, 1, 1], ['ironwraith', 1, 1, 1]] },
+        { box: [2, 16, 17, 33], packs: 10, kinds: [['golem', 2, 1, 1], ['ironwraith', 3, 1, 2]] },
+        { box: [24, 17, 41, 35], packs: 12, kinds: [['ironwraith', 2, 1, 2], ['cryptwight', 2, 1, 2], ['cryptarcher', 1.5, 2, 3]] },
+        { box: [18, 14, 23, 24], packs: 3, kinds: [['cryptwight', 1, 1, 2], ['ironwraith', 1, 1, 1]] },
       ],
-      bosses: [{ kind: 'apparition', at: [34, 9] }],
+      bosses: [{ kind: 'apparition', at: [21, 6] }],
     },
     riftclouds: {
-      name: 'The clouds', plan: clouds,
+      name: 'The clouds', plan: clouds, slot: [80, 58], redrawn: true,
       // New: whoever has beaten her can go straight on to the desert.
-      portals: [{ id: 'riftsky', name: 'The ring behind Lucy', at: [6, 39], hidden: true, to: 'tamarisk' }],
+      portals: [{ id: 'riftsky', name: 'The ring behind Lucy', at: [4, 17], hidden: true, to: 'tamarisk' }],
       spawns: [
-        { box: [14, 3, 60, 18], packs: 6, kinds: [['cloudspirit', 3, 1, 1], ['darkling', 1, 1, 1]] },
-        { box: [48, 20, 77, 54], packs: 9, kinds: [['cloudspirit', 3, 1, 2], ['darkling', 1, 1, 1]] },
+        { box: [28, 2, 39, 12], packs: 5, kinds: [['cloudspirit', 3, 1, 2], ['darkling', 1, 1, 1]] },
+        { box: [29, 11, 49, 32], packs: 12, kinds: [['cloudspirit', 3, 1, 2], ['riftgriffin', 1, 2, 2], ['darkling', 1, 1, 1]] },
       ],
-      bosses: [{ kind: 'lucy', at: [17, 39] }],
+      bosses: [{ kind: 'lucy', at: [12, 17] }],
     },
   },
   links: [
     { from: ['rifttown', 8, 47], to: ['riftmansion', 5, 6], by: 'pit' },
     { from: ['riftmansion', ...house.stair], to: ['riftcellar', 3, 35] },
-    { from: ['riftglacier', 8, 52], to: ['rifttown', 74, 10], by: 'rope' },
-    { from: ['riftbridge', 8, 8], to: ['riftglacier', 80, 8], by: 'rope' },
-    { from: ['rifthoard', 56, 43], to: ['riftbridge', 77, 48], by: 'rope' },
-    { from: ['rifthoard', 13, 41], to: ['riftcrypt', 34, 56], by: 'gate' },
-    { from: ['riftclouds', 68, 9], to: ['rifthoard', 8, 8], by: 'rope' },
+    { from: ['riftglacier', 6, 29], to: ['rifttown', 74, 10], by: 'rope' },
+    { from: ['riftbridge', 6, 6], to: ['riftglacier', 44, 5], by: 'rope' },
+    { from: ['rifthoard', 37, 26], to: ['riftbridge', 37, 32], by: 'rope' },
+    { from: ['rifthoard', 7, 24], to: ['riftcrypt', 21, 34], by: 'gate' },
+    { from: ['riftclouds', 43, 6], to: ['rifthoard', 6, 7], by: 'rope' },
   ],
   quests: [
     { kind: 'shade', count: 5, level: 29, title: 'The house down the well', where: 'The haunted mansion. The well is in the south-west, behind a door', at: ['rifttown', 8, 47], lair: ['riftmansion', 22, 27],
       ask: 'You came through the Overlord’s ring, or somebody’s ring, and you’re still standing. Good. I’m the warden here. There’s a well in the south-west with a door on it, and a house at the bottom, and the house is occupied. Shades. They curse, so don’t stand about. Five.', done: 'The well’s stopped whispering. I’d got used to it, to be honest.' },
-    { kind: 'rifttroll', count: 4, level: 30, title: 'Up the rope', where: 'The glacier. The rope is north-east of the town, by Difrod', at: ['rifttown', 74, 10], lair: ['riftglacier', 20, 30],
+    { kind: 'rifttroll', count: 4, level: 30, title: 'Up the rope', where: 'The glacier. The rope is north-east of the town, by Difrod', at: ['rifttown', 74, 10], lair: ['riftglacier', 22, 20],
       ask: 'Trolls and ogres hold the glacier above us. When they’re hungry they come down the rope, one at a time, which is the only reason there’s still a town. Go up it the other way. Four trolls.', done: 'No visitors all night. The innkeeper’s complaining.' },
     { kind: 'pazuzu', count: 1, level: 31, title: 'The west wind', where: 'The shrine under the haunted mansion, at the end of the long hallway', at: ['rifttown', 8, 47], lair: ['riftcellar', 29, 14],
       ask: 'The house down the well has a basement, and the basement has a shrine to Pazuzu. People used to leave him things so that he’d stay away. Then they stopped. The house goes round and round, so give it time. He keeps three bats. If the last one dies he calls three more, so leave him one.', done: 'The wind’s gone round to the north. It’s colder, and I’ve never liked it better.' },
-    { kind: 'riftgriffin', count: 3, level: 31, title: 'The lair in the rocks', where: 'The north-west corner of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 8, 9],
+    { kind: 'riftgriffin', count: 3, level: 31, title: 'The lair in the rocks', where: 'The north-west corner of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 8, 8],
       ask: 'The griffins of Kesmai are pigeons. Ours nest in the rocks in the north-west of the glacier, and they’ve started taking the big sheep. We only had big sheep. Three.', done: 'I found one of the sheep. It’s fine. It’s just very quiet now.' },
-    { kind: 'riftdragon', count: 1, level: 32, title: 'The ice dragon', where: 'The south-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 74, 46],
+    { kind: 'riftdragon', count: 1, level: 32, title: 'The ice dragon', where: 'The south-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 39, 25],
       ask: 'There’s an ice dragon in the south-east of the glacier. The one in your underworld is said to be a cousin, on the small side of the family. When you see the line in the snow, don’t be on it.', done: 'It’s thawing a little. Only a little. We’re not savages.' },
-    { kind: 'titan', count: 1, level: 33, title: 'The Titan', where: 'The ring of stones in the north-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 66, 13],
+    { kind: 'titan', count: 1, level: 33, title: 'The Titan', where: 'The ring of stones in the north-east of the glacier', at: ['rifttown', 74, 10], lair: ['riftglacier', 36, 10],
       ask: 'He was here before the glacier, and he thinks it’s his. His maul weighs more than my house. He stands in the ring of stones by the rope up, so there’s no going on without him knowing. If you’re a knight, have a word with Difrod first.', done: 'So that was the noise. I thought it was the mountain.' },
-    { kind: 'riftwyrm', count: 3, level: 33, title: 'Wyrms under the bridge', where: 'The caves south of the bridge of ice', at: ['riftglacier', 80, 8], lair: ['riftbridge', 44, 36],
+    { kind: 'riftwyrm', count: 3, level: 33, title: 'Wyrms under the bridge', where: 'The caves south of the bridge of ice', at: ['riftglacier', 44, 5], lair: ['riftbridge', 11, 26],
       ask: 'Up from the Titan’s stones there’s a bridge made of ice. South of it are caves, and wyrms as long as the street. They were there first, but so was everybody. Three.', done: 'And the bridge held. I never did tell you I wasn’t sure.' },
-    { kind: 'riftdrake', count: 1, level: 33, title: 'The hoard', where: 'The cave above the wyrms', at: ['riftbridge', 77, 48], lair: ['rifthoard', 38, 16],
+    { kind: 'riftdrake', count: 1, level: 33, title: 'The hoard', where: 'The cave above the wyrms', at: ['riftbridge', 37, 32], lair: ['rifthoard', 27, 9],
       ask: 'At the east end of the wyrms’ caves a rope goes up to a ledge, and on it a drake sleeps on everything it ever stole. It spits lightning, and lightning goes where it likes. Mostly in a line.', done: 'Did you see a teapot in there? Blue? No matter.' },
-    { kind: 'ironwraith', count: 4, level: 33, title: 'Those who were knights', where: 'The crypt, through the small building by the drake’s cave', at: ['rifthoard', 13, 41], lair: ['riftcrypt', 15, 42],
+    { kind: 'ironwraith', count: 4, level: 33, title: 'Those who were knights', where: 'The crypt, through the small building by the drake’s cave', at: ['rifthoard', 7, 24], lair: ['riftcrypt', 9, 30],
       ask: 'In the small building by the drake’s cave there’s a portal to a crypt. The dead in it wore iron, and still do, and their touch takes the strength out of you. There’s a spirit just inside who’ll patch you up. Four of them.', done: 'I read their names out this morning. Somebody ought to.' },
-    { kind: 'apparition', count: 1, level: 34, title: 'The end of the north hallway', where: 'The north end of the crypt', at: ['rifthoard', 13, 41], lair: ['riftcrypt', 34, 9],
+    { kind: 'apparition', count: 1, level: 34, title: 'The end of the north hallway', where: 'The north end of the crypt', at: ['rifthoard', 7, 24], lair: ['riftcrypt', 21, 6],
       ask: 'At the end of the north hallway stands an apparition. Nobody knows whose. It keeps two things, Thor’s hammer and a helm that sees in the dark, and gives them up one at a time, and not willingly. Mind the wights it calls.', done: 'You’ve gone a bit grey at the edges. It’ll pass. It mostly passes.' },
-    { kind: 'lucy', count: 1, level: 35, title: 'Lucy', where: 'Behind one of three doors in the clouds, above the drake’s cave', at: ['rifthoard', 8, 8], lair: ['riftclouds', 17, 39], item: { base: 'drakepotion', qty: 3 },
+    { kind: 'lucy', count: 1, level: 35, title: 'Lucy', where: 'Behind one of three doors in the clouds, above the drake’s cave', at: ['rifthoard', 6, 7], lair: ['riftclouds', 12, 17], item: { base: 'drakepotion', qty: 3 },
       ask: 'I put Lucy at the bottom of the list so you’d see her last. Behind the drake’s cave a rope goes up into the clouds, and there she lives, behind one of three doors. She’s a dragon, she’s made of weather, and four spirits come when she calls. Ulfang broke a spear on her when he was young. See him before you go. Then see me after. Please.', done: 'The sky’s been blue since noon. The children asked me what was wrong with it. I had to go and stand behind the smithy for a while.' },
   ],
 };
