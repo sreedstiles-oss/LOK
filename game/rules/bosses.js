@@ -124,33 +124,36 @@ export const FIGHTS = {
   ] },
 
   // Axe Glacier.
-  kingwolf: { every: [4.5, 6], acts: [
-    { moves: [['pounce', { times: 2, delay: 0.9, look: 'steel' }], ['charge', { squares: 7 }]] },
-    { at: 0.5, says: 'King Wolf howls, and is answered.', every: [4, 5.5], moves: [['pounce', { times: 3, delay: 0.75, look: 'steel' }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2 }]] },
+  kingwolf: { every: [3, 4], acts: [
+    { moves: [['pounce', { times: 2, delay: 0.9, look: 'steel' }], ['charge', { squares: 7 }], ['cleave']] },
+    { at: 0.66, says: 'King Wolf howls, and is answered.', opens: ['pounce', { times: 3, delay: 0.85, look: 'steel' }], moves: [['cleave', { back: true }], ['charge', { squares: 7, times: 2 }], ['pounce', { times: 2, delay: 0.8, look: 'steel' }]] },
+    { at: 0.33, says: 'King Wolf howls again, and doesn’t stop running.', every: [2.4, 3.2], opens: ['charge', { squares: 7, times: 4, delay: 0.85 }], moves: [['pounce', { times: 3, delay: 0.75, look: 'steel' }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2 }]] },
   ] },
-  giant: { every: [5, 6.5], acts: [
-    { moves: [['stamp'], ['rain', { n: 5, look: 'steel' }]] },
-    { at: 0.5, says: 'The giant shakes the mountain.', every: [4, 5.5], moves: [['quake', { rings: 5, power: 1.6 }], ['rain', { n: 7, look: 'steel' }], ['stamp']] },
+  giant: { every: [3.4, 4.4], acts: [
+    { moves: [['stamp'], ['rain', { n: 5, look: 'steel' }], ['quake', { rings: 4 }]] },
+    { at: 0.6, says: 'The giant shakes the mountain.', opens: ['quake', { rings: 5, power: 1.6, back: true }], moves: [['curtain', { times: 2, look: 'steel', speed: 3.4 }], ['stamp'], ['rain', { n: 7, look: 'steel' }], ['quake', { rings: 5, back: true }]] },
+    { at: 0.3, says: 'The mountain begins to come down.', every: [2.6, 3.4], opens: ['rain', { n: 12, look: 'steel', wide: 5 }], moves: [['quake', { rings: 5, power: 1.6, back: true }], ['curtain', { times: 3, look: 'steel', speed: 3.4 }], ['rain', { n: 7, look: 'steel' }], ['stamp']] },
   ] },
-  sparky: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['breath'], ['stripes']] },
-    { at: 0.6, says: 'Sparks run along the walls.', moves: [['breath'], ['hunt', { n: 5 }], ['fan', { shots: 7, times: 2 }]] },
-    { at: 0.3, says: 'Sparky can hardly hold it in.', every: [4, 5.5], moves: [['stripes', { times: 4 }], ['breath'], ['wheel', { arms: 3 }]] },
+  sparky: { every: [3.2, 4.2], reach: 8, acts: [
+    { moves: [['breath'], ['wheel', { arms: 2 }], ['stripes']] },
+    { at: 0.66, says: 'Sparks run along the walls.', opens: ['rings', { rings: 3, count: 12 }], moves: [['hunt', { n: 5 }], ['wheel', { arms: 3 }], ['fan', { shots: 7, times: 2 }], ['breath']] },
+    { at: 0.33, says: 'Sparky can hardly hold it in. Then he doesn’t.', every: [2.6, 3.4], opens: ['storm', { r: 4, delay: 1.8 }], moves: [['stripes', { times: 4 }], ['wheel', { arms: 2, both: true }], ['seeds', { n: 3 }], ['breath']] },
   ] },
   // Poraph and Asmodeus are as Reed asked for them and liked them.
   cursedking: { every: [4.5, 6], reach: 6, acts: [
     { moves: [['lines'], ['icefall']] },
     { at: 0.3, every: [3, 4.5], moves: [['lines'], ['icefall']] },
   ] },
-  yoric: { every: [5, 6.5], acts: [
-    { moves: [['breath'], ['pounce', { delay: 1 }]] },
-    { at: 0.6, says: 'Yoric brings the snow down.', moves: [['wave'], ['rain', { n: 5 }], ['pounce', { times: 2 }]] },
-    { at: 0.3, says: 'Yoric pounds the ice until it cracks.', every: [4, 5.5], moves: [['quake', { rings: 5 }], ['wave', { times: 2 }], ['breath']] },
+  yoric: { every: [3.4, 4.4], reach: 8, acts: [
+    { moves: [['breath'], ['pounce', { delay: 1 }], ['seeds', { n: 2 }]] },
+    { at: 0.66, says: 'Yoric brings the snow down.', opens: ['rain', { n: 10, wide: 5 }], moves: [['wave'], ['pounce', { times: 2 }], ['seeds', { n: 3 }], ['breath']] },
+    { at: 0.33, says: 'Yoric pounds the ice until it cracks.', every: [2.6, 3.4], opens: ['quake', { rings: 6, look: 'ice', back: true }], moves: [['wave', { times: 2 }], ['quake', { rings: 5, back: true }], ['breath'], ['seeds', { n: 4 }]] },
   ] },
-  mama: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['breath'], ['pounce', { delay: 1 }]] },
-    { at: 0.66, says: 'Mama has stopped being patient.', moves: [['sweep'], ['rings', { rings: 3 }], ['pounce', { times: 2 }]] },
-    { at: 0.33, says: 'Winter itself leans on you.', every: [4, 5.5], moves: [['wave', { times: 2 }], ['sweep', { twice: true }], ['pounce', { times: 3 }], ['rings', { rings: 4 }]] },
+  mama: { every: [3.4, 4.4], reach: 8, acts: [
+    { moves: [['breath'], ['pounce', { delay: 1 }], ['rings', { rings: 2 }]] },
+    { at: 0.75, says: 'Mama has stopped being patient.', opens: ['storm', { r: 4, delay: 1.8 }], moves: [['sweep'], ['rings', { rings: 3 }], ['pounce', { times: 2 }]] },
+    { at: 0.5, says: 'Winter itself leans on you.', opens: ['storm', { r: 4, delay: 1.8 }], moves: [['wave', { times: 2 }], ['seeds', { n: 3 }], ['pounce', { times: 2 }], ['sweep']] },
+    { at: 0.25, says: 'Mama screams, and the ice screams back.', every: [2.8, 3.6], opens: ['storm', { r: 4, delay: 1.8, rings: 3 }], moves: [['sweep', { twice: true }], ['pounce', { times: 3 }], ['wheel', { arms: 3 }], ['wave', { times: 2 }], ['rings', { rings: 4 }]] },
   ] },
   asmodeus: { every: [5, 6], reach: 10, acts: [
     { moves: [['rings', { stamp: true }], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
@@ -158,22 +161,25 @@ export const FIGHTS = {
   ] },
 
   // The UnderKingdom.
-  rover: { every: [5, 7], reach: 8, acts: [
-    { moves: [['charge', { squares: 8, times: 2, look: 'fire' }], ['breath']] },
-    { at: 0.5, says: 'Rover wants to play rough.', every: [4, 5.5], moves: [['charge', { squares: 8, times: 3, delay: 0.8, look: 'fire', stays: 3 }], ['sweep'], ['pounce', { times: 2 }]] },
+  rover: { every: [2.8, 3.6], reach: 9, acts: [
+    { moves: [['charge', { squares: 8, times: 2, look: 'fire' }], ['breath'], ['stalkers', { n: 1 }]] },
+    { at: 0.66, says: 'Rover wants to play fetch. You are what gets fetched.', opens: ['stalkers', { n: 3 }], moves: [['charge', { squares: 8, times: 3, delay: 0.85, look: 'fire', stays: 3 }], ['sweep'], ['pounce', { times: 2 }], ['stalkers', { n: 2 }]] },
+    { at: 0.33, says: 'Rover howls, and his coat catches fire.', every: [2.2, 3], opens: ['storm', { r: 4, delay: 1.7 }], moves: [['charge', { squares: 8, times: 4, delay: 0.85, look: 'fire', stays: 3 }], ['stalkers', { n: 3 }], ['sweep'], ['pounce', { times: 3 }]] },
   ] },
-  trollking: { every: [6, 7.5], acts: [
-    { moves: [['quake', { rings: 4 }], ['cleave', { back: true }]] },
-    { at: 0.6, says: 'The Troll King tears down his own hall.', moves: [['rain', { n: 7, look: 'steel' }], ['charge', { times: 2, dazed: 2 }], ['quake', { rings: 5 }]] },
-    { at: 0.25, says: 'The Troll King has nothing left to lose.', every: [4, 5.5], moves: [['quake', { rings: 5, power: 1.7 }], ['charge', { times: 3, dazed: 2 }], ['cleave', { back: true }]] },
+  trollking: { every: [3, 4], acts: [
+    { moves: [['quake', { rings: 4, back: true }], ['cleave', { back: true }], ['seeds', { n: 2, look: 'steel' }]] },
+    { at: 0.66, says: 'The Troll King tears down his own hall.', opens: ['rain', { n: 12, look: 'steel', wide: 5 }], moves: [['charge', { times: 2, dazed: 2 }], ['quake', { rings: 5, back: true }], ['seeds', { n: 3, look: 'steel' }], ['cleave', { back: true }]] },
+    { at: 0.33, says: 'The Troll King has nothing left to lose.', every: [2.4, 3.2], opens: ['quake', { rings: 6, power: 1.7, back: true }], moves: [['charge', { times: 3, dazed: 2 }], ['rain', { n: 9, look: 'steel' }], ['quake', { rings: 5, power: 1.7, back: true }], ['cleave', { back: true }], ['seeds', { n: 4, look: 'steel' }]] },
   ] },
-  drillsergeant: { every: [5, 6.5], acts: [
-    { moves: [['charge', { squares: 7, delay: 1, dazed: 2.5 }], ['stripes', { look: 'steel' }]] },
-    { at: 0.5, says: 'The drill sergeant blows his whistle. “Again! From the top!”', every: [4, 5.5], moves: [['stripes', { times: 3, look: 'steel' }], ['charge', { squares: 7, times: 2, delay: 0.95, dazed: 2.5 }], ['stamp']] },
+  drillsergeant: { every: [3, 4], reach: 8, acts: [
+    { moves: [['charge', { squares: 7, delay: 1, dazed: 2.5 }], ['stripes', { look: 'steel' }], ['curtain', { times: 2, look: 'arrow' }]] },
+    { at: 0.66, says: 'The drill sergeant blows his whistle. “Again! From the top!”', opens: ['stripes', { times: 4, look: 'steel' }], moves: [['curtain', { times: 3, look: 'arrow' }], ['charge', { squares: 7, times: 2, delay: 0.95, dazed: 2.5 }], ['stamp']] },
+    { at: 0.33, says: 'The drill sergeant blows until the whistle breaks. “Double time!”', every: [2.2, 3], opens: ['stripes', { times: 6, gap: 0.85, look: 'steel' }], moves: [['charge', { squares: 7, times: 3, delay: 0.9, dazed: 2.5 }], ['curtain', { times: 4, gap: 1.4, look: 'arrow' }], ['stripes', { times: 4, look: 'steel' }], ['stamp']] },
   ] },
-  shelob: { every: [5, 7], acts: [
-    { moves: [['webs'], ['pounce', { look: 'curse' }]] },
-    { at: 0.6, says: 'Something small is running all over the walls.', moves: [['webs', { n: 5 }], ['burrow', { times: 2, look: 'curse', up: true }], ['stamp', { look: 'curse', stays: 3 }]] },
+  shelob: { every: [2.6, 3.4], acts: [
+    { moves: [['webs'], ['pounce', { look: 'curse' }], ['webs', { n: 5 }], ['seeds', { n: 2, look: 'curse' }]] },
+    { at: 0.66, says: 'Something small is running all over the walls. Something large is on the ceiling.', opens: ['burrow', { times: 3, look: 'curse', up: true }], moves: [['webs', { n: 6 }], ['pounce', { times: 2, look: 'curse' }], ['stamp', { look: 'curse', stays: 3 }], ['seeds', { n: 3, look: 'curse' }]] },
+    { at: 0.33, says: 'Shelob goes up the wall again, and doesn’t come down in one place.', every: [2, 2.8], opens: ['burrow', { times: 5, delay: 0.95, look: 'curse', up: true }], moves: [['webs', { n: 7 }], ['pounce', { times: 3, look: 'curse' }], ['seeds', { n: 4, look: 'curse' }], ['burrow', { times: 2, look: 'curse', up: true }]] },
   ] },
   carfel: { every: [4.5, 6], acts: [
     { moves: [['blink'], ['cleave', { delay: 0.9 }], ['fan', { shots: 5, look: 'steel', speed: 6 }]] },
@@ -183,9 +189,10 @@ export const FIGHTS = {
     { moves: [['cleave', { back: true }], ['cross'], ['charge', { delay: 0.8 }]] },
     { at: 0.5, says: 'The Swordmaster takes up the second sword.', every: [4, 5.5], moves: [['cross', { times: 3 }], ['cleave', { back: true, delay: 0.9 }], ['charge', { delay: 0.75, times: 3 }]] },
   ] },
-  kinglurker: { every: [4.5, 6], reach: 7, acts: [
-    { moves: [['pull', { r: 1, delay: 1.6 }], ['rain', { n: 3, look: 'curse', delay: 1.8 }]] },
-    { at: 0.5, says: 'The pool begins to boil.', every: [3.5, 5], moves: [['wave', { look: 'curse', delay: 2 }], ['pull', { r: 1, delay: 1.6 }], ['rain', { n: 5, look: 'curse', delay: 1.8, stays: 3 }]] },
+  kinglurker: { every: [2.8, 3.6], reach: 8, acts: [
+    { moves: [['pull', { r: 1, delay: 1.6 }], ['rain', { n: 3, look: 'curse', delay: 1.8 }], ['fan', { shots: 5, times: 2, look: 'curse' }]] },
+    { at: 0.66, says: 'The pool begins to boil.', opens: ['rain', { n: 8, look: 'curse', delay: 1.9, stays: 3, wide: 5 }], moves: [['wave', { look: 'curse', delay: 2 }], ['pull', { r: 1, delay: 1.6 }], ['rings', { rings: 3, count: 12, look: 'curse' }], ['stalkers', { n: 2, look: 'curse' }]] },
+    { at: 0.33, says: 'Arms come out of the pool on every side.', every: [2.2, 3], opens: ['wave', { look: 'curse', delay: 2, times: 2 }], moves: [['pull', { r: 1, delay: 1.6 }], ['wheel', { arms: 3 }], ['rain', { n: 6, look: 'curse', delay: 1.8, stays: 3 }], ['stalkers', { n: 3, look: 'curse' }]] },
   ] },
   overlord: { every: [4.5, 5.5], reach: 10, acts: [
     { moves: [['rings', { stamp: true }], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
@@ -199,15 +206,17 @@ export const FIGHTS = {
     { moves: [['nova'], ['hunt', { n: 4 }], ['nova'], ['pull', { r: 1 }], ['nova'], ['wave', { look: 'curse' }]] },
     { at: 0.5, says: 'The west wind gets up.', every: [1.8, 2.4], moves: [['nova'], ['wheel', { arms: 3 }], ['nova'], ['blink'], ['nova'], ['wave', { look: 'fire', times: 2 }], ['nova'], ['pull', { r: 2, delay: 1.4 }]] },
   ] },
-  riftdragon: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['breath', { stays: 3 }], ['stripes']] },
-    { at: 0.6, says: 'The ice dragon spreads its wings.', moves: [['pounce', { times: 2 }], ['breath', { stays: 3 }], ['rain', { n: 6 }]] },
-    { at: 0.3, says: 'The ice dragon’s breath doesn’t stop.', every: [4, 5.5], moves: [['sweep', { twice: true }], ['stripes', { times: 3 }], ['pounce', { times: 3 }]] },
+  riftdragon: { every: [2.6, 3.4], reach: 9, acts: [
+    { moves: [['breath', { stays: 3 }], ['seeds', { n: 3 }], ['stripes'], ['pounce']] },
+    { at: 0.75, says: 'The ice dragon goes up into the dark. Watch its shadow.', opens: ['burrow', { times: 4, r: 1, up: true, look: 'ice' }], moves: [['curtain', { times: 2 }], ['breath', { stays: 3 }], ['rain', { n: 6, stays: 3 }], ['pounce', { times: 2 }]] },
+    { at: 0.5, says: 'The ice dragon goes up again, faster.', opens: ['burrow', { times: 5, r: 1, delay: 0.95, up: true, look: 'ice' }], moves: [['sweep', { twice: true }], ['seeds', { n: 4 }], ['stripes', { times: 3 }], ['curtain', { times: 3 }]] },
+    { at: 0.25, says: 'The ice dragon goes up one last time, and the air freezes under it.', every: [2, 2.8], opens: ['burrow', { times: 6, r: 1, delay: 0.95, up: true, look: 'ice' }], moves: [['storm', { r: 4 }], ['pounce', { times: 3 }], ['seeds', { n: 5 }], ['sweep', { twice: true }]] },
   ] },
-  titan: { every: [5.5, 7], reach: 8, acts: [
-    { moves: [['quake', { rings: 5, power: 1.6 }], ['cleave', { len: 4 }]] },
-    { at: 0.6, says: 'The Titan pulls up a boulder in each hand.', moves: [['rain', { n: 8, look: 'steel' }], ['charge', { squares: 8, dazed: 2.5 }], ['quake', { rings: 5, power: 1.6 }]] },
-    { at: 0.3, says: 'The Titan jumps, and the whole glacier with him.', every: [4.5, 6], moves: [['pounce', { r: 2, delay: 1.2, look: 'steel', times: 2 }], ['quake', { rings: 6, power: 1.6 }], ['rain', { n: 10, look: 'steel' }]] },
+  titan: { every: [3, 4], reach: 9, acts: [
+    { moves: [['quake', { rings: 5, power: 1.6, back: true }], ['seeds', { n: 2, look: 'steel' }], ['cleave', { len: 4 }]] },
+    { at: 0.75, says: 'The Titan jumps, and the whole glacier with him.', opens: ['pounce', { r: 3, delay: 1.5, power: 1.8, look: 'steel' }], moves: [['curtain', { times: 2, look: 'steel', speed: 3.4 }], ['charge', { squares: 8, dazed: 2.5 }], ['seeds', { n: 3, look: 'steel' }], ['quake', { rings: 5, power: 1.6, back: true }]] },
+    { at: 0.5, says: 'The Titan pulls a boulder up in each hand, and jumps.', opens: ['pounce', { r: 3, delay: 1.4, power: 1.8, look: 'steel', times: 2 }], moves: [['rain', { n: 8, look: 'steel' }], ['curtain', { times: 3, look: 'steel', speed: 3.4 }], ['charge', { squares: 8, times: 2, dazed: 2.5 }], ['cleave', { len: 4, back: true }]] },
+    { at: 0.25, says: 'The Titan doesn’t stop jumping.', every: [2.4, 3.2], opens: ['pounce', { r: 3, delay: 1.3, power: 1.8, look: 'steel', times: 3 }], moves: [['quake', { rings: 6, power: 1.6, back: true }], ['seeds', { n: 4, look: 'steel' }], ['pounce', { r: 2, delay: 1.2, look: 'steel', times: 2 }], ['curtain', { times: 3, look: 'steel', speed: 3.6 }]] },
   ] },
   riftdrake: { every: [2.2, 3], reach: 9, acts: [
     { moves: [['wheel', { arms: 3 }], ['hunt', { n: 5 }], ['rings', { rings: 3, count: 12 }], ['breath']] },
@@ -215,46 +224,53 @@ export const FIGHTS = {
     { at: 0.5, says: 'The rift drake breathes in again. Run.', opens: ['storm', { rings: 3 }], moves: [['wheel', { arms: 4 }], ['seeds', { n: 4 }], ['rings', { rings: 5, count: 12 }], ['hunt', { n: 6 }], ['curtain', { times: 3 }], ['breath']] },
     { at: 0.25, says: 'The air around the rift drake turns white. Run.', every: [1.6, 2.2], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 3, both: true, n: 26 }], ['curtain', { times: 4 }], ['stripes', { times: 4 }], ['seeds', { n: 5 }], ['rings', { rings: 5, count: 14 }]] },
   ] },
-  apparition: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['blink'], ['rings', { rings: 2 }], ['rain', { n: 3 }]] },
-    { at: 0.5, says: 'The walls of the hall begin to whisper.', every: [4, 5.5], moves: [['cross', { times: 2 }], ['blink'], ['rings', { rings: 4 }], ['hunt', { n: 5 }]] },
+  apparition: { every: [2.4, 3.2], reach: 9, acts: [
+    { moves: [['blink'], ['rings', { rings: 2 }], ['blink'], ['rain', { n: 3 }]] },
+    { at: 0.7, says: 'The walls of the hall begin to whisper.', moves: [['blink', { times: 2 }], ['cross', { times: 2 }], ['blink'], ['hunt', { n: 5 }], ['rings', { rings: 3 }]] },
+    { at: 0.35, says: 'The apparition is everywhere at once.', every: [1.8, 2.4], moves: [['blink', { times: 3 }], ['rings', { rings: 4 }], ['cross', { times: 3 }], ['blink', { times: 2 }], ['hunt', { n: 5 }]] },
   ] },
-  lucy: { every: [4.5, 6], reach: 10, acts: [
-    { moves: [['breath'], ['rings', { stamp: true }], ['breath'], ['wheel', { arms: 3 }], ['breath'], ['firestorm', { n: 6 }]] },
-    { at: 0.7, says: 'Lucy lets go of the ground.', moves: [['pounce', { times: 2, r: 2, delay: 1.1 }], ['stripes', { times: 3 }], ['breath'], ['wheel', { arms: 3 }]] },
-    { at: 0.4, says: 'Lucy draws the whole sky in and holds it.', every: [3.5, 5], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['sweep', { twice: true }], ['firestorm', { n: 10, times: 3 }], ['pounce', { times: 3 }], ['rings', { rings: 5, stamp: true }]] },
+  lucy: { every: [2.4, 3.2], reach: 11, acts: [
+    { moves: [['wheel', { arms: 3 }], ['breath'], ['stalkers', { n: 2 }], ['rings', { count: 12, stamp: true }], ['firestorm', { n: 6 }]] },
+    { at: 0.8, says: 'Lucy draws the whole sky in. Find the eye of the storm.', opens: ['eclipse', { look: 'lightning' }], moves: [['pounce', { times: 2, r: 2, delay: 1.1 }], ['curtain', { times: 2 }], ['wheel', { arms: 2, both: true }], ['breath'], ['stalkers', { n: 3 }]] },
+    { at: 0.55, says: 'The sky comes down again, twice. Find the eye.', opens: ['eclipse', { look: 'lightning', times: 2 }], moves: [['seeds', { n: 4 }], ['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['stripes', { times: 3 }], ['stalkers', { n: 3 }], ['rings', { rings: 4, count: 12, stamp: true }]] },
+    { at: 0.3, says: 'Lucy lets go of the whole sky at once.', every: [1.8, 2.4], opens: ['eclipse', { look: 'lightning', times: 3 }], moves: [['wheel', { arms: 3, both: true, n: 26 }], ['sweep', { twice: true }], ['stalkers', { n: 4 }], ['curtain', { times: 4 }], ['pounce', { times: 3 }], ['firestorm', { n: 10, times: 3 }], ['seeds', { n: 5 }]] },
   ] },
 
   // The Ouradh Desert.
-  patience: { every: [4.5, 6], reach: 7, acts: [
-    { moves: [['charge', { squares: 7, dazed: 2 }], ['burrow', { times: 2 }]] },
-    { at: 0.6, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3 }], ['pull', { r: 1, look: 'steel' }], ['cleave', { back: true }]] },
-    { at: 0.3, says: 'Old Patience has waited long enough.', every: [3.5, 5], moves: [['charge', { squares: 7, times: 3, delay: 0.85, dazed: 2 }], ['quake', { rings: 4 }], ['burrow', { times: 3 }]] },
+  patience: { every: [2.6, 3.4], reach: 8, acts: [
+    { moves: [['charge', { squares: 7, dazed: 2 }], ['burrow', { times: 2 }], ['cleave', { back: true }]] },
+    { at: 0.75, says: 'Old Patience slides under without a sound.', opens: ['burrow', { times: 3 }], moves: [['pull', { r: 1, look: 'steel' }], ['quake', { rings: 4, back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
+    { at: 0.5, says: 'Old Patience goes under again, and the mud moves in three places.', opens: ['burrow', { times: 4, delay: 0.95 }], moves: [['seeds', { n: 3, look: 'steel' }], ['pull', { r: 2, delay: 1.4, look: 'steel' }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
+    { at: 0.25, says: 'Old Patience has waited long enough.', every: [2, 2.8], opens: ['burrow', { times: 5, delay: 0.95 }], moves: [['charge', { squares: 7, times: 3, delay: 0.85, dazed: 2 }], ['quake', { rings: 5, back: true }], ['seeds', { n: 4, look: 'steel' }], ['burrow', { times: 3 }]] },
   ] },
-  thessk: { every: [4.5, 6], reach: 8, acts: [
-    { moves: [['burrow', { times: 3 }], ['quake', { rings: 4 }]] },
-    { at: 0.6, says: 'The whole bowl begins to slide towards Thessk.', moves: [['pull', { r: 2, delay: 1.4, look: 'steel' }], ['burrow', { times: 3 }], ['rain', { n: 6, look: 'steel' }]] },
-    { at: 0.3, says: 'Thessk goes down, and the sand goes still.', every: [3.5, 5], moves: [['burrow', { times: 5, delay: 0.95 }], ['quake', { rings: 6 }], ['pull', { r: 2, delay: 1.4, look: 'steel' }]] },
+  thessk: { every: [2.6, 3.4], reach: 9, acts: [
+    { moves: [['burrow', { times: 3 }], ['quake', { rings: 4, back: true }], ['curtain', { times: 2, look: 'steel' }]] },
+    { at: 0.75, says: 'The whole bowl begins to slide towards Thessk.', opens: ['pull', { r: 3, delay: 1.6, look: 'steel' }], moves: [['seeds', { n: 3, look: 'steel' }], ['burrow', { times: 3 }], ['rain', { n: 6, look: 'steel' }], ['quake', { rings: 5, back: true }]] },
+    { at: 0.5, says: 'A sandstorm comes over the edge. Find the quiet places in it.', opens: ['eclipse', { look: 'steel', times: 2 }], moves: [['pull', { r: 2, delay: 1.4, look: 'steel' }], ['curtain', { times: 3, look: 'steel' }], ['burrow', { times: 4 }], ['seeds', { n: 4, look: 'steel' }]] },
+    { at: 0.25, says: 'Thessk goes down, and the sand goes still.', every: [2, 2.8], opens: ['burrow', { times: 6, delay: 0.95 }], moves: [['eclipse', { look: 'steel' }], ['quake', { rings: 6, back: true }], ['pull', { r: 2, delay: 1.4, look: 'steel' }], ['burrow', { times: 4, delay: 0.95 }]] },
   ] },
-  odrun: { every: [4.5, 6], reach: 8, acts: [
-    { moves: [['noose', { look: 'curse' }], ['rain', { n: 3, stays: 4 }]] },
-    { at: 0.6, says: 'Master Odrun turns a page, and reads out your name.', moves: [['hunt', { n: 5 }], ['noose', { times: 2, look: 'curse' }], ['fan', { shots: 5, times: 2, look: 'steel', speed: 6 }]] },
-    { at: 0.3, says: 'Master Odrun closes the book.', every: [3.5, 5], moves: [['noose', { times: 3, look: 'curse' }], ['blink'], ['rain', { n: 6, stays: 4 }], ['pull', { r: 1 }]] },
+  odrun: { every: [2.8, 3.6], reach: 9, acts: [
+    { moves: [['noose', { look: 'curse' }], ['stalkers', { n: 2, look: 'curse' }], ['rain', { n: 3, stays: 4 }]] },
+    { at: 0.7, says: 'Master Odrun turns a page, and reads out your name.', opens: ['noose', { times: 2, look: 'curse' }], moves: [['hunt', { n: 5 }], ['fan', { shots: 5, times: 3, look: 'steel', speed: 6 }], ['blink'], ['stalkers', { n: 3, look: 'curse' }]] },
+    { at: 0.35, says: 'Master Odrun closes the book.', every: [2.2, 3], opens: ['noose', { times: 3, look: 'curse' }], moves: [['stalkers', { n: 4, look: 'curse' }], ['blink'], ['rain', { n: 6, stays: 4 }], ['pull', { r: 1 }], ['noose', { times: 2, look: 'curse' }], ['seeds', { n: 3, look: 'curse' }]] },
   ] },
-  doorkeeper: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['cleave', { len: 4, back: true }], ['quake', { rings: 5 }]] },
-    { at: 0.65, says: 'The door in the Doorkeeper’s chest opens, and light comes out.', moves: [['breath', { look: 'fire' }], ['charge', { squares: 8, dazed: 2.5 }], ['sundial', { look: 'fire', gap: 0.36 }]] },
-    { at: 0.3, says: 'The Doorkeeper shuts every way out but one.', every: [4, 5.5], moves: [['wave', { look: 'fire', times: 2 }], ['quake', { rings: 6, power: 1.6 }], ['breath', { look: 'fire', stays: 3 }], ['charge', { squares: 8, times: 2, dazed: 2.5 }]] },
+  doorkeeper: { every: [3, 4], reach: 9, acts: [
+    { moves: [['cleave', { len: 4, back: true }], ['quake', { rings: 5, back: true }], ['breath', { look: 'fire' }]] },
+    { at: 0.75, says: 'The door in the Doorkeeper’s chest opens, and what it kept in comes out.', opens: ['stalkers', { n: 4, look: 'fire' }], moves: [['sundial', { look: 'fire', gap: 0.36 }], ['charge', { squares: 8, dazed: 2.5 }], ['curtain', { times: 2, look: 'fire' }]] },
+    { at: 0.5, says: 'The Doorkeeper shuts every way out but three.', opens: ['eclipse', { look: 'fire', times: 2 }], moves: [['stalkers', { n: 4, look: 'fire' }], ['wave', { look: 'fire', times: 2 }], ['quake', { rings: 6, power: 1.6, back: true }], ['cleave', { len: 4, back: true }]] },
+    { at: 0.25, says: 'The Doorkeeper shuts every way out but one.', every: [2.4, 3.2], opens: ['eclipse', { look: 'fire', times: 3, pools: 1 }], moves: [['stalkers', { n: 5, look: 'fire' }], ['sundial', { look: 'fire', turns: 2 }], ['charge', { squares: 8, times: 2, dazed: 2.5 }], ['breath', { look: 'fire', stays: 3 }], ['curtain', { times: 3, look: 'fire' }]] },
   ] },
-  ismerai: { every: [4.5, 6], reach: 9, acts: [
-    { moves: [['sundial'], ['fan', { shots: 5, times: 2 }], ['blink', { look: 'fire' }]] },
-    { at: 0.66, says: 'Ismerai opens her hand, and the light goes round.', moves: [['sundial', { turns: 2 }], ['blink', { look: 'fire' }], ['hunt', { n: 5 }], ['cross', { times: 2, look: 'fire' }]] },
-    { at: 0.3, says: 'Ismerai looks ninety years older, and furious.', every: [3.5, 5], moves: [['sundial', { turns: 2, gap: 0.28 }], ['rings', { rings: 3, stamp: true }], ['blink', { look: 'fire' }], ['firestorm', { n: 8 }]] },
+  ismerai: { every: [2.6, 3.4], reach: 10, acts: [
+    { moves: [['sundial'], ['blink', { look: 'fire' }], ['fan', { shots: 5, times: 2 }], ['stalkers', { n: 2 }]] },
+    { at: 0.75, says: 'Ismerai opens her hand, and the light goes round.', opens: ['sundial', { turns: 2 }], moves: [['blink', { times: 2, look: 'fire' }], ['wheel', { arms: 2, both: true }], ['hunt', { n: 5 }], ['cross', { times: 2, look: 'fire' }]] },
+    { at: 0.5, says: 'Ismerai looks at you out of every mirror in the room.', opens: ['blink', { times: 4, look: 'fire' }], moves: [['curtain', { times: 2 }], ['sundial', { turns: 2, gap: 0.3 }], ['seeds', { n: 3 }], ['blink', { times: 2, look: 'fire' }], ['stalkers', { n: 3 }]] },
+    { at: 0.25, says: 'Ismerai looks ninety years older, and furious.', every: [2, 2.8], opens: ['storm', { rings: 3 }], moves: [['sundial', { turns: 2, gap: 0.28 }], ['blink', { times: 3, look: 'fire' }], ['wheel', { arms: 3, both: true }], ['rings', { rings: 4, count: 12, stamp: true }], ['firestorm', { n: 8 }]] },
   ] },
-  hollowsun: { every: [4.5, 6], reach: 11, acts: [
-    { moves: [['eclipse'], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },
-    { at: 0.7, says: 'The Hollow Sun shuts one eye, and the walls come closer.', moves: [['eclipse', { times: 2 }], ['sundial', { turns: 2 }], ['pull', { r: 2, delay: 1.4 }], ['rings', { rings: 4 }]] },
-    { at: 0.35, says: 'The Hollow Sun remembers what it was, and hates it.', every: [3.5, 4.5], moves: [['eclipse', { times: 3 }], ['wheel', { arms: 4 }], ['sundial', { turns: 2, gap: 0.28 }], ['firestorm', { n: 10, times: 3 }], ['rings', { rings: 5, stamp: true }]] },
+  hollowsun: { every: [2.8, 3.6], reach: 11, acts: [
+    { moves: [['eclipse'], ['wheel', { arms: 3 }], ['stalkers', { n: 2 }], ['firestorm', { n: 6 }]] },
+    { at: 0.8, says: 'The Hollow Sun shuts one eye, and the walls come closer.', opens: ['eclipse', { times: 2 }], moves: [['sundial', { turns: 2 }], ['curtain', { times: 2 }], ['pull', { r: 2, delay: 1.4 }], ['rings', { rings: 4, count: 12 }]] },
+    { at: 0.55, says: 'The Hollow Sun shuts the other eye.', opens: ['eclipse', { times: 3 }], moves: [['wheel', { arms: 2, both: true }], ['seeds', { n: 4 }], ['sundial', { turns: 2, gap: 0.3 }], ['stalkers', { n: 3 }]] },
+    { at: 0.3, says: 'The Hollow Sun remembers what it was, and hates it.', every: [2.2, 3], opens: ['storm', { r: 6, delay: 2.4, rings: 4 }], moves: [['eclipse', { times: 3, pools: 2 }], ['wheel', { arms: 3, both: true, n: 26 }], ['stalkers', { n: 4 }], ['sundial', { turns: 2, gap: 0.28 }], ['firestorm', { n: 10, times: 3 }], ['rings', { rings: 5, stamp: true }]] },
   ] },
 };
 
@@ -316,9 +332,12 @@ const MOVES = {
     root(delay);
   },
   // Rings that run outward one after another. Step in behind one, or keep ahead.
-  quake({ about, m, mark, root }, { rings = 4, delay = 1.1, gap = 0.4, power = 1.5, look = 'steel' }) {
-    for (let n = 1; n <= rings; n++) mark(about(m.to, n).filter((c) => distance(c, m.to) === n), delay + (n - 1) * gap, power, look, { slows: false });
-    root(delay + rings * gap);
+  // With `back` they come in again.
+  quake({ about, later, m, mark, root }, { rings = 4, delay = 1.1, gap = 0.4, power = 1.5, look = 'steel', back }) {
+    const ring = (n, after) => mark(about(m.to, n).filter((c) => distance(c, m.to) === n), after, power, look, { slows: false });
+    for (let n = 1; n <= rings; n++) ring(n, delay + (n - 1) * gap);
+    if (back) later(delay + rings * gap, () => { for (let n = rings - 1; n >= 1; n--) ring(n, 0.5 + (rings - n) * gap); });
+    root(delay + rings * gap * (back ? 2 : 1));
   },
   // A run along a marked line. One that ends at a wall, or at water it can't
   // cross, leaves the boss dazed there.
@@ -384,9 +403,9 @@ const MOVES = {
     root(0.7 + times * beat);
   },
   // Gone, and somewhere else, with a cut at whoever stays where they were.
-  blink(f, { delay = 0.95, power = 1.3, look }) {
+  blink(f, { times = 1, delay = 0.95, power = 1.3, look }) {
     const { about, game, m, later, mark, root } = f, { me, rng, world } = game;
-    later(0.35, () => {
+    for (let n = 0; n < times; n++) later(0.35 + n * 1.15, () => {
       const spots = round(me.to, 3).filter((c) => distance(c, me.to) >= 2 && f.mayStand(c) && world.sees(me.to.x, me.to.y, c.x, c.y) && distance(c, m.to) > 1);
       const to = spots[Math.floor(rng() * spots.length)];
       if (to) {
@@ -397,7 +416,7 @@ const MOVES = {
       }
       mark(about(me.to, 1), delay, power, look, { stuns: 0, slows: false });
     });
-    root(0.9);
+    root(0.9 + (times - 1) * 1.15);
   },
   // Half the ground around, and then the other half.
   cleave(f, { len = 3, delay = 1, power = 1.6, back, look = 'steel' }) {
@@ -565,10 +584,10 @@ const MOVES = {
 
   // Loose shots, that fly straight on at nobody and can be walked between.
   // Each ring's gaps are where the last one had its fireballs.
-  rings(f, { rings = 3, count = 10, delay = 1.2, gap = 0.75, speed, stamp }) {
+  rings(f, { rings = 3, count = 10, delay = 1.2, gap = 0.75, speed, stamp, look }) {
     // The stamp drives the hero back, into the rings.
     if (stamp) f.mark(f.about(f.m.to, 1), 1.1, 1.5, f.look, { stuns: f.stuns, shoves: { ...f.m.to } });
-    for (let ring = 0; ring < rings; ring++) for (let n = 0; n < count; n++) f.ball(delay + ring * gap, ((n + ring / 2) / count) * TURN, { speed });
+    for (let ring = 0; ring < rings; ring++) for (let n = 0; n < count; n++) f.ball(delay + ring * gap, ((n + ring / 2) / count) * TURN, { speed, look });
     f.root(delay + (rings - 1) * gap);
   },
   // With `both`, a second one turns against the first, and they cross like petals.
@@ -587,7 +606,7 @@ const MOVES = {
     root(delay + (rings - 1) * gap);
   },
   // Rows of shots that cross the room from one side after another, each with a gap to stand in.
-  curtain(f, { times = 2, wide = 6, off = 6, delay = 0.5, gap = 1.7, speed }) {
+  curtain(f, { times = 2, wide = 6, off = 6, delay = 0.5, gap = 1.7, speed, look }) {
     const { game: { me, rng, world }, later, root } = f;
     let last = -1;
     for (let n = 0; n < times; n++) later(delay + n * gap, () => {
@@ -601,20 +620,26 @@ const MOVES = {
           const c = { x: at.x - dx * far + dy * k, y: at.y - dy * far + dx * k };
           if (world.open(c.x, c.y) && world.sees(at.x, at.y, c.x, c.y)) from = c;
         }
-        if (from) f.ball(0, Math.atan2(dy, dx), { from, speed });
+        if (from) f.ball(0, Math.atan2(dy, dx), { from, speed, look });
       }
     });
     root(delay + (times - 1) * gap);
   },
-  // Seeds of light on the ground, one of them under the hero, that each burst into a ring of shots.
-  seeds(f, { n = 3, delay = 1.2, gap = 0.45, count = 8, power = 1.3 }) {
+  // Seeds on the ground, one of them under the hero, that each burst into a ring of shots.
+  seeds(f, { n = 3, delay = 1.2, gap = 0.45, count = 8, power = 1.3, look }) {
     const { about, game: { me, rng, world }, later, mark, root } = f;
     for (let i = 0; i < n; i++) later(i * gap, () => {
       const spots = i ? round(me.to, 4).filter((c) => distance(c, me.to) >= 2 && world.open(c.x, c.y) && world.sees(me.to.x, me.to.y, c.x, c.y)) : [];
       const at = spots[Math.floor(rng() * spots.length)] ?? { ...me.to }, turn = rng() * TURN;
-      mark(about(at, 1), delay, power, undefined, { stuns: 0, slows: false });
-      for (let k = 0; k < count; k++) f.ball(delay, turn + (k / count) * TURN, { from: at });
+      mark(about(at, 1), delay, power, look, { stuns: 0, slows: false });
+      for (let k = 0; k < count; k++) f.ball(delay, turn + (k / count) * TURN, { from: at, look });
     });
+    root(delay + (n - 1) * gap);
+  },
+  // Slow shots that come after the hero for a while. They turn badly: walk round them.
+  stalkers(f, { n = 2, delay = 0.7, gap = 0.5, speed = 2.6, life = 5, look }) {
+    const { game: { me }, m, later, root } = f;
+    for (let i = 0; i < n; i++) later(delay + i * gap, () => f.ball(0, Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x) + (i - (n - 1) / 2) * 0.9, { look, speed, homes: 1.1, life }));
     root(delay + (n - 1) * gap);
   },
   fan(f, { shots = 5, times = 1, delay = 0.7, gap = 0.65, spread = 0.32, look, speed = 5 }) {
@@ -726,11 +751,11 @@ export function begin(game, m, move) {
       if (!open.length) return;
       game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...more });
     },
-    ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source } = {}) {
+    ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source, homes, life } = {}) {
       const loose = () => {
         // Of those let go at the same moment, only one can hit.
         const from = { ...(source ?? position(m)) }, volley = game.time;
-        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley });
+        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley, ...(homes && { homes, life }) });
         plan.balls--;
         if (plan.heard !== plan.time) { plan.heard = plan.time; sound(game, look === 'steel' ? 'arrow' : look); }
       };
