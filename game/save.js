@@ -8,13 +8,17 @@ import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
+import { moved } from './rules/lands/index.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
 import { BOUNTIES, LEVELS, isSafe, levelAt, START } from './rules/places.js';
-import { createGame, look, makeRoom, noQuests, sendHome, takeQuests } from './rules/sim.js';
+import { createGame, look, makeRoom, noQuests, reach, sendHome, takeQuests } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
 const VERSION = 2;
+// How the other lands lie. Saves without it are from before they were made
+// smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
+const LAYOUT = 2;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -37,7 +41,7 @@ export function toSave(game) {
   const { hero } = game;
   const here = (at) => distance(at, game.me.to) < NEARBY;
   return {
-    version: VERSION, at: Date.now(),
+    version: VERSION, layout: LAYOUT, at: Date.now(),
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
@@ -95,22 +99,44 @@ function questsFrom(at, land) {
   return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
 }
 
+function relocate(save, { width, height }) {
+  if (save.layout === LAYOUT) return save;
+  const go = (at) => { if (!at) return at; const { x, y } = moved(at); return { ...at, x, y }; };
+  const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
+  const before = new Uint8Array(width * height), explored = new Uint8Array(width * height);
+  unpack(save.explored, before);
+  before.forEach((seen, k) => {
+    if (!seen) return;
+    const { x, y, anew } = moved(cell(k));
+    if (!anew) explored[y * width + x] = 1;
+  });
+  return {
+    ...save, layout: LAYOUT, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
+    found: save.found.map((k) => { const { x, y } = moved(cell(k)); return y * width + x; }),
+    fights: save.fights?.map((f) => ({ ...f, home: go(f.home), to: go(f.to) })),
+    fallen: save.fallen?.map((g) => ({ ...g, home: go(g.home) })),
+    loot: save.loot?.map(go),
+  };
+}
+
 // A place can be built over between two visits. Whoever, or whatever, was there
-// is on the nearest open ground of the same level.
-function settle(world, { x, y }) {
-  if (world.open(x, y)) return { x, y };
+// is on the nearest open ground of the same level. `near` holds the cells that
+// count, when not every open one does: nobody should wake up behind a counter.
+function settle(world, { x, y }, near) {
+  if (world.open(x, y) && (!near || near.has(world.key(x, y)))) return { x, y };
   const { x0, y0, x1, y1 } = LEVELS[levelAt(x, y)];
   let best = null;
   for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
     const t = world.at(cx, cy), d = Math.hypot(cx - x, cy - y);
-    if (world.open(cx, cy) && !t.water && !t.lava && !t.air && !t.fire && !t.door && (!best || d < best.d)) best = { x: cx, y: cy, d };
+    if (world.open(cx, cy) && !t.water && !t.lava && !t.air && !t.fire && !t.door && (!near || near.has(world.key(cx, cy))) && (!best || d < best.d)) best = { x: cx, y: cy, d };
   }
   return best && { x: best.x, y: best.y };
 }
 
 export function fromSave(area, saved) {
-  const save = current(saved);
   const world = createWorld(area);
+  const known = current(saved), save = relocate(known, world);
+  const near = save === known ? null : reach(world);
   for (const k of save.found) world.found.add(k);
   const hero = structuredClone(save.hero);
   hero.cooldowns ??= {};
@@ -131,16 +157,16 @@ export function fromSave(area, saved) {
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
   if (hero.hp <= 0) hero.hp = hero.maxHp;
-  const { x, y } = settle(world, save.pos) ?? { x: START[0], y: START[1] };
+  const { x, y } = settle(world, save.pos, near) ?? { x: START[0], y: START[1] };
   const game = createGame(world, hero, { at: [x, y], hard: save.hard });
-  Object.assign(game, { time: save.time, mark: save.mark && settle(world, save.mark), won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
+  Object.assign(game, { time: save.time, mark: save.mark && settle(world, save.mark, near), won: save.won, slain: new Set(save.slain), hardSlain: new Set(save.hardSlain) });
   // Before there were other lands, there was one list of bounties.
   for (const [land, at] of Object.entries(save.quests ?? { kesmai: save.quest })) game.quests[land] = questsFrom(at, land);
   for (const land of Object.keys(BOUNTIES)) if (game.quests[land].taken) takeQuests(game, land); // those that came after it was saved
   sendHome(game);
   unpack(save.explored, game.explored);
   game.events = game.events.filter((e) => e.type !== 'ring'); // known already
-  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l) }));
+  game.loot = (save.loot ?? []).filter((l) => l.gold || BASES[l.item?.base]).map((l) => ({ ...l, ...settle(world, l, near) }));
   for (const g of save.fallen ?? []) {
     game.monsters = game.monsters.filter((m) => !(m.kind === g.kind && same(g.home)(m) && !!m.hard === !!g.hard));
     game.graves.push(g);

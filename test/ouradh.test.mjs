@@ -10,6 +10,7 @@ import { MAX_LEVEL, addToBag, createHero, equip, gainXp, rollStats, xpFor } from
 import { BASES, make } from '../game/rules/items.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, LEVELS, NPCS, PORTALS, SPAWNS, landAt } from '../game/rules/places.js';
+import { moved } from '../game/rules/lands/index.js';
 import { createGame, travel, update, walkTo } from '../game/rules/sim.js';
 import { stock } from '../game/rules/town.js';
 import { createWorld, distance, furnish } from '../game/rules/world.js';
@@ -53,7 +54,7 @@ test('sunsteel is sold in Tamarisk and nowhere else', real, () => {
 });
 
 test('quicksand slows whoever walks in it, but not those who fall like a feather', real, () => {
-  const { x0, y0 } = LEVELS.ouradhdunes, from = { x: x0 + 26, y: y0 + 22 };
+  const { x0, y0 } = LEVELS.ouradhdunes, from = moved({ x: x0 + 26, y: y0 + 22 });
   const steps = (boots) => {
     const game = setup();
     if (boots) { addToBag(game.hero, make(boots)); equip(game.hero, game.hero.bag.at(-1)); }
