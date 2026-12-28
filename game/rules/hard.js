@@ -4,7 +4,7 @@
 // else in the game. The idea is Reed's. ESTIMATE: every number here, tuned with
 // bots (HARD=1 node test/duel.mjs).
 
-import { info } from './items.js';
+import { DEATH, DIRE_POINTS, info } from './items.js';
 import { MONSTERS, base } from './monsters.js';
 import { BOSSES, BOUNTIES, SPAWNS, landAt } from './places.js';
 
@@ -66,7 +66,7 @@ export function dire(item, level, rng, was = level) {
   const out = { ...structuredClone(item), dire: true };
   if (b.power) {
     // A ring of one power says how strong it is, and goes by that.
-    out.mods = { [b.power]: item.mods[b.power] + (b.power === 'death' ? 15 : 3) };
+    out.mods[b.power] += DIRE_POINTS * (b.power === 'death' ? DEATH : 1);
     return out;
   }
   const by = Math.max(1.15, worth(level) / worth(b.level)), up = {};

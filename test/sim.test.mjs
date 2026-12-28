@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
 import { NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
-import { BASES, GRADES, ODDS, POINTS, itemName, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
+import { BASES, GRADES, MOST, ODDS, POINTS, enrich, itemName, leastOf, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
 import { MONSTERS, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
@@ -225,6 +225,33 @@ test('a jeweler takes the price, gives any ring in any grade, and can’t be mil
   assert.equal(price({ base: 'strring', mods: { str: 6 } }), 6000);
   assert.equal(itemName(makeRing('deathring', 'plain', 1)), 'Death ring 10%');
   assert.equal(BASES.strring.rare, true); // it never turns up without its strength
+});
+
+test('a gambled ring gives some of every other stat, 6 at most, and older rings catch up', () => {
+  const stats = ['str', 'dex', 'con', 'int', 'wis'], rng = rngFrom(3);
+  for (const tier of POINTS.plain.keys()) {
+    const rolls = new Set();
+    for (let i = 0; i < 600; i++) {
+      const r = randomRing(rng, tier), { power } = BASES[r.base];
+      assert.equal(r.mods[power], POINTS[r.grade][tier] * (power === 'death' ? 5 : 1));
+      for (const k of stats.filter((s) => s !== power)) {
+        assert.ok(r.mods[k] >= leastOf(r.grade, tier) && r.mods[k] <= MOST[tier], `${k} ${r.mods[k]}`);
+        if (r.grade === 'plain') rolls.add(r.mods[k]);
+      }
+    }
+    assert.equal(rolls.size, MOST[tier]);
+  }
+  assert.equal(Math.max(...MOST), 6);
+  // Reed's own death ring, and one that tempering and Hard made stronger.
+  const old = makeRing('deathring', 'legend', 5);
+  enrich(() => 0.999, old);
+  assert.deepEqual(old.mods, { death: 65, str: 5, dex: 5, con: 5, int: 5, wis: 5 });
+  const once = structuredClone(old);
+  enrich(rng, old);
+  assert.deepEqual(old, once);
+  const better = { base: 'strring', grade: 'plain', mods: { str: 1 + 2 + 3 }, tempered: 2, dire: true };
+  enrich(() => 0.999, better);
+  assert.deepEqual(better.mods, { str: 6, dex: 1, con: 1, int: 1, wis: 1 });
 });
 
 test('buying the same thing twice gives two things, and selling one keeps the other', () => {

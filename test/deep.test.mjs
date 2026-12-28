@@ -14,7 +14,7 @@ import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/r
 import { moved } from '../game/rules/lands/index.js';
 import { MINE, armed, createGame, free, sightOf, spawn, travel, update, useItem } from '../game/rules/sim.js';
 import { isDone, stock, trade } from '../game/rules/town.js';
-import { createWorld, findPath, furnish } from '../game/rules/world.js';
+import { createWorld, distance, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
@@ -186,6 +186,39 @@ test('fast bats fly in bands through the maze and along the hall, and one that h
   assert.ok(housebat.opens && housebat.speed > 5 && housebat.speed > vampirebat.speed);
 });
 
+test('above the rift’s town the walks are short, with creatures all along them, and fast ones hunt in packs', real, () => {
+  const game = createGame(createWorld(load()), createHero({ name: 'T', cls: 'fighter', stats: rollStats('fighter', rngFrom(4)) }), { random: rngFrom(4) }), { world } = game;
+  const at = (id, x, y) => ({ x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y });
+  for (const [id, from, to, most] of [['riftglacier', [6, 29], [44, 5], 45], ['riftbridge', [6, 6], [37, 32], 48], ['rifthoard', [37, 26], [6, 7], 42], ['riftcrypt', [21, 34], [21, 6], 50], ['riftclouds', [43, 6], [12, 17], 42]]) {
+    const path = findPath(world, at(id, ...from), at(id, ...to), () => 0, 50000), here = game.monsters.filter((m) => levelAt(m.home.x, m.home.y) === id);
+    assert.ok(path.length && path.length <= most, `${id}: ${path.length} steps`);
+    let quiet = 0;
+    for (const c of path) {
+      quiet = here.some((m) => distance(m.home, c) <= 6) ? 0 : quiet + 1;
+      assert.ok(quiet <= 12, `${id}: nobody for ${quiet} steps`);
+    }
+  }
+  for (const kind of ['rifttiger', 'riftgriffin']) {
+    // Faster than a hero walks, but not than one who runs.
+    assert.ok(MONSTERS[kind].speed > 5 && MONSTERS[kind].speed < 7.5);
+    const all = game.monsters.filter((m) => m.kind === kind);
+    assert.ok(all.length >= 6 && all.filter((m) => !all.some((o) => o !== m && distance(o.home, m.home) <= 5)).length <= 2, kind);
+  }
+});
+
+test('a hero from the long bridge wakes by the rope of the new one, and still knows its portal', real, () => {
+  const { x0, y0 } = LEVELS.riftbridge, { width } = createWorld(load()), pos = { x: x0 + 34, y: y0 + 14 };
+  const fresh = JSON.parse(JSON.stringify(toSave(setup({ level: 33 }))));
+  const [ring] = PORTALS.filter((p) => p.id === 'riftbridge');
+  for (const [layout, x, y] of [[3, 33, 5], [undefined, 40, 9]]) {
+    const back = fromSave(load(), { ...fresh, layout, pos, mark: pos, loot: [{ ...pos, gold: 5, age: 0 }], found: [(y0 + y) * width + x0 + x] });
+    assert.ok(distance(back.me.to, { x: x0 + 6, y: y0 + 6 }) <= 2);
+    assert.deepEqual([back.loot[0].x, back.loot[0].y], [back.me.to.x, back.me.to.y]);
+    assert.ok(back.world.found.has(back.world.key(...ring.at)));
+    assert.deepEqual(fromSave(load(), JSON.parse(JSON.stringify(toSave(back)))).me.to, back.me.to);
+  }
+});
+
 test('the rift has its own gear: no kobold steel there, and what its lords leave is Riftborn', real, () => {
   const lords = ['pazuzu', 'riftdragon', 'titan', 'riftdrake', 'apparition', 'lucy'];
   const wrong = { rift: /^kobold|^wyvernmail/, underkingdom: /^cloud/ };
@@ -237,7 +270,7 @@ test('the Overlord’s corridor is darker than any other place, and a light help
 });
 
 test('Lucy smells a hidden hero, and calls four spirits who shield her', real, () => {
-  const game = setup({ level: 35 }), { x0, y0 } = LEVELS.riftclouds, lair = moved({ x: x0 + 17, y: y0 + 39 });
+  const game = setup({ level: 35 }), { x0, y0 } = LEVELS.riftclouds, lair = { x: x0 + 12, y: y0 + 17 };
   travel(game, { x: lair.x, y: lair.y + 5 });
   const m = spawn(game, 'lucy', lair);
   Object.assign(game.hero, { maxHp: 1e6, hp: 1e6 });

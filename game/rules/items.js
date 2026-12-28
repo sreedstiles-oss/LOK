@@ -305,8 +305,9 @@ export function mods(item) {
 export function price(item) {
   const b = info(item);
   // From the original: a +6 strength ring cost 6,000. ESTIMATE: the rest follow its square.
-  if (b.power) return Math.round((500 / 3) * pointsOf(item) ** 2);
-  const extra = Object.entries(item.mods ?? {}).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : k === 'stun' ? 40 : 70), 0);
+  // What else such a ring gives counts as on any other ring.
+  const extra = Object.entries(item.mods ?? {}).filter(([k]) => k !== b.power).reduce((n, [k, v]) => n + v * (k === 'hp' || k === 'mp' || k === 'fire' ? 12 : k === 'stun' ? 40 : 70), 0);
+  if (b.power) return Math.round((500 / 3) * pointsOf(item) ** 2 + extra);
   return Math.round((b.price + extra) * (1 + 0.6 * (item.plus ?? 0)));
 }
 // Dik was known for selling at three times what he paid, and here every shop does.
@@ -361,10 +362,10 @@ export function steadyBracer(rng, base, level, luck = 0, beast = pick(rng, Objec
   };
 }
 
-// ---- rings of one power ----
+// ---- rings of one power, with a little of every stat besides ----
 
 const POWERS = Object.keys(BASES).filter((base) => BASES[base].power);
-const DEATH = 5; // what one point is worth in a death ring, in per cent
+export const DEATH = 5; // what one point is worth in a death ring, in per cent
 const pointsOf = (item) => { const { power } = info(item), n = item.mods[power]; return power === 'death' ? n / DEATH : n; };
 export const powerOf = (item) => { const { power } = info(item); return power === 'death' ? `${item.mods.death}%` : `+${item.mods[power]}`; };
 // ESTIMATE: how likely each grade is, and what it gives by tier: what creatures
@@ -373,6 +374,26 @@ export const powerOf = (item) => { const { power } = info(item); return power ==
 export const ODDS = { plain: 0.5, fine: 0.3, rare: 0.15, legend: 0.05 };
 export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8], fine: [2, 3, 5, 6, 7, 8, 9, 10], rare: [3, 5, 7, 8, 9, 10, 11, 12], legend: [6, 8, 10, 11, 12, 13, 14, 15] };
 
+// Reed's idea: every such ring also gives some of each stat it is not named for,
+// each rolled by itself, and never more than 6. MOST is the best roll by tier. A
+// better grade can't roll as low. A lord's ring gives more of them all at its level.
+const STATS = ['str', 'dex', 'con', 'int', 'wis'];
+export const MOST = [1, 2, 3, 4, 4, 5, 6, 6]; // ESTIMATE, but for the 6
+export const leastOf = (grade, tier) => 1 + Math.round((MOST[tier] - 1) * Object.keys(ODDS).indexOf(grade) / 5);
+export function addStats(rng, ring, tier) {
+  const { power } = info(ring), least = leastOf(ring.grade, tier);
+  for (const k of STATS) if (k !== power) ring.mods[k] = least + Math.floor(rng() * (MOST[tier] - least + 1));
+  return ring;
+}
+// Rings from before that have their one power only. How strong it is, without what
+// tempering and Hard added, tells the tier.
+export function enrich(rng, ring) {
+  if (!ring || !info(ring).power || Object.keys(ring.mods).length > 1) return;
+  const bare = pointsOf(ring) - (ring.tempered ?? 0) - (ring.dire ? DIRE_POINTS : 0);
+  addStats(rng, ring, Math.max(0, POINTS[ring.grade].findLastIndex((n) => n <= bare)));
+}
+
+export const DIRE_POINTS = 3; // what being dire adds to the power
 export function makeRing(base, grade, tier) {
   const { power } = BASES[base], n = POINTS[grade][tier];
   return { base, grade, mods: { [power]: power === 'death' ? n * DEATH : n } };
@@ -383,7 +404,7 @@ function rollGrade(rng) {
 }
 export function randomRing(rng, tier) {
   const grade = rollGrade(rng);
-  return makeRing(pick(rng, POWERS), grade, tier);
+  return addStats(rng, makeRing(pick(rng, POWERS), grade, tier), tier);
 }
 
 const STOCK = {

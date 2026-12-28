@@ -108,6 +108,9 @@ whatever was joined joined, and leaves out nobody and nothing with a place of it
 own. A level keeps the room on the big map that it had (`slot` if it was drawn
 anew), so the others stay put. When cuts change, raise `LAYOUT` in `save.js` and
 move the saves along, as `relocate` does for those from before there were any.
+A level drawn anew goes into `REDRAWN` there, with the place where a hero who was in
+it wakes. Act 6 above the town was drawn anew: a hero should not walk more than a
+dozen steps there without meeting somebody.
 `CROWDING` in `lands/index.js` says how much closer together the creatures are.
 
 Stairs, ropes and pits are taken with a button that shows while the hero stands
@@ -126,7 +129,9 @@ many could be worn is a choice made here. The golden jewelers, one in the square
 of each town, are new. They sell a ring unseen, for 5,000 gold in Kesmai, 10,000 in
 Leng, 15,000 in Oakvael and 20,000 in Axe Glacier, 25,000 in the UnderKingdom 30,000 in Rift Glacier and
 35,000 in the Ouradh Desert. `ODDS` and `POINTS` in
-`game/rules/items.js` say how likely each grade is and what it gives. The price
+`game/rules/items.js` say how likely each grade is and what it gives. Such a ring
+also gives some of each stat it isn't named for, rolled one by one: at most 2 in
+Kesmai, and up to 6 from Rift Glacier on (`MOST`). Better grades can't roll the lowest. The price
 of a +6 strength ring is the original's, and the others follow from it. The odds,
 the strengths and the prices from Oakvael on are estimates.
 
