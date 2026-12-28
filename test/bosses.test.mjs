@@ -54,8 +54,8 @@ test('every boss has a fight of its own, and its acts follow each other', () => 
 
 // Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
 test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
-  const loose = ['fan', 'rings', 'wheel', 'firestorm'];
-  for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => a.moves)) {
+  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm'];
+  for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);
@@ -281,6 +281,25 @@ test('Pazuzu’s nova stuns whoever stays near for a second, less with bracers o
   assert.ok(Math.abs(stay(0) - 1) < 0.06);
   assert.ok(Math.abs(stay(50) - 0.5) < 0.06);
   for (const { moves } of FIGHTS.pazuzu.acts) assert.ok(moves.every(([name], n) => (name === 'nova') === !(n & 1)));
+});
+
+test('the rift drake answers every quarter of its health with one big nova, at once', real, () => {
+  const { game, boss, run } = stage('riftdrake');
+  const storms = () => game.zones.filter((z) => z.of === boss && z.cells.length > 40).length;
+  begin(game, boss);
+  run(6);
+  for (const share of [0.75, 0.5, 0.25]) {
+    assert.ok(!ready(game, boss, 3), 'its pause is not over');
+    boss.hp = Math.floor(boss.maxHp * share);
+    assert.ok(ready(game, boss, 3));
+    begin(game, boss);
+    assert.equal(boss.plan.name, 'storm');
+    assert.equal(storms(), 1);
+    run(8);
+    begin(game, boss);
+    assert.notEqual(boss.plan.name, 'storm');
+    run(12);
+  }
 });
 
 test('the Autocrat’s runes stun whoever stays, less with bracers on, and leave one side open', real, () => {
