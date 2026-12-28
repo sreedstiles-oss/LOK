@@ -115,20 +115,21 @@ const palace = plan(58, 58, 66, 'marble', 'greyrock');
   for (let y = 44; y <= 50; y++) for (let x = 45; x <= 51; x++) if (Math.max(Math.abs(x - 48), Math.abs(y - 47)) === 2 && x > 46) p.put('fire', [x, y]);
 }
 
-const jail = plan(64, 44, 67, 'floor', 'rock');
+// Tight on purpose: a hall two squares wide, with small cells along one side of
+// it. The steps come down in the wardroom, where the jailers sit.
+const jail = plan(31, 19, 67, 'floor', 'rock');
 {
   const p = jail;
-  p.box(27, 4, 33, 9, 'floor').road([[30, 8], [30, 19]], 2, 'floor').box(4, 18, 59, 20, 'floor');
+  p.house(1, 3, 9, 10, 'dungeon', 'floor').house(11, 1, 28, 10, 'dungeon', 'planks').box(2, 11, 28, 12, 'floor');
   for (let n = 0; n < 7; n++) {
-    const x = 4 + n * 8;
-    p.house(x, 21, x + 6, 28, 'dungeon', 'floor', { doors: [[x + 3, 21]] }).put('cot', [x + 1, 26]).box(x + 3, 20, x + 3, 20, 'floor');
+    const x = 1 + n * 4;
+    p.house(x, 13, x + 4, 17, 'dungeon', 'floor').doors('dungeon', [x + 2, 13]).put('cot', [x + 1, 16]);
   }
-  p.sow('bones', 0.06, 'floor').sow('stain', 0.03, 'floor').put('rug', [6, 25], [7, 25], [6, 24], [7, 24]);
+  p.doors('dungeon', [5, 10], [13, 10]).sow('bones', 0.07, 'floor').sow('stain', 0.04, 'floor');
+  p.put('table', [6, 7]).put('barrel', [8, 4], [8, 5]).put('campfire', [8, 8]).put('clear', [3, 15], [5, 9], [5, 11]).put('rug', [3, 14], [4, 14], [3, 15], [4, 15]);
   // The library. The trolls keep their ale in it.
-  p.house(40, 4, 59, 15, 'dungeon', 'planks', { doors: [[44, 15]] }).box(44, 16, 45, 18, 'floor');
-  for (const y of [6, 9, 12]) for (let x = 47; x < 58; x++) p.put('shelf', [x, y]);
-  p.put('cask', [41, 5], [42, 5]).put('table', [42, 9]).box(4, 31, 24, 40, 'floor').road([[4, 19], [2, 19], [2, 35], [6, 35]], 1, 'floor');
-  p.put('fire', [6, 32], [22, 32]).put('table', [14, 35]).put('barrel', [23, 39], [22, 39]).edge('rock');
+  for (const y of [4, 7]) for (let x = 16; x < 27; x++) p.put('shelf', [x, y]);
+  p.put('cask', [12, 2], [13, 2]).put('table', [13, 5]).edge('rock');
 }
 
 // ---- west: the caverns of lightning, and the Yasnaki ----
@@ -292,18 +293,17 @@ export default {
       bosses: [{ kind: 'trollking', at: [28, 49], guards: ['eliteguard', 1] }],
     },
     ukjail: {
-      name: 'The jail and the library', dark: true, plan: jail,
+      name: 'The jail and the library', dark: true, plan: jail, slot: [64, 44],
       npcs: [
-        { id: 'princess', name: 'The kobold princess', sprite: 189, at: [6, 24], front: [7, 24], role: 'captive', key: 'cellkey', label: 'Open the cell',
+        { id: 'princess', name: 'The kobold princess', sprite: 189, at: [2, 15], front: [3, 15], role: 'captive', key: 'cellkey', label: 'Open the cell',
           locked: 'Did my father send you? The door is good troll iron, and I’ve tried my teeth on it. A goblin called Googog stole the key. He’s in the second jungle, below the first.',
           words: 'You have the key! I’ve counted every stone in here, and there are four hundred and twelve. I know the way home. It’s the lock I was stuck on.', thanks: 'She was past the guards before you had put the key away.' },
-        { id: 'ukbooks', name: 'A prisoner with a book', sprite: 192, at: [23, 25], front: [23, 24], role: 'advice', tips: ['They gave me a book to keep me quiet. It has ale on it. Most of the library has ale on it.', 'It says here that the trolls were in this land first. They were never clever. The Yasnaki put a crown on the strongest and told him he ruled the universe.', 'The Yasnaki wanted to live for ever. Some of them became ghouls, some became mummies by mistake, and one became the Overlord.', 'I’m not locked in. I just want to finish the chapter.'] },
+        { id: 'ukbooks', name: 'A prisoner with a book', sprite: 192, at: [12, 15], front: [11, 15], role: 'advice', tips: ['They gave me a book to keep me quiet. It has ale on it. Most of the library has ale on it.', 'It says here that the trolls were in this land first. They were never clever. The Yasnaki put a crown on the strongest and told him he ruled the universe.', 'The Yasnaki wanted to live for ever. Some of them became ghouls, some became mummies by mistake, and one became the Overlord.', 'I’m not locked in. I just want to finish the chapter.'] },
       ],
       spawns: [
-        { box: [4, 18, 59, 20], packs: 6, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [28, 21, 59, 28], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
-        { box: [41, 5, 58, 14], packs: 3, kinds: [['eliteguard', 2, 1, 1], ['trollsentry', 1, 1, 2]] },
-        { box: [4, 31, 24, 40], packs: 2, kinds: [['trollsentry', 1, 2, 3]] },
+        { box: [2, 11, 28, 12], packs: 3, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [14, 14, 28, 16], packs: 2, kinds: [['eliteguard', 1, 1, 1]] },
+        { box: [12, 2, 27, 9], packs: 3, kinds: [['eliteguard', 2, 1, 1], ['trollsentry', 1, 1, 2]] },
       ],
     },
     uklightning: {
@@ -345,7 +345,7 @@ export default {
     { from: ['ukjungle', 40, 28], to: ['ukgoogog', 12, 10], by: 'rope' },
     { from: ['ukjungle', 64, 44], to: ['ukcourt', 47, 31] },
     { from: ['ukpalace', 28, 6], to: ['ukcourt', 14, 28] },
-    { from: ['ukpalace', 8, 28], to: ['ukjail', 30, 6] },
+    { from: ['ukpalace', 8, 28], to: ['ukjail', 3, 5] },
     { from: ['ukcourt', 39, 41], to: ['ukyasnaki', 69, 8] },
     { from: ['uklightning', 62, 46], to: ['ukyasnaki', 8, 8] },
     { from: ['ukyasnaki', 66, 45], to: ['ukundead', 7, 7] },
@@ -360,7 +360,7 @@ export default {
       ask: 'The Yasnaki tried to call a dragon. They got Rover. He’s a drake, he’s faster than your horse, if you have a horse, and he thinks the whole plain is his. You’ll need something that glows.', done: 'We should never have given him a name. It makes it harder.' },
     { kind: 'goblinfist', count: 3, level: 27, title: 'Goblins with a method', where: 'The goblin jungle, through the east caverns under the lower city', at: ['ukcity', 58, 38], lair: ['ukjungle', 36, 24],
       ask: 'The Troll King drills his army in a jungle, east and down from the lower city. Most of them only shoot. But there are goblins there who fight with bare hands, one at a time, and nobody I sent has come back to tell me how. Three.', done: 'So it can be done. I’ll tell the guard. They’ll pretend they knew.' },
-    { kind: 'princess', count: 1, level: 28, title: 'The king’s daughter', where: 'The south-west cell of the jail, below the palace. Googog, at the bottom of the second jungle, has the key', at: ['ukpalace', 8, 28], lair: ['ukjail', 7, 24], item: { base: 'kookoopotion', qty: 1 },
+    { kind: 'princess', count: 1, level: 28, title: 'The king’s daughter', where: 'The south-west cell of the jail, below the palace. Googog, at the bottom of the second jungle, has the key', at: ['ukpalace', 8, 28], lair: ['ukjail', 3, 15], item: { base: 'kookoopotion', qty: 1 },
       ask: 'Now the thing we really called you for. The Troll King has the princess, in a cell under his palace. A goblin named Googog stole the key. A rope leads down from the first jungle to his. He’ll ask 20,000 for it, and I’m told he doesn’t haggle. The palace is past the jungle, across the courtyard, and the jail stair is in its west wing.', done: 'She walked in an hour ago, told the king to stand up straight, and went to bed. He’s been crying ever since. He made this potion himself. There’s only the one.' },
     { kind: 'trollking', count: 1, level: 29, title: 'Ruler of the universe', where: 'The south end of the palace', at: ['ukcourt', 14, 28], lair: ['ukpalace', 28, 49],
       ask: 'He calls himself King of the Trolls and Ruler of the Universe. The Yasnaki thought of the title. He sits at the south end of his palace, and he’s neither slow nor kind. End it, please, and we can open the east gate again.', done: 'His Majesty asks whether the universe is vacant. I believe he was joking. One can never be sure.' },

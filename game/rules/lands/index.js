@@ -40,7 +40,8 @@ for (const land of LANDS) {
   left = tall = 0;
   const places = {};
   for (const [id, level] of Object.entries(land.levels)) {
-    const { width, height } = level.plan;
+    // A level that has become smaller keeps the room it had, so that the others stay where they are.
+    const [width, height] = level.slot ?? [level.plan.width, level.plan.height];
     if (left + width > WIDTH) { top += tall; left = tall = 0; }
     places[id] = { x: left, y: FIRST_ROW + top };
     left += width;
