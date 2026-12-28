@@ -109,7 +109,7 @@ own. A level keeps the room on the big map that it had (`slot` if it was drawn
 anew), so the others stay put. When cuts change, raise `LAYOUT` in `save.js` and
 move the saves along, as `relocate` does for those from before there were any.
 A level drawn anew goes into `REDRAWN` there, with the place where a hero who was in
-it wakes. Act 6 above the town was drawn anew: a hero should not walk more than a
+it wakes. Act 6 above the town, and the tombs of Act 7, were drawn anew: a hero should not walk more than a
 dozen steps there without meeting somebody.
 `CROWDING` in `lands/index.js` says how much closer together the creatures are.
 

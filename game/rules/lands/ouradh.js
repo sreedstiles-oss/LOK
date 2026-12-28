@@ -71,21 +71,37 @@ const dunes = plan(84, 60, 93, 'dune');
 
 // ---- the embalmers' tombs ----
 
-const tombs = plan(68, 54, 94, 'paving', 'cliff');
+// Drawn anew for Reed: one narrow passage that winds from the stair to the
+// workshop, with small tombs off it. Three of them have a second door, so whoever
+// goes through the dead has a shorter way than whoever goes round them.
+const TOMBS = [ // walls and all, then the doors, then what lies inside
+  [[16, 3, 22, 8], [[16, 6]], [[18, 5], [20, 5]]],
+  [[7, 8, 11, 11], [[9, 8]], [[10, 10]]],
+  [[8, 14, 14, 18], [[11, 14]], [[9, 16], [13, 16]]],
+  [[15, 10, 19, 15], [[15, 12], [19, 13]], [[17, 11]]],
+  [[1, 14, 4, 18], [[4, 16]], [[2, 17]]],
+  [[3, 22, 10, 27], [[8, 22], [10, 25]], [[5, 24], [5, 26], [8, 26]]],
+  [[14, 20, 17, 24], [[17, 21]], [[15, 23]]],
+  [[23, 20, 29, 25], [[23, 23], [28, 20]], [[25, 21], [27, 24]]],
+  [[30, 10, 35, 15], [[30, 13]], [[33, 11], [33, 14]]],
+  [[23, 12, 26, 16], [[26, 14]], [[24, 13]]],
+  [[25, 2, 32, 8], [[28, 8]], [[27, 4], [30, 4], [30, 6]]],
+  [[15, 29, 21, 33], [[18, 29]], [[16, 32], [20, 32]]],
+  [[7, 29, 13, 33], [[12, 29]], [[9, 31]]],
+  [[37, 18, 43, 23], [[37, 21]], [[40, 19], [41, 22]]],
+];
+const tombs = plan(46, 44, 94, 'paving', 'cliff');
 {
   const p = tombs;
-  p.box(3, 3, 12, 11, 'paving').road([[7, 7], [7, 26]], 3, 'paving').road([[7, 26], [60, 26]], 3, 'paving').road([[7, 26], [7, 46], [34, 46]], 3, 'paving').road([[34, 26], [34, 46]], 3, 'paving').road([[34, 26], [34, 8]], 3, 'paving').road([[34, 8], [54, 8], [54, 26]], 3, 'paving');
-  const chamber = (x0, y0, x1, y1, doors) => p.house(x0, y0, x1, y1, 'noon', 'paving', { doors });
-  chamber(13, 14, 29, 22, [[21, 22]]);
-  chamber(12, 31, 28, 41, [[20, 31], [20, 41]]);
-  chamber(39, 13, 49, 22, [[44, 22]]);
-  chamber(16, 2, 29, 10, [[29, 7]]);
-  p.box(30, 6, 33, 8, 'paving').box(20, 23, 22, 30, 'paving').box(20, 42, 21, 45, 'paving').box(44, 23, 45, 25, 'paving');
-  for (const [x, y] of [[16, 17], [20, 17], [24, 17], [15, 34], [15, 38], [24, 34], [24, 38], [42, 16], [46, 16], [19, 5], [23, 5]]) p.put('sarcophagus', [x, y]);
+  p.box(3, 3, 8, 7, 'paving');
+  p.road([[7, 6], [13, 6], [13, 12], [5, 12], [5, 19], [12, 19], [12, 26], [20, 26], [20, 21], [18, 21], [18, 17], [21, 17], [21, 10], [27, 10], [27, 17], [34, 17], [34, 22], [32, 22], [32, 26]], 2, 'paving');
+  p.box(32, 25, 33, 28, 'paving');
+  for (const [[x0, y0, x1, y1], doors, lids] of TOMBS) p.house(x0, y0, x1, y1, 'noon', 'paving', { doors }).put('sarcophagus', ...lids);
+  p.put('clear', [15, 6], [20, 13], [8, 21], [11, 25], [22, 23], [28, 19], [29, 13], [28, 9], [18, 28], [12, 28], [36, 21]);
   // The workshop, at the end of all of it.
-  p.house(41, 32, 65, 51, 'noon', 'mosaic', { doors: [[41, 41]] }).box(42, 33, 64, 50, 'paving').box(49, 38, 57, 45, 'mosaic').road([[34, 41], [40, 41]], 3, 'paving').doors('noon', [41, 41]);
-  p.put('noonpillar', [46, 36], [60, 36], [46, 47], [60, 47]).put('sarcophagus', [44, 34], [48, 34], [52, 34], [56, 34]).put('table', [62, 40], [62, 43]).put('shelf', [59, 33], [60, 33], [61, 33], [62, 33]).put('brazier', [43, 49], [63, 49], [43, 38], [64, 37]);
-  p.sow('bones', 0.02, 'paving').sow('stain', 0.015, 'paving').sow('web', 0.008, 'paving').put('brazier', [4, 4], [11, 4], [32, 10], [52, 11], [9, 24], [32, 44]).edge('cliff');
+  p.house(26, 28, 44, 42, 'noon', 'paving', { doors: [[32, 28], [33, 28]] }).box(31, 32, 39, 38, 'mosaic');
+  p.put('noonpillar', [29, 31], [41, 31], [29, 39], [41, 39]).put('sarcophagus', [36, 29], [38, 29], [40, 29]).put('table', [43, 33], [43, 36]).put('shelf', [27, 29], [28, 29], [29, 29]).put('brazier', [27, 41], [43, 41], [43, 29]);
+  p.sow('bones', 0.03, 'paving').sow('stain', 0.02, 'paving').sow('web', 0.012, 'paving').put('brazier', [3, 3], [8, 3], [14, 13], [5, 20], [21, 27], [21, 10]).edge('cliff');
 }
 
 // ---- the Temple of Noon ----
@@ -206,12 +222,14 @@ export default {
       bosses: [{ kind: 'thessk', at: [58, 20] }],
     },
     ouradhtombs: {
-      name: 'The embalmers’ tombs', dark: true, plan: tombs,
+      name: 'The embalmers’ tombs', dark: true, plan: tombs, slot: [68, 54], redrawn: true,
       spawns: [
-        { box: [4, 12, 30, 47], packs: 13, kinds: [['wrapped', 4, 1, 2], ['tombbow', 2, 1, 3], ['glassscorpion', 1, 1, 1]] },
-        { box: [30, 4, 62, 29], packs: 10, kinds: [['wrapped', 4, 1, 2], ['tombbow', 2, 1, 3]] },
+        // Somebody in every tomb, and more of them out for a walk.
+        ...TOMBS.map(([[x0, y0, x1, y1]], n) => ({ box: [x0 + 1, y0 + 1, x1 - 1, y1 - 1], packs: x1 - x0 > 5 ? 2 : 1, kinds: n % 4 === 3 ? [['glassscorpion', 1, 1, 1]] : [['wrapped', 3, 1, 2], ['tombbow', 1.5, 1, 3]] })),
+        { box: [4, 11, 14, 28], packs: 4, kinds: [['wrapped', 4, 1, 2], ['tombbow', 1.5, 1, 3], ['glassscorpion', 1, 1, 1]] },
+        { box: [18, 9, 36, 27], packs: 6, kinds: [['wrapped', 4, 1, 2], ['tombbow', 2, 1, 3]] },
       ],
-      bosses: [{ kind: 'odrun', at: [53, 41] }],
+      bosses: [{ kind: 'odrun', at: [35, 35] }],
     },
     noontemple: {
       name: 'The Temple of Noon', plan: temple,
@@ -226,7 +244,7 @@ export default {
     },
     queenshalls: {
       name: 'The queen’s halls', dark: true, tint: 'rgba(255, 190, 60, .07)', plan: halls,
-      spawns: [{ box: [4, 29, 47, 48], packs: 11, kinds: [['noonguard', 3, 1, 2], ['noonbow', 2, 1, 3], ['noonpriest', 2, 1, 2]] }],
+      spawns: [{ box: [4, 29, 47, 48], packs: 12, kinds: [['noonguard', 3, 1, 2], ['noonbow', 2, 1, 3], ['noonpriest', 3, 1, 2]] }],
       bosses: [{ kind: 'ismerai', at: [25, 15] }],
     },
     darkpit: {
@@ -245,7 +263,7 @@ export default {
   links: [
     { from: ['tamarisk', 30, 2], to: ['sennriver', 6, 52], by: 'trail' },
     { from: ['sennriver', 85, 6], to: ['ouradhdunes', 6, 54], by: 'trail' },
-    { from: ['ouradhdunes', 14, 6], to: ['ouradhtombs', 7, 5] },
+    { from: ['ouradhdunes', 14, 6], to: ['ouradhtombs', 5, 5] },
     { from: ['ouradhdunes', 78, 7], to: ['noontemple', 7, 57], by: 'trail' },
     { from: ['noontemple', 42, 8], to: ['queenshalls', 25, 46] },
     { from: ['queenshalls', 25, 5], to: ['darkpit', 7, 7], by: 'well' },
@@ -262,9 +280,9 @@ export default {
       ask: 'The road east goes through the dunes, and jackals go along it behind anyone who limps. Five. Mind the sand with rings in it, and mind the wind. I’d say mind the sun, but that’s rather the problem.', done: 'A caravan came in this morning with everybody it started with. We had to look for extra cups.' },
     { kind: 'thessk', count: 1, level: 36, title: 'The thing under the road', where: 'The bare bowl in the north of the dunes', at: ['ouradhdunes', 6, 54], lair: ['ouradhdunes', 58, 20],
       ask: 'In the north of the dunes there’s a bowl where nothing grows. The road used to cross it. Thessk hears feet, and comes up under them. She can’t hear you if you’re not there any more, so don’t be.', done: 'They’ve measured the skin, and it’s going to be the new market roof.' },
-    { kind: 'wrapped', count: 5, level: 37, title: 'The door in the cliff', where: 'The embalmers’ tombs, in the north-west of the dunes', at: ['ouradhdunes', 14, 6], lair: ['ouradhtombs', 21, 26],
+    { kind: 'wrapped', count: 5, level: 37, title: 'The door in the cliff', where: 'The embalmers’ tombs, in the north-west of the dunes', at: ['ouradhdunes', 14, 6], lair: ['ouradhtombs', 7, 24],
       ask: 'We bury our dead in the cliff, wrapped and labelled. Lately they come back out, and they don’t want anything, they just walk towards the temple. The door’s in the north-west of the dunes. Put five of them back to rest. Gently, if there’s a way. There isn’t.', done: 'One of the labels said Dalma. A great-aunt. She’d have liked you.' },
-    { kind: 'odrun', count: 1, level: 37, title: 'Master Odrun', where: 'The workshop at the far end of the tombs', at: ['ouradhdunes', 14, 6], lair: ['ouradhtombs', 53, 41],
+    { kind: 'odrun', count: 1, level: 37, title: 'Master Odrun', where: 'The workshop at the far end of the tombs', at: ['ouradhdunes', 14, 6], lair: ['ouradhtombs', 35, 35],
       ask: 'Somebody is waking the dead in those tombs, and there’s only ever been one embalmer. Master Odrun did the queen’s mother, and the queen’s grandmother, so do that sum. He works at the far end of the tombs. When he calls his patients, see to them first, because they’re what holds him up.', done: 'His ledger’s here. The last page is an order for the queen, and he’s written “not collected”.' },
     { kind: 'wakingstatue', count: 4, level: 37, title: 'The avenue', where: 'The Temple of Noon, east of the dunes', at: ['ouradhdunes', 78, 7], lair: ['noontemple', 42, 40],
       ask: 'We buried Queen Ismerai ninety years ago, or thought we did. Her temple’s past the dunes. There’s an avenue of statues, and some of them have started standing guard again. Four of the ones that move, please. Leave the others, they’re listed.', done: 'You broke only the right ones? I’m impressed. I’d have panicked and done the lot.' },
