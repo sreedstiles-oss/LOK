@@ -28,6 +28,8 @@ const THING = {
   fountain: ['Fountain Pool', 'Fountain Center Piece (vertical)'], bars: 'Black Metal Bars (horz)', vbars: 'Black Metal Bars (vert)', falls: 'Waterfall (horz)',
   engine: 'War Engine', cauldron: 'Cauldron', strawman: 'Straw Recruit', banner: 'Troll Banner', kingstatue: 'Unfinished King',
   palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
+  // Each cell of the sphinx has its own piece of her: `sphinx3,0` is the fourth of the top row.
+  ...Object.fromEntries(Array.from({ length: 132 }, (_, i) => `${i % 11},${Math.floor(i / 11)}`).map((at) => [`sphinx${at}`, `Sphinx ${at}`])),
 };
 // Each way of building a wall: along, down and corner pieces, its doors, and
 // the wall that hides one.

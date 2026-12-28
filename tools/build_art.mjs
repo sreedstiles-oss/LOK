@@ -61,7 +61,8 @@ const made = await page.evaluate(async ({ wanted, defs, width, height, shown }) 
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) body[y * w + x] = solid(x, y) ? 1 : 0;
       const has = (x, y) => x >= 0 && y >= 0 && x < w && y < h && body[y * w + x];
       // The rim goes dark on the shaded side, and a shadow falls to the left in a net of dots.
-      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      // Not on a piece of a larger picture: it would show where it was cut.
+      if (p.rim !== false) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const i = (y * w + x) * 4;
         if (body[y * w + x]) {
           const edge = !has(x + 1, y) || !has(x, y + 1) ? 0.42 : !has(x - 1, y) || !has(x, y - 1) ? 0.72 : 1;

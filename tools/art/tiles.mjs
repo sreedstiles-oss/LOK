@@ -4,6 +4,8 @@
 // reaches 45 pixels that way from the 55 by 55 cell it stands on. So a wall has
 // three faces, and `face` paints each from a texture given in its own terms.
 
+import { SPHINX, WAY_OUT } from './sphinx.mjs';
+
 const CELL = 55, TALL = 45, THICK = 9;
 
 function rngOf(seed) {
@@ -196,4 +198,5 @@ export const TILES = {
   'War Engine': thing(engine, 100, 100, 45, 45, { solid: true }), 'Cauldron': thing(cauldron, 60, 60, 3, 5, { solid: true }), 'Straw Recruit': thing(strawman, 72, 84, 20, 30, { solid: true }),
   'Troll Banner': thing(banner, 90, 96, 38, 43, { solid: true }), 'Unfinished King': thing(kingstatue, 100, 100, 45, 45, { solid: true }),
   'The Well of Noon': thing(well, 60, 60, 3, 3), 'Noon Altar': thing(sunaltar, 60, 60, 3, 3, { solid: true }),
+  ...SPHINX, 'Way Out of the Sphinx': WAY_OUT,
 };
