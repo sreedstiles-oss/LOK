@@ -345,3 +345,54 @@ test('nothing of a fight is left when the boss is dead or gone home', real, () =
     assert.ok(!game.monsters.some((m) => MONSTERS[m.kind].still && m.hp > 0), `${kind} ${end}`);
   }
 });
+
+test('a single ring of balls flies off Wendy at 85, 70, 55 and 20% of her health, once each', real, () => {
+  const { game, boss, run } = stage('wendy'), of = [];
+  const volleys = new Set();
+  // A ring is let go all at once. The arms of her whirlwind are a few balls at a time.
+  const ringsOf = (g, m, into) => { const n = new Map(); for (const o of g.shots) if (o.of === m) n.set(o.volley, (n.get(o.volley) ?? 0) + 1); for (const [v, c] of n) if (c >= 10) into.add(v); };
+  const watch = () => ringsOf(game, boss, volleys);
+  run(1, watch);
+  assert.equal(volleys.size, 0);
+  for (const share of [0.85, 0.7, 0.55, 0.34, 0.2, 0.1]) { boss.hp = boss.maxHp * share - 1; run(3, watch); of.push(volleys.size); }
+  assert.deepEqual(of, [1, 2, 3, 3, 4, 4]);
+  // All at once, and they still come one after another.
+  const quick = stage('wendy'), seen = new Set();
+  quick.run(0.2);
+  quick.boss.hp = quick.boss.maxHp * 0.1;
+  quick.run(12, () => ringsOf(quick.game, quick.boss, seen));
+  assert.equal(seen.size, 4);
+});
+
+test('Wendy’s hail is four squares each way, slows and hurts, and can be walked out of', real, () => {
+  const { game, boss, hero, run } = stage('wendy');
+  run(0.1);
+  begin(game, boss, ['hailfall']);
+  run(0.1);
+  const [hail] = game.zones;
+  assert.ok(hail.cells.length <= 16 && hail.cells.length >= 9, `${hail.cells.length}`);
+  assert.ok(run(4) > 0 && hero.status.slow);
+});
+
+test('the giant’s hammer goes out and comes back, and his hands are empty while it is gone', real, () => {
+  const { game, boss, hero, run, blow } = stage('giant');
+  boss.leapt = Infinity; // the hammer alone, without the jump after a hero who is far off
+  run(0.1);
+  assert.ok(blow(10) <= 1);
+  begin(game, boss, ['hammer', { legs: 2 }]);
+  const lines = new Set();
+  let far = 0, hits = 0, last = hero.hp;
+  run(1.2, () => { for (const z of game.zones) lines.add(z); });
+  assert.ok(blow(10) > 1.2, 'every blow does more');
+  assert.equal(game.perils.filter((p) => p.type === 'hammer').length, 1);
+  run(4, () => {
+    for (const z of game.zones) lines.add(z);
+    for (const p of game.perils) far = Math.max(far, distance(p.at, boss.to));
+    if (hero.hp < last) hits++;
+    last = hero.hp;
+  });
+  assert.equal(lines.size, 3); // out, on, and home
+  assert.ok(far >= 2 && hits >= 1, `${far}, ${hits}`);
+  assert.equal(game.perils.length, 0);
+  assert.ok(blow(10) <= 1, 'the hammer is back in his hands');
+});
