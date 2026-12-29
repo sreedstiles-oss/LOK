@@ -282,6 +282,13 @@ export function hurt(game, m, damage, tone = 'hit') {
   damage = Math.max(1, Math.round(damage));
   const { calls } = kindOf(m), next = calls?.splits && calls.at[m.called ?? 0];
   if (next) damage = Math.min(damage, Math.max(0, m.hp - Math.floor(m.maxHp * next)));
+  if (m.ward > 0) {
+    const held = Math.min(m.ward, damage);
+    m.ward -= held;
+    damage -= held;
+    float(game, m, m.ward > 0 ? `shield ${held}` : 'shield breaks', 'miss');
+    if (!damage) { m.flash = 0.12; wake(game, m); return; }
+  }
   m.hp -= damage;
   m.flash = 0.12;
   wake(game, m);
@@ -740,6 +747,16 @@ function parries(game, m) {
   return true;
 }
 
+// What its hits take from the hero, or from a friend of theirs, goes to its master.
+export function feed(game, m) {
+  const { master } = m;
+  if (!master || !alive(master) || master.hp >= master.maxHp) return;
+  const given = Math.min(master.maxHp - master.hp, Math.round(master.maxHp * kindOf(m).feeds));
+  master.hp += given;
+  game.events.push({ type: 'streak', from: position(m), to: position(master), look: 'fire' });
+  float(game, master, `+${given}`, 'heal');
+}
+
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
   const kind = kindOf(m);
@@ -763,6 +780,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     if (hurtHero(game, damage, called(kind), far ? magic : null) === false) return; // it went right through
+    if (kind.feeds) feed(game, m);
     if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
     if (!far && !game.over) answer(game, m);
     if (kind.drains && !game.over) {

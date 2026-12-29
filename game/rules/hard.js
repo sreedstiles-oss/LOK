@@ -43,7 +43,9 @@ export function hardKind(id, level) {
   const k = MONSTERS[id], kind = { ...k, level, hard: true, was: k.level };
   const low = level <= 25;
   if (k.boss) Object.assign(kind, { hp: Math.max(9, k.hp * (low ? 1.4 : 1.15)), dmg: low ? k.dmg * 1.35 : Math.min(Math.max(k.turns ? 1.3 : k.ranged ? 1.5 : 1.85, k.dmg * 0.86), k.dmg * 1.1), size: (k.size ?? 1) * 1.12 });
-  else if (CALLED.has(id)) Object.assign(kind, { hp: k.hp * 0.65, dmg: k.dmg * 0.75 });
+  // A shield keeps its share of the health behind it.
+  if (k.calls?.ward) kind.calls = { ...k.calls, ward: Math.round((k.calls.ward * base(level).hp * kind.hp) / (base(k.level).hp * k.hp)) };
+  if (!k.boss && CALLED.has(id)) Object.assign(kind, { hp: k.hp * 0.65, dmg: k.dmg * 0.75 });
   // What the called up are worth follows their level too, and stays little.
   if (k.xp) { delete kind.xp; if (!k.boss) kind.xp = Math.round(base(level).xp / 10); }
   made.set(key, kind);

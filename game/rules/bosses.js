@@ -22,7 +22,8 @@ const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
 // the hero can be: 6 squares, or as far as the boss shoots, if it isn't given. The acts follow each other as the health falls to `at`.
 // A move is its name, or its name with whatever sets it apart from the usual. After
 // one with `tired` the boss is open for so many seconds. One with a `jar` is lost
-// with it. What belongs to one boss alone is in ways.js.
+// with it. One that `leaps` jumps at a hero who is that far `from` it, every so many
+// seconds, whatever move is next. What belongs to one boss alone is in ways.js.
 export const FIGHTS = {
   // Kesmai. For new heroes: long warnings, and one or two things to learn each.
   trog: { every: [4, 5.5], acts: [
@@ -66,14 +67,17 @@ export const FIGHTS = {
     { moves: [['blink'], ['cleave'], ['pounce', { delay: 0.9 }]] },
     { at: 0.5, says: 'There are three of Shidosha now, or there seem to be.', every: [3.5, 4.5], moves: [['pounce', { delay: 0.8, times: 2 }], ['blink'], ['cleave', { back: true }]] },
   ] },
-  kosh: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['pounce', { delay: 1 }]] },
-    { at: 0.6, says: 'Kosh climbs, and the ledge begins to burn.', moves: [['sweep'], ['rain', { n: 5, stays: 3 }], ['pounce', { times: 2 }]] },
-    { at: 0.25, says: 'Kosh throws himself about in rage.', every: [4, 5.5], moves: [['pounce', { times: 3, delay: 0.8 }], ['sweep']] },
+  // Jumps like Daisy, with archers all round and a shield to get through. Reed's idea.
+  kosh: { every: [3.5, 4.5], acts: [
+    { moves: [['slam', { times: 2 }], ['breath']] },
+    { at: 0.6, says: 'Kosh climbs, and the ledge begins to burn.', opens: ['slam', { times: 3 }], moves: [['sweep'], ['slam', { times: 2 }], ['rain', { n: 5, stays: 3 }]] },
+    { at: 0.25, says: 'Kosh throws himself about in rage.', every: [3, 4], opens: ['slam', { times: 4 }], moves: [['sweep'], ['slam', { times: 3 }]] },
   ] },
-  lengdrake: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['stripes']] },
-    { at: 0.5, says: 'The Leng drake crackles from nose to tail.', every: [3.5, 5], moves: [['hunt', { n: 5 }], ['stripes', { times: 3 }], ['breath']] },
+  // In a hurricane of its own (see ways.js), and there is no keeping away from it. Reed's
+  // idea. Whoever fights up close is always slowed, so its marks give longer to leave.
+  lengdrake: { every: [3.5, 4.5], reach: 9, leaps: { from: 3, every: 3 }, acts: [
+    { moves: [['breath', { delay: 2.2, power: 1.8 }], ['stripes', { delay: 1.9, gap: 1.6 }]] },
+    { at: 0.5, says: 'The Leng drake crackles from nose to tail.', every: [2.8, 3.8], opens: ['slam', { times: 3 }], moves: [['stripes', { times: 3, delay: 1.9, gap: 1.6 }], ['slam', { times: 2 }], ['breath', { delay: 2.2, power: 1.8 }]] },
   ] },
   vlad: { every: [4, 5.5], acts: [
     { moves: [['blink'], ['rain', { n: 3 }], ['hunt', { n: 4 }]] },
@@ -755,8 +759,11 @@ const actOf = (m) => {
 // Some acts open with a move of their own, that doesn't wait for its turn.
 const opener = (m, act) => (m.act !== act.n && act.n > (m.act ?? 0) ? act.opens : null);
 
+// Whether the hero is keeping away from one who won't have it.
+const chases = (game, m, d) => { const { leaps } = fightOf(m); return !!leaps && d >= leaps.from && !(game.time < m.leapt); };
+
 // Whether the next move can begin.
-export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 || !!opener(m, actOf(m))) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 || !!opener(m, actOf(m)) || chases(game, m, d)) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 
@@ -764,7 +771,7 @@ export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 
 export function begin(game, m, move) {
   const { rng, world } = game;
   const kind = kindOf(m), fight = fightOf(m), act = actOf(m), { n } = act;
-  const first = !move && opener(m, act), i = first ? -1 : nextMove(m, act, distance(m.to, game.me.to));
+  const first = !move && opener(m, act), after = !move && !first && chases(game, m, distance(m.to, game.me.to)), { special, next } = m, i = first ? -1 : nextMove(m, act, distance(m.to, game.me.to));
   if (m.act !== n) {
     // It can only be news when the health has fallen, not when the fight begins.
     if (act.says && n > (m.act ?? 0)) {
@@ -773,7 +780,7 @@ export function begin(game, m, move) {
     }
     m.act = n;
   }
-  const [name, how = {}] = move ?? (first || act.moves[i]);
+  const [name, how = {}] = move ?? (first || (after ? ['slam', { times: 1 }] : act.moves[i]));
   m.next = i + 1;
   const every = act.every ?? fight.every;
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
@@ -817,6 +824,8 @@ export function begin(game, m, move) {
   MOVES[name](f, how);
   if (how.tired && name !== 'sinkhole') f.later(plan.until, () => tire(game, m, how.tired));
   m.special = plan.until + every[0] + rng() * (every[1] - every[0]) - 1;
+  // A jump after the hero comes between the others, and doesn't take the place of one.
+  if (after) Object.assign(m, { next: next ?? 0, special: Math.max(special, plan.until + 0.6), leapt: game.time + plan.until + fight.leaps.every });
 }
 
 // Carries the plan on. Returns whether the boss is busy with it.

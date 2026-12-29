@@ -12,7 +12,7 @@
 // the hero, foes and other spirits walk straight through them. They keep a cell to
 // themselves when there is one, only so that they can be seen.
 
-import { alive, heal, hurt, isVisible, kindOf, learn, near, stun, wake } from './combat.js';
+import { alive, feed, heal, hurt, isVisible, kindOf, learn, near, stun, wake } from './combat.js';
 import { base } from './monsters.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 import { isSafe } from './places.js';
@@ -260,6 +260,7 @@ export function strikeAlly(game, m, a, power = 1) {
     game.calm = 0;
     if (rng() > 0.85) { float(game, a, 'miss', 'miss'); return; }
     hurtAlly(game, a, base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power, look);
+    if (kind.feeds) feed(game, m);
     a.foe ??= m; // it has seen who did that
   };
   if (near) { m.lunge = 0.18; land(); return; }

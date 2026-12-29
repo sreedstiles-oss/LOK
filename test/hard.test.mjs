@@ -12,6 +12,7 @@ import { TEMPER, spoils, temper } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { BOSSES, BOUNTIES, homeOf, landAt } from '../game/rules/places.js';
 import { createGame, setHard, travel, update } from '../game/rules/sim.js';
+import { WAYS } from '../game/rules/ways.js';
 import { createWorld, furnish } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
@@ -120,12 +121,13 @@ test('each lord has one move more on Hard, and it can be got away from', real, (
       for (let n = 0; n < 180; n++) {
         Object.assign(boss, { special: 99, swing: 99, ram: 99, net: 99 });
         Object.assign(game, { storm: 99, chill: 0, calm: 0, target: null, order: null, swing: 99 });
+        for (const z of game.zones) if (z.gale) z.damage = 1; // the storm that some stand in is no move
         const before = hero.hp, now = away();
         if (n % 3 === 0) step = now;
         update(game, 1 / 20, step ?? { dx: 0, dy: 0 });
         lost += Math.max(0, before - hero.hp);
       }
-      if (lost) hits++;
+      if (lost > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
     assert.ok(hits <= (loose.includes(move[0]) ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
   }

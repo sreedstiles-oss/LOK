@@ -71,9 +71,9 @@ export function toSave(game) {
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
     quests: structuredClone(game.quests), won: game.won, slain: [...game.slain], hard: { ...game.hard }, hardSlain: [...game.hardSlain],
     found: [...game.world.found], explored: pack(game.explored),
-    fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called, guarded }) => ({
+    fights: game.monsters.filter((m) => MONSTERS[m.kind].boss && m.state === 'hunt' && m.hp > 0 && here(m.to)).map(({ kind, home, to, hp, called, guarded, ward }) => ({
       // The helpers are not kept, so whoever they shielded calls them again.
-      kind, home, to, hp, called: guarded ? called - 1 : called,
+      kind, home, to, hp, called: guarded ? called - 1 : called, ...(ward && { ward }),
     })),
     fallen: game.graves.filter((g) => MONSTERS[g.kind].boss && here(g.home)),
     loot: structuredClone(game.loot),
@@ -258,7 +258,7 @@ export function fromSave(area, saved) {
   for (const m of game.monsters) if (MONSTERS[m.kind].boss && distance(m.to, game.me.to) < NEARBY) {
     const f = save.fights?.find((o) => o.kind === m.kind && same(o.home)(m));
     if (f) {
-      Object.assign(m, { hp: Math.min(m.maxHp, f.hp), called: f.called, state: 'hunt' });
+      Object.assign(m, { hp: Math.min(m.maxHp, f.hp), called: f.called, ward: f.ward ?? 0, state: 'hunt' });
       if (world.open(f.to.x, f.to.y)) place(m, f.to);
     }
     Object.assign(m, { swing: 2, special: 4, ram: 3 }); // time to find one's feet

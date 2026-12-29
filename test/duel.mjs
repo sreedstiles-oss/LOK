@@ -113,11 +113,13 @@ export function dressed(cls, level, needs) {
 // shortest way. Call it at every step.
 export function dodger(game) {
   const { world } = game;
+  // Whoever fights hand to hand has to stand in a storm that never ends.
+  const borne = (z) => z.gale && game.hero.weapon.range <= 1;
   const seen = new Map(); // marks, by when they were first there
   const hot = (x, y) => world.at(x, y).lava
-    || game.zones.some((z) => game.time - (seen.get(z) ?? game.time) >= REACTS && z.cells.some((c) => c.x === x && c.y === y))
+    || game.zones.some((z) => !borne(z) && game.time - (seen.get(z) ?? game.time) >= REACTS && z.cells.some((c) => c.x === x && c.y === y))
     || game.shots.some((s) => s.way && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(s.at.x + s.way.x * s.speed * t - x, s.at.y + s.way.y * s.speed * t - y) < 0.6));
-  const hail = (x, y) => game.zones.some((z) => z.hail && z.burning && z.cells.some((c) => c.x === x && c.y === y));
+  const hail = (x, y) => game.zones.some((z) => z.hail && z.burning && !borne(z) && z.cells.some((c) => c.x === x && c.y === y));
   // The first step of the shortest way to quiet ground, and not through hail for whoever is still out of it.
   return () => {
     const { to } = game.me;

@@ -4,11 +4,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
-import { hurt } from '../game/rules/combat.js';
+import { feed, hurt } from '../game/rules/combat.js';
+import { hardKind } from '../game/rules/hard.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, isVisible, spawn, travel, update } from '../game/rules/sim.js';
+import { WAYS } from '../game/rules/ways.js';
 import { distance } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea } from './bot.mjs';
@@ -61,10 +63,10 @@ test('whoever leaves marked ground a third of a second after it is marked is not
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);
-      boss.calling = 99; // the ground alone, and nobody else
+      boss.calling = 99; // the ground alone, and nobody else, nor the storm that some stand in
       begin(game, boss, move);
       let n = 0, step = null;
-      if (run(9, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > 0) hits++;
+      if (run(9, () => { for (const z of game.zones) if (z.gale) z.damage = 1; const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
     assert.ok(hits <= (loose.includes(move[0]) ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
   }
@@ -360,7 +362,7 @@ test('a troll’s tricks strike whoever stands still, and nobody who leaves the 
       begin(b.game, b.m, move);
       if (a.run(4) > 0) still++;
       let n = 0, step = null;
-      if (b.run(4, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > 0) hits++;
+      if (b.run(4, () => { const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
     assert.ok(still >= 2, `${kind}, ${move[0]}: ${still} of 3`);
     assert.ok(hits <= 1, `${kind}, ${move[0]}: ${hits} of 3 on the move`);
@@ -446,4 +448,106 @@ test('a dragon’s storm ends when it stops hunting', real, () => {
   hero.status.hidden = 5; // or it wakes at once
   update(game, 1 / 20, { dx: 0, dy: 0 });
   assert.equal(game.zones.length, 0);
+});
+
+test('Vlad calls three young vampires at each quarter lost, and their hits heal him', real, () => {
+  const { game, boss, hero, run } = stage('vlad'), { calls } = MONSTERS.vlad;
+  Object.assign(hero, { ac: 0, stunproof: 0 });
+  const young = () => game.monsters.filter((m) => m.kind === calls.kind && m.hp > 0);
+  assert.deepEqual(calls.at, [0.75, 0.5, 0.25]);
+  run(0.2);
+  assert.equal(young().length, 0);
+  for (const share of calls.at) {
+    boss.hp = Math.floor(boss.maxHp * share);
+    run(0.1);
+    assert.equal(young().length, 3, `${share}`);
+    // They don't stand in the way of a blow meant for him.
+    const was = boss.hp;
+    hurt(game, boss, 100);
+    assert.equal(was - boss.hp, 100);
+    const { hp } = boss;
+    run(8);
+    assert.ok(boss.hp > hp, `${share}`);
+    for (const m of young()) hurt(game, m, 1e9);
+    const { hp: left } = boss;
+    run(4);
+    assert.equal(boss.hp, left);
+  }
+});
+
+test('nobody is fed past what they can hold, or once dead', real, () => {
+  const { game, boss, run } = stage('vlad');
+  boss.hp = Math.floor(boss.maxHp * 0.75);
+  run(0.1);
+  const one = game.monsters.find((m) => m.kind === 'youngvampire');
+  boss.hp = boss.maxHp - 1;
+  feed(game, one);
+  assert.equal(boss.hp, boss.maxHp);
+  hurt(game, boss, 1e9);
+  const { hp } = boss;
+  feed(game, one);
+  assert.equal(boss.hp, hp);
+});
+
+test('Kosh gets two archers and a shield at every 7% lost, and the shield takes blows first', real, () => {
+  const { game, boss, run } = stage('kosh'), { calls } = MONSTERS.kosh;
+  const bows = () => game.monsters.filter((m) => m.kind === calls.kind && m.hp > 0).length;
+  assert.equal(calls.at.length, 14);
+  calls.at.forEach((share, i) => assert.ok(Math.abs((calls.at[i - 1] ?? 1) - share - 0.07) < 1e-9, `${share}`));
+  boss.hp = Math.floor(boss.maxHp * 0.93);
+  run(0.1);
+  assert.equal(bows(), 2);
+  assert.equal(boss.ward, 80);
+  const { hp } = boss;
+  hurt(game, boss, 50);
+  assert.deepEqual([boss.hp, boss.ward], [hp, 30]);
+  hurt(game, boss, 50);
+  assert.deepEqual([boss.hp, boss.ward], [hp - 20, 0]);
+  for (const share of calls.at.slice(1, 6)) { boss.hp = Math.floor(boss.maxHp * share); run(0.1); }
+  assert.equal(bows(), calls.most); // however many are left standing
+  assert.equal(boss.ward, 400);
+  // The shield is there again when the game is loaded in the middle of it.
+  const back = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
+  const same = back.monsters.find((m) => m.kind === 'kosh');
+  assert.deepEqual([same.ward, same.called], [boss.ward, boss.called]);
+  const strong = hardKind('kosh', 27);
+  assert.ok(strong.calls.ward > 80 && calls.ward === 80);
+});
+
+test('the Leng drake’s hurricane never stops, goes with it, and slows and hurts', real, () => {
+  const { game, boss, hero, run } = stage('lengdrake');
+  const gales = () => game.zones.filter((z) => z.gale);
+  run(1.4);
+  assert.equal(gales().length, 1);
+  const beside = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: boss.to.x + dx, y: boss.to.y + dy }))).find((c) => game.world.open(c.x, c.y) && !game.occupied(c.x, c.y));
+  place(game.me, beside);
+  boss.leapt = Infinity;
+  let hits = 0, last = hero.hp;
+  run(20, () => { if (hero.hp < last) hits++; last = hero.hp; });
+  assert.ok(hits >= 18 && hits <= 21, `${hits}`);
+  assert.ok(hero.status.slow > 0);
+  assert.equal(gales().length, 1);
+  assert.ok(gales()[0].cells.length <= 9 && gales()[0].cells.some((c) => c.x === boss.to.x && c.y === boss.to.y));
+  hurt(game, boss, 1e9);
+  run(0.1);
+  assert.equal(gales().length, 0);
+});
+
+test('the Leng drake jumps after a hero who keeps away, and not one who stands beside it', real, () => {
+  const { game, boss, run } = stage('lengdrake'), { leaps } = FIGHTS.lengdrake;
+  const at = (far) => { const c = [[far, 0], [-far, 0], [0, far], [0, -far]].map(([dx, dy]) => ({ x: boss.to.x + dx, y: boss.to.y + dy })).find((o) => game.world.open(o.x, o.y) && !game.occupied(o.x, o.y) && game.world.sees(boss.to.x, boss.to.y, o.x, o.y)); assert.ok(c); place(game.me, c); };
+  boss.special = 99;
+  at(1);
+  assert.ok(!ready(game, boss, distance(boss.to, game.me.to)));
+  at(leaps.from + 1);
+  assert.ok(ready(game, boss, distance(boss.to, game.me.to)));
+  begin(game, boss);
+  assert.equal(boss.plan.name, 'slam');
+  assert.ok(boss.special > 90); // the next of its own moves is still to come
+  const was = game.me.to;
+  run(1.4);
+  assert.ok(distance(boss.to, was) <= 1);
+  boss.plan = null;
+  at(leaps.from + 1);
+  assert.ok(!ready(game, boss, distance(boss.to, game.me.to))); // not at once
 });
