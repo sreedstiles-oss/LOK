@@ -326,7 +326,7 @@ Object.assign(MONSTERS, {
   sandserpent: M(58, 'sand serpent', 14, { boss: true, ...venom, hp: 8, dmg: 1.25, needs: 'glow', stuns: 1.2, speed: 3, loot: [
     { base: 'ring', name: 'Sand serpent’s shield ring', mods: { ac: 4, hp: 15 } }, { base: 'silverdagger', plus: 3, name: 'Sand serpent’s silver fang', mods: { dex: 2 } },
   ] }),
-  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 6.5, dmg: 1.1, opens: true, speed: 4.2, interval: 1.1,
+  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 16, dmg: 1.4, opens: true, speed: 4.2, interval: 1.1,
     calls: { kind: 'shidoshade', count: 2, at: [0.5], guarded: 1, says: 'Shidosha’s shadow stands up, twice.' }, loot: [
     { base: 'buddha', qty: 1 }, { base: 'robe', plus: 5, name: 'Shidosha’s kimono', mods: { dex: 3, ac: 5, hp: 20 } },
   ] }),

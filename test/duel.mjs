@@ -118,6 +118,7 @@ export function dodger(game) {
   const seen = new Map(); // marks, by when they were first there
   const hot = (x, y) => world.at(x, y).lava
     || game.zones.some((z) => !borne(z) && game.time - (seen.get(z) ?? game.time) >= REACTS && z.cells.some((c) => c.x === x && c.y === y))
+    || game.perils.some((p) => p.type === 'saw' && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(p.at.x + p.way.x * 2.4 * t - x, p.at.y + p.way.y * 2.4 * t - y) < 0.7))
     || game.shots.some((s) => s.way && [0, 0.15, 0.3, 0.45].some((t) => Math.hypot(s.at.x + s.way.x * s.speed * t - x, s.at.y + s.way.y * s.speed * t - y) < 0.6));
   const hail = (x, y) => game.zones.some((z) => z.hail && z.burning && !borne(z) && z.cells.some((c) => c.x === x && c.y === y));
   // The first step of the shortest way to quiet ground, and not through hail for whoever is still out of it.

@@ -63,9 +63,11 @@ export const FIGHTS = {
     { moves: [['burrow', { times: 2 }], ['stamp', { r: 1, delay: 1 }]] },
     { at: 0.5, says: 'The sand itself begins to turn.', moves: [['pull', { r: 1 }], ['burrow', { times: 3 }]] },
   ] },
-  shidosha: { every: [4, 5.5], acts: [
-    { moves: [['blink'], ['cleave'], ['pounce', { delay: 0.9 }]] },
-    { at: 0.5, says: 'There are three of Shidosha now, or there seem to be.', every: [3.5, 4.5], moves: [['pounce', { delay: 0.8, times: 2 }], ['blink'], ['cleave', { back: true }]] },
+  // Never where he was a moment ago, in a room full of blades (see ways.js). Reed's idea.
+  shidosha: { every: [2.2, 3.2], acts: [
+    { moves: [['shadowkick'], ['cleave', { back: true }], ['shadowkick', { times: 3 }]] },
+    { at: 0.65, says: 'Shidosha claps his hands, and another blade begins to spin.', opens: ['shadowkick', { times: 3 }], moves: [['cleave', { back: true }], ['shadowkick', { times: 3 }], ['blink']] },
+    { at: 0.35, says: 'Shidosha is everywhere at once.', every: [1.6, 2.4], opens: ['shadowkick', { times: 4 }], moves: [['blink', { times: 2 }], ['shadowkick', { times: 4 }]] },
   ] },
   // Jumps like Daisy, with archers all round and a shield to get through. Reed's idea.
   kosh: { every: [3.5, 4.5], acts: [

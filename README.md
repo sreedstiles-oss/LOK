@@ -207,7 +207,8 @@ hail (`slam` and `squall`). Daisy does some of the same in fire. Vlad calls thre
 young vampires at every quarter of his health lost, and their hits heal him (`feeds`). Kosh jumps
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps
-away (`leaps`). All of it is new. So is the extra
+away (`leaps`). Shidosha's room is full of spinning blades that nothing breaks (`saws` in `ways.js`),
+and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`). All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.

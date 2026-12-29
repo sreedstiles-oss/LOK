@@ -47,7 +47,7 @@ test('no move of a boss from Act 4 on is every other boss’s too, and most have
   const uses = new Map();
   for (const kind of LATE) for (const name of movesOf(kind)) uses.set(name, [...(uses.get(name) ?? []), kind]);
   for (const [name, kinds] of uses) assert.ok(kinds.length <= 9, `${name}: ${kinds}`);
-  for (const name of Object.keys(OWN)) assert.equal(uses.get(name)?.length, 1, name);
+  for (const name of Object.keys(OWN)) assert.equal(Object.keys(FIGHTS).filter((k) => movesOf(k).has(name)).length, 1, name);
   const own = LATE.filter((k) => WAYS[k] || [...movesOf(k)].some((n) => uses.get(n).length === 1));
   assert.ok(own.length >= 20, `${own.length} of ${LATE.length}`);
 });
@@ -256,8 +256,45 @@ test('Thessk’s sand carries the hero in', real, () => {
   assert.ok(boss.open > 0);
 });
 
+test('blades spin round Shidosha’s room, more of them as he is hurt, and nothing breaks them', real, () => {
+  const { game, boss, hero, run } = stage('shidosha'), { n, more } = WAYS.shidosha.saws;
+  const saws = () => game.perils.filter((p) => p.type === 'saw');
+  run(0.1);
+  assert.equal(saws().length, n);
+  const first = saws(), seen = new Set();
+  let hits = 0, last = hero.hp;
+  run(60, () => {
+    if (hero.hp < last) hits++;
+    last = hero.hp;
+    for (const { at } of first) {
+      const x = Math.round(at.x), y = Math.round(at.y);
+      assert.ok(game.world.open(x, y) && distance({ x, y }, boss.home) <= 6, `${x}, ${y}`);
+      seen.add(`${x},${y}`);
+    }
+  });
+  assert.ok(hits >= 5 && hits <= 60, `${hits}`);
+  assert.ok(seen.size > 60, `${seen.size}`); // all about the room
+  more.forEach((share, i) => { boss.hp = boss.maxHp * share - 1; run(0.1); assert.equal(saws().length, n + i + 1); });
+  assert.ok(first.every((p) => game.perils.includes(p)));
+});
+
+test('Shidosha is somewhere else before every kick, and lands on whoever stands still', real, () => {
+  const { game, boss, hero, run } = stage('shidosha');
+  run(0.1);
+  begin(game, boss, ['shadowkick', { times: 3 }]);
+  let gone = 0, at = { ...boss.to };
+  const lost = run(8, () => {
+    game.perils = [];
+    if (distance(boss.to, at) >= 2) gone++;
+    at = { ...boss.to };
+    hero.hp = Math.max(hero.hp, 1);
+  });
+  assert.ok(gone >= 5, `${gone}`); // away and in again, three times over
+  assert.ok(lost > 0);
+});
+
 test('nothing of a fight is left when the boss is dead or gone home', real, () => {
-  for (const [kind, move] of [['odrun', ['rain']], ['lucy', ['bolt']], ['mama', ['breath']], ['titan', ['boulders']]]) for (const end of ['dead', 'home']) {
+  for (const [kind, move] of [['odrun', ['rain']], ['lucy', ['bolt']], ['mama', ['breath']], ['titan', ['boulders']], ['shidosha', ['shadowkick']]]) for (const end of ['dead', 'home']) {
     const { game, boss, run } = stage(kind);
     run(0.1);
     begin(game, boss, move);

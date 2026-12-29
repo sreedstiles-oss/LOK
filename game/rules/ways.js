@@ -48,6 +48,9 @@ export const WAYS = {
   hollowsun: { weak: 1.4 },
   // The eye of a storm that never leaves it. `r` is how far it reaches, and `power` what a second in it does.
   lengdrake: { gale: { r: 1, power: 0.2 }, tip: 'A hurricane of hail turns round the Leng drake. It slows and hurts whoever is in it, and if you keep away the drake jumps after you.' },
+  // Blades that spin about the room as long as he lives, and spring off the walls. Nothing
+  // breaks them. `n` at first, and one more at each share of his health in `more`. Reed's idea.
+  shidosha: { saws: { n: 5, more: [0.65, 0.35], speed: 2.4, power: 0.5 }, tip: 'Blades spin all about the room, and nothing breaks them. Keep out of their way, and watch where Shidosha comes from.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
 
@@ -124,6 +127,14 @@ export function ways(game, m, dt) {
   if (way?.gale && !game.zones.some((z) => z.gale && z.of === m)) {
     const { r, power } = way.gale, time = 3600;
     game.zones.push({ cells: [{ ...m.to }], left: 1.2, total: 1.2, damage: might(m, power), look: 'ice', by: called(kindOf(m)), of: m, hail: true, gale: true, rides: r, stays: time, lasts: time });
+  }
+  if (way?.saws) {
+    const { n, more } = way.saws, want = n + more.filter((share) => m.hp <= m.maxHp * share).length;
+    for (let have = game.perils.filter((p) => p.type === 'saw' && p.of === m).length; have < want; have++) {
+      const at = pick(game, spots(game, m, m.home, 1, SAW.roams).filter((c) => distance(c, game.me.to) >= 3)) ?? m.home, turn = game.rng() * Math.PI * 2;
+      game.perils.push({ type: 'saw', of: m, at: { ...at }, way: { x: Math.cos(turn), y: Math.sin(turn) }, wait: 1.2, tick: 0 });
+      burst(game, at, 0.8, 'steel');
+    }
   }
   if (way?.jars) m.jars = things(game, m).map((s) => s.kind);
   if (way?.faces && !m.plan && !(m.stun > 0)) {
@@ -204,6 +215,37 @@ export const OWN = {
       for (let k = 0; k < n; k++) f.ball(0, aim + (k / n) * Math.PI * 2, { speed, life, bounces });
     });
     root(0.9 + (times - 1) * 1.1);
+  },
+  // Shidosha: gone, and there again somewhere else in the room. From there he kicks
+  // his way in, and cuts to all sides of where he lands, straight or slantwise by turns.
+  shadowkick(f, { times = 2, delay = 0.85, power = 1.3, cut = 1.2, len = 3 }) {
+    const { about, game, m, later, mark, root } = f, { me, rng, world } = game, beat = 0.3 + delay + 1.05;
+    const first = rng() < 0.5 ? 0 : 1;
+    for (let n = 0; n < times; n++) later(0.2 + n * beat, () => {
+      const seen = round(me.to, 6).filter((c) => distance(c, me.to) >= 2 && distance(c, m.to) >= 2 && distance(c, m.home) <= 7 && f.mayStand(c) && world.sees(me.to.x, me.to.y, c.x, c.y));
+      const far = seen.filter((c) => distance(c, me.to) >= 3), to = pick(game, far.length ? far : seen);
+      if (to) {
+        const from = position(m);
+        burst(game, from, 0.9, 'curse');
+        game.events.push({ type: 'streak', from, to, look: 'curse' });
+        burst(game, to, 0.9, 'curse');
+        sound(game, 'force');
+        place(m, to);
+      }
+      const at = { ...me.to };
+      if (!f.landing(at)) return;
+      mark(about(at, 1), delay + 0.25, power, 'steel', { stuns: 0, slows: false });
+      later(delay, () => { const land = f.landing(at); if (land) f.fly(land, Math.max(6, distance(land, m.to) / 0.25), null, true); });
+      later(delay + 0.3, () => {
+        const cells = DIRS.filter(([dx, dy]) => (dx && dy ? 1 : 0) === (first + n) % 2).flatMap(([dx, dy]) => {
+          const ray = [];
+          for (let k = 1; k <= len && world.open(m.to.x + dx * k, m.to.y + dy * k); k++) ray.push({ x: m.to.x + dx * k, y: m.to.y + dy * k });
+          return ray;
+        });
+        mark(cells, 0.75, cut, 'steel', { stuns: 0, slows: false });
+      });
+    });
+    root(0.2 + times * beat);
   },
   // Yoric: a snowball that grows as it rolls, and takes the hero with it.
   snowball(f, { times = 1, delay = 1.05, power = 1.6 }) {
@@ -387,7 +429,31 @@ export const OWN = {
 
 // ---- what hangs over the hero in the meantime ----
 
+// A blade reaches `r` from its middle, hurts again after `again` seconds, and stays
+// within `roams` squares of where its master stands guard.
+const SAW = { r: 0.62, again: 0.9, roams: 6 };
 const PERILS = {
+  saw(game, p, dt, at) {
+    if ((p.wait -= dt) > 0) return true;
+    const { speed, power } = WAYS[p.of.kind].saws, { home } = p.of, step = speed * dt;
+    const shut = (x, y) => { const c = { x: Math.round(x), y: Math.round(y) }; return !game.world.open(c.x, c.y) || distance(c, home) > SAW.roams; };
+    const lead = (v) => Math.sign(v) * 0.3;
+    const offX = shut(p.at.x + p.way.x * step + lead(p.way.x), p.at.y), offY = shut(p.at.x, p.at.y + p.way.y * step + lead(p.way.y));
+    if (offX || offY) {
+      // Off the wall at a slant of its own, so that no two rounds of the room are the same.
+      const turn = Math.atan2(offY ? -p.way.y : p.way.y, offX ? -p.way.x : p.way.x) + (game.rng() - 0.5) * 0.7;
+      const x = Math.cos(turn), y = Math.sin(turn);
+      p.way = { x: offX ? -Math.sign(p.way.x) * Math.abs(x) : x, y: offY ? -Math.sign(p.way.y) * Math.abs(y) : y };
+    } else if (shut(p.at.x + p.way.x * step, p.at.y + p.way.y * step)) p.way = { x: -p.way.x, y: -p.way.y };
+    else { p.at.x += p.way.x * step; p.at.y += p.way.y * step; }
+    p.tick = Math.max(0, p.tick - dt);
+    if (!p.tick && gap(at, p.at) < SAW.r) {
+      p.tick = SAW.again;
+      burst(game, at, 0.6, 'steel');
+      hurtHero(game, might(p.of, power), 'a spinning blade', 'steel');
+    }
+    return true;
+  },
   dusk(game, p, dt, at) {
     if (p.wait <= 0) {
       if (!p.goal || gap(p.at, p.goal) < 0.2) p.goal = pick(game, round({ x: Math.round(p.at.x), y: Math.round(p.at.y) }, 4).filter((c) => distance(c, p.at) >= 2 && distance(c, p.of.to) >= 1 && distance(c, p.of.to) <= 2 && game.world.open(c.x, c.y) && game.world.sees(Math.round(p.at.x), Math.round(p.at.y), c.x, c.y)));
