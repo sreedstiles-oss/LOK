@@ -102,8 +102,12 @@ export function createPanels(root, art, maps, hooks) {
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
+    if (b.aura) line('Glows blue: bites what common steel can’t');
+    if (b.aura && b.silver) line('Silver: hurts the undead more');
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
+    const wait = mods(item).laststand && game.hero.cooldowns.laststand;
+    if (wait > 0) line(`Last Stand is ready again in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${Math.ceil(wait)} seconds`}`);
     if (item.tempered) line(`Tempered ${item.tempered} of ${mostFor(item)} times`);
     if (item.dire) line(`Dire: made to outdo its kind, and takes ${TEMPER.dire} tempering potions`);
     if (b.text) line(b.text);
@@ -126,7 +130,7 @@ export function createPanels(root, art, maps, hooks) {
   function tile(item, { onpick, ondouble, label } = {}) {
     if (!item) return el('div', { class: 'tile empty' }, label ? el('small', {}, label) : null);
     return el('button', {
-      class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''}`, 'aria-label': itemName(item), title: itemName(item),
+      class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''} ${info(item).aura ? 'aura' : ''}`, 'aria-label': itemName(item), title: itemName(item),
       onclick: (e) => { tapped = { item, ondouble, at: performance.now(), x: e.clientX, y: e.clientY }; onpick(item); redo(); },
     }, icon(info(item).icon), item.qty > 1 ? el('span', { class: 'count' }, String(item.qty)) : null, item.plus ? el('span', { class: 'plus' }, `+${item.plus}`) : null,
       info(item).power ? el('span', { class: 'power' }, `${info(item).short} ${powerOf(item).replace('%', '')}`) : null);
@@ -135,7 +139,7 @@ export function createPanels(root, art, maps, hooks) {
     if (!chosen) return el('div', { class: 'details' }, el('p', { class: 'dim' }, empty));
     const { gear } = game.hero;
     const worn = Object.values(gear).includes(chosen) ? chosen : info(chosen).slot && gear[placeFor(game.hero, chosen)];
-    return el('div', { class: `details ${rarity(chosen)}` }, el('h3', {}, itemName(chosen)), chosen.grade && el('p', { class: 'grade' }, GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
+    return el('div', { class: `details ${rarity(chosen)} ${info(chosen).aura ? 'aura' : ''}` }, el('h3', {}, itemName(chosen)), chosen.grade && el('p', { class: 'grade' }, GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
   }
 
   function bag() {

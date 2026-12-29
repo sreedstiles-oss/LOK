@@ -666,8 +666,9 @@ const EFFECTS = {
     if (a.cleanses) cure(hero);
     if (a.cures) relieve(hero, a.cures);
     if (a.ward) {
+      // On top of what a Last Stand left: healing right after it shouldn't cost any of it.
+      hero.ward = (hero.status.ward ? hero.ward : 0) + Math.round(hero.maxHp * a.ward);
       hero.status.ward = a.time;
-      hero.ward = Math.round(hero.maxHp * a.ward);
       game.events.push({ type: 'burst', ...position(game.me), radius: 0.8, look: 'holy' });
     }
   },
@@ -937,6 +938,20 @@ export function slowHero(hero, seconds) {
 }
 
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
+// Reed's: a shield worth `hero.laststand` when health drops below a fifth. The wait is
+// among the hero's cooldowns, so it goes on when the page is loaded again.
+export const LAST_STAND = { below: 0.2, every: 600, time: 30 };
+function lastStand(game) {
+  const { hero } = game;
+  if (!hero.laststand || hero.hp >= hero.maxHp * LAST_STAND.below || hero.cooldowns.laststand > 0) return;
+  hero.cooldowns.laststand = LAST_STAND.every;
+  hero.ward = hero.laststand;
+  hero.status.ward = LAST_STAND.time;
+  sound(game, 'holy');
+  game.events.push({ type: 'burst', ...position(game.me), radius: 1.2, look: 'lightning' });
+  float(game, game.me, 'Last Stand', 'heal');
+  say(game, `The gauntlets blaze blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
+}
 // What no gear turns aside: it isn't a foe's.
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
 const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the hero's health
@@ -974,7 +989,7 @@ export function hurtHero(game, damage, by, look) {
   float(game, game.me, String(damage), 'hurt');
   sound(game, 'hurt');
   game.events.push({ type: 'hurt', share: damage / hero.maxHp });
-  if (hero.hp > 0) return;
+  if (hero.hp > 0) return void lastStand(game);
   hero.hp = 0;
   game.over = { by };
   hero.status = {};

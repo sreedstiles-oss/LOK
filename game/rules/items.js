@@ -186,7 +186,7 @@ export const BASES = {
   overgloves: wear('hands', 'Overlord’s gauntlets', 'gauntlet', 11, 40000, 33, { fist: 55, glow: true, rare: true, tone: 'legend', mods: { frost: 28, str: 5, dex: 5, int: 5, wis: 5, hp: 65 }, text: 'Whatever these take hold of goes numb.' }),
   borngloves: wornBorn('hands', 'Riftborn gauntlets', 'gauntlet', 12, 5, 3, { str: 3, dex: 4 }, { fist: 59, glow: true }, 'Your hands arrive a little before you do.'),
   sungloves: wear('hands', 'Sunsteel gauntlets', 'gauntlet', 13, 100000, 35, { deep: 35, fist: 62, glow: true }),
-  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 28, glow: true, silver: true, rare: true, keep: true }),
+  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: true, keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst.' }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
@@ -282,6 +282,7 @@ export const MOD_NAMES = {
   regrow: '% of your health back each second while you have less than half', mend: '% of your health back when you fall below a third, once a minute',
   fade: '% chance that a foe’s blow or spell goes right through you', guard: '% of a hard blow stopped, once every 10 seconds',
   scorch: 'damage each second to every foe next to you',
+  laststand: 'health shield when you drop below 20% health, once every 10 minutes (Last Stand)',
   // Those of procs.js.
   noon: '% chance that a hit brings a scrap of the sun down on them and everyone beside them', sand: '% chance that the ground swallows whoever you hit, which holds and hurts them',
   toll: '% chance that a hit rings the bell three times: hurts every foe within 3 squares and heals you a little', mirage: '% chance that a hit leaves a mirage of you, which foes go for instead',
@@ -295,7 +296,7 @@ export const MOD_NAMES = {
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
-  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch',
+  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
   'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
