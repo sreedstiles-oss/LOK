@@ -40,14 +40,17 @@ export const FIGHTS = {
     { moves: [['rain', { n: 2, delay: 1.3 }], ['blink'], ['hunt', { n: 3, r: 0, gap: 0.6, delay: 1.1, power: 1.1 }]] },
     { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
   ] },
+  // Some of what the ice dragon does, in fire.
   dragon: { every: [4.5, 6], acts: [
     { moves: [['breath'], ['breath', { len: 5, stays: 3 }]] },
-    { at: 0.66, says: 'Daisy takes to the air.', moves: [['pounce', { delay: 1.1, power: 1.5 }], ['breath']] },
-    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], moves: [['sweep', { delay: 1.2, power: 1.6 }], ['pounce', { delay: 1, power: 1.5 }], ['breath', { stays: 3 }]] },
+    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 2 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 2 }]] },
+    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 2 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
   ] },
-  icedragon: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['rain', { n: 3, delay: 1.4, power: 1.4 }]] },
-    { at: 0.5, says: 'Frost creeps out from under the ice dragon.', every: [3.5, 5], moves: [['sweep', { delay: 1.2, power: 1.6 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }], ['breath']] },
+  // Jumps, one after another, in a storm of its own. Reed's idea.
+  icedragon: { every: [2.4, 3.2], reach: 8, acts: [
+    { moves: [['breath'], ['squall', { time: 8 }], ['slam', { times: 3 }]] },
+    { at: 0.66, says: 'The ice dragon beats its wings, and the hail comes down harder.', opens: ['squall', { time: 8 }], moves: [['slam', { times: 3 }], ['breath'], ['squall', { time: 8 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }]] },
+    { at: 0.33, says: 'Frost creeps out from under the ice dragon. It doesn’t stop jumping.', every: [2, 2.8], opens: ['slam', { times: 4 }], moves: [['squall', { time: 9 }], ['slam', { times: 4 }], ['sweep', { delay: 1.2, power: 1.6 }]] },
   ] },
 
   // Leng.
@@ -406,6 +409,28 @@ const MOVES = {
       later(delay, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
     });
     root(times * beat);
+  },
+  // Jumps that knock whoever stays under them off their feet. The next one waits
+  // until they are up, and hangs in the air longer for someone who is slowed.
+  slam(f, { times = 3, r = 1, delay = 1, power = 1.05, hold = 0.5, look }) {
+    const { about, game: { hero, me }, m, later, mark, root } = f, late = 0.5;
+    const jump = (n) => {
+      const at = { ...me.to }, wait = delay + (hero.status.slow > 0 ? late : 0);
+      root(m.plan.time + wait + 0.6);
+      if (n > 1) later(wait + 0.3 + hold, () => jump(n - 1));
+      if (!f.landing(at)) return;
+      mark(about(at, r), wait + 0.25, power, look, { stuns: hold, slows: false });
+      later(wait, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
+    };
+    jump(times);
+    root(times * (delay + 0.3 + hold));
+  },
+  // A storm it wears, that goes where it goes. Hail slows, and fire only burns.
+  // Keep off until it is over, or strike through it and pay for it.
+  squall({ about, game, m, mark, root }, { r = 1, delay = 1.1, time = 6, power = 0.45, look }) {
+    game.zones = game.zones.filter((z) => !(z.of === m && z.rides));
+    mark(about(m.to, r), delay, power, look, { hail: true, rides: r, stays: time, lasts: time });
+    root(0.6);
   },
   // Out of sight, under the ground or up in the dark, and back beneath the hero.
   burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up }) {

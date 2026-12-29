@@ -6,7 +6,7 @@ import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
 import { hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { isMoving } from '../game/rules/movement.js';
+import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, isVisible, spawn, travel, update } from '../game/rules/sim.js';
 import { distance } from '../game/rules/world.js';
@@ -57,6 +57,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
   const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     if (['bolt', 'order', 'dusk', 'noon'].includes(move[0])) continue; // nothing marked, see ways.test.mjs
+    if (move[0] === 'squall') continue; // it follows the boss, who follows the hero
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);
@@ -401,4 +402,48 @@ test('a shot that homes turns after the hero, and burns out in the end', real, (
   });
   assert.ok(ways.length > 0 && new Set(ways.map((w) => w.toFixed(2))).size > 3, `${ways.length}`);
   assert.ok(!game.shots.some((shot) => shot.homes));
+});
+
+test('a dragon’s jumps come one after another, and each knocks whoever stays under it down for half a second', real, () => {
+  for (const kind of ['icedragon', 'dragon']) {
+    const { game, boss, hero, run } = stage(kind);
+    hero.stunproof = 0;
+    begin(game, boss, ['slam', { times: 3 }]);
+    let stuns = 0, most = 0, was = 0;
+    run(8, () => { const { stun = 0 } = game.me; if (stun > 0 && !(was > 0)) stuns++; most = Math.max(most, stun); was = stun; });
+    assert.equal(stuns, 3, kind);
+    assert.ok(most > 0.4 && most <= 0.5, `${kind} ${most}`);
+    assert.ok(!boss.plan, kind);
+  }
+});
+
+test('a dragon’s storm goes where it goes, hurts every second, and only hail slows', real, () => {
+  for (const [kind, slows] of [['icedragon', true], ['dragon', false]]) {
+    const { game, boss, hero, run } = stage(kind);
+    begin(game, boss, ['squall', { time: 6 }]);
+    run(1.3);
+    const [z] = game.zones, over = () => z.cells.some((c) => c.x === boss.to.x && c.y === boss.to.y);
+    assert.ok(z.burning && over(), kind);
+    const beside = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dy) => ({ x: boss.to.x + dx, y: boss.to.y + dy }))).find((c) => game.world.open(c.x, c.y) && !game.occupied(c.x, c.y));
+    place(game.me, beside);
+    let hits = 0, last = hero.hp;
+    run(2.5, () => { if (hero.hp < last) hits++; last = hero.hp; });
+    assert.ok(hits >= 2 && hits <= 3, `${kind} ${hits}`);
+    assert.equal(!!hero.status.slow, slows, kind);
+    begin(game, boss, ['slam', { times: 1 }]);
+    run(1.8);
+    assert.ok(over(), kind);
+    run(4);
+    assert.equal(game.zones.length, 0, kind);
+  }
+});
+
+test('a dragon’s storm ends when it stops hunting', real, () => {
+  const { game, boss, hero, run } = stage('icedragon');
+  begin(game, boss, ['squall']);
+  run(1.3);
+  Object.assign(boss, { state: 'home', home: { x: boss.home.x - 5, y: boss.home.y } });
+  hero.status.hidden = 5; // or it wakes at once
+  update(game, 1 / 20, { dx: 0, dy: 0 });
+  assert.equal(game.zones.length, 0);
 });
