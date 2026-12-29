@@ -214,7 +214,8 @@ how it went.
 
 The Autocrat of Leng is new as a foe. He sits in the dungeons under the mountain
 wilderness, is a step harder than Vlad, and is the queen's eleventh bounty. Vlad
-stays the lord whose fall opens Hard mode (`lord` in `lands/leng.js`).
+stays the lord whose fall opens Hard mode (`lord` in `lands/leng.js`). Twice in the fight he calls four
+skeleton monks, who jump at the hero one after another.
 
 What a boss leaves bears its name, and is as good as the boss was hard. That is new
 too. The one to four things each is known for are its `loot` in `monsters.js`. Half of

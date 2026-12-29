@@ -303,6 +303,8 @@ export const TRICKS = {
   // Heals the others. Kill it first, or stun it while it prays.
   trollthaum: { every: [4, 6], reach: 7, acts: [{ moves: [['mend'], ['hunt', { n: 2, r: 0, look: 'curse' }]] }] },
   // A flying kick, and a sweep that throws the hero back.
+  // Comes in with a flying kick, and does it again.
+  bonemonk: { every: [5, 7], reach: 9, acts: [{ moves: [['pounce', { delay: 0.8, power: 1.6, look: 'steel' }]] }] },
   trollmonk: { every: [4, 6], acts: [{ moves: [['pounce', { delay: 0.75, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.75, power: 1.1, push: true }]] }] },
 };
 const LEARNED = {

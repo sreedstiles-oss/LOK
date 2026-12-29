@@ -15,6 +15,8 @@
 // One that `splits` does so at every share: no blow takes it past the next.
 // With a `ward` each call also puts that much more shield on it, which takes blows
 // before its health does, and no more than `most` stand at once.
+// They get up within `from` squares of it, 3 if it isn't given, and with `turns` they
+// begin their own moves one after another, that many seconds apart.
 // Or it calls them by the clock: `first` seconds into the fight and then `every`
 // so many, with never more than `most` of them about. Or as soon as none are
 // left: `first` seconds into the fight, and `again` seconds after the last falls.
@@ -257,7 +259,7 @@ export const MONSTERS = {
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
   // Bones that get up for the Autocrat.
-  boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
+  bonemonk: M(10, 'skeleton monk', 18, { hp: 0.45, dmg: 0.45, speed: 4, interval: 1.2, bones: true, tint: ['#6a2f12', '#ffc27a'], xp: 75000, like: 'skeleton', ...undead }),
   kingsguard: M(197, 'guard of the Troll King', 28, { hp: 0.8, dmg: 0.8, opens: true, like: 'troll' }),
   // Vlad's. Reed's idea: see to them, or take the hits and finish him faster than they feed him.
   youngvampire: M(56, 'young vampire', 17, { size: 0.75, hp: 0.5, dmg: 0.4, speed: 4, interval: 1.6, feeds: 0.02, xp: 0, tint: ['#4a1420', '#ff8a7a'], ...undead }),
@@ -344,7 +346,7 @@ Object.assign(MONSTERS, {
   // who rules Leng and whose name nobody says. That he sits in its dungeons, how he
   // fights and what he leaves is new. He stuns, and his bracers are against that.
   autocrat: M(205, 'Autocrat', 21, { boss: true, size: 1.4, tint: ['#8a8a8a', '#c9a0ff'], hp: 12.5, dmg: 1.85, def: 1, magic: 'lightning', ranged: 8, stuns: 1.2, opens: true, speed: 3, sight: 9,
-    calls: { kind: 'boneguard', count: 3, at: [0.75, 0.4], guarded: 0.5, says: 'The Autocrat lifts a hand, and the bones on the floor get up. While they stand, half of every blow goes through him.' }, loot: [
+    calls: { kind: 'bonemonk', count: 4, at: [0.75, 0.4], guarded: 0.5, from: 6, turns: 0.6, says: 'The Autocrat lifts a hand, and four skeleton monks come in feet first. While they stand, half of every blow goes through him.' }, loot: [
       BRACERS, BRACERS,
       { base: 'ring', name: 'Signet of the Autocrat', mods: { str: 3, dex: 3, int: 3, wis: 3, hp: 40, stun: 10 } },
     ] }),
