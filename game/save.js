@@ -4,7 +4,7 @@
 // 1, levels took less experience, and four of the bosses were others. Those
 // saves still load: `current` turns one into version 2.
 
-import { regear, renew } from './regear.js';
+import { regear, rehammer, renew } from './regear.js';
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
 import { BASES, POTIONS, enrich } from './rules/items.js';
@@ -41,8 +41,8 @@ const REDRAWN = {
 
 // Saves without it hold boss gear as it was before it followed one curve, and those
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
-// bosses' things had a power of their own.
-const GEAR = 5;
+// bosses' things had a power of their own, and before 6 all returning hammers were alike.
+const GEAR = 6;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -222,6 +222,7 @@ export function fromSave(area, saved) {
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) {
     if (!save.gear) regear(i);
     if ((save.gear ?? 0) < 3) enrich(Math.random, i);
+    if ((save.gear ?? 0) < 6) rehammer(i);
     if ((save.gear ?? 0) < 5) renew(i);
   }
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.

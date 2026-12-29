@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CLASSES } from '../game/rules/classes.js';
 import { createHero, equip, refresh, rollStats, skillCap, weaponDamage } from '../game/rules/hero.js';
-import { heroStrike, hurt, hurtHero, monsterStrike, outlast, shove } from '../game/rules/combat.js';
+import { heroStrike, heroThrow, hurt, hurtHero, monsterStrike, outlast, shove } from '../game/rules/combat.js';
 import { BASES, EFFECTS, info, itemName, make, mods } from '../game/rules/items.js';
 import { spoils } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
@@ -14,7 +14,7 @@ import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
 import { PROCS } from '../game/rules/procs.js';
-import { regear, renew } from '../game/regear.js';
+import { regear, rehammer, renew } from '../game/regear.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
 function heroOf(cls, level) {
@@ -297,4 +297,44 @@ test('each power of procs.js is on something a boss of acts 4 to 7 is known for,
   const dire = { base: 'ring', dire: true, name: 'Lucy’s ring of the open sky', mods: { str: 15 } };
   renew(dire);
   assert.deepEqual(dire.mods, { cloud: 7, str: 15 });
+});
+
+// Throws `base` once at the first of `count` foes in a row, and says what each lost, and how long it was held.
+function thrown(base, count, roll) {
+  const game = arena(), { hero } = game, wild = clearing(game);
+  travel(game, { x: wild.x - 2, y: wild.y });
+  game.monsters = [];
+  const foes = Array.from({ length: count }, (_, n) => spawn(game, 'giantbear', { x: wild.x + n, y: wild.y }, { state: 'hunt' }));
+  for (const m of foes) Object.assign(m, { hp: 1e6, maxHp: 1e6 });
+  hero.gear = { weapon: make(base) };
+  refresh(hero);
+  Object.assign(hero, { maxHp: 1e6, hp: 1e6 });
+  game.rng = () => roll;
+  heroThrow(game, foes[0], hero.weapon);
+  let held = 0;
+  for (let t = 0; t < 100; t++) { game.target = null; game.order = null; game.swing = 9; update(game, 0.05, { dx: 0, dy: 0 }); held = Math.max(held, foes[0].stun); }
+  assert.equal(game.shots.length, 0);
+  return { lost: foes.map((m) => 1e6 - m.hp), held };
+}
+
+test('a returning hammer bounces to two more and back, Daisy’s burns, and Ydnac’s is for one foe and stuns', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const one = thrown('returnhammer', 1, 0.12).lost[0], { lost } = thrown('returnhammer', 4, 0.12);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 3, `${a} ${b}`);
+  near(lost[0], one * 1.35); near(lost[1], one * 0.5); near(lost[2], one * 0.35);
+  assert.equal(lost[3], 0);
+  const [burnt, beside] = thrown('daisyhammer', 2, 0.12).lost;
+  assert.ok(burnt > lost[0] && beside > lost[1]);
+  const ydnac = thrown('ydnachammer', 3, 0.12);
+  assert.ok(ydnac.held > 0.9 && ydnac.lost[1] === 0);
+  assert.equal(thrown('ydnachammer', 1, 0.16).held, 0);
+});
+
+test('returning hammers from older saves become Ydnac’s, Daisy’s or the giant’s', () => {
+  const now = (item) => { rehammer(item); return [item.base, item.name, item.plus]; };
+  assert.deepEqual(now({ base: 'returnhammer', plus: 2, name: 'Ydnac’s hammer' }), ['ydnachammer', 'Ydnac’s hammer', 2]);
+  assert.deepEqual(now({ base: 'returnhammer', plus: 4, tempered: 2 }), ['ydnachammer', 'Ydnac’s hammer', 4]);
+  assert.deepEqual(now({ base: 'returnhammer' }), ['daisyhammer', 'Daisy’s hammer', 1]);
+  assert.deepEqual(now({ base: 'returnhammer', plus: 3, tempered: 3 }), ['daisyhammer', 'Daisy’s hammer', 4]);
+  assert.deepEqual(now({ base: 'returnhammer', plus: 7, name: 'Giant’s hammer of the law' }), ['lawhammer', 'Giant’s hammer of the law', 7]);
+  assert.deepEqual(now({ base: 'returnaxe' }), ['returnaxe', undefined, undefined]);
 });

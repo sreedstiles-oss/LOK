@@ -18,7 +18,7 @@ function around(m, i) {
   return { from: at, to: at, t: 0 };
 }
 // Things that happen a while after the hit, `times` over, for as long as `m` lives.
-function beat(game, m, first, every, times, act) {
+export function beat(game, m, first, every, times, act) {
   for (let i = 0; i < times; i++) (game.later ??= []).push({ of: m, left: first + every * i, act });
 }
 // Called at every step.

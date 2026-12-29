@@ -319,7 +319,10 @@ Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter whose Heal has become a vow, instead of
 the original's five spells. The returning hammer and the returning axe can be
 held in the offhand by anyone but a wizard, and are thrown at whoever the main
-weapon can't reach. Ironbar sells the axe.
+weapon can't reach. Ironbar sells the axe. New: both bounce to two more foes for half a
+blow and a third of one, then strike the first again on the way back, which is best in a
+crowd. Daisy's hammer burns as well. Ydnac's hits one foe only, but has a 15% chance to
+stun (`heroThrow` in `combat.js`).
 
 The wizard's Refresh is new. It restores health and mana over a few seconds and
 took the place of the original's Light, so wizards always see as far underground

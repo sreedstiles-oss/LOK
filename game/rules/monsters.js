@@ -284,7 +284,7 @@ export const MONSTERS = {
   ] }),
   smokey: M(24, 'Smokey', 9, { proper: true, boss: true, hp: 6.5, dmg: 1.2, speed: 3, loot: [{ base: 'trollvest', plus: 2, name: 'Smokey’s pelt', mods: { con: 1, hp: 8 } }] }),
   ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 6, dmg: 1, magic: 'curse', ranged: 7, opens: true, loot: [
-    { base: 'returnhammer', plus: 2, name: 'Ydnac’s hammer' },
+    { base: 'ydnachammer', plus: 2, name: 'Ydnac’s hammer' },
     { base: 'magerobe', plus: 3, name: 'Ydnac’s star robe', mods: { mp: 20, magic: 2, hp: 10 } },
   ] }),
   // He is a weak fighter who knocks people down, and has a shield ring.
@@ -303,6 +303,7 @@ export const MONSTERS = {
     { base: 'agate', qty: 1 },
     { base: 'dragonscale', plus: 4, name: 'Daisy’s scales', mods: { con: 2, hp: 25 } },
     { base: 'silversword', plus: 4, name: 'Daisy’s tooth', mods: { str: 2 } },
+    { base: 'daisyhammer', plus: 1, name: 'Daisy’s hammer' },
     { base: 'ring', name: 'Daisy’s ring of fire and ice', mods: { fire: 40, hp: 25 } },
   ] }),
 };
@@ -372,7 +373,7 @@ Object.assign(MONSTERS, {
     { base: 'obsidianegg', qty: 1 }, { base: 'furboots', plus: 7, name: 'King Wolf’s fur boots', mods: { dex: 3, hp: 20 } },
   ] }),
   giant: M(54, 'giant', 21, { boss: true, rams: true, hp: 9.5, dmg: 1.75, stuns: 1.4, interval: 2, opens: true, sight: 9, loot: [
-    { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'returnhammer', plus: 6, name: 'Giant’s hammer of the law', mods: { str: 5 } },
+    { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'lawhammer', plus: 6, name: 'Giant’s hammer of the law', mods: { str: 5 } },
   ] }),
   sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 6, name: 'Sparky’s scales', mods: { con: 4, hp: 50, fire: 10, stun: 10, thorns: 19 } }, { base: 'dragongloves', plus: 6, name: 'Sparky’s claws', mods: { spark: 20, str: 4, dex: 4, int: 4, wis: 4, hp: 45 } },

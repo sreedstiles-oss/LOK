@@ -27,8 +27,14 @@ export const BASES = {
   silversword: weapon('Silver longsword', 'sword', 'sword', 8, 16, 1, 2400, 11, { silver: true, rare: true }),
   mace: weapon('Mace', 'mace', 'mace', 2, 7, 1.1, 25, 1, { blunt: true }),
   hammer: weapon('War hammer', 'hammer', 'mace', 5, 12, 1.2, 260, 6, { blunt: true }),
-  returnhammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, offhand: true, rare: true }),
-  returnaxe: weapon('Returning axe', 'axe', 'mace', 8, 18, 1.2, 3000, 11, { range: 5, offhand: true, rare: true }),
+  // Reed's: the ones that return bounce from foe to foe, which is best in a crowd, and
+  // Ydnac's is for one foe, and stuns. `stuns` is a chance, `burns` a share of the hero's
+  // level each second. See heroThrow in combat.js.
+  returnhammer: weapon('Returning hammer', 'hammer', 'mace', 12, 20, 1.2, 3000, 11, { blunt: true, range: 5, offhand: true, rare: true, bounces: true }),
+  returnaxe: weapon('Returning axe', 'axe', 'mace', 11, 21, 1.2, 3000, 11, { range: 5, offhand: true, rare: true, bounces: true }),
+  daisyhammer: weapon('Returning hammer', 'hammer', 'mace', 11, 19, 1.2, 3400, 11, { blunt: true, range: 5, offhand: true, rare: true, bounces: true, burns: 0.2 }),
+  ydnachammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, offhand: true, rare: true, stuns: 15 }),
+  lawhammer: weapon('Returning hammer', 'hammer', 'mace', 9, 17, 1.2, 3000, 11, { blunt: true, range: 5, offhand: true, rare: true }),
   flail: weapon('Spiked flail', 'mace', 'mace', 9, 18, 1.2, 1500, 11, { blunt: true }),
   staff: weapon('Wooden staff', 'staff', 'staff', 1, 7, 1.1, 15, 1, { blunt: true, twoHanded: true }),
   ramstaff: weapon('Ram staff', 'staff', 'staff', 4, 11, 1.1, 450, 6, { blunt: true, twoHanded: true, mods: { magic: 1 } }),

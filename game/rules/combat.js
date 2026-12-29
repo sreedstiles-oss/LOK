@@ -158,9 +158,23 @@ export function bang(game, at, radius, look) {
   game.events.push({ type: 'burst', ...position(at), radius, look });
 }
 
+// What a weapon does to `m`, by what each is made of.
+function bite(game, m, w, power) {
+  const { hero, rng } = game, kind = kindOf(m), d = weaponDamage(hero, w);
+  let damage = between(rng, d.min, d.max) * power;
+  if (hero.status.strength) damage = damage * 1.3 + 2;
+  if (kind.bones && !w.blunt && !w.silver && (w.skill === 'dagger' || w.skill === 'bow')) damage *= 0.4;
+  if (kind.undead && w.silver) damage *= 1.4;
+  if (kind.needs && !w[kind.needs]) {
+    damage *= GLANCES;
+    if (!(m.told > game.time)) { m.told = game.time + 8; say(game, `Your ${w.name.toLowerCase()} barely bites. ${NEEDS[kind.needs]}`, 'bad'); }
+  }
+  return w.bane === m.kind ? damage * 1.5 : damage;
+}
+
 // Damage from one weapon blow. `power` multiplies it, and a `sure` one can't miss.
-// Returns whether it hit, and 'critical' if it was one.
-export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false) {
+// `flew` is for one that was thrown. Returns whether it hit, and 'critical' if it was one.
+export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = false, flew = w === game.hero.thrown) {
   const { hero, rng } = game;
   const kind = kindOf(m);
   const ambush = hero.status.hidden && (AMBUSH[w.kind] ?? { power: 3 });
@@ -170,48 +184,70 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
     sure = true;
   }
   if (!game.decoy?.mirage) m.wise = game.decoy; // whoever is struck knows where the hero is
-  if (w !== hero.thrown) game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
+  if (!flew) game.events.push({ type: 'swing', from: position(game.me), to: position(m), ranged: w.range > 1 });
   wake(game, m);
   if (!sure && rng() > heroHitChance(game, m, w)) {
     float(game, m, 'miss', 'miss');
     sound(game, 'miss');
     return false;
   }
-  const d = weaponDamage(hero, w);
-  let damage = between(rng, d.min, d.max) * power;
-  if (hero.status.strength) damage = damage * 1.3 + 2;
-  if (kind.bones && !w.blunt && !w.silver && (w.skill === 'dagger' || w.skill === 'bow')) damage *= 0.4;
-  if (kind.undead && w.silver) damage *= 1.4;
-  if (kind.needs && !w[kind.needs]) {
-    damage *= GLANCES;
-    if (!(m.told > game.time)) { m.told = game.time + 8; say(game, `Your ${w.name.toLowerCase()} barely bites. ${NEEDS[kind.needs]}`, 'bad'); }
-  }
-  if (w.bane === m.kind) damage *= 1.5;
+  let damage = bite(game, m, w, power);
   const c = classOf(hero), lucky = !ambush && rng() < (c.crit ?? CRITICAL.odds), big = ambush || lucky;
   if (lucky) damage *= CRITICAL.power;
   // The next shot is ready at once.
   if (big && c.reloads && w.kind === 'bow') game.swing = Math.min(game.swing, CRITICAL.reload);
   if (hero.status.venom) poison(game, m, w);
-  sound(game, w.range > 1 && w !== hero.thrown ? 'arrow' : w.blunt ? 'thud' : 'hit');
+  sound(game, w.range > 1 && !flew ? 'arrow' : w.blunt ? 'thud' : 'hit');
   learn(game, w.skill, 1, kind.level);
   if (big) float(game, m, 'critical', 'big');
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
   if (ambush?.stun && alive(m)) { stun(game, m, ambush.stun); float(game, m, 'stunned', 'spell'); }
   if (hero.leech && hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
   bear(game, m);
+  if (w.stuns && alive(m) && rng() * 100 < w.stuns) { stun(game, m, DAZE); float(game, m, 'stunned', 'spell'); }
+  if (w.burns) burn(game, m, w);
   return big ? 'critical' : true;
 }
 
-// Throws what is in the other hand. It strikes when it gets there, and comes back.
-export function heroThrow(game, m) {
-  const { me } = game;
-  const w = game.hero.thrown;
-  const fly = (from, target, land) => game.shots.push({ from, at: { ...from }, target, look: 'steel', icon: w.icon, speed: 15, land });
+// Hammers and axes that come back. ESTIMATE: all of it. One that `bounces` goes on from
+// whoever it hit to the nearest foe and the next, for these shares of a blow, and then
+// strikes the first again on its way back. Alone with one foe it only comes back, or it
+// would beat Ydnac's there too. Bounces can't miss, and nothing the hero wears goes off with them.
+export const BOUNCE = { reach: 3, shares: [0.5, 0.35], back: 0.35 };
+const DAZE = 1.2, BURN = 3; // seconds
+function burn(game, m, w) {
+  if (!alive(m) || kindOf(m).fireproof || m.burnt > game.time) return;
+  m.burnt = game.time + BURN;
+  beat(game, m, 1, 1, BURN, () => hurt(game, m, game.hero.level * w.burns, 'spell'));
+}
+// Throws a weapon that comes back. It strikes when it gets there.
+export function heroThrow(game, m, w = game.hero.thrown) {
+  const { me } = game, struck = new Set([m]);
+  // The list of shots may be being gone through just now, so these start after it.
+  const fly = (of, target, land) => {
+    const from = position(of);
+    (game.flames ??= []).push({ from, at: { ...from }, target, look: w.burns ? 'fire' : 'steel', icon: w.icon, speed: 15, land });
+  };
+  const home = (of) => fly(of, me, () => {});
+  const glance = (n, share) => {
+    if (!alive(n) || n.under || n.mirror > 0) return;
+    sound(game, w.blunt ? 'thud' : 'hit');
+    hurt(game, n, bite(game, n, w, share));
+    if (w.burns) burn(game, n, w);
+  };
+  const hop = (of, n) => {
+    const next = n < BOUNCE.shares.length && hunters(game, of.to, BOUNCE.reach).filter((o) => !struck.has(o) && !kindOf(o).rock && !(o.mirror > 0))
+      .sort((a, b) => distance(a.to, of.to) - distance(b.to, of.to))[0];
+    if (next) {
+      struck.add(next);
+      fly(of, next, () => { glance(next, BOUNCE.shares[n]); hop(next, n + 1); });
+    } else if (n && alive(m)) fly(of, m, () => { glance(m, BOUNCE.back); home(m); });
+    else home(of);
+  };
   sound(game, 'miss');
-  fly(position(me), m, () => {
-    if (alive(m) && w === game.hero.thrown) heroStrike(game, m, 1, w);
-    // The list of shots is being gone through just now, so the way back starts after it.
-    game.back = () => fly(position(m), me, () => {});
+  fly(me, m, () => {
+    if (alive(m) && heroStrike(game, m, 1, w, false, true) && w.bounces) hop(m, 0);
+    else home(m);
   });
 }
 

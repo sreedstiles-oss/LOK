@@ -64,6 +64,15 @@ const rowOf = (item) => {
   return plus === undefined ? undefined : [null, null, plus, {}];
 };
 
+// Every returning hammer was once the same thing. Nameless ones came from Ydnac, always
+// +2, or from the ghouls around Daisy, and Reed calls those Daisy's.
+export function rehammer(item) {
+  if (item?.base !== 'returnhammer') return;
+  if (item.name) { item.base = item.name === 'Giant’s hammer of the law' ? 'lawhammer' : 'ydnachammer'; return; }
+  const tempered = item.tempered ?? 0, ydnacs = (item.plus ?? 0) - tempered >= 2;
+  Object.assign(item, ydnacs ? { base: 'ydnachammer', name: 'Ydnac’s hammer' } : { base: 'daisyhammer', name: 'Daisy’s hammer', plus: Math.max(item.plus ?? 0, 1 + tempered) });
+}
+
 // Named things that have since been given more, such as a power of their own.
 export function renew(item) {
   const now = item?.name && finds.find((f) => f.name === item.name && f.base === item.base);
