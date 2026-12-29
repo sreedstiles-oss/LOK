@@ -5,6 +5,7 @@ import { countOf, spellReady } from '../rules/allies.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
+import { quarry } from '../rules/monsters.js';
 import { currentQuest, isVisible, landOf, prizeReady, readyQuests, stairHere, tally } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
@@ -204,7 +205,7 @@ export function createHud(root, art, maps, act) {
     }
     const q = currentQuest(game), done = readyQuests(game).length, { call } = BOUNTIES[landOf(game)];
     const lines = [
-      q && `${q.title}${q.count > 1 ? `: ${tally(game, landOf(game), q)} of ${q.count}` : ''}. ${q.where}.`,
+      q && `${q.title}${q.count > 1 ? `: ${tally(game, landOf(game), q)} of ${quarry(q)}` : ''}. ${q.where}.`,
       !game.quest.taken ? `See ${call} for bounties` : prizeReady(game) ? `Every bounty done. See ${call} for your reward` : done > 0 && `${done} done: see ${call}`,
     ].filter(Boolean);
     quest.hidden = !lines.length;
