@@ -1,7 +1,7 @@
 // Buying, selling, lessons, healing, beds, lockers, and the old masters' gifts.
 
 import { cure, opened } from './combat.js';
-import { BAG_SIZE, LOCKER_SIZE, addToBag, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
+import { BAG_SIZE, BLESSING, BLESSINGS, CAP, LOCKER_SIZE, addToBag, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
 import { info, price, randomRing, sellPrice, stockFor } from './items.js';
 
 // A shop keeps its goods until the hero gains a level or ten minutes pass.
@@ -78,6 +78,18 @@ export function restore(game, cost) {
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt });
   cure(hero);
   return null;
+}
+
+// A healer's care also leaves a blessing: one the hero hasn't got yet, or else the one
+// that ends first, and none that their gear already does all of, if there is another.
+export function bless(game) {
+  const { hero, rng } = game;
+  const rank = (k) => (hero.status[k] ?? 0) + (!hero.status[k] && BLESSINGS[k].guards.every((g) => hero[g] >= CAP) ? 2 * BLESSING.time : 0);
+  const least = Math.min(...Object.keys(BLESSINGS).map(rank)), choice = Object.keys(BLESSINGS).filter((k) => rank(k) === least);
+  const kind = choice[Math.floor(rng() * choice.length)];
+  hero.status[kind] = BLESSING.time;
+  refresh(hero);
+  return kind;
 }
 
 // ---- the locker over the bank ----

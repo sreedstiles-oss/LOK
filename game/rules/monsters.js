@@ -323,10 +323,14 @@ const BRACERS = { choice: [['might', { str: 5, hp: 40 }], ['grace', { dex: 5, hp
 // fights, what weapon it takes, and most of what it carries.
 Object.assign(MONSTERS, {
   bridgetroll: M(21, 'bridge troll', 13, { boss: true, hp: 6, dmg: 1.15, loot: [{ base: 'greatsword', plus: 4, name: 'Bridge troll’s toll', mods: { str: 2 } }] }),
-  sandserpent: M(58, 'sand serpent', 14, { boss: true, ...venom, hp: 8, dmg: 1.25, needs: 'glow', stuns: 1.2, speed: 3, loot: [
-    { base: 'ring', name: 'Sand serpent’s shield ring', mods: { ac: 4, hp: 15 } }, { base: 'silverdagger', plus: 3, name: 'Sand serpent’s silver fang', mods: { dex: 2 } },
+  sandserpent: M(58, 'sand serpent', 14, { boss: true, ...venom, toxin: { time: 6, share: 0.1, odds: 1 }, hp: 8, dmg: 1.25, needs: 'glow', stuns: 1.2, speed: 4, loot: [
+    { base: 'ring', name: 'Sand serpent’s shield ring', mods: { ac: 4, hp: 15, poison: 25 } }, { base: 'silverdagger', plus: 3, name: 'Sand serpent’s silver fang', mods: { dex: 2, venom: 45 } },
+    { base: 'crocboots', plus: 3, name: 'Sand serpent’s spined boots', mods: { barbs: 35, poison: 20, dex: 2, hp: 8 } },
+    { base: 'crystalgloves', plus: 3, name: 'Sand serpent’s venom gloves', mods: { venom: 40, poison: 15, dex: 2, str: 2, hp: 12 } },
+    { base: 'greatbow', plus: 3, name: 'Sand serpent’s backbone', mods: { venom: 40, dex: 3 } },
+    { base: 'crossbow', plus: 5, name: 'Sand serpent’s spitter', mods: { venom: 55, dex: 3 } },
   ] }),
-  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 6.5, dmg: 1.1, opens: true, speed: 4.2, interval: 1.1,
+  shidosha: M(187, 'Shidosha', 15, { proper: true, boss: true, hp: 16, dmg: 1.4, opens: true, speed: 4.2, interval: 1.1,
     calls: { kind: 'shidoshade', count: 2, at: [0.5], guarded: 1, says: 'Shidosha’s shadow stands up, twice.' }, loot: [
     { base: 'buddha', qty: 1 }, { base: 'robe', plus: 5, name: 'Shidosha’s kimono', mods: { dex: 3, ac: 5, hp: 20 } },
   ] }),
@@ -356,8 +360,11 @@ Object.assign(MONSTERS, {
   doomorc: M(89, 'DoomOrc', 16, { proper: true, boss: true, hp: 5, dmg: 1.15, ranged: 8, stuns: 1.2, opens: true, sight: 9, loot: [
     { base: 'doomcrossbow', plus: 3, name: 'DoomOrc’s crossbow', mods: { dex: 3 } },
   ] }),
-  cecil: M(58, 'Cecil', 18, { proper: true, boss: true, hp: 7, dmg: 1.6, needs: 'glow', ...venom, swims: true, stuns: 1.4, speed: 3.6, sight: 9, loot: [
-    { base: 'ring', name: 'Cecil’s serpent ring', mods: { con: 3, dex: 3, str: 3, hp: 35 } },
+  cecil: M(58, 'Cecil', 18, { proper: true, boss: true, hp: 7, dmg: 1.6, needs: 'glow', ...venom, toxin: { time: 6, share: 0.1, odds: 0.8 }, swims: true, stuns: 1.4, speed: 3.6, sight: 9, loot: [
+    { base: 'ring', name: 'Cecil’s serpent ring', mods: { con: 3, dex: 3, str: 3, hp: 35, poison: 30 } },
+    { base: 'yasboots', plus: 4, name: 'Cecil’s barbed boots', mods: { barbs: 40, poison: 20, dex: 3, str: 2, hp: 14 } },
+    { base: 'yasgloves', plus: 4, name: 'Cecil’s venom gloves', mods: { venom: 45, poison: 15, dex: 3, str: 3, hp: 22 } },
+    { base: 'yasbow', plus: 4, name: 'Cecil’s rib', mods: { venom: 45, dex: 4 } },
   ] }),
   pesclanor: M(175, 'Pesclanor', 18, { proper: true, boss: true, hp: 6.5, dmg: 0.95, ranged: 8, swims: true, magic: 'ice', speed: 3.4, loot: [
     { base: 'amulet', name: 'Pesclanor’s tear', mods: { int: 3, wis: 3, str: 3, dex: 3, mp: 40, hp: 35 } },
@@ -431,8 +438,11 @@ Object.assign(MONSTERS, {
     { base: 'koboldleggings', plus: 6, name: 'Drill sergeant’s marching trousers', mods: { steady: 60, str: 4, dex: 4, int: 4, wis: 4, con: 2, hp: 36 } },
     { base: 'stockskey', qty: 1 }, { base: 'ring', name: 'Drill sergeant’s whistle', mods: { drill: 50, con: 5, str: 6, dex: 6, hp: 55 } },
   ] }),
-  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, hp: 9, dmg: 1.9, speed: 4, sight: 9, loot: [
+  shelob: M(196, 'Shelob', 28, { proper: true, boss: true, size: 1.3, nets: true, ...venom, toxin: { time: 6, share: 0.1, odds: 0.6 }, hp: 9, dmg: 1.9, speed: 4, sight: 9, loot: [
     { base: 'koboldbracer', plus: 6, name: 'Shelob’s webbing', mods: { web: 14, str: 4, dex: 4, int: 4, wis: 4, hp: 24 } },
+    { base: 'koboldgloves', plus: 6, name: 'Shelob’s venom claws', mods: { venom: 50, poison: 20, dex: 5, str: 5, hp: 50 } },
+    { base: 'koboldbow', plus: 6, name: 'Shelob’s silk-strung bow', mods: { venom: 50, dex: 6 } },
+    { base: 'koboldboots', plus: 6, name: 'Shelob’s hairy boots', mods: { barbs: 45, poison: 25, dex: 4, str: 4, hp: 30 } },
   ] }),
   carfel: M(207, 'Carfel', 29, { proper: true, boss: true, unseen: true, hp: 12, dmg: 1.85, interval: 0.9, needs: 'glow', opens: true, speed: 4.2, sight: 9,
     calls: { kind: 'carfelshade', count: 2, at: [0.88, 0.76, 0.64, 0.52, 0.4, 0.28, 0.16], splits: true, guarded: 0.1, says: ['Carfel splits in three. Kill the copies, or your blows hardly touch him.', 'Carfel splits again.'] }, loot: [
@@ -492,9 +502,9 @@ Object.assign(MONSTERS, {
   patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 3.3, speed: 3.6, sight: 8, loot: [
     { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 7 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 8, name: 'Patience’s hide', mods: { con: 9, hp: 130, fire: 20, thorns: 42 } },
   ] }),
-  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, size: 1.8, hp: 14, dmg: 2.6, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
+  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, ...venom, toxin: { time: 6, share: 0.1, odds: 1 }, size: 1.8, hp: 14, dmg: 2.6, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
     { base: 'sunleggings', plus: 7, name: 'Thessk’s sandwalkers', mods: { stride: 17, steady: 50, str: 6, dex: 6, int: 6, wis: 6, con: 4, hp: 55 } },
-    { base: 'thesskbow', plus: 7 }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { sand: 8, str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
+    { base: 'thesskbow', plus: 7, mods: { venom: 50 } }, { base: 'sungloves', plus: 7, name: 'Thessk’s venom gloves', mods: { venom: 55, poison: 25, dex: 7, str: 7, hp: 85 } }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { sand: 8, str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
   ] }),
   odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 14, dmg: 1.65, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
     calls: { kind: 'patient', count: 2, at: [0.7, 0.35], guarded: 1, says: 'Odrun rings a small bell, and two of his patients sit up.' }, loot: [

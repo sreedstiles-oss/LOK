@@ -24,6 +24,7 @@ const WEIGHT = { // [health, stats]
 const GIFTS = {
   brute: { con: 0.08, effect: { crush: 0.35 } }, swift: { dex: 0.12, effect: { haste: 0.25 } }, ice: { fire: 0.35, effect: { frost: 0.6 } }, fire: { fire: 0.35, effect: { flame: 0.6 } },
   storm: { stun: 0.2, effect: { spark: 0.6 } }, grave: { death: 0.3, effect: { leech: 0.12 } }, blood: { regen: 0.05, effect: { leech: 0.15 } },
+  venom: { poison: 1.2, effect: { venom: 2.5 } },
 };
 const FROM = 13;
 const EFFECT = { hands: 1, weapon: 0.7, amulet: 0.4, wrist: 0.25, ring: 0.2 }, THORNS = { body: 0.8, shield: 0.5, legs: 0.3 };
@@ -44,14 +45,14 @@ export const LORDS = {
   icedragon: { of: 'Frozen dragon’s', gives: 'ice', parts: dragon },
   dragon: { of: 'Daisy’s', gives: 'fire', parts: dragon },
   bridgetroll: { of: 'Bridge troll’s', gives: 'brute', parts: { mace: 'gatepost', shield: 'plank', scales: 'hide' } },
-  sandserpent: { of: 'Sand serpent’s', gives: 'blood', parts: { ...beast, scales: 'skin', wrist: 'coil' } },
+  sandserpent: { of: 'Sand serpent’s', gives: 'venom', parts: { ...beast, scales: 'skin', wrist: 'coil', bow: 'spine', feet: 'scaled boots' } },
   shidosha: { of: 'Shidosha’s', gives: 'swift', parts: { feet: 'silent boots', head: 'mask', wrist: 'wrappings' } },
   kosh: { of: 'Kosh’s', gives: 'fire', parts: dragon },
   lengdrake: { of: 'Leng drake’s', gives: 'storm', parts: dragon },
   vlad: { of: 'Vlad’s', gives: 'blood', parts: { dagger: 'fang', plate: 'black plate', robe: 'cloak', feet: 'riding boots' } },
   autocrat: { of: 'Autocrat’s', gives: 'storm', parts: { staff: 'sceptre', head: 'circlet', robe: 'mantle' } },
   doomorc: { of: 'DoomOrc’s', gives: 'brute', parts: { sword: 'cleaver', hands: 'fists' } },
-  cecil: { of: 'Cecil’s', gives: 'blood', parts: { ...beast, scales: 'shed skin', wrist: 'coil' } },
+  cecil: { of: 'Cecil’s', gives: 'venom', parts: { ...beast, scales: 'shed skin', wrist: 'coil' } },
   pesclanor: { of: 'Pesclanor’s', gives: 'ice', parts: { staff: 'trident', scales: 'fish scales', head: 'coral crown', shield: 'shell' } },
   driizalu: { of: 'Driizalu’s', gives: 'swift', parts: { head: 'hood', feet: 'soft boots', hands: 'archer’s gloves' } },
   glamuzu: { of: 'Glamuzu’s', gives: 'brute', parts: { mace: 'gavel', head: 'hat', scales: 'hide' } },
@@ -68,7 +69,7 @@ export const LORDS = {
   rover: { of: 'Rover’s', gives: 'fire', parts: { ...dragon, amulet: 'collar', feet: 'paws' } },
   trollking: { of: 'Troll King’s', gives: 'brute', parts: { head: 'crown', scales: 'hide', mace: 'sceptre' } },
   drillsergeant: { of: 'Drill sergeant’s', gives: 'brute', parts: { feet: 'marching boots', staff: 'pointer', head: 'helmet' } },
-  shelob: { of: 'Shelob’s', gives: 'blood', parts: { dagger: 'fang', plate: 'carapace', scales: 'carapace', robe: 'silk', hands: 'claws', legs: 'legs', wrist: 'webbing' } },
+  shelob: { of: 'Shelob’s', gives: 'venom', parts: { dagger: 'fang', plate: 'carapace', scales: 'carapace', robe: 'silk', hands: 'claws', legs: 'legs', wrist: 'webbing' } },
   carfel: { of: 'Carfel’s', gives: 'swift', parts: { head: 'hood', scales: 'dark mail', feet: 'quiet boots' } },
   swordmaster: { of: 'Swordmaster’s', gives: 'swift', parts: { hands: 'grip', wrist: 'wristguard', feet: 'fencing boots' } },
   kinglurker: { of: 'King lurker’s', gives: 'blood', parts: { ...beast, scales: 'slick hide', shield: 'gill shield' } },
@@ -80,7 +81,7 @@ export const LORDS = {
   apparition: { of: 'Apparition’s', set: 'born', gives: 'grave' },
   lucy: { of: 'Lucy’s', set: 'born', gives: 'storm' },
   patience: { of: 'Patience’s', gives: 'brute', parts: { ...beast, feet: 'mud boots', head: 'jaw' } },
-  thessk: { of: 'Thessk’s', gives: 'blood', parts: { ...beast, scales: 'shed skin', wrist: 'coil', bow: 'spine' } },
+  thessk: { of: 'Thessk’s', gives: 'venom', parts: { ...beast, scales: 'shed skin', wrist: 'coil', bow: 'spine' } },
   odrun: { of: 'Odrun’s', gives: 'grave', parts: { robe: 'surgeon’s robe', hands: 'steady gloves', dagger: 'scalpel', head: 'mask', wrist: 'bandage' } },
   doorkeeper: { of: 'Doorkeeper’s', gives: 'brute', parts: { plate: 'door plate', mace: 'door handle', wrist: 'hinge', head: 'lintel' } },
   ismerai: { of: 'Ismerai’s', gives: 'fire', parts: { robe: 'gown', head: 'diadem', feet: 'sandals', sword: 'royal sword' } },

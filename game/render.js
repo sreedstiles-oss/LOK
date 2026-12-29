@@ -672,6 +672,40 @@ export function createRenderer(canvas, area, atlas) {
       ctx.lineCap = 'butt';
       drawGlow(x, y - 7, 17 - beat / 2);
     }
+    if (p.type === 'saw') {
+      const [x, y] = centre(p.at), r = T * 0.6, there = p.wait > 0 ? 0.3 + 0.2 * Math.sin(game.time * 20) : 1;
+      ctx.save();
+      ctx.globalAlpha = there;
+      ctx.fillStyle = 'rgba(0,0,0,.4)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 12, r, r * 0.45, 0, 0, 7);
+      ctx.fill();
+      ctx.translate(x, y);
+      ctx.strokeStyle = 'rgba(255,74,51,.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, 7);
+      ctx.stroke();
+      ctx.rotate(game.time * (calm.matches ? 2 : 13));
+      for (let k = 0; k < 4; k++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(4, -5);
+        ctx.quadraticCurveTo(r * 0.75, -9, r, 3);
+        ctx.quadraticCurveTo(r * 0.55, 3, 4, 6);
+        ctx.closePath();
+        ctx.fillStyle = k % 2 ? '#aebccd' : '#e8eff7';
+        ctx.fill();
+        ctx.strokeStyle = '#10141c';
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#d9a63a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6, 0, 7);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
     if (p.type === 'bone' && !p.taken) {
       const [x, y] = centre(p.at);
       drawGlow(x, y, 32, 'holy');
@@ -732,7 +766,7 @@ export function createRenderer(canvas, area, atlas) {
   function drawCue(game) {
     if (game.over) return;
     const glass = game.monsters.find((m) => m.plan?.name === 'mirror' && m.hp > 0), ice = game.monsters.some((m) => m.kind === 'iceblock' && m.hp > 0);
-    const p = game.perils?.find((o) => (o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
+    const p = game.perils?.find((o) => (o.type === 'saw' ? false : o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
     const text = p ? p.word ?? CUES[p.type] ?? 'get warm!' : glass ? 'don’t strike!' : ice ? 'behind the ice!' : null;
     const [x, y] = centre(position(game.me)), cold = game.perils?.find((o) => o.type === 'cold');
     if (cold?.chill > 0.05) {

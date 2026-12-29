@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FIGHTS, begin } from '../game/rules/bosses.js';
-import { hurt } from '../game/rules/combat.js';
+import { cure, envenom, hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
@@ -47,7 +47,7 @@ test('no move of a boss from Act 4 on is every other boss’s too, and most have
   const uses = new Map();
   for (const kind of LATE) for (const name of movesOf(kind)) uses.set(name, [...(uses.get(name) ?? []), kind]);
   for (const [name, kinds] of uses) assert.ok(kinds.length <= 9, `${name}: ${kinds}`);
-  for (const name of Object.keys(OWN)) assert.equal(uses.get(name)?.length, 1, name);
+  for (const name of Object.keys(OWN)) assert.equal(Object.keys(FIGHTS).filter((k) => movesOf(k).has(name)).length, 1, name);
   const own = LATE.filter((k) => WAYS[k] || [...movesOf(k)].some((n) => uses.get(n).length === 1));
   assert.ok(own.length >= 20, `${own.length} of ${LATE.length}`);
 });
@@ -256,8 +256,85 @@ test('Thessk’s sand carries the hero in', real, () => {
   assert.ok(boss.open > 0);
 });
 
+test('blades spin round Shidosha’s room, more of them as he is hurt, and nothing breaks them', real, () => {
+  const { game, boss, hero, run } = stage('shidosha'), { n, more } = WAYS.shidosha.saws;
+  const saws = () => game.perils.filter((p) => p.type === 'saw');
+  run(0.1);
+  assert.equal(saws().length, n);
+  const first = saws(), seen = new Set();
+  let hits = 0, last = hero.hp;
+  run(60, () => {
+    if (hero.hp < last) hits++;
+    last = hero.hp;
+    for (const { at } of first) {
+      const x = Math.round(at.x), y = Math.round(at.y);
+      assert.ok(game.world.open(x, y) && distance({ x, y }, boss.home) <= 6, `${x}, ${y}`);
+      seen.add(`${x},${y}`);
+    }
+  });
+  assert.ok(hits >= 5 && hits <= 60, `${hits}`);
+  assert.ok(seen.size > 60, `${seen.size}`); // all about the room
+  more.forEach((share, i) => { boss.hp = boss.maxHp * share - 1; run(0.1); assert.equal(saws().length, n + i + 1); });
+  assert.ok(first.every((p) => game.perils.includes(p)));
+});
+
+test('Shidosha is somewhere else before every kick, and lands on whoever stands still', real, () => {
+  const { game, boss, hero, run } = stage('shidosha');
+  run(0.1);
+  begin(game, boss, ['shadowkick', { times: 3 }]);
+  let gone = 0, at = { ...boss.to };
+  const lost = run(8, () => {
+    game.perils = [];
+    if (distance(boss.to, at) >= 2) gone++;
+    at = { ...boss.to };
+    hero.hp = Math.max(hero.hp, 1);
+  });
+  assert.ok(gone >= 5, `${gone}`); // away and in again, three times over
+  assert.ok(lost > 0);
+});
+
+test('serpent venom takes a tenth of all health each second for six, and can be cured and resisted', real, () => {
+  assert.deepEqual(['cecil', 'shelob', 'thessk'].map((k) => [MONSTERS[k].toxin.time, MONSTERS[k].toxin.share]), [[6, 0.1], [6, 0.1], [6, 0.1]]);
+  for (const kind of ['sandserpent', 'cecil', 'shelob']) {
+    const { game, boss, hero, run } = stage(kind);
+    boss.stun = 99; // the venom alone
+    Object.assign(hero, { maxHp: 1000, hp: 1000 });
+    envenom(game, boss);
+    assert.ok(hero.status.slow > 5, kind);
+    assert.equal(run(2.5), 200, kind);
+    envenom(game, boss); // six seconds from here, and no more at once
+    hero.hp = 1000;
+    assert.equal(run(9), 600, kind);
+    assert.ok(!hero.status.poison && !hero.status.slow, kind);
+    hero.poisonproof = 50;
+    hero.hp = 1000;
+    envenom(game, boss);
+    assert.ok(hero.status.slow <= 3, kind);
+    assert.equal(run(9), 300, kind);
+    hero.poisonproof = 0;
+    envenom(game, boss);
+    run(1.1);
+    cure(hero);
+    envenom(game, boss); // too soon after the cure
+    assert.equal(run(2), 0, kind);
+  }
+});
+
+test('whoever has poisoned the hero hides at once, and stays away while it works', real, () => {
+  for (const kind of ['sandserpent', 'cecil', 'shelob']) {
+    const { game, boss, hero } = stage(kind);
+    for (let t = 0; t < 4; t++) update(game, 1 / 20, { dx: 0, dy: 0 });
+    Object.assign(boss, { special: 9, plan: null, under: null, sneaks: 0 });
+    hero.regen = 0;
+    envenom(game, boss);
+    let under = 0;
+    for (let t = 0; t < 80; t++) { hero.status.net = 0; update(game, 1 / 20, { dx: 0, dy: 0 }); if (boss.under) { under++; assert.ok(!isVisible(game, boss)); } }
+    assert.ok(under > 20, `${kind} ${under}`);
+  }
+});
+
 test('nothing of a fight is left when the boss is dead or gone home', real, () => {
-  for (const [kind, move] of [['odrun', ['rain']], ['lucy', ['bolt']], ['mama', ['breath']], ['titan', ['boulders']]]) for (const end of ['dead', 'home']) {
+  for (const [kind, move] of [['odrun', ['rain']], ['lucy', ['bolt']], ['mama', ['breath']], ['titan', ['boulders']], ['shidosha', ['shadowkick']]]) for (const end of ['dead', 'home']) {
     const { game, boss, run } = stage(kind);
     run(0.1);
     begin(game, boss, move);

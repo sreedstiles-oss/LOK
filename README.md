@@ -142,7 +142,7 @@ Bracers can shorten stuns and raise a stat besides, which is new: the bull's
 strength, the cat's dexterity, the bear's constitution, the owl's intelligence and
 wisdom. From level 8 on, half of the bracers that are found are of this kind, and
 every armourer keeps two. They give 10 to 22%, the Autocrat's own 25%, and all of
-it adds up with death rings to 75% at most. The numbers are `STEADY` in `items.js`.
+it adds up with death rings to 65% at most (`CAP` in `hero.js`, for every resistance). A healer's blessing adds 25% for five minutes (`BLESSINGS` there). The numbers are `STEADY` in `items.js`.
 
 The UnderKingdom and Rift Glacier are for heroes who have finished the others, and
 take them from level 25 to 35. From the sources: the kobold city and
@@ -207,7 +207,10 @@ hail (`slam` and `squall`). Daisy does some of the same in fire. Vlad calls thre
 young vampires at every quarter of his health lost, and their hits heal him (`feeds`). Kosh jumps
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps
-away (`leaps`). All of it is new. So is the extra
+away (`leaps`). Shidosha's room is full of spinning blades that nothing breaks (`saws` in `ways.js`),
+and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`). The snakes and the spider (the
+sand serpent, Cecil, Shelob, Thessk) carry a poison that takes a tenth of all health a second for six and slows (`toxin` in
+`monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it. All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.

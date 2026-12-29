@@ -13,6 +13,7 @@ import { el, icon, number, sprite } from './dom.js';
 const STATUS = {
   poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
+  blessfire: 'Fire/ice blessing', blessdeath: 'Death/lightning blessing', blessstun: 'Stun blessing', blesspoison: 'Poison blessing',
 };
 const BAD = new Set(['poison', 'slow', 'net']);
 

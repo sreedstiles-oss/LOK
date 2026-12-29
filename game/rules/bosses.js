@@ -59,13 +59,16 @@ export const FIGHTS = {
     { moves: [['quake', { rings: 3, delay: 1.2 }], ['stamp']] },
     { at: 0.5, says: 'The bridge troll puts its head down.', every: [3.5, 4.5], moves: [['charge', { squares: 6, delay: 1, dazed: 2 }], ['quake', { rings: 3, delay: 1.1 }]] },
   ] },
-  sandserpent: { every: [4, 5.5], acts: [
-    { moves: [['burrow', { times: 2 }], ['stamp', { r: 1, delay: 1 }]] },
-    { at: 0.5, says: 'The sand itself begins to turn.', moves: [['pull', { r: 1 }], ['burrow', { times: 3 }]] },
+  // Its venom does the work (`toxin` in monsters.js). It strikes, and is gone under the sand. Reed's idea.
+  sandserpent: { every: [2, 3], acts: [
+    { moves: [['burrow', { times: 2, look: 'curse', poisons: true, stays: 3 }], ['strike', { times: 2 }]] },
+    { at: 0.5, says: 'The sand itself begins to turn.', every: [1.6, 2.4], opens: ['strike', { times: 3 }], moves: [['burrow', { times: 3, look: 'curse', poisons: true, stays: 3 }], ['strike', { times: 3 }]] },
   ] },
-  shidosha: { every: [4, 5.5], acts: [
-    { moves: [['blink'], ['cleave'], ['pounce', { delay: 0.9 }]] },
-    { at: 0.5, says: 'There are three of Shidosha now, or there seem to be.', every: [3.5, 4.5], moves: [['pounce', { delay: 0.8, times: 2 }], ['blink'], ['cleave', { back: true }]] },
+  // Never where he was a moment ago, in a room full of blades (see ways.js). Reed's idea.
+  shidosha: { every: [2.2, 3.2], acts: [
+    { moves: [['shadowkick'], ['cleave', { back: true }], ['shadowkick', { times: 3 }]] },
+    { at: 0.65, says: 'Shidosha claps his hands, and another blade begins to spin.', opens: ['shadowkick', { times: 3 }], moves: [['cleave', { back: true }], ['shadowkick', { times: 3 }], ['blink']] },
+    { at: 0.35, says: 'Shidosha is everywhere at once.', every: [1.6, 2.4], opens: ['shadowkick', { times: 4 }], moves: [['blink', { times: 2 }], ['shadowkick', { times: 4 }]] },
   ] },
   // Jumps like Daisy, with archers all round and a shield to get through. Reed's idea.
   kosh: { every: [3.5, 4.5], acts: [
@@ -95,9 +98,10 @@ export const FIGHTS = {
     { moves: [['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }], ['stamp', { r: 1 }]] },
     { at: 0.5, says: 'DoomOrc drops the act and comes for you.', moves: [['charge', { squares: 7 }], ['fan', { shots: 7, times: 3, look: 'arrow', speed: 6 }], ['stamp']] },
   ] },
-  cecil: { every: [4.5, 6], acts: [
-    { moves: [['pull', { r: 1 }], ['rain', { n: 3, look: 'curse', stays: 4 }]] },
-    { at: 0.5, says: 'Cecil thrashes, and the ground shakes with it.', every: [3.5, 5], moves: [['quake', { rings: 4 }], ['pull', { r: 2, delay: 1.4 }], ['rain', { n: 4, look: 'curse', stays: 4 }]] },
+  // Gone into the ground, and through it, straight across from side to side. Its venom does the rest.
+  cecil: { every: [3, 4], acts: [
+    { moves: [['slither', { times: 3 }], ['pull', { r: 1 }]] },
+    { at: 0.5, says: 'Cecil thrashes, and the ground shakes with it.', every: [2.4, 3.4], opens: ['slither', { times: 5 }], moves: [['slither', { times: 4 }], ['quake', { rings: 4 }], ['pull', { r: 2, delay: 1.4 }]] },
   ] },
   pesclanor: { every: [4, 5.5], reach: 8, acts: [
     { moves: [['rain', { n: 2 }], ['wave']] },
@@ -190,9 +194,9 @@ export const FIGHTS = {
   ] },
   // Webs to walk round, and eggs to break in time.
   shelob: { every: [2.6, 3.4], acts: [
-    { moves: [['webs'], ['eggs', { n: 2 }], ['pounce', { look: 'curse' }]] },
-    { at: 0.66, says: 'Something small is running all over the walls. Something large is on the ceiling.', opens: ['eggs', { n: 3 }], moves: [['webs', { n: 6 }], ['burrow', { times: 2, look: 'curse', up: true }], ['pounce', { times: 2, look: 'curse' }], ['eggs', { n: 2 }]] },
-    { at: 0.33, says: 'Shelob goes up the wall again, and doesn’t come down in one place.', every: [2, 2.8], opens: ['eggs', { n: 4 }], moves: [['burrow', { times: 4, delay: 0.95, look: 'curse', up: true }], ['webs', { n: 7 }], ['eggs', { n: 3 }], ['pounce', { times: 3, look: 'curse' }]] },
+    { moves: [['burrow', { times: 1, look: 'curse', up: true, poisons: true }], ['webs'], ['eggs', { n: 2 }], ['pounce', { look: 'curse', poisons: true }]] },
+    { at: 0.66, says: 'Something small is running all over the walls. Something large is on the ceiling.', opens: ['eggs', { n: 3 }], moves: [['burrow', { times: 2, look: 'curse', up: true, poisons: true }], ['webs', { n: 6 }], ['pounce', { times: 2, look: 'curse', poisons: true }], ['eggs', { n: 2 }]] },
+    { at: 0.33, says: 'Shelob goes up the wall again, and doesn’t come down in one place.', every: [2, 2.8], opens: ['eggs', { n: 4 }], moves: [['burrow', { times: 4, delay: 0.95, look: 'curse', up: true, poisons: true }], ['webs', { n: 7 }], ['eggs', { n: 3 }], ['pounce', { times: 3, look: 'curse', poisons: true }]] },
   ] },
   carfel: { every: [4.5, 6], acts: [
     { moves: [['blink'], ['cleave', { delay: 0.9 }], ['fan', { shots: 5, look: 'steel', speed: 6 }]] },
@@ -260,9 +264,9 @@ export const FIGHTS = {
   ] },
   // The sand runs towards its mouth.
   thessk: { every: [2.6, 3.4], reach: 9, acts: [
-    { moves: [['sinkhole'], ['burrow', { times: 2 }], ['curtain', { times: 2, look: 'steel' }]] },
-    { at: 0.7, says: 'The whole bowl begins to slide towards Thessk.', opens: ['sinkhole', { times: 9 }], moves: [['burrow', { times: 3 }], ['curtain', { times: 3, look: 'steel' }], ['sinkhole']] },
-    { at: 0.35, says: 'Thessk goes down, and the sand goes still.', every: [2, 2.8], opens: ['burrow', { times: 5, delay: 0.95 }], moves: [['sinkhole', { times: 9, beat: 0.75 }], ['curtain', { times: 3, look: 'steel' }], ['burrow', { times: 3, delay: 0.95 }]] },
+    { moves: [['sinkhole'], ['burrow', { times: 2, poisons: true }], ['curtain', { times: 2, look: 'steel' }]] },
+    { at: 0.7, says: 'The whole bowl begins to slide towards Thessk.', opens: ['sinkhole', { times: 9 }], moves: [['burrow', { times: 3, poisons: true }], ['curtain', { times: 3, look: 'steel' }], ['sinkhole']] },
+    { at: 0.35, says: 'Thessk goes down, and the sand goes still.', every: [2, 2.8], opens: ['burrow', { times: 5, delay: 0.95, poisons: true }], moves: [['sinkhole', { times: 9, beat: 0.75 }], ['curtain', { times: 3, look: 'steel' }], ['burrow', { times: 3, delay: 0.95, poisons: true }]] },
   ] },
   // What he can do is in his jars. Which to break first is up to you.
   odrun: { every: [2.4, 3.2], reach: 9, acts: [
@@ -406,12 +410,12 @@ const MOVES = {
     root(times * (delay + 0.75) - 0.2);
   },
   // A jump to where the hero stands, or stood. Get out from under it.
-  pounce(f, { times = 1, r = 1, delay = 0.9, power = 1.4, look }) {
+  pounce(f, { times = 1, r = 1, delay = 0.9, power = 1.4, look, poisons }) {
     const { about, game: { me }, m, later, mark, root } = f, beat = delay + 0.5;
     for (let n = 0; n < times; n++) later(n * beat, () => {
       const at = { ...me.to };
       if (!f.landing(at)) return;
-      mark(about(at, r), delay + 0.25, power, look, { stuns: 0, slows: false });
+      mark(about(at, r), delay + 0.25, power, look, { stuns: 0, slows: false, poisons });
       later(delay, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
     });
     root(times * beat);
@@ -439,12 +443,12 @@ const MOVES = {
     root(0.6);
   },
   // Out of sight, under the ground or up in the dark, and back beneath the hero.
-  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up }) {
+  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up, poisons, stays }) {
     const { about, game, m, later, mark, root } = f, { me } = game, beat = delay + 0.35;
     game.events.push({ type: 'burst', ...position(m), radius: 1.1, look });
     m.under = up ? 'up' : 'down';
     let last = null;
-    for (let n = 0; n < times; n++) later(0.5 + n * beat, () => { last = { ...me.to }; mark(about(last, r), delay, power, look, { stuns: 0, slows: false }); });
+    for (let n = 0; n < times; n++) later(0.5 + n * beat, () => { last = { ...me.to }; mark(about(last, r), delay, power, look, { stuns: 0, slows: false, poisons, stays }); });
     later(0.5 + (times - 1) * beat + delay - 0.02, () => {
       const to = last && f.landing(last);
       if (to) place(m, to);

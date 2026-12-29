@@ -42,7 +42,7 @@ const REDRAWN = {
 // Saves without it hold boss gear as it was before it followed one curve, and those
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
 // bosses' things had a power of their own, and before 6 all returning hammers were alike.
-const GEAR = 6;
+const GEAR = 7;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));

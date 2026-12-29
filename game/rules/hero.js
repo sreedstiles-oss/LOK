@@ -53,16 +53,29 @@ export function gateOf(hero) {
 const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAVOURS[id]?.[what] ?? 0), 0);
 
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
-const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30,
+const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30, venom: 70, barbs: 60,
   stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
   noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30 };
+
+// The most a hero can resist of anything, whatever they wear: some of it always gets
+// through. Reed's, who left the number between 60 and 70 to Claude.
+export const CAP = 65;
+// What a healer's care leaves behind: one of these for five minutes, `guards` being
+// what it adds to. Different ones add up, with each other and with gear. Reed's.
+export const BLESSING = { time: 300, share: 25 };
+export const BLESSINGS = {
+  blessfire: { name: 'fire and ice', guards: ['fireproof'] },
+  blessdeath: { name: 'death and lightning', guards: ['deathproof', 'stormproof'] },
+  blessstun: { name: 'stuns', guards: ['stunproof'] },
+  blesspoison: { name: 'poison', guards: ['poisonproof'] },
+};
 
 const CRY = 5; // Reed's: a war cry gives one of everything for so many levels
 
 // Recomputes everything that follows from level, stats and gear.
 export function refresh(hero) {
   const c = classOf(hero);
-  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, ...Object.fromEntries(EFFECTS.map((k) => [k, 0])) };
+  const total = { str: 0, dex: 0, con: 0, int: 0, wis: 0, hp: 0, mp: 0, ac: 0, magic: 0, regen: 0, fire: 0, death: 0, stun: 0, poison: 0, ...Object.fromEntries(EFFECTS.map((k) => [k, 0])) };
   for (const item of Object.values(hero.gear)) {
     if (!item) continue;
     for (const [k, v] of Object.entries(mods(item))) total[k] += v;
@@ -84,9 +97,9 @@ export function refresh(hero) {
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);
   hero.magicPower = c.magicStat ? 2 + skillLevel(hero, 'magic') + Math.max(0, s[c.magicStat] - 12) / 3 + total.magic : 0;
   hero.regen = total.regen;
-  hero.fireproof = Math.min(75, total.fire);
-  hero.deathproof = Math.min(75, total.death);
-  hero.stunproof = Math.min(75, total.death + total.stun);
+  Object.assign(hero, { fireproof: total.fire, deathproof: total.death, stormproof: 0, stunproof: total.death + total.stun, poisonproof: total.poison });
+  for (const [k, { guards }] of Object.entries(BLESSINGS)) if (hero.status?.[k] > 0) for (const g of guards) hero[g] += BLESSING.share;
+  for (const g of ['fireproof', 'deathproof', 'stormproof', 'stunproof', 'poisonproof']) hero[g] = Math.min(CAP, hero[g]);
   for (const k of EFFECTS) hero[k] = Math.min(MOST[k] ?? Infinity, total[k]);
   hero.haste += roused;
   hero.fleet = roused; // how much faster they run, in hundredths

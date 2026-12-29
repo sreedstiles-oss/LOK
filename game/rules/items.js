@@ -268,10 +268,11 @@ export const POTIONS = {
 
 export const MOD_NAMES = {
   str: 'strength', dex: 'dexterity', con: 'constitution', int: 'intelligence', wis: 'wisdom',
-  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice', death: '% protection from death magic and stuns', stun: '% stun resistance',
+  hp: 'health', mp: 'mana', ac: 'armour', magic: 'magic power', regen: 'healing', fire: '% protection from fire and ice', death: '% protection from death magic and stuns', stun: '% stun resistance', poison: '% poison resistance',
   flame: '% chance that a hit throws a fireball', spark: '% chance that a hit throws lightning, which jumps to two more foes',
   frost: '% chance that a hit throws ice, which slows for 3 seconds', crush: '% chance that a hit crushes and stuns',
   leech: '% of each blow’s damage comes back as health', haste: '% faster blows', thorns: 'damage to whoever hits you up close',
+  venom: '% chance that a hit poisons and slows, up to three doses at once', barbs: '% chance that whoever hits you up close is poisoned and slowed',
   // Those of the lords' bracers and leggings: see trophies.js.
   stride: '% faster running', steady: '% chance to stand fast when something pushes you',
   chill: '% chance that whoever hits you up close is slowed for 3 seconds', web: '% chance that whoever hits you up close is stuck in a web for 2 seconds',
@@ -293,7 +294,7 @@ export const MOD_NAMES = {
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
-export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns',
+export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
   'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch',
   'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
@@ -374,7 +375,7 @@ export function randomGear(rng, level, { luck = 0, only, land } = {}) {
 
 // Reed's idea: bracers that shorten stuns and raise a stat besides. They turn up
 // wherever bracers do, and every armourer keeps two. What they give adds up with
-// a death ring's, to 75% at most (see hero.js). ESTIMATE: all of it.
+// a death ring's, to CAP at most (see hero.js). ESTIMATE: all of it.
 export const STEADY = { from: 8, odds: 0.5, stun: { plain: 10, fine: 14, rare: 18, legend: 22 } };
 const BEASTS = { bull: ['str'], cat: ['dex'], bear: ['con'], owl: ['int', 'wis'] };
 

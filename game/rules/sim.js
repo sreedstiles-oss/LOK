@@ -4,9 +4,9 @@ import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
-import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
@@ -587,7 +587,7 @@ function clocks(game, dt) {
     if (hero.status[k] <= 0) {
       delete hero.status[k];
       if (k === 'light') look(game);
-      if (k === 'cry') refresh(hero);
+      if (k === 'cry' || BLESSINGS[k]) refresh(hero);
       if (k === 'brace') slam(game, (m) => passable(game, m));
     }
   }
@@ -1421,6 +1421,7 @@ function zones(game, dt) {
     for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
     if (within && hurtHero(game, z.damage, z.by, z.look) !== false) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
+      if (z.poisons) envenom(game, z.of);
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
       if (z.stuns && !game.over && stunHero(game, z.stuns)) tell(game, 'It knocks the wits out of you.', 'bad');
     }
@@ -1443,6 +1444,7 @@ function smoulder(game, z, within, dt) {
   if (within && !game.me.shoved && !z.tick) {
     z.tick = EMBERS.every;
     if (z.nets) caught(game, called(kindOf(z.of)));
+    else if (z.poisons) envenom(game, z.of);
     else hurtHero(game, z.damage * EMBERS.share, z.by, z.look);
   }
   return z.stays > 0;

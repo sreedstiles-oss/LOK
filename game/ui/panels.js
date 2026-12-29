@@ -2,14 +2,14 @@
 
 import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
-import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
+import { BAG_SIZE, BLESSING, BLESSINGS, CAP, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS, quarry } from '../rules/monsters.js';
 import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
-import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
+import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -119,7 +119,7 @@ export function createPanels(root, art, maps, hooks) {
     if (at < 0) trial.bag.length = Math.min(trial.bag.length, BAG_SIZE - 3), trial.bag.push(mine);
     if (equip(trial, mine)) return [];
     const dps = (h) => { const d = weaponDamage(h); return ((d.min + d.max) / 2 / h.weapon.interval) * (1 + h.haste / 100) * Math.min(0.97, 0.8 + (attackRating(h) - h.level) * 0.035); };
-    return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof]]
+    return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% fire and ice protection', trial.fireproof - hero.fireproof], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof], ['% poison resistance', trial.poisonproof - hero.poisonproof]]
       .filter(([, d]) => Math.abs(d) >= 0.1)
       .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now`));
   }
@@ -263,7 +263,7 @@ export function createPanels(root, art, maps, hooks) {
         el('tr', {}, ['Ring', 'Odds', 'Its power', 'Other stats'].map((t) => el('th', { scope: 'col' }, t))),
         Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)}%`),
           el('td', {}, `+${POINTS[g][tier]}`), el('td', {}, leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`)))),
-      el('p', { class: 'dim' }, 'Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. A Death ring protects 5% for each point. Every ring also gives some of each stat it isn’t named for, rolled one by one. You can wear four, and they add up.')] };
+      el('p', { class: 'dim' }, `Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. A Death ring protects 5% for each point, and no resistance goes past ${CAP}%. Every ring also gives some of each stat it isn’t named for, rolled one by one. You can wear four, and they add up.`)] };
   }
 
   // ---- people ----
@@ -282,15 +282,25 @@ export function createPanels(root, art, maps, hooks) {
           button(full ? 'As far as you can go' : `Train for ${number(cost)}`, () => attempt(() => learn(game, npc, s), 'skill'), { disabled: full || hero.gold < cost }));
       }))] };
   }
-  function service(npc, words, label, cost) {
+  function service(npc, words, label, cost, blesses) {
     const { hero } = game;
+    const serve = () => {
+      const problem = restore(game, cost);
+      if (problem) return hooks.toast(problem);
+      const { name } = (blesses && BLESSINGS[bless(game)]) || {};
+      hooks.sound('heal');
+      open.stay = false;
+      close();
+      hooks.toast(name ? `You feel whole again, and blessed against ${name} for ${BLESSING.time / 60} minutes.` : 'You feel whole again.');
+    };
     return { title: npc.name, body: [el('p', { class: 'speech' }, words),
-      el('div', { class: 'actions' }, button(cost ? `${label} for ${number(cost)} gold` : label, () => { const p = restore(game, cost); if (p) hooks.toast(p); else { hooks.sound('heal'); open.stay = false; close(); hooks.toast('You feel whole again.'); } }, { class: 'action main', disabled: hero.gold < cost }))] };
+      blesses && el('p', { class: 'dim' }, `You also get a ${BLESSING.time / 60} minute blessing: ${BLESSING.share}% resistance to fire and ice, to death and lightning, to stuns, or to poison. Come back for another and they add up.`),
+      el('div', { class: 'actions' }, button(cost ? `${label} for ${number(cost)} gold` : label, serve, { class: 'action main', disabled: hero.gold < cost }))] };
   }
   function heal(npc) {
     const { hero } = game;
-    if (npc.words) return service(npc, npc.words, 'Heal me', healPrice(hero));
-    return service(npc, hero.level < 5 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.', 'Heal me', healPrice(hero));
+    const words = npc.words ?? (hero.level < 5 ? 'You are new here, so this one is on the temple. Sit still.' : 'The temple asks a little, to keep the roof on. If you ever fall out there, I will call you back.');
+    return service(npc, words, 'Heal me', healPrice(hero), true);
   }
   function osiris(npc) {
     return service(npc, game.slain.has('icedragon')
@@ -516,7 +526,7 @@ export function createPanels(root, art, maps, hooks) {
           t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
           (c.parries || guard.odds > 0) && cell(guard.counter && guard.answers === 1 ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
-          hero.stunproof > 0 && cell('Stun resistance', `${hero.stunproof}%`),
+          [['Fire and ice', 'fireproof'], ['Death magic', 'deathproof'], ['Lightning', 'stormproof'], ['Stun', 'stunproof'], ['Poison', 'poisonproof']].map(([label, k]) => hero[k] > 0 && cell(`${label} resistance`, `${hero[k]}%${hero[k] === CAP ? ' (most)' : ''}`)),
           c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
       el('div', {},
         el('h3', {}, 'Skills'),

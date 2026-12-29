@@ -151,6 +151,13 @@ test('what boss gear does: lightning, ice, crushing, blood, haste and thorns', {
   foe.stun = 0;
   strike(50);
   assert.ok(foe.stun > 0);
+  wear({ venom: 70 });
+  foe.poison = null;
+  strike(50);
+  assert.ok(foe.poison.doses === 3 && foe.slowed > 0);
+  wear({ barbs: 60 });
+  foe.poison = null;
+  while (!foe.poison) { hero.hp = hero.maxHp; monsterStrike(game, foe, { sure: true }); }
   wear({ leech: 10 });
   hero.hp = 10;
   strike(5);
