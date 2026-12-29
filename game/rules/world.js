@@ -62,7 +62,8 @@ export function createWorld(area, links = LINKS) {
     return {
       solid: blockers.length > 0,
       opaque: blockers.some((t) => !LOW.test(t.name)),
-      water: !blockers.length && some((t) => WATER.test(t.name)),
+      // The original draws its bridges over water. They are ground to walk on.
+      water: !blockers.length && some((t) => WATER.test(t.name)) && !some((t) => /bridge/i.test(t.name)),
       door: some((t) => t.opensTo),
       trees: some((t) => /Tree$|Palm$/.test(t.name)),
       fire: some((t) => t.name === 'Fire'),

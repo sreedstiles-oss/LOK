@@ -4,7 +4,7 @@ import { armourShare } from '../rules/combat.js';
 import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
-import { MONSTERS } from '../rules/monsters.js';
+import { MONSTERS, quarry } from '../rules/monsters.js';
 import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
@@ -394,7 +394,8 @@ export function createPanels(root, art, maps, hooks) {
     const row = (q, pick) => el('section', { class: q === first && pick ? 'land bounty on' : 'land bounty' },
       el('div', { class: 'head' }, el('h3', {}, q.title),
         pick && button(q === first ? 'Primary' : 'Make primary', () => { choosePrimary(game, q); hooks.sound('pick'); redo(); }, { class: 'action switch', 'aria-pressed': String(q === first), 'aria-label': `${q.title}: primary` })),
-      el('p', { class: 'dim' }, level(q), `. ${q.where}.${pick && q.count > 1 ? ` ${tally(game, land, q)} of ${q.count} so far.` : ''}`),
+      el('p', { class: 'dim' }, level(q), `. ${q.where}.`),
+      quarry(q) && el('p', { class: 'quarry' }, `Kill ${quarry(q)}.${pick && q.count > 1 ? ` ${tally(game, land, q)} so far.` : ''}`),
       q === first && pick && [el('p', {}, q.ask), el('p', { class: 'reward' }, `Pays ${pays(q)}.`)]);
     const prize = `${number(here.prize)} gold and a potion that gives ${THANKS} health for good`;
     const promise = !game.quest.prize && el('p', { class: 'reward' }, `Finish all ${here.list.length} for ${prize}.`);
