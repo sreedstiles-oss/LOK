@@ -4,7 +4,7 @@ import { joinArt } from './art.js';
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { createHeroes, newId, openAccount } from './heroes.js';
-import { fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
+import { LADDER, fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
 import { buttonsOf } from './rules/classes.js';
 import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
 import { beaten, landLevels } from './rules/hard.js';
@@ -102,9 +102,16 @@ function start(art, revived) {
   });
   const title = createTitle($('panels'), art, {
     onstart: (choice) => begin(createGame(createWorld(area), { ...createHero(choice), id: newId() }), true),
-    oncontinue: (data) => begin(fromSave(area, data)),
+    oncontinue: (data) => begin(restore(data)),
     ondelete(id) { heroes.remove(id); return heroes.list(); },
   });
+
+  // A copy of each hero as they were before levels 10 and up took more experience.
+  function restore(data) {
+    const key = `kesmai-before-${data.hero.id}`;
+    if (data.ladder !== LADDER && !readLocal(key)) writeLocal(data, key);
+    return fromSave(area, data);
+  }
 
   let lesson = null;
   function begin(next, fresh) {
@@ -283,7 +290,7 @@ function start(art, revived) {
   };
   requestAnimationFrame(frame);
 
-  if (readable(revived?.save)) begin(fromSave(area, revived.save));
+  if (readable(revived?.save)) begin(restore(revived.save));
   else title.show(heroes.list(), true);
   openAccount().then((account) => account && heroes.connect(account))
     .catch((e) => console.warn('The account copies were not read', e))

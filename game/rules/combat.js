@@ -1,6 +1,6 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, gainXp, gateOf, guardOf, practise, refresh, skillLevel, weaponDamage, xpFor } from './hero.js';
+import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
@@ -20,16 +20,19 @@ export const kindOf = (m) => (m.hard ? hardKind(m.kind, m.hard) : MONSTERS[m.kin
 export const alive = (m) => m && m.hp > 0;
 
 // What a cure ends: poison, slowed legs and a spider's net.
-export const ailing = ({ status }) => status.poison > 0 || status.slow > 0 || status.net > 0;
+const AILS = ['poison', 'slow', 'drag', 'net'];
+export const ailing = ({ status }) => AILS.some((k) => status[k] > 0);
+// What is left of the hero's walk: `slow` takes 70% of it, and `drag`, from the lesser venom of Oakvael, half.
+export const legs = ({ status }) => (status.slow > 0 ? 0.3 : status.drag > 0 ? 0.5 : 1);
 // For a moment afterwards none of them takes hold again.
 export const IMMUNE = 3;
 export function cure(hero) {
-  for (const k of ['poison', 'slow', 'net']) delete hero.status[k];
+  for (const k of AILS) delete hero.status[k];
   hero.status.immune = IMMUNE;
 }
 // Ends only as many of them as `count`, the worst first, and they can come back.
 function relieve(hero, count) {
-  for (const k of ['poison', 'slow', 'net'].filter((k) => hero.status[k] > 0).slice(0, count)) delete hero.status[k];
+  for (const k of AILS.filter((k) => hero.status[k] > 0).slice(0, count)) delete hero.status[k];
 }
 
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
@@ -333,7 +336,7 @@ function kill(game, m) {
 
   // One lucky kill far above the hero's level never gives more than a share of a level.
   const worth = kind.xp ?? base(level).xp * (kind.boss ? 6 : 1);
-  const xp = Math.max(1, Math.round(Math.min(worth, xpFor(hero.level) * (kind.boss ? 0.6 : 0.09))));
+  const xp = Math.max(1, Math.round(Math.min(worth, doubled(hero.level) * (kind.boss ? 0.6 : 0.09))));
   say(game, `You killed ${called(kind)}. ${xp} experience.`);
   reward(game, xp);
   thunder(game, m);
@@ -732,18 +735,23 @@ const POISONED = 8; // seconds
 // The worst poison there is: a share of all the hero's health each second. Another
 // dose begins the time again, and doesn't add to what it does. Reed's numbers. Whoever
 // gave it hides at once, if it can, and lets it work. Resistance makes it do less, and slow for less long.
+// The spiders and scorpions of Oakvael have a `lesser` one: half as strong, slows by half, and
+// gives way to any worse poison the hero already has. There is only ever one at a time.
 const SNEAKS = 5; // seconds between one hiding and the next, at least
 export function envenom(game, m) {
   const { hero, me } = game, kind = kindOf(m), { time, share } = kind.toxin;
   if (game.over) return;
   if (hero.status.immune) { float(game, me, 'resisted', 'heal'); return; }
+  if (kind.toxin.lesser && hero.status.poison && hero.poison > hero.maxHp * share) return;
   if (!hero.status.poison) {
     game.poisonTick = 0;
     say(game, `The venom of ${called(kind)} burns in your veins. Mugwort cures it!`, 'bad');
   }
   hero.status.poison = time;
   hero.poison = hero.maxHp * share;
-  slowHero(hero, time * (1 - hero.poisonproof / 100));
+  const lasts = time * (1 - hero.poisonproof / 100);
+  if (kind.toxin.lesser) { hero.status.drag = lasts; return; }
+  slowHero(hero, lasts);
   if (!m.plan && !(game.time < m.sneaks)) Object.assign(m, { sneaks: game.time + SNEAKS, special: Math.min(m.special, 0.3), next: 0 });
 }
 const DRAIN = 0.12;
@@ -815,7 +823,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     }
     if (kind.toxin && !game.over) {
       if (rng() < kind.toxin.odds) envenom(game, m);
-    } else if (kind.poison && rng() < 0.3 && !game.over && !(hero.status.poison && hero.poison > kind.level)) {
+    } else if (kind.poison && rng() < 0.3 && !game.over && !(hero.status.poison && hero.poison > 0.5 + kind.level * 0.28)) {
       if (hero.status.immune) { float(game, me, 'resisted', 'heal'); return true; }
       if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
       hero.status.poison = POISONED;
