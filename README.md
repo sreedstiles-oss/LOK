@@ -279,8 +279,10 @@ that stops foes is Stunning roar.
 
 A martial artist mends (new): half their health, one ailment ended, and a shield
 worth a tenth of their health, every 40 seconds. Roundhouse strikes everyone next to
-them and stuns for 0.2 seconds. Chain kick is one kick, and one more at bare hands
-10, 20, 30 and 38; a critical or a kill makes it ready again. Jumpkick is a switch:
+them and stuns for 0.2 seconds. Chain kick, their first move, is one hard kick that staggers, and a
+lighter one more at bare hands 10, 20, 30 and 38; a critical or a kill makes it ready again.
+Bare hands block a fifth of the blows struck up close, up to three tenths with skill, and one
+block in five strikes back without fail (`guardOf` in `hero.js`). Building bash is a Brace slam that reaches everyone within two squares and pushes them two. Jumpkick is a switch:
 while it is on, each press on a foe with at least one square between is worth one leap
 (`leap` on the order in `sim.js`). It reaches 3 squares, 4 at bare hands 10 and 5 at 20,
 takes 5 seconds, and is ready again at once after a kill. A hero keeps the switch as `leapOff`.

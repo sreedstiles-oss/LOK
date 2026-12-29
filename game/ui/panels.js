@@ -511,7 +511,7 @@ export function createPanels(root, art, maps, hooks) {
           cell('Damage', `${Math.round(d.min)} to ${Math.round(d.max)}`), cell('Blow every', `${hero.weapon.interval} s`),
           t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
-          c.parries && cell(guard.counter ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
+          (c.parries || guard.odds > 0) && cell(guard.counter && guard.answers === 1 ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
           hero.stunproof > 0 && cell('Stun resistance', `${hero.stunproof}%`),
           c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
       el('div', {},

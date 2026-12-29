@@ -501,12 +501,14 @@ const EFFECTS = {
   },
   chain(game, a, m) {
     const { hero, me } = game;
+    const kicks = 1 + grown(hero, a.more);
     let again = false;
-    for (let left = 1 + grown(hero, a.more); left > 0; left--) {
+    for (let i = 0; i < kicks; i++) {
       if (!alive(m)) m = near(game, me.to, 1).find((n) => !n.under);
       if (!m) break;
-      const hit = heroStrike(game, m, a.power);
+      const hit = heroStrike(game, m, i ? a.extra : a.power);
       again ||= hit === 'critical' || !alive(m);
+      if (!i && hit && alive(m)) stun(game, m, a.stun);
     }
     if (again) hero.cooldowns[a.id] = 0;
     game.swing = hero.weapon.interval;
@@ -670,14 +672,15 @@ export function armourShare(hero, level) {
 }
 
 // Whether the hero turns a blow aside: some of them, for a thief, by what
-// the hands hold, and all that are aimed at one who is set to riposte. Whoever is next to
+// the hands hold, or for a martial artist with none, and all that are aimed at one who is set to riposte. Whoever is next to
 // the hero gets a blow back at once, from a weapon made for it.
 function parries(game, m) {
   const { hero, me, rng } = game;
   const beside = distance(m.to, me.to) <= 1;
   if (me.stun > 0) return false;
-  const { odds, far, counter } = guardOf(hero);
+  const { odds, far, answers, counter: weapon } = guardOf(hero);
   if (!hero.status.riposte && rng() >= (beside ? odds : far)) return false;
+  const counter = weapon && (answers === 1 || rng() < answers) ? weapon : null;
   float(game, me, !beside ? 'dodged' : counter ? 'parried' : 'blocked', 'heal');
   sound(game, 'miss');
   // A blow back would give away a hero who is hidden.
@@ -733,24 +736,28 @@ export const FIREBALL = { speed: 4, width: 0.45, range: 14, power: 0.75 };
 // Pushes the hero away from `from`, a few squares at most. If one of the three
 // ways that lead away ends in lava, it is that one. ESTIMATE: all the numbers.
 export const SHOVE = { blow: 2, charge: 3, every: 6, speed: 14 };
-// What a hero who has braced gives back in the end, to everyone next to them: a
-// push of one square, bosses too, and this share of the damage absorbed. It is a
+// What a hero who has braced gives back in the end, to everyone within `reach`: a
+// push of `push` squares, bosses too, and this share of the damage absorbed. It is a
 // blow like any other to those who only silver or a glowing weapon hurts. Reed's.
 export const SLAM = 0.5;
 export function slam(game, mayStand) {
   const { hero, me, world } = game, blow = (hero.absorbed ?? 0) * SLAM;
+  const { reach = 1, push = 1 } = classOf(hero).abilities.find((a) => a.status === 'brace');
   hero.absorbed = 0;
-  game.events.push({ type: 'burst', ...position(me), radius: 1.5, look: 'steel' });
+  game.events.push({ type: 'burst', ...position(me), radius: reach + 0.5, look: 'steel' });
   sound(game, 'boom');
-  for (const m of near(game, me.to, 1)) {
+  // Those further out go first, and make room for the others.
+  for (const m of near(game, me.to, reach).sort((a, b) => distance(b.to, me.to) - distance(a.to, me.to))) {
     if (m.under || m.flight) continue;
-    const { needs, speed } = kindOf(m), { x, y } = m.to;
-    const turn = Math.atan2(y - me.to.y, x - me.to.x), can = mayStand(m);
-    const to = [0, 1, -1].map((n) => ({ dx: Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy: Math.round(Math.sin(turn + (n * Math.PI) / 4)) }))
-      .find(({ dx, dy }) => world.canStep(x, y, dx, dy) && can(x + dx, y + dy));
-    if (to && speed) {
-      const { off, ...at } = m;
-      Object.assign(m, { from: position(at), to: { x: x + to.dx, y: y + to.dy }, t: 0, pushed: true, dash: 0, rush: 0, way: null });
+    const { needs, speed } = kindOf(m), { off, ...at } = m, start = position(at);
+    const turn = Math.atan2(m.to.y - me.to.y, m.to.x - me.to.x);
+    let ways = [0, 1, -1].map((n) => ({ dx: Math.round(Math.cos(turn + (n * Math.PI) / 4)), dy: Math.round(Math.sin(turn + (n * Math.PI) / 4)) }));
+    for (let i = 0; speed && i < push; i++) {
+      const { x, y } = m.to, can = mayStand(m);
+      const way = ways.find(({ dx, dy }) => world.canStep(x, y, dx, dy) && can(x + dx, y + dy));
+      if (!way) break;
+      ways = [way]; // straight on from there
+      Object.assign(m, { from: start, to: { x: x + way.dx, y: y + way.dy }, t: 0, pushed: true, dash: 0, rush: 0, way: null });
     }
     if (blow) hurt(game, m, blow * (needs && !hero.weapon[needs] ? GLANCES : 1), 'big');
     else wake(game, m);

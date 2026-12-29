@@ -194,7 +194,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
         for (const a of known(hero).slice().reverse()) {
           if (a.kind === 'leap' || (a.kind === 'spin' && distance(m.to, game.me.to) > 1)) continue;
           if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
-          if (a.id === 'brace' && !worthBracing(game)) continue;
+          if (a.status === 'brace' && !worthBracing(game)) continue;
           if (a.kind === 'nova' && !inNova(game, a).length) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;
