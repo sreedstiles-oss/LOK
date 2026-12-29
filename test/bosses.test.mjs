@@ -551,3 +551,21 @@ test('the Leng drake jumps after a hero who keeps away, and not one who stands b
   at(leaps.from + 1);
   assert.ok(!ready(game, boss, distance(boss.to, game.me.to))); // not at once
 });
+
+test('four skeleton monks jump at the hero one after another when the Autocrat calls', real, () => {
+  const { game, boss, run } = stage('autocrat'), { calls } = MONSTERS.autocrat;
+  const monks = () => game.monsters.filter((m) => m.kind === 'bonemonk' && m.hp > 0);
+  boss.hp = Math.floor(boss.maxHp * calls.at[0]);
+  run(0.1);
+  assert.equal(monks().length, 4);
+  assert.ok(boss.guarded);
+  const began = new Map();
+  const lost = run(6, () => { for (const m of monks()) if (m.plan && !began.has(m)) { assert.equal(m.plan.name, 'pounce'); began.set(m, game.time); } });
+  assert.equal(began.size, 4);
+  const times = [...began.values()].sort((a, b) => a - b);
+  assert.ok(times.every((t, i) => !i || t - times[i - 1] > 0.3), `${times}`);
+  assert.ok(lost > 0);
+  for (const m of monks()) hurt(game, m, 1e9);
+  run(0.1);
+  assert.ok(!boss.guarded);
+});

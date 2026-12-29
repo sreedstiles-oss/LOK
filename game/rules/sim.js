@@ -1191,9 +1191,9 @@ function court(game, m, dt) {
   m.called = (m.called ?? 0) + 1;
   if (calls.ward) m.ward = (m.ward ?? 0) + calls.ward;
   for (let n = 0; n < Math.min(calls.count, (calls.most ?? Infinity) - standing.length); n++) {
-    const s = spawnBeside(game, calls.kind, m.to, 3);
+    const s = spawnBeside(game, calls.kind, m.to, calls.from ?? 3);
     if (!s) continue;
-    Object.assign(s, { master: m, state: 'hunt', swing: 1.2 });
+    Object.assign(s, { master: m, state: 'hunt', swing: 1.2, ...(calls.turns && { special: 0.3 + n * calls.turns }) });
     game.events.push({ type: 'burst', ...position(s), radius: 0.9, look: 'curse' });
   }
   m.guarded = calls.guarded < 1;
