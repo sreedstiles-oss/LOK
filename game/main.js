@@ -253,7 +253,7 @@ function start(art, revived) {
   function report(e) {
     renderer.handle(e);
     if (!game) return;
-    if (e.type === 'log') hud.say(e.text, e.tone);
+    if (e.type === 'log') hud.say(e.text, e.tone, e.tail);
     else if (e.type === 'sound') play(e.name);
     else if (e.type === 'toast') hud.toast(e.text);
     else if (e.type === 'ring') hud.toast('You can come back here from other rings.', e.name);

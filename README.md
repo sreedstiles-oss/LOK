@@ -52,7 +52,7 @@ Two things are new, not the original's: the stair between dungeon level 2 and
 the Trog's cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
 they join up with the ones in the towns, and still lead to those lands too. Leng
-and Oakvael have more rings further in, and Axe Glacier has one in Lockpick Town
+and Oakvael have more rings further in, and Axe Glacier has one on the frozen river
 and one in the Caverns of Doom, all new. Each is listed as a way to go once the hero has seen it. The tiles for
 the stair and the teleporter are laid over the map by
 `furnish` in `game/rules/world.js`.

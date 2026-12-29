@@ -1,6 +1,6 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, skillLevel, weaponDamage, xpFor } from './hero.js';
+import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
@@ -35,7 +35,7 @@ function relieve(hero, count) {
   for (const k of AILS.filter((k) => hero.status[k] > 0).slice(0, count)) delete hero.status[k];
 }
 
-const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
+const say = (game, text, tone, tail) => game.events.push({ type: 'log', text, tone, tail });
 export const sound = (game, name) => game.events.push({ type: 'sound', name });
 export const float = (game, who, text, tone) => game.events.push({ type: 'float', ...position(who), text, tone });
 
@@ -337,7 +337,7 @@ function kill(game, m) {
   // One lucky kill far above the hero's level never gives more than a share of a level.
   const worth = kind.xp ?? base(level).xp * (kind.boss ? 6 : 1);
   const xp = Math.max(1, Math.round(Math.min(worth, doubled(hero.level) * (kind.boss ? 0.6 : 0.09))));
-  say(game, `You killed ${called(kind)}. ${xp} experience.`);
+  say(game, `Killed ${called(kind)}.`, '', `${shortXp(xp)} xp.`);
   reward(game, xp);
   thunder(game, m);
 

@@ -41,7 +41,7 @@ const plains = plan(84, 56, 11, 'sand');
   p.box(15, 43, 18, 52, 'dirt').put('stone', [15, 46], [19, 46], [15, 50], [19, 50]);
   p.box(26, 39, 33, 46, 'sand').house(27, 41, 31, 46, 'town', 'town', { doors: [[29, 41]] }).box(28, 44, 30, 44, 'counter');
   p.box(35, 41, 43, 48, 'sand').house(36, 42, 42, 47, 'town', 'planks', { doors: [[36, 44]] }).box(38, 45, 41, 45, 'table').put('cask', [41, 43]);
-  // East of the rift: the pit in the corner, the oasis, the hidden portal ring.
+  // East of the rift: the pit in the corner, the oasis, the old portal ruin.
   p.blob(76, 6, 5, 3, 'dirt').blob(68, 46, 4, 3, 'lake').sow('fig', 0.2, 'grass', [58, 40, 80, 54]);
   p.house(70, 28, 80, 38, 'mountain', 'sand', { gaps: [[74, 38], [75, 38]] }).box(74, 39, 75, 41, 'sand').put('stone', [73, 31], [77, 31], [73, 35], [77, 35]);
   p.box(60, 4, 64, 8, 'dirt');
@@ -206,7 +206,6 @@ export default {
       name: 'Leng', plan: plains, weather: 'sand', safe: [[16, 14, 42, 36], [27, 41, 31, 46], [36, 42, 42, 47], [6, 28, 11, 33]],
       portals: [
         { id: 'lengtown', name: 'Leng town', at: [29, 25], town: true },
-        { id: 'lengstones', name: 'The portal complex of Leng', at: [75, 33], hidden: true },
         { id: 'lenggrave', name: 'The graveyard of Leng', at: [17, 48], only: 'under' },
       ],
       npcs: [
@@ -300,7 +299,6 @@ export default {
     },
     cliffs: {
       name: 'The griffins’ cliffs', plan: cliffs, safe: [[4, 34, 14, 43]],
-      portals: [{ id: 'lengcliffs', name: 'The foot of Kosh’s ledge', at: [56, 24], hidden: true }],
       npcs: [
         { id: 'mugs', name: 'Mugs', sprite: 113, at: [6, 37], front: [7, 38], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'],
           says: 'You made it past the griffins with your purse on. That’s most of the exam.', refuse: 'You’re in the wrong house. Out the way you came, and count your fingers.' },
