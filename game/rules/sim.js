@@ -4,7 +4,7 @@ import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
-import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
@@ -587,7 +587,7 @@ function clocks(game, dt) {
     if (hero.status[k] <= 0) {
       delete hero.status[k];
       if (k === 'light') look(game);
-      if (k === 'cry') refresh(hero);
+      if (k === 'cry' || BLESSINGS[k]) refresh(hero);
       if (k === 'brace') slam(game, (m) => passable(game, m));
     }
   }

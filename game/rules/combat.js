@@ -940,6 +940,7 @@ export function hurtHero(game, damage, by, look) {
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
   if (by === 'poison') damage *= 1 - hero.poisonproof / 100;
+  if (look === 'lightning') damage *= 1 - hero.stormproof / 100;
   if (hero.status.brace) {
     hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
     damage *= BRACED;

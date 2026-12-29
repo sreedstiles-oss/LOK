@@ -375,7 +375,7 @@ export function randomGear(rng, level, { luck = 0, only, land } = {}) {
 
 // Reed's idea: bracers that shorten stuns and raise a stat besides. They turn up
 // wherever bracers do, and every armourer keeps two. What they give adds up with
-// a death ring's, to 75% at most (see hero.js). ESTIMATE: all of it.
+// a death ring's, to CAP at most (see hero.js). ESTIMATE: all of it.
 export const STEADY = { from: 8, odds: 0.5, stun: { plain: 10, fine: 14, rare: 18, legend: 22 } };
 const BEASTS = { bull: ['str'], cat: ['dex'], bear: ['con'], owl: ['int', 'wis'] };
 
