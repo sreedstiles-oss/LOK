@@ -208,7 +208,9 @@ young vampires at every quarter of his health lost, and their hits heal him (`fe
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps
 away (`leaps`). Shidosha's room is full of spinning blades that nothing breaks (`saws` in `ways.js`),
-and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`). All of it is new. So is the extra
+and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`). The snakes and the spider (the
+sand serpent, Cecil, Shelob, Thessk) carry a poison that takes a tenth of all health a second for six and slows (`toxin` in
+`monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it. All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.

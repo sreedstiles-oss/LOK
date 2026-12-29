@@ -44,13 +44,16 @@ export const WAYS = {
   rover: { weak: 1.5 },
   trollking: { weak: 1.4 },
   lucy: { weak: 1.4 },
-  thessk: { weak: 1.4, tired: 'Thessk chokes on the sand it swallowed. Now!' },
+  thessk: { tip: 'Thessk’s venom takes a tenth of your health every second, and the sand carries you in while it works. Have mugwort ready.', weak: 1.4, tired: 'Thessk chokes on the sand it swallowed. Now!' },
   hollowsun: { weak: 1.4 },
   // The eye of a storm that never leaves it. `r` is how far it reaches, and `power` what a second in it does.
   lengdrake: { gale: { r: 1, power: 0.2 }, tip: 'A hurricane of hail turns round the Leng drake. It slows and hurts whoever is in it, and if you keep away the drake jumps after you.' },
   // Blades that spin about the room as long as he lives, and spring off the walls. Nothing
   // breaks them. `n` at first, and one more at each share of his health in `more`. Reed's idea.
   shidosha: { saws: { n: 5, more: [0.65, 0.35], speed: 2.4, power: 0.5 }, tip: 'Blades spin all about the room, and nothing breaks them. Keep out of their way, and watch where Shidosha comes from.' },
+  sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
+  cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
+  shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
 
@@ -215,6 +218,39 @@ export const OWN = {
       for (let k = 0; k < n; k++) f.ball(0, aim + (k / n) * Math.PI * 2, { speed, life, bounces });
     });
     root(0.9 + (times - 1) * 1.1);
+  },
+  // Cecil: under the ground from one side of the hero to the other, across and then down.
+  slither(f, { times = 3, delay = 1.05, gap: beat = 1.05, power = 1.1, len = 7 }) {
+    const { game, m, later, mark, root } = f, { me, rng, world } = game;
+    burst(game, position(m), 1.1, 'curse');
+    m.under = 'down';
+    let end = null, first = rng() < 0.5 ? 0 : 1;
+    for (let n = 0; n < times; n++) later(0.5 + n * beat, () => {
+      const [dx, dy] = (first + n) % 2 ? [0, 1] : [1, 0], at = { ...me.to }, cells = [at];
+      for (const s of [1, -1]) for (let k = 1; k <= len && world.open(at.x + dx * k * s, at.y + dy * k * s); k++) cells.push({ x: at.x + dx * k * s, y: at.y + dy * k * s });
+      mark(cells, delay, power, 'curse', { stuns: 0, slows: false, poisons: true });
+      end = pick(game, cells.filter((c) => distance(c, at) >= 1 && distance(c, at) <= 3 && f.mayStand(c))) ?? f.landing(at) ?? end;
+    });
+    later(0.5 + (times - 1) * beat + delay, () => { if (end) place(m, f.mayStand(end) ? end : f.landing(end) ?? m.to); m.under = null; burst(game, position(m), 1.1, 'curse'); });
+    root(0.8 + (times - 1) * beat + delay);
+  },
+  // The sand serpent: out of the sand and onto the hero, and off again while the venom works.
+  strike(f, { times = 2, delay = 0.9, power = 0.9 }) {
+    const { about, game, m, later, mark, root } = f, { hero, me, world } = game;
+    const jump = (n) => {
+      const at = { ...me.to }, wait = delay + (hero.status.slow > 0 ? 0.4 : 0);
+      root(m.plan.time + wait + 1.3);
+      later(wait + 0.75, () => {
+        const to = pick(game, round(m.to, 5).filter((c) => distance(c, me.to) >= 3 && f.mayStand(c) && world.sees(m.to.x, m.to.y, c.x, c.y)));
+        if (to) f.fly(to, 11, null, true);
+      });
+      if (n > 1) later(wait + 1.3, () => jump(n - 1));
+      if (!f.landing(at)) return;
+      mark(about(at, 1), wait + 0.25, power, 'curse', { stuns: 0, slows: false, poisons: true });
+      later(wait, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
+    };
+    jump(times);
+    root(times * (delay + 1.3));
   },
   // Shidosha: gone, and there again somewhere else in the room. From there he kicks
   // his way in, and cuts to all sides of where he lands, straight or slantwise by turns.

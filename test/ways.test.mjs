@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FIGHTS, begin } from '../game/rules/bosses.js';
-import { hurt } from '../game/rules/combat.js';
+import { cure, envenom, hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
@@ -291,6 +291,45 @@ test('Shidosha is somewhere else before every kick, and lands on whoever stands 
   });
   assert.ok(gone >= 5, `${gone}`); // away and in again, three times over
   assert.ok(lost > 0);
+});
+
+test('serpent venom takes a tenth of all health each second for six, and can be cured and resisted', real, () => {
+  for (const kind of ['sandserpent', 'cecil', 'shelob', 'thessk']) {
+    const { game, boss, hero, run } = stage(kind);
+    boss.stun = 99; // the venom alone
+    Object.assign(hero, { maxHp: 1000, hp: 1000 });
+    envenom(game, boss);
+    assert.ok(hero.status.slow > 5, kind);
+    assert.equal(run(2.5), 200, kind);
+    envenom(game, boss); // six seconds from here, and no more at once
+    hero.hp = 1000;
+    assert.equal(run(9), 600, kind);
+    assert.ok(!hero.status.poison && !hero.status.slow, kind);
+    hero.poisonproof = 50;
+    hero.hp = 1000;
+    envenom(game, boss);
+    assert.ok(hero.status.slow <= 3, kind);
+    assert.equal(run(9), 300, kind);
+    hero.poisonproof = 0;
+    envenom(game, boss);
+    run(1.1);
+    cure(hero);
+    envenom(game, boss); // too soon after the cure
+    assert.equal(run(2), 0, kind);
+  }
+});
+
+test('whoever has poisoned the hero hides at once, and stays away while it works', real, () => {
+  for (const kind of ['sandserpent', 'cecil', 'shelob']) {
+    const { game, boss, hero } = stage(kind);
+    for (let t = 0; t < 4; t++) update(game, 1 / 20, { dx: 0, dy: 0 });
+    Object.assign(boss, { special: 9, plan: null, under: null, sneaks: 0 });
+    hero.regen = 0;
+    envenom(game, boss);
+    let under = 0;
+    for (let t = 0; t < 80; t++) { hero.status.net = 0; update(game, 1 / 20, { dx: 0, dy: 0 }); if (boss.under) { under++; assert.ok(!isVisible(game, boss)); } }
+    assert.ok(under > 20, `${kind} ${under}`);
+  }
 });
 
 test('nothing of a fight is left when the boss is dead or gone home', real, () => {

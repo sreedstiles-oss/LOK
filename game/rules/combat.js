@@ -67,12 +67,17 @@ const CRITICAL = { odds: 0.06, power: 1.8, reload: 0.25 };
 // each hit adds a dose, up to three. ESTIMATE: all of it.
 export const VENOM = { time: 4, doses: 3, slow: 0.5, slowBoss: 0.8 };
 function poison(game, m, w) {
-  const { hero } = game, arrow = w.kind === 'bow';
-  if (kindOf(m).undead) { float(game, m, 'immune', 'miss'); return; }
+  const { hero } = game;
+  if (!dose(game, m, w.kind === 'bow')) { float(game, m, 'immune', 'miss'); return; }
+  if (--hero.coats <= 0) delete hero.status.venom;
+}
+function dose(game, m, arrow) {
+  const { hero } = game;
+  if (kindOf(m).undead) return false;
   const doses = Math.min(VENOM.doses, Math.max(arrow ? 2 : 1, (m.poison?.doses ?? 0) + (arrow ? 0 : 1)));
   m.poison = { doses, dps: doses * (0.5 + hero.level * 0.4), left: VENOM.time, tick: m.poison?.tick ?? 0 };
   if (arrow) m.slowed = VENOM.time;
-  if (--hero.coats <= 0) delete hero.status.venom;
+  return true;
 }
 
 // What boss gear does besides. ESTIMATE: all of it. Fire is as much as a good blow at
@@ -92,6 +97,8 @@ const GEAR = {
     hurt(game, m, game.hero.level * between(game.rng, 1.4, 2.2), 'big');
     if (alive(m)) stun(game, m, CRUSH);
   },
+  // As a coated weapon does, but it needs no coating, and slows.
+  venom: (game, m) => { if (dose(game, m, false)) m.slowed = Math.max(m.slowed ?? 0, FROST); },
   twin: (game, m) => {
     game.events.push({ type: 'swing', from: position(game.me), to: position(m) });
     hurt(game, m, game.hero.level * between(game.rng, 1.8, 2.8), 'big');
@@ -102,6 +109,7 @@ const GEAR = {
 const WEB = 2, SHAKE = 1;
 const ANSWERS = {
   chill: (game, m) => { m.slowed = Math.max(m.slowed ?? 0, FROST); float(game, m, 'slowed', 'spell'); },
+  barbs: (game, m) => { dose(game, m, true); },
   web: (game, m) => { sound(game, 'net'); stun(game, m, WEB); float(game, m, 'stuck', 'spell'); },
   quake: (game) => {
     sound(game, 'boom');
@@ -721,6 +729,23 @@ export function strikeDecoy(game, m) {
 }
 
 const POISONED = 8; // seconds
+// The worst poison there is: a share of all the hero's health each second. Another
+// dose begins the time again, and doesn't add to what it does. Reed's numbers. Whoever
+// gave it hides at once, if it can, and lets it work. Resistance makes it do less, and slow for less long.
+const SNEAKS = 5; // seconds between one hiding and the next, at least
+export function envenom(game, m) {
+  const { hero, me } = game, kind = kindOf(m), { time, share } = kind.toxin;
+  if (game.over) return;
+  if (hero.status.immune) { float(game, me, 'resisted', 'heal'); return; }
+  if (!hero.status.poison) {
+    game.poisonTick = 0;
+    say(game, `The venom of ${called(kind)} burns in your veins. Mugwort cures it!`, 'bad');
+  }
+  hero.status.poison = time;
+  hero.poison = hero.maxHp * share;
+  slowHero(hero, time * (1 - hero.poisonproof / 100));
+  if (!m.plan && !(game.time < m.sneaks)) Object.assign(m, { sneaks: game.time + SNEAKS, special: Math.min(m.special, 0.3), next: 0 });
+}
 const DRAIN = 0.12;
 const armourOf = (hero) => hero.ac + (hero.status.shield ? 4 + hero.level * 0.35 : 0) + (hero.status.focus ? 14 : 0);
 // How often armour turns a blow aside. ESTIMATE. Past level 25, where good gear
@@ -788,11 +813,13 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
       hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);
       hero.mp = Math.max(0, hero.mp - hero.maxMp * DRAIN);
     }
-    if (kind.poison && rng() < 0.3 && !game.over) {
+    if (kind.toxin && !game.over) {
+      if (rng() < kind.toxin.odds) envenom(game, m);
+    } else if (kind.poison && rng() < 0.3 && !game.over && !(hero.status.poison && hero.poison > kind.level)) {
       if (hero.status.immune) { float(game, me, 'resisted', 'heal'); return true; }
       if (!hero.status.poison) say(game, `${called(kind).replace(/^t/, 'T')} poisoned you.${kind.slows ? ' Your legs turn to lead.' : ''}`, 'bad');
       hero.status.poison = POISONED;
-      if (kind.slows) slowHero(hero, POISONED);
+      if (kind.slows) slowHero(hero, POISONED * (1 - hero.poisonproof / 100));
       hero.poison = 0.5 + kind.level * 0.28;
     }
     return true;
@@ -912,6 +939,7 @@ export function hurtHero(game, damage, by, look) {
   if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
+  if (by === 'poison') damage *= 1 - hero.poisonproof / 100;
   if (hero.status.brace) {
     hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
     damage *= BRACED;
