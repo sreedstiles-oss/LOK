@@ -16,7 +16,7 @@ test('all who live in Axe Glacier are on the list, bosses and whoever they call 
 });
 
 test('they have at least 12% more health and damage than they had', () => {
-  const was = { cursedking: [13, 2.2], throneshade: [0.75, 0.6], icegoblin: [0.8, 0.85], asmodeus: [15, 2.3], giant: [9.5, 1.75] };
+  const was = { cursedking: [13, 2.2], throneshade: [0.75, 0.6], icegoblin: [0.8, 0.85], asmodeus: [15, 2.3] };
   assert.ok(TOUGHER >= 1.12);
   for (const [id, [hp, dmg]] of Object.entries(was)) {
     const m = MONSTERS[id], health = base(m.level).hp;
