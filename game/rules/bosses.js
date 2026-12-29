@@ -130,10 +130,11 @@ export const FIGHTS = {
   pitwyrm: { every: [4.5, 6], acts: [
     { moves: [['stamp'], ['burrow', { times: 2, look: 'steel' }]] },
   ] },
-  wendy: { every: [5, 6.5], reach: 8, acts: [
-    { moves: [['breath'], ['pull', { r: 1 }], ['hunt', { n: 4 }]] },
-    { at: 0.66, says: 'The wind goes round and round, and Wendy with it.', moves: [['wheel', { arms: 3 }], ['breath'], ['stripes']] },
-    { at: 0.3, says: 'Wendy is the storm now.', every: [4, 5.5], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 4 }], ['stripes', { times: 3 }], ['breath']] },
+  // Rings of balls fly off her at set shares of her health besides (`pulses` in ways.js).
+  wendy: { every: [3.2, 4.4], reach: 9, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['hailfall'], ['breath'], ['slam', { times: 2 }], ['pull', { r: 1 }]] },
+    { at: 0.66, says: 'The wind goes round and round, and Wendy with it.', opens: ['slam', { times: 3 }], moves: [['hailfall', { n: 2 }], ['breath'], ['slam', { times: 3 }], ['stripes']] },
+    { at: 0.33, says: 'Wendy is the storm now.', every: [2.6, 3.8], opens: ['wheel', { arms: 4 }], moves: [['hailfall', { n: 2 }], ['slam', { times: 3 }], ['wheel', { arms: 4 }], ['pull', { r: 2, delay: 1.4 }], ['breath']] },
   ] },
 
   // Axe Glacier.
@@ -143,11 +144,11 @@ export const FIGHTS = {
     { at: 0.66, says: 'King Wolf howls, and is answered.', moves: [['charge', { squares: 7, times: 3, delay: 0.9, tired: 2.4 }], ['leapaway'], ['pounce', { times: 2, delay: 0.85, look: 'steel' }], ['leapaway']] },
     { at: 0.33, says: 'King Wolf howls again, and doesn’t stop running.', every: [1.4, 2], moves: [['charge', { squares: 7, times: 5, delay: 0.85, tired: 3 }], ['leapaway'], ['pounce', { times: 3, delay: 0.8, look: 'steel' }], ['leapaway']] },
   ] },
-  // The ground goes, piece by piece.
-  giant: { every: [3, 4], acts: [
-    { moves: [['crumble', { times: 1 }], ['stamp'], ['rain', { n: 5, look: 'steel' }]] },
-    { at: 0.6, says: 'The giant stamps, and the ledge begins to come away.', opens: ['crumble', { times: 3 }], moves: [['stamp'], ['crumble', { times: 2 }], ['quake', { rings: 4 }]] },
-    { at: 0.3, says: 'The mountain begins to come down.', every: [2.4, 3.2], opens: ['crumble', { times: 4 }], moves: [['quake', { rings: 5, power: 1.6 }], ['crumble', { times: 2 }], ['rain', { n: 8, look: 'steel' }], ['stamp']] },
+  // The ground goes, piece by piece, and his hammer goes out and comes back.
+  giant: { every: [2.8, 3.8], reach: 9, leaps: { from: 4, every: 5 }, acts: [
+    { moves: [['hammer'], ['slam', { times: 2 }], ['crumble', { times: 1 }], ['hammer'], ['stamp']] },
+    { at: 0.6, says: 'The giant stamps, and the ledge begins to come away.', opens: ['crumble', { times: 3 }], moves: [['hammer', { legs: 2 }], ['slam', { times: 3 }], ['crumble', { times: 2 }], ['quake', { rings: 4 }]] },
+    { at: 0.3, says: 'The mountain begins to come down.', every: [2.2, 3], opens: ['hammer', { legs: 3 }], moves: [['slam', { times: 3 }], ['crumble', { times: 2 }], ['hammer', { legs: 3 }], ['quake', { rings: 5, power: 1.6 }], ['rain', { n: 8, look: 'steel' }]] },
   ] },
   // Balls of lightning that spring off the walls.
   sparky: { every: [3.2, 4.2], reach: 8, acts: [
