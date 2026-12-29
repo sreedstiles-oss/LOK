@@ -39,7 +39,7 @@ export function furnish(original, below = 0) {
     if (!id) throw new Error(`The area has no tile called ${name}. Build it again with tools/build_area.py`);
     return id;
   };
-  for (const { at: [x, y], tile: name } of ADDED) cells[y][x] = stacks.push([...stacks[cells[y][x]], tile(name)]) - 1;
+  for (const { at: [x, y], tile: name, alone } of ADDED) cells[y][x] = stacks.push([...(alone ? [] : stacks[cells[y][x]]), tile(name)]) - 1;
   const stackOf = Object.fromEntries(Object.entries(LEGEND).map(([sign, names]) => [sign, stacks.push(names.map(tile)) - 1]));
   ROWS.forEach((row, i) => { cells[TOP + i] = Array.from({ length: area.width }, (_, x) => stackOf[row[x] ?? '#']); });
   const known = new Map();

@@ -57,6 +57,9 @@ and one in the Caverns of Doom, all new. Each is listed as a way to go once the 
 the stair and the teleporter are laid over the map by
 `furnish` in `game/rules/world.js`.
 
+The passage west of the lowest stair on dungeon level 4 is Darkness in the original's
+map, which nobody could walk into here. It has a burnt floor now, and leads to the fire room.
+
 The underworld is a place to visit, not a punishment. In the original, heroes
 who died too often were sent there to win back their bodies by long quests.
 Here, falling costs a tenth of the hero's gold and a little experience, and the

@@ -1105,6 +1105,16 @@ test('the corner joins on the first dungeon level can be walked and fought acros
   }
 });
 
+test('the black passage on dungeon level 4 leads to the fire room', real, () => {
+  const world = createWorld(load());
+  const hero = createHero({ name: 'Test', cls: 'fighter', stats: rollStats('fighter', rngFrom(1)) });
+  const game = createGame(world, hero, { at: [133, 82], random: rngFrom(1), populate: false });
+  assert.ok(!world.found.size, 'without the secret doors on its other side');
+  walkTo(game, { x: 128, y: 79 });
+  run(game, 6);
+  assert.deepEqual(position(game.me), { x: 128, y: 79 });
+});
+
 test('everyone and everything on the island can be reached', real, () => {
   const world = createWorld(load());
   const can = reach(world);
