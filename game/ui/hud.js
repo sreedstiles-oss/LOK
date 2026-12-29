@@ -213,8 +213,9 @@ export function createHud(root, art, maps, act) {
     write(quest, lines.join(' '));
   }
 
-  function say(text, tone = '') {
-    const line = el('p', { class: tone }, text);
+  // A line with a `tail` stays on one row: the text is cut short if it must be, the tail never.
+  function say(text, tone = '', tail = '') {
+    const line = tail ? el('p', { class: `tailed ${tone}` }, el('span', {}, text), ` ${tail}`) : el('p', { class: tone }, text);
     log.append(line);
     while (log.children.length > 30) log.firstChild.remove();
     setTimeout(() => line.classList.add('old'), 7000);

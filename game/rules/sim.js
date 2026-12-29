@@ -4,7 +4,7 @@ import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
-import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
@@ -385,7 +385,7 @@ export function rise(game) {
   game.calm = 10;
   const land = landAt(game.me.to.x, game.me.to.y);
   travel(game, b2(land === 'kesmai' ? TEMPLE : homeOf(land)));
-  tell(game, `${land === 'kesmai' ? 'The priest called you' : 'You were carried'} back. It cost ${gold} gold and ${xp} experience.`);
+  tell(game, `${land === 'kesmai' ? 'The priest called you' : 'You were carried'} back. It cost ${gold} gold and ${shortXp(xp)} experience.`);
 }
 
 // ---- bounties ----

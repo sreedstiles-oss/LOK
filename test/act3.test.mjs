@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cure, envenom, legs, slowHero } from '../game/rules/combat.js';
-import { createHero, gainXp, refresh, rollStats, steepen, totalXp, xpFor } from '../game/rules/hero.js';
+import { createHero, gainXp, refresh, rollStats, shortXp, steepen, totalXp, xpFor } from '../game/rules/hero.js';
 import { MONSTERS, OAKVAEL } from '../game/rules/monsters.js';
 import { BOSSES, SPAWNS, landAt } from '../game/rules/places.js';
 import { createGame, spawn, update } from '../game/rules/sim.js';
@@ -115,4 +115,9 @@ test('an older save is counted again once only', real, () => {
   const other = fromSave(area, save('someone', 0.05));
   assert.equal(other.hero.level, 20);
   assert.ok(Math.abs(other.hero.xp / xpFor(20) - 0.05) < 1e-6);
+});
+
+test('the message log shortens experience', () => {
+  assert.deepEqual([950, 1000, 12345, 999949, 999950, 1966080, 45.6e6, 999.96e6, 3e12].map(shortXp),
+    ['950', '1.0k', '12.3k', '999.9k', '1.0M', '2.0M', '45.6M', '1.0B', '3.0T']);
 });
