@@ -7,11 +7,11 @@
 // From the original: health and mana at level 3 and per level, every spell with
 // its skill level and its mana, and kicks. ESTIMATE: what spells do in figures,
 // their cooldowns. NEW: what costs stamina, Focus and Flurry, because the original
-// left fighters with nothing but blows, a martial artist's Roundhouse, Chain kick, Storm fist and Mend, a thief's parry, riposte, decoy, trap,
+// left fighters with nothing but blows, a martial artist's Roundhouse, Storm fist and Mend, a thief's parry, riposte, decoy, trap,
 // knives and healing in the shadows, the whole summoner, and the wizard's Refresh, which took the
 // place of Light: wizards always see that far (`night`). Reed's: how magic missile
 // and the martial artist's kicks grow, what Mend does, Fireball at the level that was Light's, and Nova where Concussion was. A knight is a fighter whose Heal
-// has become a vow, where the original's had five small spells. Brace slam, Heal and War cry are Reed's.
+// has become a vow, where the original's had five small spells. Brace slam, Building bash, Heal and War cry are Reed's.
 
 const A = (id, name, icon, level, cost, cooldown, kind, more) => ({ id, name, icon, level, cost, cooldown, kind, ...more });
 const LIGHT = { status: 'light', time: 180, text: 'You see further underground for 3 minutes.' };
@@ -48,18 +48,19 @@ export const CLASSES = {
     ],
   },
   martial: {
-    name: 'Martial artist', main: 'dex', sprites: [33, 34], hp: 44, hpPer: 14, mp: 0, mpPer: 0, pool: 'stamina', edge: 1, offhand: true,
+    name: 'Martial artist', main: 'dex', sprites: [33, 34], hp: 44, hpPer: 14, mp: 0, mpPer: 0, pool: 'stamina', edge: 1, offhand: true, blocks: true,
     gate: 'hand', start: { hand: 3 }, gear: ['gloves', 'boots'],
-    text: 'More health than anyone, fast fists, and kicks that come with the belts. Fights best with empty hands.',
+    text: 'More health than anyone, fast fists, and kicks that come with the belts. Empty hands fight best: they block blows as they come in, and strike back on one block in five.',
     abilities: [
-      A('kick', 'Kick', 'kick', 1, 16, 3, 'strike', { power: 1.8, stun: 0.7, text: 'A hard kick that staggers.' }),
+      A('chainkick', 'Chain kick', 'kick', 1, 16, 3, 'chain', { power: 1.8, stun: 0.7, extra: 0.45, more: [10, 20, 30, 38],
+        text: 'A hard kick that staggers, and one more, lighter, at bare hands 10, 20, 30 and 38. If a foe falls, the rest go to the next one beside you. Ready again at once if any of them is critical or kills.' }),
       A('mend', 'Mend', 'mend', 3, 0, 40, 'heal', { share: 0.5, cures: 1, ward: 0.1, time: 30,
         text: 'Restores 50% of your health, ends one of poison, slowed legs or a net, and shields you for 30 seconds against damage worth 10% of your health.' }),
       A('roundhouse', 'Roundhouse', 'roundhouse', 4, 26, 6, 'spin', { power: 1.2, hold: 0.2, text: 'Kicks everyone next to you and stuns them for 0.2 seconds.' }),
       A('jumpkick', 'Jumpkick', 'jumpkick', 5, 26, 5, 'leap', { power: 2.2, range: 3, wider: [10, 20],
         text: 'Switches on and off. While it’s on, pressing a foe with at least one square between you leaps at them. It reaches 3 squares, and one more at bare hands 10 and 20. Ready again after 5 seconds, or at once if it kills.' }),
-      A('chainkick', 'Chain kick', 'chainkick', 6, 18, 6, 'chain', { power: 0.8, more: [10, 20, 30, 38],
-        text: 'One kick, and one more at bare hands 10, 20, 30 and 38. If a foe falls, the rest go to the next one beside you. Ready again at once if any of them is critical or kills.' }),
+      A('bash', 'Building bash', 'bash', 6, 15, 10, 'buff', { status: 'brace', time: 2, reach: 2, push: 2,
+        text: 'For 2 seconds you absorb 50% of all damage, and nothing can stun or push you. Then you push everyone within 2 squares back 2 squares, and strike each of them for half of what you absorbed.' }),
       A('focus', 'Focus', 'focus', 7, 25, 20, 'buff', { status: 'focus', time: 10, text: 'Most blows miss you for 10 seconds.' }),
       A('stormfist', 'Storm fist', 'stormfist', 8, 30, 10, 'line', { power: 1.3, range: 5, rain: 0.25, time: 3, every: 1,
         text: 'A punch that carries 5 squares in a straight line and strikes everyone on it. Fire and hail rain down on the line for 3 seconds, and the hail slows.' }),

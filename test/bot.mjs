@@ -191,7 +191,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
         if (a.kind === 'leap' || (a.kind === 'spin' && distance(m.to, game.me.to) > 1)) continue;
         if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0) continue;
         if (a.kind === 'buff' && hero.status[a.status]) continue;
-        if (a.id === 'brace' && !worthBracing(game)) continue;
+        if (a.status === 'brace' && !worthBracing(game)) continue;
         if (a.kind === 'nova' && !inNova(game, a).length) continue;
         if (a.id === 'hide' && distance(m.to, game.me.to) < 3) continue;
         if (a.id === 'riposte' && distance(m.to, game.me.to) > 2) continue;
