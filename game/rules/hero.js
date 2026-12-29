@@ -272,6 +272,19 @@ export const unequipIn = (hero, set, slot) => within(hero, set, () => unequip(he
 const STEEP = { from: 10, by: 1.1 };
 export const doubled = (level) => 1600 * 2 ** (level - FIRST_LEVEL);
 export const xpFor = (level) => (level < STEEP.from ? doubled(level) : Math.round(doubled(level) * STEEP.by));
+
+// Experience as the message log writes it: 950, 12.3k, 2.0M. Billions and trillions come past level 25.
+export function shortXp(n) {
+  let unit = '';
+  for (const next of ['k', 'M', 'B', 'T']) {
+    // 999,950 would round up to 1000.0k.
+    if (n < (unit ? 999.95 : 1000)) break;
+    n /= 1000;
+    unit = next;
+  }
+  return unit ? n.toFixed(1) + unit : String(n);
+}
+
 export function totalXp({ level, xp }) {
   let total = doubled(FIRST_LEVEL) + xp;
   for (let l = FIRST_LEVEL; l < level; l++) total += xpFor(l);
