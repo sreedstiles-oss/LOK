@@ -10,7 +10,7 @@ import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 import { toll } from './ways.js';
-import { GAZE, PROCS, count, due } from './procs.js';
+import { GAZE, PROCS, beat, count, due } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
