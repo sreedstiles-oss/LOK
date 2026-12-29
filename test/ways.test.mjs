@@ -345,3 +345,31 @@ test('nothing of a fight is left when the boss is dead or gone home', real, () =
     assert.ok(!game.monsters.some((m) => MONSTERS[m.kind].still && m.hp > 0), `${kind} ${end}`);
   }
 });
+
+test('a single ring of balls flies off Wendy at 85, 70, 55 and 20% of her health, once each', real, () => {
+  const { game, boss, run } = stage('wendy'), of = [];
+  const volleys = new Set();
+  // A ring is let go all at once. The arms of her whirlwind are a few balls at a time.
+  const ringsOf = (g, m, into) => { const n = new Map(); for (const o of g.shots) if (o.of === m) n.set(o.volley, (n.get(o.volley) ?? 0) + 1); for (const [v, c] of n) if (c >= 10) into.add(v); };
+  const watch = () => ringsOf(game, boss, volleys);
+  run(1, watch);
+  assert.equal(volleys.size, 0);
+  for (const share of [0.85, 0.7, 0.55, 0.34, 0.2, 0.1]) { boss.hp = boss.maxHp * share - 1; run(3, watch); of.push(volleys.size); }
+  assert.deepEqual(of, [1, 2, 3, 3, 4, 4]);
+  // All at once, and they still come one after another.
+  const quick = stage('wendy'), seen = new Set();
+  quick.run(0.2);
+  quick.boss.hp = quick.boss.maxHp * 0.1;
+  quick.run(12, () => ringsOf(quick.game, quick.boss, seen));
+  assert.equal(seen.size, 4);
+});
+
+test('Wendy’s hail is four squares each way, slows and hurts, and can be walked out of', real, () => {
+  const { game, boss, hero, run } = stage('wendy');
+  run(0.1);
+  begin(game, boss, ['hailfall']);
+  run(0.1);
+  const [hail] = game.zones;
+  assert.ok(hail.cells.length <= 16 && hail.cells.length >= 9, `${hail.cells.length}`);
+  assert.ok(run(4) > 0 && hero.status.slow);
+});

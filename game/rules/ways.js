@@ -6,7 +6,7 @@
 //
 // The ideas and the numbers are new, not the original's. ESTIMATE, tuned with bots.
 
-import { hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
+import { FIREBALL, hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
@@ -109,6 +109,36 @@ function drag(game, m, dt, room) {
   float(game, position(me), 'dragged in', 'hurt');
 }
 
+// Wendy: at each of these shares of her health a single ring of balls flies out, whatever
+// else she is doing. Reed's idea, and Reed's numbers.
+WAYS.wendy = { pulses: { at: [0.85, 0.7, 0.55, 0.2], delay: 1, gap: 0.8, count: 16 },
+  tip: 'As Wendy is worn down, rings of lightning fly off her. Step back and slip between the balls, and get out of the hail.' };
+function pulse(game, m, dt, { at, delay, gap: rest, count }) {
+  const due = at.filter((share) => m.hp <= m.maxHp * share).length;
+  m.pulsed = Math.min(m.pulsed ?? due, due); // those from before a save was loaded are over
+  if (m.pulse === undefined) {
+    if (m.pulsed === due) return;
+    m.pulsed++;
+    m.pulse = delay;
+    burst(game, position(m), 2, 'lightning');
+    sound(game, 'force');
+  }
+  if ((m.pulse -= dt) > 0) return;
+  // Not at someone who can't step aside.
+  if (m.pulse > -1.5 && !m.rung && (game.me.stun > 0 || game.me.shoved || game.hero.status.net)) return;
+  if (!m.rung) {
+    const from = position(m), start = game.rng() * Math.PI * 2, volley = game.time;
+    for (let n = 0; n < count; n++) {
+      const turn = start + (n / count) * Math.PI * 2;
+      game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look: 'lightning', speed: FIREBALL.speed, damage: might(m, FIREBALL.power), by: called(kindOf(m)), of: m, volley });
+    }
+    sound(game, 'lightning');
+    m.rung = true;
+    m.pulse = 0;
+  }
+  if (m.pulse <= -rest) { m.pulse = undefined; m.rung = false; }
+}
+
 // Leaves a boss open for a while: it does nothing, and every blow does more.
 export function tire(game, m, seconds, text = WAYS[m.kind]?.tired) {
   m.open = Math.max(m.open ?? 0, seconds);
@@ -185,6 +215,7 @@ export function ways(game, m, dt) {
   }
   const room = way?.towers && roomOf(m);
   if (room) { raise(game, m, room); drag(game, m, dt, room); }
+  if (way?.pulses) pulse(game, m, dt, way.pulses);
   if (way?.saws) {
     const { n, more } = way.saws, want = n + more.filter((share) => m.hp <= m.maxHp * share).length;
     for (let have = game.perils.filter((p) => p.type === 'saw' && p.of === m).length; have < want; have++) {
@@ -306,6 +337,16 @@ export const OWN = {
     };
     jump(times);
     root(times * (delay + 1.3));
+  },
+  // Wendy: a patch of hail four squares each way that lies where the hero stood. Get out of it.
+  hailfall(f, { n = 1, delay = 1.3, time = 6, power = 0.35 }) {
+    const { game: { me, rng }, later, mark, root } = f, size = 4;
+    for (let i = 0; i < n; i++) later(i * 1.2, () => {
+      const x0 = me.to.x - 1 - Math.floor(rng() * 2), y0 = me.to.y - 1 - Math.floor(rng() * 2), cells = [];
+      for (let y = y0; y < y0 + size; y++) for (let x = x0; x < x0 + size; x++) if (f.game.world.sees(me.to.x, me.to.y, x, y)) cells.push({ x, y });
+      mark(cells, delay, power, 'ice', { hail: true, stays: time, lasts: time });
+    });
+    root(0.6 + (n - 1) * 1.2);
   },
   // Larry: iron, thrown from wall to wall. Each line is marked before he flies along it.
   ricochet(f, { times = 3, delay = 0.8, power = 1.3, hold = 0.5 }) {

@@ -381,7 +381,7 @@ Object.assign(MONSTERS, {
   larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 17, dmg: 1.4, needs: 'glow', def: 1, speed: 3.6, grace: 1.2, ...undead, loot: [] }),
   harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 15, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, grace: 1.2, like: 'larry', ...undead, loot: [] }),
   pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 5, dmg: 1.4, def: 1, needs: 'silver', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
-  wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
+  wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 18, dmg: 1.5, grace: 1, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakescale', plus: 5, name: 'Wendy’s whirlwind scales', mods: { con: 4, hp: 45, fire: 10, thorns: 18 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Wendy’s whirlwind ring', mods: { dex: 4, str: 4, int: 4, wis: 4, hp: 40 } },
   ] }),
 });
