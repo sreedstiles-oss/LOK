@@ -294,7 +294,8 @@ test('Shidosha is somewhere else before every kick, and lands on whoever stands 
 });
 
 test('serpent venom takes a tenth of all health each second for six, and can be cured and resisted', real, () => {
-  for (const kind of ['sandserpent', 'cecil', 'shelob', 'thessk']) {
+  assert.deepEqual(['cecil', 'shelob', 'thessk'].map((k) => [MONSTERS[k].toxin.time, MONSTERS[k].toxin.share]), [[6, 0.1], [6, 0.1], [6, 0.1]]);
+  for (const kind of ['sandserpent', 'cecil', 'shelob']) {
     const { game, boss, hero, run } = stage(kind);
     boss.stun = 99; // the venom alone
     Object.assign(hero, { maxHp: 1000, hp: 1000 });

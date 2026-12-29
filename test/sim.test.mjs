@@ -1788,7 +1788,8 @@ test('a healer’s blessings differ, add up with gear to the cap, and end after 
   const { game, hero } = setup(['.'], [0, 0]);
   const lost = (look) => { hero.hp = hero.maxHp = 1000; hurtHero(game, 100, 'x', look); return 1000 - hero.hp; };
   assert.equal(lost('lightning'), 100);
-  assert.equal(new Set([bless(game), bless(game), bless(game)]).size, 3);
+  assert.equal(new Set([bless(game), bless(game), bless(game), bless(game)]).size, 4);
+  assert.equal(hero.poisonproof, 25);
   for (const look of ['fire', 'ice', 'curse', 'lightning']) assert.equal(lost(look), 75);
   assert.equal(lost(null), 100);
   stunHero(game, 1);
@@ -1799,9 +1800,9 @@ test('a healer’s blessings differ, add up with gear to the cap, and end after 
   assert.deepEqual([hero.deathproof, hero.stunproof, hero.stormproof], [CAP, CAP, 25]);
   hero.gear = {};
   for (let t = 0; t < 301; t += 0.1) update(game, 0.1, { dx: 0, dy: 0 });
-  assert.deepEqual([hero.fireproof, hero.deathproof, hero.stormproof, hero.stunproof], [0, 0, 0, 0]);
+  assert.deepEqual([hero.fireproof, hero.deathproof, hero.stormproof, hero.stunproof, hero.poisonproof], [0, 0, 0, 0, 0]);
   // A gear-capped hero gets something of use first.
-  hero.gear.ring = { base: 'ring', mods: { fire: 80, stun: 80 } };
+  hero.gear.ring = { base: 'ring', mods: { fire: 80, stun: 80, poison: 80 } };
   refresh(hero);
   assert.equal(bless(game), 'blessdeath');
 });
