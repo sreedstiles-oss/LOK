@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
-import { hurt } from '../game/rules/combat.js';
+import { feed, hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
@@ -446,4 +446,43 @@ test('a dragon’s storm ends when it stops hunting', real, () => {
   hero.status.hidden = 5; // or it wakes at once
   update(game, 1 / 20, { dx: 0, dy: 0 });
   assert.equal(game.zones.length, 0);
+});
+
+test('Vlad calls three young vampires at each quarter lost, and their hits heal him', real, () => {
+  const { game, boss, hero, run } = stage('vlad'), { calls } = MONSTERS.vlad;
+  Object.assign(hero, { ac: 0, stunproof: 0 });
+  const young = () => game.monsters.filter((m) => m.kind === calls.kind && m.hp > 0);
+  assert.deepEqual(calls.at, [0.75, 0.5, 0.25]);
+  run(0.2);
+  assert.equal(young().length, 0);
+  for (const share of calls.at) {
+    boss.hp = Math.floor(boss.maxHp * share);
+    run(0.1);
+    assert.equal(young().length, 3, `${share}`);
+    // They don't stand in the way of a blow meant for him.
+    const was = boss.hp;
+    hurt(game, boss, 100);
+    assert.equal(was - boss.hp, 100);
+    const { hp } = boss;
+    run(8);
+    assert.ok(boss.hp > hp, `${share}`);
+    for (const m of young()) hurt(game, m, 1e9);
+    const { hp: left } = boss;
+    run(4);
+    assert.equal(boss.hp, left);
+  }
+});
+
+test('nobody is fed past what they can hold, or once dead', real, () => {
+  const { game, boss, run } = stage('vlad');
+  boss.hp = Math.floor(boss.maxHp * 0.75);
+  run(0.1);
+  const one = game.monsters.find((m) => m.kind === 'youngvampire');
+  boss.hp = boss.maxHp - 1;
+  feed(game, one);
+  assert.equal(boss.hp, boss.maxHp);
+  hurt(game, boss, 1e9);
+  const { hp } = boss;
+  feed(game, one);
+  assert.equal(boss.hp, hp);
 });

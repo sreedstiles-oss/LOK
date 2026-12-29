@@ -16,6 +16,7 @@
 // Or it calls them by the clock: `first` seconds into the fight and then `every`
 // so many, with never more than `most` of them about. Or as soon as none are
 // left: `first` seconds into the fight, and `again` seconds after the last falls.
+// One that `feeds` gives its master that share of the master's health with every hit.
 // `frail` ones have a single point of health. A `blade` is a sword that flies by itself.
 // `size` is how much larger than its picture it is drawn. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
@@ -256,6 +257,8 @@ export const MONSTERS = {
   // Bones that get up for the Autocrat.
   boneguard: M(10, 'bone guard', 18, { hp: 0.6, dmg: 0.55, speed: 3, bones: true, xp: 100000, like: 'skeleton', ...undead }),
   kingsguard: M(197, 'guard of the Troll King', 28, { hp: 0.8, dmg: 0.8, opens: true, like: 'troll' }),
+  // Vlad's. Reed's idea: see to them, or take the hits and finish him faster than they feed him.
+  youngvampire: M(56, 'young vampire', 17, { size: 0.75, hp: 0.5, dmg: 0.4, speed: 4, interval: 1.6, feeds: 0.02, xp: 0, tint: ['#4a1420', '#ff8a7a'], ...undead }),
   recruit: M(1054, 'troll recruit', 26, { hp: 0.4, dmg: 0.6, opens: true, like: 'troll' }),
   sandspawn: M(1021, 'young sandling', 35, { hp: 0.6, dmg: 0.7, charges: true, speed: 3.2, like: 'sandling' }),
   croclet: M(1003, 'young crocodile', 34, { hp: 0.5, dmg: 0.7, swims: true, speed: 3.6, like: 'senncroc' }),
@@ -329,7 +332,8 @@ Object.assign(MONSTERS, {
   lengdrake: M(87, 'Leng drake', 18, { boss: true, hp: 10, dmg: 1.7, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.5, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 4, name: 'Leng drake’s scales', mods: { con: 3, hp: 35, fire: 10, thorns: 15 } }, { base: 'ring', name: 'Leng drake’s storm ring', mods: { str: 3, dex: 3, fire: 20, hp: 25 } },
   ] }),
-  vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, opens: true, speed: 3.6, loot: [
+  vlad: M(56, 'Vlad', 19, { proper: true, boss: true, hp: 7.5, dmg: 1.5, needs: 'silver', unseen: true, poison: true, magic: 'curse', ranged: 7, opens: true, speed: 3.6,
+    calls: { kind: 'youngvampire', count: 3, at: [0.75, 0.5, 0.25], guarded: 1, says: ['Three young vampires come out of the dark. Every hit they land heals Vlad.', 'Three more come to feed him.'] }, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Vlad’s torc', mods: { str: 3, dex: 3, int: 3, wis: 3, hp: 40, regen: 2 } },
   ] }),
   // The original's players told of him: the sorcerer over all others in the Guild,

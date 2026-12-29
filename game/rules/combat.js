@@ -740,6 +740,16 @@ function parries(game, m) {
   return true;
 }
 
+// What its hits take from the hero, or from a friend of theirs, goes to its master.
+export function feed(game, m) {
+  const { master } = m;
+  if (!master || !alive(master) || master.hp >= master.maxHp) return;
+  const given = Math.min(master.maxHp - master.hp, Math.round(master.maxHp * kindOf(m).feeds));
+  master.hp += given;
+  game.events.push({ type: 'streak', from: position(m), to: position(master), look: 'fire' });
+  float(game, master, `+${given}`, 'heal');
+}
+
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
   const kind = kindOf(m);
@@ -763,6 +773,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     if (hurtHero(game, damage, called(kind), far ? magic : null) === false) return; // it went right through
+    if (kind.feeds) feed(game, m);
     if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
     if (!far && !game.over) answer(game, m);
     if (kind.drains && !game.over) {

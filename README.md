@@ -203,7 +203,8 @@ webs, bolts to walk between. Whatever strikes the ground marks it first, and can
 be walked away from. As a boss's health falls the fight changes, and most say so.
 The moves come in the same order each time. The ice dragon of the underworld jumps
 up to four times in a row, with a half second's stun under each, and wears a storm of
-hail (`slam` and `squall`). Daisy does some of the same in fire. All of it is new. So is the extra
+hail (`slam` and `squall`). Daisy does some of the same in fire. Vlad calls three
+young vampires at every quarter of his health lost, and their hits heal him (`feeds`). All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.
