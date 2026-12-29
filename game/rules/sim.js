@@ -5,9 +5,11 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
+import { perils, stand, ways } from './ways.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 
@@ -32,7 +34,8 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     path: [], order: null, target: null,
     monsters: [], folk: [], loot: [], shots: [], zones: [], rains: [], graves: [],
     trap: null, // the one a thief has set
-    pools: [], // where the light still falls while the Hollow Sun is dark
+    pools: [], // where it is safe while everything else in sight is marked
+    perils: [], // what hangs over the hero in a boss's fight, see ways.js
     decoy: null, // a thief's likeness, for as long as it stands
     allies: [], // a summoner's spirits
     doors: new Map(), // cell key -> seconds until it closes
@@ -55,6 +58,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     const there = crowd(game, x, y).filter((o) => o !== m);
     return there.length > 0 && !(m?.band && there.length < BAND && there.every((o) => o.band === m.band));
   };
+  game.spawn = (kind, at, extra) => spawn(game, kind, at, extra);
   game.onKill = (kind, m) => countKill(game, kind, m);
   if (populate) fill(game);
   look(game);
@@ -354,6 +358,7 @@ export function travel(game, to) {
   game.target = null;
   game.shots = [];
   game.pools = [];
+  game.perils = [];
   game.zones = [];
   game.rains = [];
   game.me.shoved = null;
@@ -539,6 +544,7 @@ export function update(game, dt, input) {
   for (const f of game.folk) if (f.home) stroll(game, f, dt);
   shots(game, dt);
   zones(game, dt);
+  perils(game, dt);
   rains(game, dt);
   doors(game, dt, active);
   graves(game);
@@ -670,7 +676,7 @@ function steer(game, dx, dy, dt) {
 // Whoever stands in the way becomes the target, unless one of them is already.
 function facing(game, x, y) {
   const m = game.occupied(x, y);
-  if (m && !(alive(game.target) && game.target.to.x === x && game.target.to.y === y)) game.target = m;
+  if (m && !kindOf(m).rock && !(alive(game.target) && game.target.to.x === x && game.target.to.y === y)) game.target = m;
   return m;
 }
 
@@ -848,13 +854,14 @@ function heroFights(game) {
   const out = m && !inReach(game, m, hero.weapon.range);
   if ((!m || out) && !hero.status.hidden) m = game.monsters.find((n) => alive(n) && n.state === 'hunt' && !fooled(game, n) && !lastOne(game, n) && inReach(game, n, 1)) ?? m;
   if (!m || (hero.status.hidden && order?.type !== 'attack')) return;
+  if (m.mirror > 0 && order?.type !== 'attack') return; // only whoever insists breaks a knuckle on the glass
   // Out of reach of the main hand, but not of what the other one throws.
   const thrown = hero.thrown && !inReach(game, m, hero.weapon.range);
   const w = thrown ? hero.thrown : hero.weapon;
   if (w.range > 1 && order?.type !== 'attack' && m.state !== 'hunt') return;
   if (!isVisible(game, m) || !inReach(game, m, w.range)) return;
   if (!out) game.target = m;
-  game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + (hero.haste ?? 0) / 100);
+  game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + ((hero.haste ?? 0) + (game.gust > game.time ? GUST.haste : 0)) / 100);
   if (thrown) heroThrow(game, m);
   else heroStrike(game, m);
 }
@@ -864,6 +871,7 @@ function heroFights(game) {
 function monsterTurn(game, m, dt) {
   const { world, me, hero, rng } = game;
   const kind = kindOf(m);
+  if (kind.still) { stand(game, m, dt); return; }
   m.swing = Math.max(0, m.swing - dt);
   m.special = Math.max(0, m.special - dt);
   m.rush = Math.max(0, (m.rush ?? 0) - dt);
@@ -883,6 +891,7 @@ function monsterTurn(game, m, dt) {
   smoulders(game, m, dt);
   if (!alive(m)) return;
   if (kind.calls) court(game, m, dt);
+  if (kind.boss) ways(game, m, dt);
   if (m.pushed) {
     advance(m, dt, SHOVE.speed, () => null);
     if (isMoving(m)) return;
@@ -901,7 +910,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 20))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 25))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1154,7 +1163,7 @@ function stroll(game, f, dt) {
 
 // Whether this is the last of a court that is called anew once all are dead.
 // Nobody strikes it down without having been told to.
-const lastOne = (game, m) => !!m.master && !!kindOf(m.master).calls.again && !game.monsters.some((o) => o !== m && o.master === m.master && alive(o));
+const lastOne = (game, m) => !!m.master && !!kindOf(m.master).calls?.again && !game.monsters.some((o) => o !== m && o.master === m.master && alive(o));
 
 // The spectres of a king. Each share of health he loses brings more of them,
 // and a king who has gone back to his throne and healed begins again. One who
@@ -1162,7 +1171,7 @@ const lastOne = (game, m) => !!m.master && !!kindOf(m.master).calls.again && !ga
 // Others call by the clock, for as long as they fight, or whenever none are left.
 function court(game, m, dt) {
   const { calls } = kindOf(m);
-  const standing = game.monsters.filter((s) => s.master === m && alive(s));
+  const standing = game.monsters.filter((s) => s.master === m && alive(s) && !kindOf(s).still);
   m.guarded = standing.length > 0 && calls.guarded < 1;
   if (m.state !== 'hunt') {
     m.called = Math.max(0, (calls.at ?? []).filter((share) => m.hp / m.maxHp <= share).length - 1);
@@ -1350,14 +1359,28 @@ function shots(game, dt) {
       s.at.x += s.way.x * s.speed * dt;
       s.at.y += s.way.y * s.speed * dt;
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
+      if (s.ours) {
+        // The hero's own. They fly on through whoever they hit.
+        for (const m of game.monsters) if (alive(m) && !m.under && !s.struck.has(m) && Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) < 0.7) { s.struck.add(m); s.ours(m); }
+        return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < s.range && (!world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque || burst());
+      }
       const there = position(me);
-      if (Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
+      if (!s.snow && Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
         if (me.struck !== s.volley) hurtHero(game, s.damage, s.by, s.look);
         me.struck = s.volley;
         return burst();
       }
-      if (world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque) return burst();
-      if (s.homes) return s.life > 0 || burst();
+      if (s.bounces !== undefined) s.life -= dt;
+      const wall = (x, y) => { const t = world.at(Math.round(x), Math.round(y)); return t.opaque || (s.bounces !== undefined && t.solid); };
+      if (wall(s.at.x, s.at.y)) {
+        if (!(s.bounces-- > 0)) return burst();
+        // Off the wall again, the way a ball goes.
+        const was = { x: s.at.x - s.way.x * s.speed * dt, y: s.at.y - s.way.y * s.speed * dt }, side = wall(s.at.x, was.y), end = wall(was.x, s.at.y);
+        s.way = { x: side || !end ? -s.way.x : s.way.x, y: end || !side ? -s.way.y : s.way.y };
+        s.at = was;
+        s.volley = `${s.volley} again`;
+      }
+      if (s.homes || s.bounces !== undefined) return s.life > 0 || burst();
       return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < FIREBALL.range;
     }
     const goal = position(s.target);

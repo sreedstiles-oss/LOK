@@ -1,0 +1,270 @@
+// What makes one boss's fight unlike the next (game/rules/ways.js).
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FIGHTS, begin } from '../game/rules/bosses.js';
+import { hurt } from '../game/rules/combat.js';
+import { MONSTERS } from '../game/rules/monsters.js';
+import { place } from '../game/rules/movement.js';
+import { BOSSES } from '../game/rules/places.js';
+import { attack, isVisible, spawn, update } from '../game/rules/sim.js';
+import { OWN, WAYS, behind } from '../game/rules/ways.js';
+import { distance } from '../game/rules/world.js';
+import { hasArea } from './bot.mjs';
+import { meet } from './duel.mjs';
+
+const real = { skip: hasArea() ? false : 'needs game/area, see README' };
+const LATE = BOSSES.map((b) => b.kind).filter((k) => MONSTERS[k].level >= 20);
+const movesOf = (kind) => new Set(FIGHTS[kind].acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves]).map(([name]) => name));
+
+function stage(kind, seed = 1) {
+  const { game, boss } = meet('knight', kind, seed), { hero } = game;
+  Object.assign(hero, { hp: 1e6, maxHp: 1e6, regen: 0, steady: 0, stunproof: 0, fade: 0, guard: 0 });
+  game.monsters = [boss];
+  game.near = null;
+  boss.state = 'hunt';
+  const log = [];
+  const run = (seconds, act = () => null) => {
+    const before = hero.hp;
+    for (let t = 0; t < seconds * 20; t++) {
+      Object.assign(boss, { special: 99, swing: 99, ram: 99, net: 99, calling: 99 });
+      Object.assign(game, { chill: 0, calm: 0, swing: 99 });
+      update(game, 1 / 20, act() ?? { dx: 0, dy: 0 });
+      log.push(...game.events.splice(0).filter((e) => e.type === 'log').map((e) => e.text));
+    }
+    return before - hero.hp;
+  };
+  const things = (k) => game.monsters.filter((m) => m.kind === k && m.hp > 0);
+  const blow = (n = 1000) => { const was = boss.hp; hurt(game, boss, n); return (was - boss.hp) / n; };
+  // Puts the hero beside something, on free ground.
+  const beside = ({ x, y }, far = 1) => {
+    for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) if (Math.max(Math.abs(dx), Math.abs(dy)) === far && game.world.open(x + dx, y + dy) && !game.occupied(x + dx, y + dy)) { place(game.me, { x: x + dx, y: y + dy }); return; }
+  };
+  return { game, boss, hero, run, things, blow, beside, log };
+}
+
+test('no move of a boss from Act 4 on is every other boss’s too, and most have one that is theirs alone', () => {
+  const uses = new Map();
+  for (const kind of LATE) for (const name of movesOf(kind)) uses.set(name, [...(uses.get(name) ?? []), kind]);
+  for (const [name, kinds] of uses) assert.ok(kinds.length <= 9, `${name}: ${kinds}`);
+  for (const name of Object.keys(OWN)) assert.equal(uses.get(name)?.length, 1, name);
+  const own = LATE.filter((k) => WAYS[k] || [...movesOf(k)].some((n) => uses.get(n).length === 1));
+  assert.ok(own.length >= 20, `${own.length} of ${LATE.length}`);
+});
+
+test('Old Patience’s hide turns blows until its jaws are stuck', real, () => {
+  const { game, boss, run, blow } = stage('patience');
+  run(0.1);
+  assert.ok(blow() < 0.6);
+  begin(game, boss, ['burrow', { times: 2, tired: 3 }]);
+  let open = 0;
+  run(6, () => { open = Math.max(open, boss.open); if (boss.open > 1 && boss.open < 1.1) assert.ok(blow() > 1.5); });
+  assert.ok(open > 2);
+});
+
+test('the Titan breaks his skin on his own boulder, and nobody can hurt a boulder', real, () => {
+  let cracked = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const { game, boss, run, things, beside } = stage('titan', seed);
+    run(0.1);
+    beside(boss.to, 5);
+    const { to } = game.me, way = { x: Math.round((to.x + boss.to.x) / 2), y: Math.round((to.y + boss.to.y) / 2) };
+    const rock = spawn(game, 'boulder', way, { master: boss });
+    hurt(game, rock, 1e9);
+    assert.ok(rock.hp > 0 && !isVisible(game, rock));
+    begin(game, boss, ['charge', { squares: 8, lured: 3.5 }]);
+    run(2.2);
+    if (boss.open > 0) { cracked++; assert.equal(things('boulder').length, 0); }
+  }
+  assert.ok(cracked >= 4, `${cracked}`);
+});
+
+test('the Doorkeeper is hurt from behind, and turns slowly', real, () => {
+  const { game, boss, run, blow } = stage('doorkeeper');
+  run(0.1);
+  assert.ok(blow() < 0.5);
+  place(game.me, { x: 2 * boss.to.x - game.me.to.x, y: 2 * boss.to.y - game.me.to.y });
+  assert.ok(behind(boss, game.me.to) && blow() > 1.3);
+  run(1);
+  assert.ok(behind(boss, game.me.to));
+  run(3);
+  assert.ok(!behind(boss, game.me.to));
+});
+
+test('a broken jar takes a move from Odrun, and he fills them again once', real, () => {
+  const { game, boss, run, things, blow } = stage('odrun');
+  run(0.1);
+  assert.equal(boss.jars.length, 4);
+  const shut = blow();
+  hurt(game, things('jareyes')[0], 1e9);
+  run(0.1);
+  assert.ok(!boss.jars.includes('jareyes') && blow() > shut);
+  const seen = new Set();
+  for (let n = 0; n < 8; n++) { boss.plan = null; begin(game, boss); seen.add(boss.plan.name); }
+  assert.ok(seen.has('noose') && !seen.has('fan'));
+  begin(game, boss, ['rejar']);
+  run(0.1);
+  assert.equal(boss.jars.length, 4);
+});
+
+test('the queen’s glass sends blows back, and a hero who isn’t told to doesn’t strike it', real, () => {
+  const { game, boss, run, blow, beside, hero } = stage('ismerai');
+  beside(boss.to);
+  begin(game, boss, ['mirror']);
+  run(1.2);
+  const was = hero.hp;
+  assert.equal(blow(), 0);
+  assert.ok(hero.hp < was);
+  Object.assign(game, { order: null, target: null, swing: 0 });
+  const { hp } = hero;
+  game.swing = 0;
+  update(game, 1 / 20, { dx: 0, dy: 0 });
+  assert.equal(hero.hp, hp);
+  attack(game, boss);
+  game.time += 1;
+  for (let n = 0; n < 20; n++) { game.swing = 0; update(game, 1 / 20, { dx: 0, dy: 0 }); }
+  assert.ok(hero.hp < hp);
+  run(3);
+  assert.ok(blow() > 0);
+});
+
+test('at dusk the light is safe and the dark is not, and at noon the other way round', real, () => {
+  for (const [name, inside] of [['dusk', true], ['noon', false]]) {
+    const { game, boss, run } = stage('hollowsun');
+    begin(game, boss, [name]);
+    const peril = game.perils[0], stay = (near) => () => { peril.at = near ? { ...game.me.to } : { x: game.me.to.x + 6, y: game.me.to.y }; };
+    assert.equal(run(4, stay(inside)), 0, name);
+    assert.ok(run(2, stay(!inside)) > 0, name);
+  }
+});
+
+test('Lucy’s bolt strikes the hero, or a spire if there is one beside', real, () => {
+  const lone = stage('lucy');
+  begin(lone.game, lone.boss, ['bolt']);
+  lone.game.monsters = [lone.boss];
+  assert.ok(lone.run(4.2) > 0);
+  const { game, boss, run, things, beside } = stage('lucy');
+  begin(game, boss, ['bolt']);
+  assert.ok(things('spire').length >= 2);
+  beside(things('spire')[0].to);
+  assert.equal(run(4), 0);
+  assert.ok(boss.open > 0);
+});
+
+test('the ice dragon’s breath leaves the lee of the ice alone', real, () => {
+  for (let seed = 1; seed <= 6; seed++) {
+    const { game, boss, run, things } = stage('riftdragon', seed);
+    begin(game, boss, ['whiteout']);
+    run(1);
+    const white = game.zones.find((z) => z.cells.length > 40), lit = (c) => game.world.open(c.x, c.y) && !white.cells.some((o) => o.x === c.x && o.y === c.y) && !game.occupied(c.x, c.y);
+    const safe = [];
+    for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const c = { x: game.me.to.x + x, y: game.me.to.y + y }; if (lit(c) && game.world.sees(game.me.to.x, game.me.to.y, c.x, c.y)) safe.push(c); }
+    assert.ok(things('iceblock').length > 0 && safe.length > 0, `seed ${seed}`);
+    place(game.me, safe[0]);
+    assert.equal(run(3), 0, `seed ${seed}`);
+  }
+});
+
+test('the drill sergeant wants to be obeyed', real, () => {
+  const seen = new Set();
+  for (let seed = 1; seed <= 10; seed++) for (const obeys of [true, false]) {
+    const { game, boss, run } = stage('drillsergeant', seed);
+    begin(game, boss, ['order']);
+    run(0.05);
+    const { word } = game.perils[0];
+    seen.add(word);
+    let n = 0;
+    const walk = () => ({ dx: Math.floor(n++ / 8) & 1 ? 1 : -1, dy: 0 });
+    const lost = run(3, (word === 'HALT!') === obeys ? () => null : walk);
+    assert.equal(lost > 0, !obeys, `${word} ${obeys}, seed ${seed}`);
+    assert.equal(boss.open > 0, obeys);
+  }
+  assert.equal(seen.size, 2);
+});
+
+test('whoever is first at the bone has the better of it', real, () => {
+  const { game, boss, run } = stage('rover');
+  begin(game, boss, ['fetch']);
+  place(game.me, game.perils[0].at);
+  run(0.2);
+  assert.ok(boss.open > 0 && !boss.plan);
+  const other = stage('rover');
+  other.boss.hp = other.boss.maxHp / 2;
+  begin(other.game, other.boss, ['fetch']);
+  other.run(4);
+  assert.ok(other.boss.hp > other.boss.maxHp / 2);
+});
+
+test('the Troll King’s wounds close, unless he is hit hard enough', real, () => {
+  const calm = stage('trollking');
+  calm.boss.hp = calm.boss.maxHp / 2;
+  begin(calm.game, calm.boss, ['regrow']);
+  calm.run(5.5);
+  assert.ok(calm.boss.hp > calm.boss.maxHp * 0.6);
+  const { game, boss, run } = stage('trollking');
+  boss.hp = boss.maxHp / 2;
+  begin(game, boss, ['regrow']);
+  hurt(game, boss, boss.maxHp * 0.05);
+  run(0.2);
+  assert.ok(boss.open > 0 && !boss.plan);
+});
+
+test('egg sacs hatch, unless they are broken first', real, () => {
+  const { game, boss, run, things } = stage('shelob');
+  begin(game, boss, ['eggs', { n: 2 }]);
+  assert.equal(things('eggsac').length, 2);
+  hurt(game, things('eggsac')[0], 1e9);
+  run(12);
+  assert.ok(things('eggsac').length === 0 && things('spiderling').length > 0 && things('spiderling').length <= 2);
+});
+
+test('the king lurker is hard to hurt while an arm stands', real, () => {
+  const { game, boss, run, things, blow } = stage('kinglurker');
+  begin(game, boss, ['arms', { n: 2 }]);
+  assert.ok(things('lurkerarm').length > 0 && blow() < 0.5);
+  assert.ok(run(5) > 0);
+  for (const a of things('lurkerarm')) hurt(game, a, 1e9);
+  assert.equal(blow(), 1);
+});
+
+test('Mama’s cold grows, and a fire keeps it off', real, () => {
+  const { game, run } = stage('mama');
+  run(1);
+  const cold = game.perils.find((p) => p.type === 'cold');
+  assert.ok(cold.fires.length > 0);
+  assert.ok(run(16) > 0);
+  assert.equal(run(16, () => { cold.fires = [{ ...game.me.to }]; }), 0);
+});
+
+test('Sparky’s balls spring off the walls, and go out', real, () => {
+  const { game, boss, run } = stage('sparky');
+  begin(game, boss, ['marbles', { n: 8 }]);
+  let turned = 0;
+  const ways = new Map();
+  run(10, () => { for (const s of game.shots) { const way = `${s.way.x},${s.way.y}`; if (ways.has(s) && ways.get(s) !== way) turned++; ways.set(s, way); } });
+  assert.ok(turned > 3, `${turned}`);
+  assert.equal(game.shots.length, 0);
+});
+
+test('Thessk’s sand carries the hero in', real, () => {
+  const { game, boss, run, beside } = stage('thessk');
+  beside(boss.to, 5);
+  begin(game, boss, ['sinkhole']);
+  run(4);
+  assert.ok(distance(game.me.to, boss.to) <= 2);
+  run(4.5);
+  assert.ok(boss.open > 0);
+});
+
+test('nothing of a fight is left when the boss is dead or gone home', real, () => {
+  for (const [kind, move] of [['odrun', ['rain']], ['lucy', ['bolt']], ['mama', ['breath']], ['titan', ['boulders']]]) for (const end of ['dead', 'home']) {
+    const { game, boss, run } = stage(kind);
+    run(0.1);
+    begin(game, boss, move);
+    run(2.5);
+    if (end === 'dead') hurt(game, Object.assign(boss, { open: 9 }), 1e9); else boss.state = 'home';
+    run(0.05);
+    assert.equal(game.perils.length, 0, `${kind} ${end}`);
+    assert.ok(!game.monsters.some((m) => MONSTERS[m.kind].still && m.hp > 0), `${kind} ${end}`);
+  }
+});

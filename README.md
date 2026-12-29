@@ -109,7 +109,7 @@ own. A level keeps the room on the big map that it had (`slot` if it was drawn
 anew), so the others stay put. When cuts change, raise `LAYOUT` in `save.js` and
 move the saves along, as `relocate` does for those from before there were any.
 A level drawn anew goes into `REDRAWN` there, with the place where a hero who was in
-it wakes. Act 6 above the town, and the tombs of Act 7, were drawn anew: a hero should not walk more than a
+it wakes. Act 6 above the town, and the tombs, the temple, the queen's halls, the pit and the camp of Act 7, were drawn anew: a hero should not walk more than a
 dozen steps there without meeting somebody.
 `CROWDING` in `lands/index.js` says how much closer together the creatures are.
 
@@ -160,7 +160,7 @@ stopped nearly everything.
 The Ouradh Desert is new from top to bottom: names, story, maps, creatures, gear
 and pictures. It takes heroes from level 35 to the cap of 40. A queen who would
 not die sold the desert's noon to something at the bottom of a well; the way goes
-from the harbour town of Tamarisk up the river, over the dunes, through the tombs
+from the camp of Tamarisk up the river, over the dunes, through the tombs
 and the Temple of Noon, and down into the pit of darkness. Its lords are Old
 Patience, Thessk, Master Odrun, the Doorkeeper, Queen Ismerai and the Hollow Sun.
 Two moves are found only here: `sundial`, hands of light that go round a boss,
@@ -188,6 +188,11 @@ without sharing a cell. `roams` in `monsters.js` says who does what. Archers, ne
 in every land, shoot from up to seven squares and run to another spot in sight
 every few seconds. They are slower than the hero. The numbers are `HOP` in
 `sim.js`, and their bows are drawn in `render.js`, as no picture has one.
+
+From Act 4 on each boss also has a rule of its own that decides how the fight is
+played (`game/rules/ways.js`): jars to break, a mirror not to strike, orders to
+obey, a bolt to lead into a spire. `test/ways.test.mjs` holds each of them, and
+that no such move is shared.
 
 Every boss fights in its own way (`game/rules/bosses.js`): charges along a
 marked line, jumps, rings that run outward, breath that sweeps across, pulls,
@@ -223,6 +228,12 @@ hero, a copy of the hero strikes along with Carfel's bracer, blows go through th
 Apparition's, and the Doorkeeper's hinge slams shut on a hard blow. They sit in
 `combat.js` (`bear`, `answer`, `thunder`, `outlast`, `hurtHero`), their limits in `hero.js`,
 and `test/trophies.test.mjs` checks each, and that every act's are better than the last one's.
+
+Reed loved the fireballs of the Hollow Sun's ring, so other things that bosses of acts 4
+to 7 are known for do something of the kind now and then, with a hit. `procs.js` has them all:
+eight balls of lightning from the rift drake's torc, a storm cloud from Lucy's ring, a bell
+that tolls three times, a scrap of the sun, a mirage that foes go for. A new one needs an
+entry there, a name and a place in `EFFECTS` in `items.js`, and its limits in `hero.js` and `hard.js`.
 
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody

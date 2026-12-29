@@ -19,7 +19,7 @@ import { createWorld, distance } from './rules/world.js';
 const VERSION = 2;
 // How the other lands lie. Saves without it are from before they were made
 // smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
-const LAYOUT = 5;
+const LAYOUT = 7;
 // Levels drawn anew since then: the layout that brought each, and where whoever
 // was in it wakes up. That is outside the front door of the haunted house, and
 // where one comes in, for the rest. `rings` are the squares its portal was on, as
@@ -33,12 +33,16 @@ const REDRAWN = {
   riftcrypt: { layout: 4, wake: ['riftcrypt', 21, 33] },
   riftclouds: { layout: 4, wake: ['riftclouds', 43, 7], rings: [[6, 39], [5, 29]] },
   ouradhtombs: { layout: 5, wake: ['ouradhtombs', 5, 6] },
+  noontemple: { layout: 6, wake: ['noontemple', 4, 46], rings: [[50, 57], [40, 44]] },
+  queenshalls: { layout: 6, wake: ['queenshalls', 17, 36] },
+  darkpit: { layout: 6, wake: ['darkpit', 6, 6], rings: [[5, 7], [2, 5]] },
+  tamarisk: { layout: 7, wake: ['tamarisk', 13, 14], rings: [[30, 25], [26, 19]] },
 };
 
 // Saves without it hold boss gear as it was before it followed one curve, and those
-// before 3 hold rings of one power that gave nothing else, and before 4 Carfel's
-// bracer had no power of its own.
-const GEAR = 4;
+// before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
+// bosses' things had a power of their own.
+const GEAR = 5;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -218,7 +222,7 @@ export function fromSave(area, saved) {
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) {
     if (!save.gear) regear(i);
     if ((save.gear ?? 0) < 3) enrich(Math.random, i);
-    if ((save.gear ?? 0) < 4) renew(i);
+    if ((save.gear ?? 0) < 5) renew(i);
   }
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
