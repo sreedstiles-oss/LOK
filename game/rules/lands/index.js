@@ -31,6 +31,7 @@ const STAIRS = {
   gate: ['Moongate portal (horz) Palette animating, pale wh', 'Moongate portal (horz) Palette animating, pale wh'],
   trail: ['Worn cobbled stone road.', 'Worn cobbled stone road.'], // on from one stretch of open country to the next
   well: ['The Well of Noon', 'Climb up rope (north)'],
+  sphinx: ['Sphinx 5,6', 'Way Out of the Sphinx'], // the door in her breast
   bones: ['Floor littered with crushed and splintered bones.', 'Floor littered with crushed and splintered bones.'],
 };
 // A smaller level has fewer creatures, but not as many fewer as it has less room: 0 would keep them all, 1 the old distance between them.

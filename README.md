@@ -109,7 +109,7 @@ own. A level keeps the room on the big map that it had (`slot` if it was drawn
 anew), so the others stay put. When cuts change, raise `LAYOUT` in `save.js` and
 move the saves along, as `relocate` does for those from before there were any.
 A level drawn anew goes into `REDRAWN` there, with the place where a hero who was in
-it wakes. Act 6 above the town, and the tombs of Act 7, were drawn anew: a hero should not walk more than a
+it wakes. Act 6 above the town, and the tombs, the temple, the queen's halls, the pit and the camp of Act 7, were drawn anew: a hero should not walk more than a
 dozen steps there without meeting somebody.
 `CROWDING` in `lands/index.js` says how much closer together the creatures are.
 
@@ -160,7 +160,7 @@ stopped nearly everything.
 The Ouradh Desert is new from top to bottom: names, story, maps, creatures, gear
 and pictures. It takes heroes from level 35 to the cap of 40. A queen who would
 not die sold the desert's noon to something at the bottom of a well; the way goes
-from the harbour town of Tamarisk up the river, over the dunes, through the tombs
+from the camp of Tamarisk up the river, over the dunes, through the tombs
 and the Temple of Noon, and down into the pit of darkness. Its lords are Old
 Patience, Thessk, Master Odrun, the Doorkeeper, Queen Ismerai and the Hollow Sun.
 Two moves are found only here: `sundial`, hands of light that go round a boss,

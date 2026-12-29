@@ -19,7 +19,7 @@ import { createWorld, distance } from './rules/world.js';
 const VERSION = 2;
 // How the other lands lie. Saves without it are from before they were made
 // smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
-const LAYOUT = 5;
+const LAYOUT = 7;
 // Levels drawn anew since then: the layout that brought each, and where whoever
 // was in it wakes up. That is outside the front door of the haunted house, and
 // where one comes in, for the rest. `rings` are the squares its portal was on, as
@@ -33,6 +33,10 @@ const REDRAWN = {
   riftcrypt: { layout: 4, wake: ['riftcrypt', 21, 33] },
   riftclouds: { layout: 4, wake: ['riftclouds', 43, 7], rings: [[6, 39], [5, 29]] },
   ouradhtombs: { layout: 5, wake: ['ouradhtombs', 5, 6] },
+  noontemple: { layout: 6, wake: ['noontemple', 4, 46], rings: [[50, 57], [40, 44]] },
+  queenshalls: { layout: 6, wake: ['queenshalls', 17, 36] },
+  darkpit: { layout: 6, wake: ['darkpit', 6, 6], rings: [[5, 7], [2, 5]] },
+  tamarisk: { layout: 7, wake: ['tamarisk', 13, 14], rings: [[30, 25], [26, 19]] },
 };
 
 // Saves without it hold boss gear as it was before it followed one curve, and those

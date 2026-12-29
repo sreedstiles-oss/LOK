@@ -4,6 +4,9 @@
 // reaches 45 pixels that way from the 55 by 55 cell it stands on. So a wall has
 // three faces, and `face` paints each from a texture given in its own terms.
 
+import { SPHINX, WAY_OUT } from './sphinx.mjs';
+import { TENTS } from './tents.mjs';
+
 const CELL = 55, TALL = 45, THICK = 9;
 
 function rngOf(seed) {
@@ -129,6 +132,8 @@ const dune = (x, y) => {
   const wave = Math.sin(((y + 3 * wrap(x)) / CELL) * Math.PI * 2 * 5);
   return lit(wave > 0.75 ? '#f3dc96' : wave < -0.75 ? '#c99f56' : '#e2c276', duneGrain(x, y));
 };
+// Where people walk all day: packed flat, with a scuff here and there.
+const trodden = (x, y) => lit((x * 7 + y * 13) % 97 < 3 ? '#b08a4e' : '#d2ae6a', duneGrain(x + 20, y + 9));
 // Slow rings, wetter towards the middle.
 const quicksand = (x, y) => {
   const d = Math.hypot(x - 27, y - 27), ring = Math.sin(d * 0.75 + Math.atan2(y - 27, x - 27));
@@ -196,4 +201,5 @@ export const TILES = {
   'War Engine': thing(engine, 100, 100, 45, 45, { solid: true }), 'Cauldron': thing(cauldron, 60, 60, 3, 5, { solid: true }), 'Straw Recruit': thing(strawman, 72, 84, 20, 30, { solid: true }),
   'Troll Banner': thing(banner, 90, 96, 38, 43, { solid: true }), 'Unfinished King': thing(kingstatue, 100, 100, 45, 45, { solid: true }),
   'The Well of Noon': thing(well, 60, 60, 3, 3), 'Noon Altar': thing(sunaltar, 60, 60, 3, 3, { solid: true }),
+  'Trodden Sand': ground(trodden), ...TENTS, ...SPHINX, 'Way Out of the Sphinx': WAY_OUT,
 };
