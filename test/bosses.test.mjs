@@ -54,8 +54,9 @@ test('every boss has a fight of its own, and its acts follow each other', () => 
 
 // Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
 test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
-  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers'];
+  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
+    if (['bolt', 'order', 'dusk', 'noon'].includes(move[0])) continue; // nothing marked, see ways.test.mjs
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);

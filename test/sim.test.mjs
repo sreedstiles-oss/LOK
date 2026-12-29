@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, equipIn, gainXp, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
+import { addToBag, createHero, equip, equipIn, gainXp, guardOf, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
 import { NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, MOST, ODDS, POINTS, enrich, itemName, leastOf, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
@@ -403,7 +403,7 @@ test('Chain kick gains a kick at 10, 20, 30 and 38, and is ready again after a c
     assert.equal(useAbility(game, kick('chainkick'), m), null);
     return [n, hero.cooldowns.chainkick];
   };
-  assert.deepEqual([6, 9, 10, 20, 30, 37, 38].map((hand) => kicks(hand, 0.5)), [1, 1, 2, 3, 4, 4, 5].map((n) => [n, 6]));
+  assert.deepEqual([3, 9, 10, 20, 30, 37, 38].map((hand) => kicks(hand, 0.5)), [1, 1, 2, 3, 4, 4, 5].map((n) => [n, 3]));
   assert.deepEqual(kicks(6, 0.01), [1, 0]);
   const { game, hero, foes } = dojo(10, [1], 1);
   const next = Object.assign(spawn(game, 'troll', { x: 1, y: 0 }), { hp: 1e6, maxHp: 1e6 });
@@ -411,6 +411,34 @@ test('Chain kick gains a kick at 10, 20, 30 and 38, and is ready again after a c
   assert.equal(useAbility(game, kick('chainkick'), foes[0]), null);
   assert.equal(hero.cooldowns.chainkick, 0);
   assert.ok(next.hp < 1e6, 'the second kick goes to the next foe');
+});
+
+test('Building bash absorbs half for two seconds, then pushes all within two squares back two and strikes them', () => {
+  const { game, hero } = setup(Array(9).fill('.'.repeat(21)), [10, 4], 'martial');
+  hero.skills.hand.level = 6;
+  hero.hp = hero.maxHp = 1000;
+  game.swing = 9;
+  const foe = (kind, x, y) => Object.assign(spawn(game, kind, { x, y }), { hp: 5000, maxHp: 5000, stun: 9 });
+  // One right behind another, a boss, and one out of reach.
+  const [near, behind, boss, slant, far] = [foe('troll', 11, 4), foe('troll', 12, 4), foe('dragon', 9, 4), foe('troll', 10, 3), foe('troll', 10, 7)];
+  use(game, kick('bash'));
+  hurtHero(game, 400, 'a test');
+  assert.equal(hero.hp, 800);
+  assert.equal(stunHero(game, 2), false);
+  run(game, 2.1);
+  assert.deepEqual([near, behind, boss, slant, far].map((m) => [m.to.x, m.to.y]), [[13, 4], [14, 4], [7, 4], [10, 1], [10, 7]]);
+  assert.deepEqual([near, behind, slant, far].map((m) => 5000 - m.hp), [100, 100, 100, 0]);
+  assert.equal(hero.cooldowns.bash > 7, true);
+});
+
+test('Building bash pushes no further than a wall', () => {
+  const { game, hero } = setup(['######', '#....#', '######'], [1, 1], 'martial');
+  hero.skills.hand.level = 6;
+  game.swing = 9;
+  const m = Object.assign(spawn(game, 'troll', { x: 3, y: 1 }), { stun: 9 });
+  use(game, kick('bash'));
+  run(game, 2.1);
+  assert.equal(m.to.x, 4);
 });
 
 test('with Jumpkick on, pressing a foe leaps at them, once for each press', () => {
@@ -648,7 +676,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
 });
 
 test('an ice storm slows whoever stands in it, and other storms don’t', () => {
-  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['yoric', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
+  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['riftdragon', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
     const { game, hero } = setup(wide, [10, 2]);
     hero.hp = hero.maxHp = 1e6;
     const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
@@ -830,7 +858,7 @@ test('buttons run from attacks to buffs, and end with the heal', () => {
   const order = (cls) => buttonsOf(CLASSES[cls]).map((a) => a.id).join(' ');
   assert.equal(order('knight'), 'power sweep roar brace cry vow');
   assert.equal(order('fighter'), order('knight'));
-  assert.equal(order('martial'), 'kick roundhouse chainkick stormfist flurry jumpkick focus mend');
+  assert.equal(order('martial'), 'chainkick roundhouse bash stormfist flurry jumpkick focus mend');
   assert.equal(order('thief'), 'trap knives venom speed decoy hide riposte cleanse');
   assert.equal(order('wizard'), 'missile fireball icestorm nova icespear firestorm shield refresh');
   assert.equal(order('thaum'), 'curse stun turn lightning death light strength heal');
@@ -1379,6 +1407,24 @@ test('riposte turns every blow and arrow aside and answers those who are near', 
   game.me.stun = 1;
   for (let i = 0; i < 40 && !game.over; i++) monsterStrike(game, m);
   assert.ok(hero.hp < hero.maxHp, 'not while stunned');
+});
+
+test('a martial artist blocks with bare hands, and strikes back on one block in five', () => {
+  const { game, hero, foes: [m] } = dojo(20, [1]);
+  assert.deepEqual([guardOf(hero).odds, guardOf(hero).far], [0.25, 0]);
+  hero.hp = hero.maxHp = 1e6;
+  const fights = (...rolls) => {
+    const before = [hero.hp, m.hp];
+    game.rng = () => rolls.shift() ?? 0.5;
+    monsterStrike(game, m);
+    return [hero.hp < before[0], m.hp < before[1]];
+  };
+  assert.deepEqual(fights(0.24, 0.19), [false, true]); // blocked, and answered
+  assert.deepEqual(fights(0.24, 0.21), [false, false]);
+  assert.deepEqual(fights(0.26, 0.1), [true, false]);
+  addToBag(hero, make('shortsword'));
+  equip(hero, hero.bag.at(-1));
+  assert.equal(guardOf(hero).odds, 0);
 });
 
 test('a thief parries by what the hands hold, and strikes back with a dagger or a mace', () => {

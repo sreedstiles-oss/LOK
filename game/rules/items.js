@@ -109,7 +109,7 @@ export const BASES = {
   sunmace: weapon('Sunsteel mace', 'mace', 'mace', 42, 66, 1.15, 100000, 35, { glow: true, blunt: true, deep: 35 }),
   sunstaff: weapon('Sunsteel staff', 'staff', 'staff', 37, 56, 1.1, 100000, 35, { glow: true, blunt: true, twoHanded: true, deep: 35, mods: { magic: 23 } }),
   sunbow: weapon('Sunsteel bow', 'bow', 'bow', 45, 67, 1.2, 102000, 35, { glow: true, range: 8, twoHanded: true, deep: 35 }),
-  patiencetooth: weapon('Patience’s tooth', 'dagger', 'dagger', 34, 54, 0.75, 110000, 35, { glow: true, silver: true, rare: true, mods: { con: 6 }, text: 'She had about seventy of these, and was never in a hurry to use them.' }),
+  patiencetooth: weapon('Patience’s tooth', 'dagger', 'dagger', 34, 54, 0.75, 110000, 35, { glow: true, silver: true, rare: true, mods: { con: 6, bleed: 18 }, text: 'She had about seventy of these, and was never in a hurry to use them.' }),
   thesskbow: weapon('Rib of Thessk', 'bow', 'bow', 48, 72, 1.2, 112000, 35, { glow: true, range: 9, twoHanded: true, rare: true, mods: { dex: 5 }, text: 'It bends as she did. It shoots further than any other bow.' }),
   mirage: weapon('Mirage', 'sword', 'sword', 38, 57, 0.8, 120000, 37, { glow: true, silver: true, rare: true, mods: { dex: 6, ac: 6 }, text: 'The queen’s. It’s never quite where it seems to be, so it gets there sooner.' }),
   noonstaff: weapon('Staff of Noon', 'staff', 'staff', 42, 62, 1.1, 120000, 37, { glow: true, blunt: true, twoHanded: true, rare: true, mods: { magic: 27, mp: 120, fire: 20 }, text: 'It casts no shadow.' }),
@@ -167,7 +167,7 @@ export const BASES = {
   overcrown: wear('head', 'Overlord’s crown', 'crown', 16, 40000, 33, { rare: true, tone: 'legend', mods: { str: 5, dex: 5, int: 5, wis: 5, hp: 65 }, text: 'It never did come off easily.' }),
   bornhelm: wornBorn('head', 'Riftborn helm', 'winghelm', 17, 6, 4, { str: 3, dex: 3, int: 3, wis: 3 }, {}, 'You hear the west wind in it, even indoors.'),
   sunhelm: wear('head', 'Sunsteel helm', 'winghelm', 18, 93000, 35, { deep: 35 }),
-  nooncrown: wear('head', 'Crown of the returned noon', 'winghelm', 20, 125000, 38, { rare: true, night: true, mods: { hp: 130, con: 6, str: 9, dex: 9, int: 9, wis: 9 }, text: 'You see further underground. It’s warm, and it’s always midday inside.' }),
+  nooncrown: wear('head', 'Crown of the returned noon', 'winghelm', 20, 125000, 38, { rare: true, night: true, mods: { noon: 12, hp: 130, con: 6, str: 9, dex: 9, int: 9, wis: 9 }, text: 'You see further underground. It’s warm, and it’s always midday inside.' }),
   nighthelm: wear('head', 'Helm of night vision', 'winghelm', 13, 52000, 30, { rare: true, night: true, mods: { hp: 40 }, text: 'You see further underground.' }),
   gloves: wear('hands', 'Leather gloves', 'gloves', 1, 25, 1, { fist: 1 }),
   chaingloves: wear('hands', 'Chain gauntlets', 'gauntlet', 1, 260, 5, { fist: 4 }),
@@ -275,12 +275,21 @@ export const MOD_NAMES = {
   regrow: '% of your health back each second while you have less than half', mend: '% of your health back when you fall below a third, once a minute',
   fade: '% chance that a foe’s blow or spell goes right through you', guard: '% of a hard blow stopped, once every 10 seconds',
   scorch: 'damage each second to every foe next to you',
+  // Those of procs.js.
+  noon: '% chance that a hit brings a scrap of the sun down on them and everyone beside them', sand: '% chance that the ground swallows whoever you hit, which holds and hurts them',
+  toll: '% chance that a hit rings the bell three times: hurts every foe within 3 squares and heals you a little', mirage: '% chance that a hit leaves a mirage of you, which foes go for instead',
+  orbs: '% chance that a hit sends eight balls of lightning out in a ring', winter: '% chance that a hit bursts into ice around you, which hurts and slows every foe within 2 squares',
+  gust: '% chance that a hit brings the west wind: half again as many blows for 4 seconds', cloud: '% chance that a hit leaves a storm cloud over them, which strikes four times',
+  swords: '% chance that a hit sends three flying swords after them', bleed: '% chance that a hit makes them bleed for 4 seconds, and you drink it',
+  gaze: '% chance that a hit draws the Overlord’s eye: they take a fifth more from everything for 5 seconds', ghosts: '% chance that a hit sends three spectres at them and those nearby',
+  breath: '% chance that a hit breathes fire over everyone in front of you', drill: 'damage with every fifth hit in a row on the same foe',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns',
-  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch']; // more than a number: shown in the colour of legends
+  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch',
+  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {

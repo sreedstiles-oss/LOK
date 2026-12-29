@@ -54,7 +54,8 @@ const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAV
 
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
 const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30,
-  stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90 };
+  stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
+  noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30 };
 
 const CRY = 5; // Reed's: a war cry gives one of everything for so many levels
 
@@ -149,12 +150,16 @@ export const canHold = (hero, item) => {
 // How a thief turns blows aside, by what the hands hold. ESTIMATE: the odds. A
 // dagger in either hand strikes back, and so does a mace in the main hand. A
 // hammer or an axe that returns only blocks, but stops arrows and bolts too.
+// `answers` is how many of the blocks strike back. A martial artist's bare hands
+// block too, more with skill, and one block in five strikes back: Reed's.
+const HANDS = { odds: 0.2, skill: 0.0025, most: 0.3, answers: 0.2 };
 export function guardOf(hero) {
   const { weapon, off } = hero, held = [weapon, off].filter(Boolean);
+  if (classOf(hero).blocks && weapon.skill === 'hand') return { odds: Math.min(HANDS.most, HANDS.odds + HANDS.skill * skillLevel(hero, 'hand')), far: 0, counter: weapon, answers: HANDS.answers };
   if (!classOf(hero).parries) return { odds: 0, far: 0, counter: null };
   const returning = held.some((w) => w.returns && w.kind === 'mace'), daggers = held.filter((w) => w.kind === 'dagger');
   const counter = daggers[0] ?? (weapon.kind === 'mace' && !weapon.returns ? weapon : null);
-  return { odds: daggers.length > 1 ? 0.45 : counter || returning ? 0.35 : weapon.kind === 'bow' ? 0 : 0.25, far: returning ? 0.35 : 0, counter };
+  return { odds: daggers.length > 1 ? 0.45 : counter || returning ? 0.35 : weapon.kind === 'bow' ? 0 : 0.25, far: returning ? 0.35 : 0, counter, answers: 1 };
 }
 
 export function addToBag(hero, item) {

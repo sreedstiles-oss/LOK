@@ -16,7 +16,8 @@ import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { BOSSES, landAt } from '../game/rules/places.js';
 import { attack, createGame, foes, isVisible, quaff, spawn, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { AGATE_HEALTH } from '../game/rules/town.js';
-import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
+import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
+import { behind } from '../game/rules/ways.js';
 import { AREA, herd, idle, leaps, lurker, rngFrom, worthBracing } from './bot.mjs';
 
 const REACTS = 0.3; // seconds before the hero sees that the ground is marked
@@ -141,6 +142,42 @@ export function dodger(game) {
   };
 }
 
+// What someone does who has read what is said about a boss's own ways, a moment
+// after it begins. A step, or 'hold' for no blow and no step, or null for nothing special.
+export function wits(game, boss) {
+  const { world, me } = game, at = me.to;
+  const seen = (p) => (p.age ?? 0) >= REACTS + 0.1;
+  const step = (worth) => DIRS.filter(([dx, dy]) => world.canStep(at.x, at.y, dx, dy) && !world.at(at.x + dx, at.y + dy).water && !game.occupied(at.x + dx, at.y + dy)
+    && !game.zones.some((z) => z.cells.some((c) => c.x === at.x + dx && c.y === at.y + dy)))
+    .map(([dx, dy]) => ({ dx, dy, n: worth({ x: at.x + dx, y: at.y + dy }) })).sort((a, b) => a.n - b.n)[0];
+  const to = (goal) => {
+    const [next] = findPath(world, at, goal, (x, y) => (game.occupied(x, y) ? 50 : world.at(x, y).water ? 20 : 0), 900);
+    return next && !game.occupied(next.x, next.y) ? { dx: next.x - at.x, dy: next.y - at.y } : step((c) => Math.hypot(c.x - goal.x, c.y - goal.y));
+  };
+  for (const p of game.perils) {
+    if (p.type === 'order' && seen(p)) return p.word === 'HALT!' ? 'hold' : step(() => game.rng()) ?? null;
+    if (p.type === 'dusk' && seen(p) && Math.hypot(at.x - p.at.x, at.y - p.at.y) > p.r - 0.6) return to({ x: Math.round(p.at.x), y: Math.round(p.at.y) });
+    if (p.type === 'noon' && seen(p) && Math.hypot(at.x - p.at.x, at.y - p.at.y) < p.r + 0.9) return step((c) => 0.6 * distance(c, boss.to) - Math.hypot(c.x - p.at.x, c.y - p.at.y));
+    if (p.type === 'bolt' && seen(p)) {
+      const [spire] = game.monsters.filter((m) => m.kind === 'spire').sort((a, b) => distance(a.to, at) - distance(b.to, at));
+      if (spire) return distance(spire.to, at) <= 1 ? 'stay' : to(spire.to);
+    }
+    if (p.type === 'bone' && seen(p) && !p.taken) return to(p.at);
+    if (p.type === 'cold') {
+      const [fire] = [...p.fires].sort((a, b) => distance(a, at) - distance(b, at));
+      if (p.chill > 0.72) p.going = true;
+      if (p.chill < 0.15) p.going = false;
+      if (p.going && fire) return Math.hypot(fire.x - at.x, fire.y - at.y) < 1.6 ? 'stay' : to(fire);
+    }
+  }
+  if (boss.mirror > 0) return 'hold';
+  if (boss.kind === 'doorkeeper' && boss.state === 'hunt' && game.hero.weapon.range <= 1 && distance(boss.to, at) <= 2 && !behind(boss, at)) {
+    const back = { x: boss.to.x - Math.cos(boss.face) * 1.2, y: boss.to.y - Math.sin(boss.face) * 1.2 };
+    return step((c) => Math.hypot(c.x - back.x, c.y - back.y));
+  }
+  return null;
+}
+
 let area = null;
 export const areaNow = () => (area ??= furnish(JSON.parse(readFileSync(AREA))));
 // The two of them, a few steps apart.
@@ -173,7 +210,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
   let input = { dx: 0, dy: 0 }, moves = 0, plan = null, low = 1;
   while ((alive(boss) || (boss = next?.() ?? boss, alive(boss))) && !game.over && game.time - start < 400) {
     const about = MONSTERS[boss.kind];
-    const step = away();
+    const wise = process.env.DULL ? null : wits(game, boss), step = away() ?? (typeof wise === 'object' ? wise : null);
     if (Math.round(game.time * 20) % 3 === 0) {
       const share = hero.hp / hero.maxHp;
       herd(game);
@@ -185,6 +222,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
       else if (!hero.status.balm && (share < 0.3 || (hero.maxMp && hero.mp / hero.maxMp < 0.1))) quaff(game, 'elixir');
       const out = lurk();
       if (out) { input = step ?? out; update(game, 1 / 20, input); game.events.length = 0; continue; }
+      if (wise === 'hold') { Object.assign(game, { order: null, path: [], target: null }); input = step ?? { dx: 0, dy: 0 }; update(game, 1 / 20, input); game.events.length = 0; low = Math.min(low, hero.hp / hero.maxHp); continue; }
       const helpers = foes(game).filter((m) => m !== boss && m.state === 'hunt');
       // Of a court that comes back once all are dead, one is left alive. ALL=1 is a hero who hasn't noticed.
       if (about.calls?.again && helpers.length < 2 && !process.env.ALL) helpers.length = 0;
@@ -194,7 +232,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
         for (const a of known(hero).slice().reverse()) {
           if (a.kind === 'leap' || (a.kind === 'spin' && distance(m.to, game.me.to) > 1)) continue;
           if (idle(game, a, m) || ['heal', 'refresh', 'decoy', 'cleanse', 'turn'].includes(a.kind) || a.status === 'light' || hero.cooldowns[a.id] > 0 || a.id === 'hide' || (a.id === 'riposte' && distance(m.to, game.me.to) > 2)) continue;
-          if (a.id === 'brace' && !worthBracing(game)) continue;
+          if (a.status === 'brace' && !worthBracing(game)) continue;
           if (a.kind === 'nova' && !inNova(game, a).length) continue;
           if ((a.kind === 'buff' && hero.status[a.status]) || about[`${a.look}proof`] || a.cost > hero[purse(hero)] * 0.7) continue;
           game.target = m;
@@ -205,6 +243,7 @@ export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = 
         else if (game.order?.type !== 'attack' || game.target !== m) { const then = game.order?.then; attack(game, m); if (then) game.order.then = then; }
       }
       else if (!boss.under && !step) walkTo(game, boss.to);
+      if (wise === 'stay' && !step && game.order) game.order = null;
       input = step ?? { dx: 0, dy: 0 };
     }
     update(game, 1 / 20, input);

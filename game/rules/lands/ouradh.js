@@ -8,29 +8,23 @@
 
 import { plan } from './draw.js';
 
-// ---- Tamarisk, between its wall and the river ----
+// ---- Tamarisk, a camp by a stream ----
 
-const town = plan(76, 56, 91, 'dune');
+// Drawn anew for Reed, a third of what it was and without a wall: a ring of tents
+// round one fire, and whoever lives in them sits in front.
+const TENTS = [[9, 4, 'red'], [16, 4, 'blue'], [5, 6, 'green'], [19, 6, 'purple'], [4, 10, 'red'], [4, 13, 'sand'], [5, 16, 'blue'], [8, 18, 'green'], [11, 19, 'inn'], [15, 19, 'purple'], [19, 16, 'sand'], [20, 12, 'red']];
+const town = plan(29, 24, 91, 'dune');
 {
   const p = town;
-  p.sow('creosote', 0.03, 'dune').sow('stones', 0.015, 'dune');
-  p.box(60, 0, 75, 55, 'grass').blob(70, 28, 8, 40, 'water', 0.03).sow('palm', 0.1, 'grass');
-  p.box(3, 53, 40, 54, 'alfalfa').box(10, 51, 34, 52, 'grass').sow('palm', 0.08, 'grass', [8, 50, 40, 53]);
-  p.house(4, 8, 58, 50, 'mudbrick', 'dune', { gaps: [[29, 8], [30, 8], [31, 8], [58, 26], [58, 27], [58, 28]] });
-  p.road([[30, 3], [30, 26]], 3, 'slabs').road([[8, 27], [59, 27]], 3, 'slabs').box(20, 22, 40, 32, 'slabs');
-  p.box(59, 26, 65, 28, 'planks');
-  // North of the street: the armourer, the bowyer, the house of the sick, the gym, the lockers.
-  for (const x of [7, 17, 36, 47]) p.house(x, 12, x + 8, 20, 'mudbrick', 'planks', { doors: [[x + 4, 20]] }).box(x + 4, 21, x + 4, 26, 'slabs');
-  p.box(8, 16, 14, 16, 'counter').put('anvil', [9, 13]).box(18, 16, 24, 16, 'counter').put('barrel', [19, 13], [24, 13]);
-  p.put('ring', [38, 17], [42, 17]).box(48, 16, 54, 16, 'counter');
-  // South of it: the inn, the apothecary, the furrier, the wizard, the glassmaker.
-  for (const x of [7, 17, 27, 37, 47]) p.house(x, 36, x + 8, 44, 'mudbrick', 'planks', { doors: [[x + 4, 36]] }).box(x + 4, 28, x + 4, 35, 'slabs').box(x + 1, 40, x + 7, 40, 'counter');
-  p.box(26, 23, 34, 31, 'paving');
-  p.put('cask', [8, 43], [9, 43]).put('table', [9, 38]).put('shelf', [18, 43], [19, 43], [24, 43], [38, 43], [39, 43], [44, 43]).put('campfire', [48, 43]).put('barrel', [28, 43], [34, 43]);
-  p.put('palm', [22, 24], [38, 24], [22, 31], [38, 31], [12, 24], [50, 31], [12, 31], [48, 24], [10, 47], [20, 47], [34, 47], [44, 47], [54, 47]).put('fountain', [36, 29]).put('brazier', [26, 23], [34, 23]);
-  p.edge('cliff').box(60, 1, 74, 54, 'clear');
-  for (let y = 0; y < 56; y++) p.put('cliff', [75, y]);
-  p.box(28, 1, 32, 5, 'dune').box(29, 2, 31, 7, 'slabs');
+  p.sow('stones', 0.02, 'dune').sow('creosote', 0.02, 'dune').blob(13, 12, 6.4, 5.8, 'trodden', 0.04).road([[13, 1], [13, 8]], 2, 'trodden', 0.05);
+  // The stream: narrow enough to jump, if one were ten years younger.
+  p.road([[25, 1], [24, 6], [25, 11], [24, 16], [26, 22]], 5, 'grass').sow('palm', 0.12, 'grass').sow('reeds', 0.04, 'grass').road([[25, 1], [24, 6], [25, 11], [24, 16], [26, 22]], 2, 'lake');
+  p.box(18, 10, 21, 10, 'trodden').box(22, 10, 24, 10, 'planks');
+  for (const [x, y, cloth] of TENTS) for (let r = 0; r < 2; r++) for (let c = 0; c < (cloth === 'inn' ? 3 : 2); c++) p.put(`tent${cloth}${c},${r}`, [x + c, y + r]);
+  p.put('campfire', [13, 12]).put('rug', [11, 11], [11, 13], [15, 13]).put('cauldron', [14, 11]);
+  p.put('anvil', [11, 5]).put('barrel', [8, 5], [18, 5], [6, 15]).put('strawman', [6, 9]).put('cask', [10, 20], [14, 20]).put('table', [10, 19]).put('brazier', [17, 20], [7, 17]);
+  p.put('palm', [3, 8], [11, 2], [16, 2], [3, 19], [22, 19], [21, 4]);
+  p.edge('cliff').put('clear', [13, 1], [14, 1]);
 }
 
 // ---- the river, north of the town ----
@@ -106,45 +100,83 @@ const tombs = plan(46, 44, 94, 'paving', 'cliff');
 
 // ---- the Temple of Noon ----
 
-const temple = plan(84, 62, 95, 'dune');
+// Drawn anew for Reed: a sphinx with the queen's face, half out of the sand, and a
+// door in her breast. The avenue runs up to it between her paws. Inside her there
+// are four small rooms and the Doorkeeper.
+const SPHINX = { x: 9, y: 31 }; // where her picture begins (tools/art/sphinx.mjs)
+const CHAMBERS = [ // walls and all, then the doors
+  [[9, 23, 19, 29], [[9, 26], [19, 25]]], // where one comes in
+  [[2, 18, 9, 29], [[9, 26], [9, 20], [7, 18]]], // the statues that were not needed yet
+  [[9, 18, 19, 23], [[9, 20], [19, 21]]], // the priests' desks
+  [[19, 18, 28, 29], [[19, 25], [19, 21], [21, 18]]], // the last garden
+];
+const inner = ([x0, y0, x1, y1]) => [x0 + 1, y0 + 1, x1 - 1, y1 - 1];
+
+const temple = plan(31, 49, 95, 'dune', 'cliff');
 {
   const p = temple;
-  p.sow('stones', 0.02, 'dune').sow('creosote', 0.02, 'dune').sow('cliff', 0.03, 'dune').box(2, 48, 82, 60, 'dune').sow('palm', 0.03, 'dune', [2, 48, 82, 60]);
-  p.house(8, 6, 76, 48, 'noon', 'paving', { gaps: [[40, 48], [41, 48], [42, 48], [43, 48], [44, 48]] });
-  // The avenue, in and out of the gate.
-  p.box(40, 24, 44, 60, 'slabs');
-  for (const y of [27, 32, 37, 42, 52, 56]) p.put('statue', [38, y], [46, y]);
-  p.put('obelisk', [36, 50], [48, 50]);
-  // Side courts, each with a garden that is dying more slowly than the rest.
-  for (const x of [13, 52]) p.house(x, 24, x + 19, 42, 'noon', 'paving', { doors: [[x === 13 ? 32 : 52, 33]] }).box(x + 4, 28, x + 15, 38, 'grass').sow('palm', 0.14, 'grass').blob(x + 9, 33, 3, 2, 'lake', 0.05);
-  // The doors of the inner house, and the one who keeps them.
-  p.box(26, 9, 58, 22, 'paving').box(36, 12, 48, 20, 'mosaic').put('noonpillar', [28, 11], [28, 20], [56, 11], [56, 20]).put('brazier', [34, 9], [50, 9], [24, 14], [60, 14]);
-  p.wall('noon', [37, 7, 37, 8], [47, 7, 47, 8]).box(38, 7, 46, 8, 'mosaic');
-  p.put('sunaltar', [14, 12], [70, 12]).put('statue', [12, 18], [18, 18], [66, 18], [72, 18], [12, 9], [18, 9], [66, 9], [72, 9]);
-  p.box(4, 54, 10, 60, 'dune').road([[7, 57], [42, 57]], 2, 'slabs', 0.05).edge('cliff');
+  for (const [box] of CHAMBERS) p.house(...box, 'noon', 'paving');
+  p.house(4, 2, 24, 18, 'noon', 'paving').box(7, 5, 21, 15, 'mosaic').box(13, 3, 15, 4, 'mosaic');
+  for (const [, doors] of CHAMBERS) p.doors('noon', ...doors);
+  // The Doorkeeper's room, and the inner doors behind it.
+  p.put('noonpillar', [6, 6], [22, 6], [6, 15], [22, 15]).put('brazier', [5, 3], [23, 3], [5, 17], [23, 17]);
+  p.box(13, 24, 15, 28, 'slabs').put('brazier', [10, 24], [18, 24]).put('statue', [11, 28], [17, 28]);
+  p.put('statue', [4, 20], [4, 23], [4, 26], [7, 22], [7, 24], [7, 28]).put('sunaltar', [3, 28]);
+  p.put('table', [11, 20], [14, 20], [17, 20]).put('shelf', [11, 19], [12, 19], [13, 19], [15, 19], [16, 19]).put('brazier', [10, 22]);
+  p.box(22, 21, 26, 26, 'grass').blob(24, 24, 1.5, 1.5, 'lake', 0.05).put('palm', [22, 21], [26, 22], [22, 26], [26, 26]).put('sunaltar', [26, 19]).put('sarcophagus', [21, 28], [25, 28]);
+  // Before her: a hollow in the cliffs, swept clean by the wind.
+  p.blob(14, 41, 12, 6, 'dune', 0.08).box(8, 38, 20, 46, 'dune').box(2, 44, 10, 47, 'dune');
+  p.sow('stones', 0.04, 'dune').sow('creosote', 0.04, 'dune').box(9, 30, 19, 30, 'cliff').box(9, 31, 19, 42, 'dune');
+  p.road([[3, 46], [14, 46]], 2, 'slabs', 0.05).box(13, 38, 15, 47, 'slabs').put('obelisk', [11, 45], [17, 45]).put('palm', [6, 41], [23, 39], [24, 44], [5, 44]).put('statue', [21, 46]).put('rubble', [12, 39], [16, 41]);
+  for (let y = 0; y < 12; y++) for (let x = 0; x < 11; x++) if (y < 7 || x < 3 || x > 7) p.put(`sphinx${x},${y}`, [SPHINX.x + x, SPHINX.y + y]);
+  p.edge('cliff');
 }
 
 // ---- the queen's halls ----
 
-const halls = plan(52, 52, 96, 'mosaic', 'cliff');
+// The carpet shows the way she was carried: round two corners, not straight in.
+const HALLS = [
+  [[12, 33, 21, 38], [[12, 35], [21, 35]]], // the foot of the stair
+  [[21, 29, 31, 38], [[21, 35], [27, 29]]], // where the guards sleep
+  [[21, 22, 33, 29], [[27, 29], [21, 27], [30, 22]]], // the wardrobe
+  [[21, 16, 33, 22], [[30, 22], [21, 19], [25, 16]]], // the last door but one
+  [[3, 30, 12, 38], [[12, 35], [6, 30]]], // the desks
+  [[3, 22, 12, 30], [[6, 30], [12, 26], [7, 22]]], // the archive
+  [[12, 23, 21, 33], [[12, 26], [21, 27], [17, 23]]], // the hall of pillars
+  [[12, 16, 21, 23], [[17, 23], [21, 19], [14, 16]]], // the offerings
+  [[3, 16, 12, 22], [[7, 22]]], // the contract
+];
+const halls = plan(36, 41, 96, 'mosaic', 'cliff');
 {
   const p = halls;
-  p.house(3, 28, 48, 49, 'noon', 'paving', { doors: [[25, 28]] }).box(24, 29, 27, 48, 'carpet').wall('noon', [18, 29, 18, 48], [33, 29, 33, 48]).doors('noon', [18, 38], [33, 38]);
-  p.put('noonpillar', [21, 32], [30, 32], [21, 44], [30, 44]).put('table', [8, 34], [12, 34], [8, 42]).put('cot', [38, 33], [42, 33], [46, 33], [38, 44], [42, 44]).put('shelf', [5, 47], [6, 47], [7, 47]).put('rug', [40, 39], [41, 39], [42, 39]);
-  p.house(7, 2, 44, 28, 'noon', 'paving', { doors: [[25, 28]] }).box(14, 9, 37, 23, 'mosaic').box(24, 5, 27, 27, 'carpet');
-  p.put('noonpillar', [12, 8], [39, 8], [12, 23], [39, 23]).put('brazier', [10, 4], [41, 4], [21, 4], [30, 4], [9, 26], [42, 26]).put('statue', [16, 4], [35, 4]);
-  p.edge('cliff');
+  for (const [box] of HALLS) p.house(...box, 'noon', 'paving');
+  p.house(9, 2, 27, 16, 'noon', 'paving').box(12, 5, 24, 13, 'mosaic');
+  for (const [, doors] of HALLS) p.doors('noon', ...doors);
+  p.box(17, 35, 20, 36, 'carpet').box(22, 34, 27, 35, 'carpet').box(26, 30, 27, 33, 'carpet').box(26, 25, 27, 28, 'carpet').box(28, 25, 30, 26, 'carpet').box(29, 23, 30, 24, 'carpet').box(29, 19, 30, 21, 'carpet').box(25, 18, 28, 19, 'carpet').box(24, 17, 25, 17, 'carpet').box(24, 14, 25, 15, 'carpet');
+  p.put('cot', [23, 31], [23, 33], [30, 31], [30, 33], [23, 37], [26, 37], [29, 37]);
+  p.put('shelf', [22, 23], [23, 23], [24, 23], [25, 23]).put('rug', [23, 25], [24, 25]).put('table', [31, 27]);
+  p.put('brazier', [32, 17], [22, 21], [20, 17], [13, 37], [4, 29]).put('statue', [27, 21], [32, 20]);
+  p.put('table', [5, 32], [8, 32], [5, 35], [8, 35], [10, 33]).put('shelf', [4, 37], [5, 37], [6, 37], [7, 37]);
+  p.put('shelf', [4, 24], [5, 24], [9, 24], [10, 24], [4, 27], [5, 27], [8, 27], [9, 27]);
+  p.put('noonpillar', [14, 25], [19, 25], [14, 31], [19, 31]).put('sarcophagus', [16, 28], [16, 30]);
+  p.put('barrel', [13, 21], [13, 22], [19, 22], [20, 22]).put('cask', [13, 18]).put('table', [17, 19]);
+  p.put('sunaltar', [5, 18]).put('brazier', [4, 17], [11, 17]).put('rug', [7, 18], [8, 18]);
+  p.put('noonpillar', [11, 4], [25, 4], [11, 14], [22, 14]).put('brazier', [10, 3], [26, 3], [15, 3], [21, 3]).edge('cliff');
 }
 
 // ---- the pit of darkness, and the bottom of it ----
 
-const pit = plan(60, 60, 97, 'unlit', 'blackrock');
+// Cracks in black glass, two or three squares wide, that open into small hollows.
+const HOLLOWS = [[15, 5], [23, 11], [13, 14], [5, 20], [14, 22], [25, 20], [33, 7], [38, 16], [32, 26], [20, 30], [7, 30], [11, 38], [28, 37], [38, 33]];
+const CRACKS = [[[6, 6], 0], [[6, 6], 2], [0, 1], [1, 6], [6, 7], [7, 8], [1, 5], [2, 3], [3, 4], [2, 4], [4, 5], [3, 10], [10, 11], [10, 9], [4, 9], [9, 12], [5, 8], [8, 13], [11, 12], [12, 13]];
+const pit = plan(45, 43, 97, 'unlit', 'blackrock');
 {
-  const p = pit;
-  p.caves([2, 2, 57, 57], 'unlit', 0.4).box(3, 3, 11, 11, 'unlit').box(48, 48, 56, 56, 'unlit').road([[7, 7], [16, 24], [30, 30], [44, 40], [52, 52]], 3, 'unlit', 0.05).road([[30, 30], [48, 12]], 3, 'unlit', 0.05).road([[30, 30], [12, 48]], 3, 'unlit', 0.05);
-  p.blob(48, 12, 6, 5, 'unlit', 0.05).blob(12, 48, 6, 5, 'unlit', 0.05).sow('stalagmite', 0.03, 'unlit').sow('bones', 0.03, 'unlit');
+  const p = pit, spot = (n) => (Array.isArray(n) ? n : HOLLOWS[n]);
+  for (const [a, b] of CRACKS) p.road([spot(a), spot(b)], 2, 'unlit', 0.12);
+  HOLLOWS.forEach(([x, y], n) => p.blob(x, y, n % 3 ? 2.4 : 3.2, n % 2 ? 2 : 2.6, 'unlit', 0.12));
+  p.box(4, 4, 8, 8, 'unlit').box(37, 35, 41, 39, 'unlit').sow('stain', 0.02, 'unlit').sow('bones', 0.05, 'unlit');
   // Whoever went down before left fires. Some of them still burn.
-  p.put('brazier', [9, 4], [18, 22], [32, 32], [46, 12], [14, 50], [43, 42], [50, 50]).box(5, 5, 8, 8, 'unlit').box(51, 51, 54, 54, 'unlit').edge('blackrock');
+  p.put('brazier', [8, 4], [24, 11], [5, 21], [32, 25], [28, 38], [41, 35]).edge('blackrock');
 }
 
 const bottom = plan(50, 48, 98, 'unlit', 'blackrock');
@@ -155,51 +187,50 @@ const bottom = plan(50, 48, 98, 'unlit', 'blackrock');
 }
 
 export default {
-  id: 'ouradh', name: 'The Ouradh Desert', rose: 'Compass Rose (unaligned)', home: ['tamarisk', 30, 28], giver: 'dalma', call: 'the harbour mistress',
-  find: 'Dalma, the harbour mistress, stands in the square of Tamarisk with a list.',
+  id: 'ouradh', name: 'The Ouradh Desert', rose: 'Compass Rose (unaligned)', home: ['tamarisk', 13, 14], giver: 'dalma', call: 'the harbour mistress',
+  find: 'Dalma, the harbour mistress, stands by the fire in Tamarisk with a list.',
   offer: 'This is the list. It’s all one trouble, really, if you follow it far enough down. Take the lot, and cross them off as they come.',
   over: 'It’s noon. Real noon. Nobody knows where to stand. I’ve got a harbour with water in it, and no idea how to run one. Go and get some shade, you’ve earned it.',
   levels: {
     tamarisk: {
-      name: 'Tamarisk', plan: town, safe: [[4, 6, 66, 50]],
-      portals: [{ id: 'tamarisk', name: 'Tamarisk', at: [30, 25], town: true }],
+      name: 'Tamarisk', plan: town, slot: [76, 56], redrawn: true, safe: [[1, 3, 27, 22]],
+      portals: [{ id: 'tamarisk', name: 'Tamarisk', at: [13, 8], town: true }],
       npcs: [
-        { id: 'dalma', name: 'Dalma, the harbour mistress', sprite: 1030, at: [34, 27], front: [33, 27], role: 'bounties' },
-        { id: 'sunjeweler', name: 'The golden jeweler', sprite: 1034, gilded: true, at: [26, 27], front: [27, 27], role: 'jeweler' },
-        { id: 'sunarms', name: 'The coppersmith', sprite: 1031, at: [11, 14], front: [11, 17], role: 'shop', stock: 'armoury', deep: 35 },
-        { id: 'sunbows', name: 'The bowyer', sprite: 1032, at: [21, 14], front: [21, 17], role: 'shop', stock: 'bows', deep: 35 },
-        { id: 'sungym', name: 'The old campaigner', sprite: 1033, at: [40, 14], front: [40, 16], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'], says: 'Everything out there is patient. So hit first, and then hit again, and don’t stop to admire it.' },
-        { id: 'sunlockers', name: 'Your locker', sprite: 1034, at: [50, 14], front: [50, 17], role: 'locker' },
-        { id: 'sunthief', name: 'The night porter', sprite: 1035, at: [52, 14], front: [52, 17], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'No shadows at midday, they say. We haven’t had a midday in years. Good for business.', refuse: 'I carry bags. At night. That’s all there is to it.' },
-        { id: 'suninn', name: 'The innkeeper', sprite: 1032, at: [11, 42], front: [11, 39], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
-        { id: 'sunherbs', name: 'The apothecary', sprite: 1033, at: [21, 42], front: [21, 39], role: 'shop', stock: 'potions' },
-        { id: 'sunfurs', name: 'The tentmaker', sprite: 1031, at: [31, 42], front: [31, 39], role: 'shop', stock: 'hides', deep: 35 },
-        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [41, 42], front: [41, 39], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, across the street. He’ll shout. You’ll like it.' },
-        { id: 'glassmaker', name: 'Sefa the glassmaker', sprite: 1034, at: [51, 42], front: [51, 39], role: 'favour',
+        { id: 'dalma', name: 'Dalma, the harbour mistress', sprite: 1030, at: [15, 10], front: [14, 10], role: 'bounties' },
+        { id: 'sunjeweler', name: 'The golden jeweler', sprite: 1034, gilded: true, at: [18, 8], front: [17, 8], role: 'jeweler' },
+        { id: 'sunarms', name: 'The coppersmith', sprite: 1031, at: [10, 6], front: [10, 7], role: 'shop', stock: 'armoury', deep: 35 },
+        { id: 'sunbows', name: 'The bowyer', sprite: 1032, at: [7, 8], front: [8, 8], role: 'shop', stock: 'bows', deep: 35 },
+        { id: 'sungym', name: 'The old campaigner', sprite: 1033, at: [6, 11], front: [7, 11], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'], says: 'Everything out there is patient. So hit first, and then hit again, and don’t stop to admire it.' },
+        { id: 'sunlockers', name: 'Your locker', sprite: 1034, at: [18, 17], front: [17, 16], role: 'locker' },
+        { id: 'sunthief', name: 'The night porter', sprite: 1035, at: [19, 15], front: [18, 15], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'No shadows at midday, they say. We haven’t had a midday in years. Good for business.', refuse: 'I carry bags. At night. That’s all there is to it.' },
+        { id: 'suninn', name: 'The innkeeper', sprite: 1032, at: [12, 18], front: [12, 17], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
+        { id: 'sunherbs', name: 'The apothecary', sprite: 1033, at: [9, 17], front: [9, 16], role: 'shop', stock: 'potions' },
+        { id: 'sunfurs', name: 'The tentmaker', sprite: 1031, at: [6, 14], front: [7, 14], role: 'shop', stock: 'hides', deep: 35 },
+        { id: 'sunwizard', name: 'The stargazer', sprite: 1035, at: [7, 16], front: [8, 16], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'I came to study the sun, and somebody took it. You may as well learn something while I wait.', refuse: 'You want the campaigner, two tents along. He’ll shout. You’ll like it.' },
+        { id: 'glassmaker', name: 'Sefa the glassmaker', sprite: 1034, at: [15, 18], front: [15, 17], role: 'favour',
           trade: { needs: ['blackglass', 'sunshard'], gives: { base: 'noonlantern' }, label: 'Give the black glass and the splinter', done: 'The Noon Lantern is yours. Wear it as an amulet.',
             lacking: 'I can make a lamp that burns in the pit, where no other does. It wants glass from down there, the crawlers carry it in their backs. And it wants a splinter of old noon to burn. The queen’s guards wear one each. Bring me both.',
             words: 'Don’t look at it while I join them. I said don’t look. There. It’s only a little noon, but it’s real, and it’ll show you the floor.' } },
-        { id: 'sunhealer', name: 'The healer', sprite: 1030, at: [42, 28], front: [42, 27], role: 'heal' },
-        { id: 'sunpriest', name: 'The last honest priest', sprite: 1034, at: [44, 28], front: [44, 27], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We used to pray at noon. Now I just pray, and keep an eye on the sky.', refuse: 'I teach those who pray. The healer beside me sees to everyone, and swears less.' },
-        { id: 'haru', name: 'Haru the ferryman', sprite: 1032, at: [63, 26], front: [63, 27], role: 'favour',
+        { id: 'sunhealer', name: 'The healer', sprite: 1030, at: [19, 13], front: [18, 13], role: 'heal' },
+        { id: 'sunpriest', name: 'The last honest priest', sprite: 1034, at: [19, 11], front: [18, 11], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We used to pray at noon. Now I just pray, and keep an eye on the sky.', refuse: 'I teach those who pray. The healer beside me sees to everyone, and swears less.' },
+        { id: 'haru', name: 'Haru the ferryman', sprite: 1032, at: [23, 10], front: [22, 10], role: 'favour',
           trade: { needs: ['riverheart'], once: true, label: 'Give the river’s heart', done: 'Your health is 30 higher, for good, and your mana too if you have any.',
             lacking: 'The river had a heart, my grandmother said, a green stone as big as a fist. Then something old and patient swallowed it. If you ever cut that something open, bring me what you find. I know what to do with it.',
             words: 'That’s it. Hold it under. Now drink. All of it. My grandmother did this, and she rowed until she was ninety, and then she walked.', after: 'You can feel it, can’t you? Like a current. Don’t fight it.' } },
-        { id: 'sunsage', name: 'The water carrier', sprite: 1031, at: [24, 29], front: [25, 29], role: 'advice', tips: [
-          'The road goes out by the north gate. The river first, then the dunes, then the temple.',
+        { id: 'sunsage', name: 'The water carrier', sprite: 1031, at: [16, 6], front: [16, 7], role: 'advice', tips: [
+          'The path goes north out of the camp. The river first, then the dunes, then the temple.',
           'If the sand has rings in it, walk round. It won’t swallow you, but it’ll hold your ankles while something else does.',
           'Boots that fall like a feather don’t sink either. Nor do thieves.',
           'The tombs are behind the door in the cliff, in the north-west of the dunes.',
           'Not every statue in the temple is a statue. There’s no way to tell. I’ve asked.',
           'The queen’s light goes round like the hand of a clock. Walk ahead of it, or let it pass and step in behind.',
           'When the thing in the well goes dark, everything it can see burns, except where a little light falls. Get to the light.',
-          'Down in the pit you’ll see five paces, if that. Sefa, across from the lockers, makes a lamp for it.',
+          'Down in the pit you’ll see five paces, if that. Sefa, beside the inn’s tent, makes a lamp for it.',
           'Old Patience lies on the mud in the wide part of the river. There’s a bar of mud on the north side that you can walk.',
           'The worm feels your steps. When the sand goes still, move.',
         ] },
       ],
-      critters: [[1040, 14, 48, 4], [1040, 40, 48, 4], [1041, 62, 18, 3], [1041, 63, 38, 3], [1031, 36, 25, 4], [1033, 18, 27, 5]],
-      spawns: [{ box: [64, 4, 74, 52], packs: 2, water: true, kinds: [['senncroc', 1, 1, 1]] }],
+      critters: [[1040, 22, 7, 2], [1041, 23, 17, 2], [1040, 5, 21, 3], [1031, 11, 9, 3], [1033, 15, 15, 3]],
     },
     sennriver: {
       name: 'The river Senn', plan: river,
@@ -232,27 +263,29 @@ export default {
       bosses: [{ kind: 'odrun', at: [35, 35] }],
     },
     noontemple: {
-      name: 'The Temple of Noon', plan: temple,
-      portals: [{ id: 'noontemple', name: 'The Temple of Noon', at: [50, 57], hidden: true }],
+      name: 'The Temple of Noon', plan: temple, slot: [84, 62], redrawn: true,
+      portals: [{ id: 'noontemple', name: 'The Temple of Noon', at: [22, 43], hidden: true }],
       spawns: [
-        { box: [12, 50, 80, 58], packs: 5, kinds: [['jackal', 2, 2, 3], ['wakingstatue', 1, 1, 1]] },
-        { box: [10, 24, 74, 46], packs: 15, kinds: [['wakingstatue', 3, 1, 1], ['noonguard', 2, 1, 2], ['noonbow', 2, 1, 3], ['noonpriest', 1.5, 1, 1]] },
-        { box: [10, 8, 24, 22], packs: 3, kinds: [['wakingstatue', 2, 1, 1], ['noonpriest', 1, 1, 1]] },
-        { box: [60, 8, 74, 22], packs: 3, kinds: [['wakingstatue', 2, 1, 1], ['noonpriest', 1, 1, 1]] },
+        { box: [11, 41, 25, 47], packs: 2, kinds: [['jackal', 1, 2, 3]] },
+        { box: [12, 39, 16, 44], packs: 1, kinds: [['wakingstatue', 1, 1, 1]] },
+        { box: inner(CHAMBERS[1][0]), packs: 5, kinds: [['wakingstatue', 1, 1, 1]] },
+        { box: inner(CHAMBERS[2][0]), packs: 3, kinds: [['noonpriest', 1, 1, 2]] },
+        { box: inner(CHAMBERS[3][0]), packs: 5, kinds: [['noonguard', 3, 1, 2], ['noonbow', 1.5, 2, 3], ['noonpriest', 1, 1, 1]] },
       ],
-      bosses: [{ kind: 'doorkeeper', at: [42, 15] }],
+      bosses: [{ kind: 'doorkeeper', at: [14, 11] }],
     },
     queenshalls: {
-      name: 'The queen’s halls', dark: true, tint: 'rgba(255, 190, 60, .07)', plan: halls,
-      spawns: [{ box: [4, 29, 47, 48], packs: 12, kinds: [['noonguard', 3, 1, 2], ['noonbow', 2, 1, 3], ['noonpriest', 3, 1, 2]] }],
-      bosses: [{ kind: 'ismerai', at: [25, 15] }],
+      name: 'The queen’s halls', dark: true, tint: 'rgba(255, 190, 60, .07)', plan: halls, slot: [52, 52], redrawn: true,
+      // Nobody waits at the foot of the stair, and the priests are at their desks.
+      spawns: HALLS.slice(1).map(([box], n) => ({ box: inner(box), packs: 2, kinds: [3, 4, 7].includes(n) ? [['noonpriest', 3, 1, 2], ['noonguard', 1, 1, 2]] : [['noonguard', 3, 1, 2], ['noonbow', 2, 1, 3], ['noonpriest', 1.5, 1, 1]] })),
+      bosses: [{ kind: 'ismerai', at: [18, 9] }],
     },
     darkpit: {
-      name: 'The pit of darkness', dark: true, gloom: true, tint: 'rgba(40, 14, 90, .2)', plan: pit, safe: [[4, 4, 8, 8]],
+      name: 'The pit of darkness', dark: true, gloom: true, tint: 'rgba(40, 14, 90, .2)', plan: pit, slot: [60, 60], redrawn: true, safe: [[4, 4, 8, 8]],
       portals: [{ id: 'darkpit', name: 'The pit of darkness', at: [5, 7], hidden: true }],
       spawns: [
-        { box: [10, 10, 57, 57], packs: 16, kinds: [['unlit', 4, 1, 1], ['creeper', 3, 1, 1], ['unlitbow', 1.5, 1, 3]] },
-        { box: [2, 20, 40, 57], packs: 8, kinds: [['unlit', 2, 1, 1], ['creeper', 3, 1, 1]] },
+        ...HOLLOWS.map(([x, y], n) => ({ box: [x - 2, y - 2, x + 2, y + 2], packs: n % 3 ? 1 : 2, kinds: [['unlit', 4, 1, 1], ['creeper', 3, 1, 1], ['unlitbow', 1.5, 1, 3]] })),
+        { box: [10, 10, 42, 40], packs: 12, kinds: [['unlit', 3, 1, 1], ['creeper', 3, 1, 1], ['unlitbow', 1, 1, 3]] },
       ],
     },
     wellbottom: {
@@ -261,17 +294,18 @@ export default {
     },
   },
   links: [
-    { from: ['tamarisk', 30, 2], to: ['sennriver', 6, 52], by: 'trail' },
+    { from: ['tamarisk', 13, 2], to: ['sennriver', 6, 52], by: 'trail' },
     { from: ['sennriver', 85, 6], to: ['ouradhdunes', 6, 54], by: 'trail' },
     { from: ['ouradhdunes', 14, 6], to: ['ouradhtombs', 5, 5] },
-    { from: ['ouradhdunes', 78, 7], to: ['noontemple', 7, 57], by: 'trail' },
-    { from: ['noontemple', 42, 8], to: ['queenshalls', 25, 46] },
-    { from: ['queenshalls', 25, 5], to: ['darkpit', 7, 7], by: 'well' },
-    { from: ['darkpit', 53, 53], to: ['wellbottom', 25, 42], by: 'pit' },
+    { from: ['ouradhdunes', 78, 7], to: ['noontemple', 3, 46], by: 'trail' },
+    { from: ['noontemple', 14, 37], to: ['noontemple', 14, 28], by: 'sphinx' },
+    { from: ['noontemple', 14, 3], to: ['queenshalls', 17, 37] },
+    { from: ['queenshalls', 18, 4], to: ['darkpit', 7, 7], by: 'well' },
+    { from: ['darkpit', 39, 37], to: ['wellbottom', 25, 42], by: 'pit' },
   ],
   quests: [
-    { kind: 'senncroc', count: 4, level: 35, title: 'Low water', where: 'The river Senn, out of the north gate', at: ['tamarisk', 30, 2], lair: ['sennriver', 30, 27],
-      ask: 'I’m the harbour mistress. That’s the harbour, the brown bit. The river drops a hand’s width every year, and the crocodiles don’t drop with it, so they’re all in what’s left. Go out by the north gate and make some room. Four.', done: 'The ferry got across without losing an oar. First time since spring.' },
+    { kind: 'senncroc', count: 4, level: 35, title: 'Low water', where: 'The river Senn, north of the camp', at: ['tamarisk', 13, 2], lair: ['sennriver', 30, 27],
+      ask: 'I’m the harbour mistress. That’s the harbour, the brown bit. The river drops a hand’s width every year, and the crocodiles don’t drop with it, so they’re all in what’s left. Follow the stream north to the Senn and make some room. Four.', done: 'The ferry got across without losing an oar. First time since spring.' },
     { kind: 'raider', count: 5, level: 35, title: 'People who take water', where: 'The camp on the north bank of the Senn', at: ['sennriver', 24, 40], lair: ['sennriver', 46, 9],
       ask: 'There’s a camp on the north bank, over the old bridge. They used to sell us dates. Now they stop the caravans for the water skins and leave the gold. That’s how you know it’s bad. Five of them.', done: 'I sent the water back up to their children. Don’t tell the council.' },
     { kind: 'patience', count: 1, level: 36, title: 'Old Patience', where: 'The mud island where the Senn is widest, in the east', at: ['sennriver', 57, 36], lair: ['sennriver', 74, 33],
@@ -284,17 +318,17 @@ export default {
       ask: 'We bury our dead in the cliff, wrapped and labelled. Lately they come back out, and they don’t want anything, they just walk towards the temple. The door’s in the north-west of the dunes. Put five of them back to rest. Gently, if there’s a way. There isn’t.', done: 'One of the labels said Dalma. A great-aunt. She’d have liked you.' },
     { kind: 'odrun', count: 1, level: 37, title: 'Master Odrun', where: 'The workshop at the far end of the tombs', at: ['ouradhdunes', 14, 6], lair: ['ouradhtombs', 35, 35],
       ask: 'Somebody is waking the dead in those tombs, and there’s only ever been one embalmer. Master Odrun did the queen’s mother, and the queen’s grandmother, so do that sum. He works at the far end of the tombs. When he calls his patients, see to them first, because they’re what holds him up.', done: 'His ledger’s here. The last page is an order for the queen, and he’s written “not collected”.' },
-    { kind: 'wakingstatue', count: 4, level: 37, title: 'The avenue', where: 'The Temple of Noon, east of the dunes', at: ['ouradhdunes', 78, 7], lair: ['noontemple', 42, 40],
-      ask: 'We buried Queen Ismerai ninety years ago, or thought we did. Her temple’s past the dunes. There’s an avenue of statues, and some of them have started standing guard again. Four of the ones that move, please. Leave the others, they’re listed.', done: 'You broke only the right ones? I’m impressed. I’d have panicked and done the lot.' },
-    { kind: 'doorkeeper', count: 1, level: 38, title: 'The Doorkeeper', where: 'Before the inner doors of the Temple of Noon', at: ['noontemple', 42, 47], lair: ['noontemple', 42, 15],
-      ask: 'The way in to the queen is at the north end of the temple, and in front of it is the Doorkeeper. They built it round a door, so that nobody could get through without asking. It was meant to ask three questions. It’s down to none.', done: 'What was behind the door in its chest? Another door? Well, of course.' },
-    { kind: 'noonpriest', count: 4, level: 38, title: 'Those who signed', where: 'The Temple of Noon, and the queen’s halls below it', at: ['noontemple', 42, 8], lair: ['queenshalls', 25, 38],
+    { kind: 'wakingstatue', count: 4, level: 37, title: 'The queen’s statues', where: 'Inside the sphinx of the Temple of Noon, east of the dunes', at: ['ouradhdunes', 78, 7], lair: ['noontemple', 5, 24],
+      ask: 'We buried Queen Ismerai ninety years ago, or thought we did. Her temple’s past the dunes: a sphinx with her face on it, she wasn’t shy. The door’s between the paws. There are statues in there, and some of them have started standing guard again. Four of the ones that move, please. Leave the others, they’re listed.', done: 'You broke only the right ones? I’m impressed. I’d have panicked and done the lot.' },
+    { kind: 'doorkeeper', count: 1, level: 38, title: 'The Doorkeeper', where: 'Before the inner doors of the Temple of Noon', at: ['noontemple', 14, 38], lair: ['noontemple', 14, 11],
+      ask: 'The way in to the queen is at the far end of the sphinx, and in front of it is the Doorkeeper. They built it round a door, so that nobody could get through without asking. It was meant to ask three questions. It’s down to none.', done: 'What was behind the door in its chest? Another door? Well, of course.' },
+    { kind: 'noonpriest', count: 4, level: 38, title: 'Those who signed', where: 'The Temple of Noon, and the queen’s halls below it', at: ['noontemple', 14, 3], lair: ['queenshalls', 7, 34],
       ask: 'Ninety years ago the queen was dying, and there was something at the bottom of the temple well that buys things. She sold it noon. The whole desert’s noon, for ever, and it wasn’t hers. Her priests witnessed it. Four of those are still at their desks.', done: 'I found the contract. It’s very short. The bad ones are.' },
-    { kind: 'ismerai', count: 1, level: 39, title: 'Queen Ismerai', where: 'The queen’s halls, under the Temple of Noon', at: ['noontemple', 42, 8], lair: ['queenshalls', 25, 15],
+    { kind: 'ismerai', count: 1, level: 39, title: 'Queen Ismerai', where: 'The queen’s halls, under the Temple of Noon', at: ['noontemple', 14, 3], lair: ['queenshalls', 18, 9],
       ask: 'It all comes back to Queen Ismerai, who should have been dead these ninety years. She keeps the last of the light for herself, and it goes round her like the hand of a sundial. Walk with it, not into it. She’ll look like more than one person. She was always like that, my grandfather said.', done: 'It’s done, then. Ninety years. I thought I’d feel more like cheering. I’ll sit down for a bit, I think.' },
-    { kind: 'unlit', count: 4, level: 39, title: 'The pit of darkness', where: 'Down the well behind the queen’s hall', at: ['queenshalls', 25, 5], lair: ['darkpit', 30, 30],
+    { kind: 'unlit', count: 4, level: 39, title: 'The pit of darkness', where: 'Down the well behind the queen’s hall', at: ['queenshalls', 18, 4], lair: ['darkpit', 32, 27],
       ask: 'The queen only sold our noon. Somebody still has it. Behind her hall there’s the well, and it’s dry, and it’s a long way down. The ones who fell in before you are still walking about, and you won’t see them until they’re next to you. See Sefa about a lamp. Then four of them.', done: 'You’ve got dark on your sleeves. No, it doesn’t brush off. Give it a day.' },
-    { kind: 'hollowsun', count: 1, level: 40, title: 'The Hollow Sun', where: 'The bottom of the well', at: ['darkpit', 53, 53], lair: ['wellbottom', 25, 19], item: { base: 'drakepotion', qty: 3 },
+    { kind: 'hollowsun', count: 1, level: 40, title: 'The Hollow Sun', where: 'The bottom of the well', at: ['darkpit', 39, 37], lair: ['wellbottom', 25, 19], item: { base: 'drakepotion', qty: 3 },
       ask: 'The one who bought our noon is at the bottom of the well, with all of it in its belly. A sun with the middle gone. When it shuts its eyes, get to wherever there’s a scrap of light, and I mean run. I’ve had the ferry painted, and a date set for the harbour fair. So you’ll have to come back.', done: 'Look at the ground. Look at it! No shadows. They’re all standing in the square with no shadows, laughing like idiots. Somebody’s crying. It’s me. Take this, before I give you the harbour.' },
   ],
 };
