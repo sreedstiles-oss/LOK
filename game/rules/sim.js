@@ -341,13 +341,13 @@ function startRecall(game, item) {
   game.casting = { left: RECALL, total: RECALL };
   game.events.push({ type: 'cast' });
   sound(game, 'holy');
-  tell(game, 'The recall ring begins to glow. Stand still.');
+  tell(game, 'The ring glows. Stand still.');
 }
 function cast(game, dt, { dx, dy }) {
   const { casting, me, hero } = game;
   if (!casting) return;
   if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
-  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved, and the ring went dim. You still have it.'); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved. Recall broken off.'); return; }
   if ((casting.left -= dt) > 1e-6) return;
   game.casting = null;
   const item = hero.bag.find((i) => i.base === 'recall');

@@ -406,7 +406,7 @@ export function useAbility(game, ability, target) {
     if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
-  breakCast(game, 'You did something else, and the ring went dim. You still have it.');
+  breakCast(game, 'You acted. Recall broken off.');
   hero[pool] -= ability.cost;
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
@@ -941,7 +941,7 @@ export function slowHero(hero, seconds) {
 }
 
 // Ends a recall ring's work early. Whatever is aimed at the hero does, hit or miss.
-export function breakCast(game, why = 'The recall is broken off. You still have the ring.') {
+export function breakCast(game, why = 'Recall broken off. Ring kept.') {
   if (!game.casting) return;
   game.casting = null;
   float(game, game.me, 'interrupted', 'miss');
