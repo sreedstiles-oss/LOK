@@ -5,9 +5,9 @@ import { addToBag, createHero, equip, equipIn, gainXp, guardOf, placeFor, refres
 import { NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, MOST, ODDS, POINTS, enrich, itemName, leastOf, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
-import { MONSTERS, roams } from '../game/rules/monsters.js';
+import { MONSTERS, quarry, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
-import { BOSSES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
+import { BOSSES, BOUNTIES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
 import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, HAIL, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
@@ -1755,4 +1755,31 @@ test('every land has archers, and bands of three on one cell', real, () => {
   assert.ok(sizes.filter((n) => n === 3).length > 40);
   for (const all of cells.values()) if (all.length > 1) assert.ok(all.every((m) => m.band && m.band === all[0].band), all[0].kind);
   for (const kind of ['ghoul', 'spectre', 'wraith', 'wight', 'minotaur', 'deepghoul', 'icespectre']) assert.equal(roams(kind), 'alone', kind);
+});
+
+test('a bridge over water is dry ground', { skip: !hasArea() }, () => {
+  const area = furnish(JSON.parse(readFileSync(AREA))), world = createWorld(area);
+  let bridges = 0;
+  area.cells.forEach((row, y) => row.forEach((stack, x) => {
+    if (!area.stacks[stack].some((id) => /bridge/i.test(area.tiles[id].name))) return;
+    bridges++;
+    assert.ok(!world.at(x, y).solid && !world.at(x, y).water, `${x},${y}`);
+  }));
+  assert.ok(bridges > 100);
+  for (const x of [129, 130, 134, 135]) { // Daisy's hall
+    assert.ok(!world.at(x, 48).water);
+    assert.ok(world.at(x, 47).water);
+  }
+});
+
+test('every bounty names who is to be killed', () => {
+  const on = Object.values(BOUNTIES).flatMap(({ list }) => list);
+  const named = (kind) => quarry(on.find((q) => q.kind === kind));
+  assert.equal(named('skeleton'), '6 skeletons');
+  assert.equal(named('dragon'), 'Daisy');
+  assert.equal(named('trog'), 'the Trog');
+  assert.equal(named('senncroc'), '4 crocodiles of the Senn');
+  assert.equal(named('wrapped'), '5 wrapped dead');
+  // Only those who are to be freed have none.
+  assert.deepEqual(on.filter((q) => !quarry(q)).map((q) => q.kind), ['ianta', 'konran', 'princess']);
 });

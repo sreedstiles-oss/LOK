@@ -355,7 +355,8 @@ nothing of its own for a free offhand, so one shield does for both.
 
 Whoever gives out a land's bounties gives all of them at once, and all count from
 then on. They can be done in any order, so what is said about one can't lean on
-another being over. The hero can make one the primary, which the map and the
+another being over. Each says whom to kill and how many (`quarry` in `monsters.js`,
+from the monster's name, or `prey` on the bounty where that needs help). The hero can make one the primary, which the map and the
 corner of the screen lead to. Finishing a land's list pays once more: 5,000 gold
 in Act 1, up to 60,000 in Act 7 (`prize` in `game/rules/places.js`), and a potion
 that adds 4 health for good.

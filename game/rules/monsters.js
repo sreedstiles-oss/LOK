@@ -505,6 +505,13 @@ Object.assign(MONSTERS, {
 });
 
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
+// What a bounty is on, as "6 skeletons" or "Daisy". `prey` on the bounty is for
+// names that don't take an s. Null when nobody is to be killed.
+const many = (name) => name.replace(/^(.*?)( of .*)?$/, '$1s$2');
+export function quarry({ kind, count, prey }) {
+  const m = MONSTERS[kind];
+  return !m ? null : count > 1 ? `${count} ${prey ?? many(m.name)}` : called(m);
+}
 // Whether killing one of these counts towards a bounty on `quarry`.
 export const countsAs = (id, quarry) => id === quarry || MONSTERS[id].like === quarry;
 
