@@ -42,6 +42,8 @@ export const WAYS = {
   kingwolf: { weak: 1.4, tired: 'King Wolf is out of breath. Now!' },
   drillsergeant: { weak: 1.4 },
   rover: { weak: 1.5 },
+  // His hands are empty while the hammer is out.
+  giant: { weak: 1.35, tip: 'The giant’s hammer always comes back to him. Get off its line both times, and hit him while his hands are empty.' },
   trollking: { weak: 1.4 },
   lucy: { weak: 1.4 },
   thessk: { tip: 'Thessk’s venom takes a tenth of your health every second, and the sand carries you in while it works. Have mugwort ready.', weak: 1.4, tired: 'Thessk chokes on the sand it swallowed. Now!' },
@@ -295,6 +297,38 @@ export const OWN = {
       mark(cells, delay, power, 'steel', { stays, pit: true, stuns: 0, slows: false });
     });
     root(delay + (times - 1) * 0.9);
+  },
+  // The giant: his hammer, thrown through the hero, thrown on from where it lies, and home
+  // again. Each line is marked before the hammer comes along it.
+  hammer(f, { legs: throws = 1, delay = 0.95, power = 1.35, hold = 0.5, long = 8 }) {
+    const { game, m, later, mark, root } = f, { me, world } = game, beat = delay + 0.35, all = (throws + 1) * beat;
+    const lane = (from, to, far) => {
+      const d = Math.hypot(to.x - from.x, to.y - from.y) || 1, line = [];
+      for (let n = 1; n <= far; n++) {
+        const c = { x: Math.round(from.x + ((to.x - from.x) * n) / d), y: Math.round(from.y + ((to.y - from.y) * n) / d) };
+        if (!world.open(c.x, c.y) || !world.sees(from.x, from.y, c.x, c.y)) break;
+        if (!line.some((o) => o.x === c.x && o.y === c.y)) line.push(c);
+      }
+      return line;
+    };
+    const flying = { type: 'hammer', of: m, at: { ...m.to }, goal: null, left: all + 1 };
+    let lies = { ...m.to };
+    for (let n = 0; n <= throws; n++) later(n * beat, () => {
+      const home = n === throws, line = home ? lane(lies, m.to, Math.ceil(gap(lies, m.to))) : lane(lies, me.to, long), end = home ? { ...m.to } : line.at(-1) ?? lies;
+      if (line.length) mark(line, delay, power, 'steel', { stuns: hold, slows: false });
+      later(delay - 0.12, () => {
+        if (!n) {
+          game.perils.push(flying);
+          m.open = Math.max(m.open ?? 0, all - delay);
+          tell(game, 'The giant’s hands are empty. Now!', 'good');
+        }
+        flying.goal = end;
+        if (home) flying.left = 0.6;
+        sound(game, 'arrow');
+      });
+      lies = end;
+    });
+    root(all);
   },
   // Sparky: balls that spring off the walls.
   marbles(f, { n = 5, times = 1, speed = 4.2, bounces = 5, life = 7 }) {
@@ -587,6 +621,11 @@ export const OWN = {
 // within `roams` squares of where its master stands guard.
 const SAW = { r: 0.62, again: 0.9, roams: 6 };
 const PERILS = {
+  // Only to be seen: its marks do the hitting.
+  hammer(game, p, dt) {
+    if (p.goal) drift(p, p.goal, 26 * dt);
+    return (p.left -= dt) > 0 && !(p.left < 0.55 && gap(p.at, p.of.to) < 0.2);
+  },
   saw(game, p, dt, at) {
     if ((p.wait -= dt) > 0) return true;
     const { speed, power } = WAYS[p.of.kind].saws, { home } = p.of, step = speed * dt;

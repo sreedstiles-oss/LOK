@@ -686,6 +686,20 @@ export function createRenderer(canvas, area, atlas) {
       ctx.lineCap = 'butt';
       drawGlow(x, y - 7, 17 - beat / 2);
     }
+    if (p.type === 'hammer') {
+      const [x, y] = centre(p.at), flies = p.goal && Math.hypot(p.goal.x - p.at.x, p.goal.y - p.at.y) > 0.1;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(flies ? game.time * 22 : 0.6);
+      ctx.scale(62 / 512, 62 / 512);
+      ctx.translate(-256, -256);
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 36;
+      ctx.stroke(shape('hammer'));
+      ctx.fillStyle = '#e8eff7';
+      ctx.fill(shape('hammer'));
+      ctx.restore();
+    }
     if (p.type === 'saw') {
       const [x, y] = centre(p.at), r = T * 0.6, there = p.wait > 0 ? 0.3 + 0.2 * Math.sin(game.time * 20) : 1;
       ctx.save();
@@ -780,7 +794,7 @@ export function createRenderer(canvas, area, atlas) {
   function drawCue(game) {
     if (game.over) return;
     const glass = game.monsters.find((m) => m.plan?.name === 'mirror' && m.hp > 0), ice = game.monsters.some((m) => m.kind === 'iceblock' && m.hp > 0);
-    const p = game.perils?.find((o) => (o.type === 'saw' ? false : o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
+    const p = game.perils?.find((o) => (o.type === 'saw' || o.type === 'hammer' ? false : o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
     const text = p ? p.word ?? CUES[p.type] ?? 'get warm!' : glass ? 'don’t strike!' : ice ? 'behind the ice!' : null;
     const [x, y] = centre(position(game.me)), cold = game.perils?.find((o) => o.type === 'cold');
     if (cold?.chill > 0.05) {

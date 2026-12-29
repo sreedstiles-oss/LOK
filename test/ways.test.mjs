@@ -373,3 +373,26 @@ test('Wendy’s hail is four squares each way, slows and hurts, and can be walke
   assert.ok(hail.cells.length <= 16 && hail.cells.length >= 9, `${hail.cells.length}`);
   assert.ok(run(4) > 0 && hero.status.slow);
 });
+
+test('the giant’s hammer goes out and comes back, and his hands are empty while it is gone', real, () => {
+  const { game, boss, hero, run, blow } = stage('giant');
+  boss.leapt = Infinity; // the hammer alone, without the jump after a hero who is far off
+  run(0.1);
+  assert.ok(blow(10) <= 1);
+  begin(game, boss, ['hammer', { legs: 2 }]);
+  const lines = new Set();
+  let far = 0, hits = 0, last = hero.hp;
+  run(1.2, () => { for (const z of game.zones) lines.add(z); });
+  assert.ok(blow(10) > 1.2, 'every blow does more');
+  assert.equal(game.perils.filter((p) => p.type === 'hammer').length, 1);
+  run(4, () => {
+    for (const z of game.zones) lines.add(z);
+    for (const p of game.perils) far = Math.max(far, distance(p.at, boss.to));
+    if (hero.hp < last) hits++;
+    last = hero.hp;
+  });
+  assert.equal(lines.size, 3); // out, on, and home
+  assert.ok(far >= 2 && hits >= 1, `${far}, ${hits}`);
+  assert.equal(game.perils.length, 0);
+  assert.ok(blow(10) <= 1, 'the hammer is back in his hands');
+});

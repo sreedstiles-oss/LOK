@@ -144,11 +144,11 @@ export const FIGHTS = {
     { at: 0.66, says: 'King Wolf howls, and is answered.', moves: [['charge', { squares: 7, times: 3, delay: 0.9, tired: 2.4 }], ['leapaway'], ['pounce', { times: 2, delay: 0.85, look: 'steel' }], ['leapaway']] },
     { at: 0.33, says: 'King Wolf howls again, and doesn’t stop running.', every: [1.4, 2], moves: [['charge', { squares: 7, times: 5, delay: 0.85, tired: 3 }], ['leapaway'], ['pounce', { times: 3, delay: 0.8, look: 'steel' }], ['leapaway']] },
   ] },
-  // The ground goes, piece by piece.
-  giant: { every: [3, 4], acts: [
-    { moves: [['crumble', { times: 1 }], ['stamp'], ['rain', { n: 5, look: 'steel' }]] },
-    { at: 0.6, says: 'The giant stamps, and the ledge begins to come away.', opens: ['crumble', { times: 3 }], moves: [['stamp'], ['crumble', { times: 2 }], ['quake', { rings: 4 }]] },
-    { at: 0.3, says: 'The mountain begins to come down.', every: [2.4, 3.2], opens: ['crumble', { times: 4 }], moves: [['quake', { rings: 5, power: 1.6 }], ['crumble', { times: 2 }], ['rain', { n: 8, look: 'steel' }], ['stamp']] },
+  // The ground goes, piece by piece, and his hammer goes out and comes back.
+  giant: { every: [2.8, 3.8], reach: 9, leaps: { from: 4, every: 5 }, acts: [
+    { moves: [['hammer'], ['slam', { times: 2 }], ['crumble', { times: 1 }], ['hammer'], ['stamp']] },
+    { at: 0.6, says: 'The giant stamps, and the ledge begins to come away.', opens: ['crumble', { times: 3 }], moves: [['hammer', { legs: 2 }], ['slam', { times: 3 }], ['crumble', { times: 2 }], ['quake', { rings: 4 }]] },
+    { at: 0.3, says: 'The mountain begins to come down.', every: [2.2, 3], opens: ['hammer', { legs: 3 }], moves: [['slam', { times: 3 }], ['crumble', { times: 2 }], ['hammer', { legs: 3 }], ['quake', { rings: 5, power: 1.6 }], ['rain', { n: 8, look: 'steel' }]] },
   ] },
   // Balls of lightning that spring off the walls.
   sparky: { every: [3.2, 4.2], reach: 8, acts: [
