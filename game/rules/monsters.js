@@ -13,6 +13,8 @@
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // One that `splits` does so at every share: no blow takes it past the next.
+// With a `ward` each call also puts that much more shield on it, which takes blows
+// before its health does, and no more than `most` stand at once.
 // Or it calls them by the clock: `first` seconds into the fight and then `every`
 // so many, with never more than `most` of them about. Or as soon as none are
 // left: `first` seconds into the fight, and `again` seconds after the last falls.
@@ -259,6 +261,7 @@ export const MONSTERS = {
   kingsguard: M(197, 'guard of the Troll King', 28, { hp: 0.8, dmg: 0.8, opens: true, like: 'troll' }),
   // Vlad's. Reed's idea: see to them, or take the hits and finish him faster than they feed him.
   youngvampire: M(56, 'young vampire', 17, { size: 0.75, hp: 0.5, dmg: 0.4, speed: 4, interval: 1.6, feeds: 0.02, xp: 0, tint: ['#4a1420', '#ff8a7a'], ...undead }),
+  koshbow: M(10, 'skeleton archer', 15, { hp: 0.45, dmg: 0.55, ...archer, bones: true, xp: 0, ...undead }),
   recruit: M(1054, 'troll recruit', 26, { hp: 0.4, dmg: 0.6, opens: true, like: 'troll' }),
   sandspawn: M(1021, 'young sandling', 35, { hp: 0.6, dmg: 0.7, charges: true, speed: 3.2, like: 'sandling' }),
   croclet: M(1003, 'young crocodile', 34, { hp: 0.5, dmg: 0.7, swims: true, speed: 3.6, like: 'senncroc' }),
@@ -325,7 +328,8 @@ Object.assign(MONSTERS, {
     calls: { kind: 'shidoshade', count: 2, at: [0.5], guarded: 1, says: 'Shidosha’s shadow stands up, twice.' }, loot: [
     { base: 'buddha', qty: 1 }, { base: 'robe', plus: 5, name: 'Shidosha’s kimono', mods: { dex: 3, ac: 5, hp: 20 } },
   ] }),
-  kosh: M(28, 'Kosh', 17, { proper: true, boss: true, hp: 10, dmg: 1.75, needs: 'glow', fireproof: true, swims: true, speed: 4, sight: 10, loot: [
+  kosh: M(28, 'Kosh', 17, { proper: true, boss: true, hp: 10, dmg: 1.75, needs: 'glow', fireproof: true, swims: true, speed: 4, sight: 10,
+    calls: { kind: 'koshbow', count: 2, at: Array.from({ length: 14 }, (_, n) => (93 - 7 * n) / 100), most: 6, ward: 80, guarded: 1, says: ['Two skeleton archers get up out of Kosh’s bones, and a shield closes round him.', 'Kosh’s shield closes again, and the bones stir.'] }, loot: [
     { base: 'featherboots', plus: 6, name: 'Kosh’s feather boots', mods: { hp: 12 } }, { base: 'ring', name: 'Kosh’s death ring', mods: { con: 3, hp: 40, death: 10 } }, { base: 'yashelm', plus: 3, name: 'Kosh’s night helm', mods: { con: 2, hp: 20 } },
     { base: 'drakescale', plus: 3, name: 'Kosh’s scales', mods: { con: 2, hp: 30, fire: 10, thorns: 14 } },
   ] }),

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
 import { feed, hurt } from '../game/rules/combat.js';
+import { hardKind } from '../game/rules/hard.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
@@ -485,4 +486,29 @@ test('nobody is fed past what they can hold, or once dead', real, () => {
   const { hp } = boss;
   feed(game, one);
   assert.equal(boss.hp, hp);
+});
+
+test('Kosh gets two archers and a shield at every 7% lost, and the shield takes blows first', real, () => {
+  const { game, boss, run } = stage('kosh'), { calls } = MONSTERS.kosh;
+  const bows = () => game.monsters.filter((m) => m.kind === calls.kind && m.hp > 0).length;
+  assert.equal(calls.at.length, 14);
+  calls.at.forEach((share, i) => assert.ok(Math.abs((calls.at[i - 1] ?? 1) - share - 0.07) < 1e-9, `${share}`));
+  boss.hp = Math.floor(boss.maxHp * 0.93);
+  run(0.1);
+  assert.equal(bows(), 2);
+  assert.equal(boss.ward, 80);
+  const { hp } = boss;
+  hurt(game, boss, 50);
+  assert.deepEqual([boss.hp, boss.ward], [hp, 30]);
+  hurt(game, boss, 50);
+  assert.deepEqual([boss.hp, boss.ward], [hp - 20, 0]);
+  for (const share of calls.at.slice(1, 6)) { boss.hp = Math.floor(boss.maxHp * share); run(0.1); }
+  assert.equal(bows(), calls.most); // however many are left standing
+  assert.equal(boss.ward, 400);
+  // The shield is there again when the game is loaded in the middle of it.
+  const back = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
+  const same = back.monsters.find((m) => m.kind === 'kosh');
+  assert.deepEqual([same.ward, same.called], [boss.ward, boss.called]);
+  const strong = hardKind('kosh', 27);
+  assert.ok(strong.calls.ward > 80 && calls.ward === 80);
 });

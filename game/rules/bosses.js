@@ -66,10 +66,11 @@ export const FIGHTS = {
     { moves: [['blink'], ['cleave'], ['pounce', { delay: 0.9 }]] },
     { at: 0.5, says: 'There are three of Shidosha now, or there seem to be.', every: [3.5, 4.5], moves: [['pounce', { delay: 0.8, times: 2 }], ['blink'], ['cleave', { back: true }]] },
   ] },
-  kosh: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['pounce', { delay: 1 }]] },
-    { at: 0.6, says: 'Kosh climbs, and the ledge begins to burn.', moves: [['sweep'], ['rain', { n: 5, stays: 3 }], ['pounce', { times: 2 }]] },
-    { at: 0.25, says: 'Kosh throws himself about in rage.', every: [4, 5.5], moves: [['pounce', { times: 3, delay: 0.8 }], ['sweep']] },
+  // Jumps like Daisy, with archers all round and a shield to get through. Reed's idea.
+  kosh: { every: [3.5, 4.5], acts: [
+    { moves: [['slam', { times: 2 }], ['breath']] },
+    { at: 0.6, says: 'Kosh climbs, and the ledge begins to burn.', opens: ['slam', { times: 3 }], moves: [['sweep'], ['slam', { times: 2 }], ['rain', { n: 5, stays: 3 }]] },
+    { at: 0.25, says: 'Kosh throws himself about in rage.', every: [3, 4], opens: ['slam', { times: 4 }], moves: [['sweep'], ['slam', { times: 3 }]] },
   ] },
   lengdrake: { every: [4.5, 6], acts: [
     { moves: [['breath'], ['stripes']] },

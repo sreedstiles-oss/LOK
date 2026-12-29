@@ -282,6 +282,13 @@ export function hurt(game, m, damage, tone = 'hit') {
   damage = Math.max(1, Math.round(damage));
   const { calls } = kindOf(m), next = calls?.splits && calls.at[m.called ?? 0];
   if (next) damage = Math.min(damage, Math.max(0, m.hp - Math.floor(m.maxHp * next)));
+  if (m.ward > 0) {
+    const held = Math.min(m.ward, damage);
+    m.ward -= held;
+    damage -= held;
+    float(game, m, m.ward > 0 ? `shield ${held}` : 'shield breaks', 'miss');
+    if (!damage) { m.flash = 0.12; wake(game, m); return; }
+  }
   m.hp -= damage;
   m.flash = 0.12;
   wake(game, m);

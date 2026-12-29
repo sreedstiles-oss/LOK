@@ -1174,6 +1174,7 @@ function court(game, m, dt) {
   const standing = game.monsters.filter((s) => s.master === m && alive(s) && !kindOf(s).still);
   m.guarded = standing.length > 0 && calls.guarded < 1;
   if (m.state !== 'hunt') {
+    m.ward = 0;
     m.called = Math.max(0, (calls.at ?? []).filter((share) => m.hp / m.maxHp <= share).length - 1);
     if (standing.length) { game.monsters = game.monsters.filter((s) => s.master !== m); game.near = null; }
     return;
@@ -1188,7 +1189,8 @@ function court(game, m, dt) {
     m.calling = calls.every;
   } else if (!(m.hp / m.maxHp <= calls.at[m.called ?? 0])) return;
   m.called = (m.called ?? 0) + 1;
-  for (let n = 0; n < calls.count; n++) {
+  if (calls.ward) m.ward = (m.ward ?? 0) + calls.ward;
+  for (let n = 0; n < Math.min(calls.count, (calls.most ?? Infinity) - standing.length); n++) {
     const s = spawnBeside(game, calls.kind, m.to, 3);
     if (!s) continue;
     Object.assign(s, { master: m, state: 'hunt', swing: 1.2 });

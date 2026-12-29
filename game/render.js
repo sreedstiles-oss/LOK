@@ -354,7 +354,7 @@ export function createRenderer(canvas, area, atlas) {
     if (kindOf(m)?.archer) drawBow(game, m, x, y);
     if (size !== 1) ctx.restore();
     ctx.globalAlpha = 1;
-    const { shield, ward, net, brace, riposte } = mine ? game.hero.status : {};
+    const { shield, ward, net, brace, riposte } = mine ? game.hero.status : { ward: m.ward > 0 };
     if (net) drawNet(...centre(p), 28);
     if (riposte) {
       // Two blades going round.
@@ -1034,6 +1034,7 @@ export function createRenderer(canvas, area, atlas) {
     ctx.fillRect(x - 1, y - 1, w + 2, 6);
     ctx.fillStyle = m.ally ? '#7be08a' : chosen ? '#ff5b45' : '#c23a2b';
     ctx.fillRect(x, y, (w * m.hp) / m.maxHp, 4);
+    if (m.ward > 0) { ctx.fillStyle = '#ffd84d'; ctx.fillRect(x, y - 4, w * Math.min(1, (4 * m.ward) / m.maxHp), 3); }
   }
 
   function drawFolkMark(game, f) {
