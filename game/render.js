@@ -528,16 +528,16 @@ export function createRenderer(canvas, area, atlas) {
   // The outer edge of marked ground, so that it shows on snow and sand as well.
   const edges = new WeakMap();
   function edgeOf(z) {
-    if (!edges.has(z)) {
+    if (!edges.has(z.cells)) { // a storm that a boss wears gets new cells when it moves
       const path = new Path2D(), all = new Set(z.cells.map((c) => `${c.x},${c.y}`));
       for (const { x, y } of z.cells) for (const [dx, dy, ax, ay, bx, by] of [[0, -1, 0, 0, 1, 0], [1, 0, 1, 0, 1, 1], [0, 1, 0, 1, 1, 1], [-1, 0, 0, 0, 0, 1]]) {
         if (all.has(`${x + dx},${y + dy}`)) continue;
         path.moveTo((x + ax) * T - dx, (y + ay) * T - dy);
         path.lineTo((x + bx) * T - dx, (y + by) * T - dy);
       }
-      edges.set(z, path);
+      edges.set(z.cells, path);
     }
-    return edges.get(z);
+    return edges.get(z.cells);
   }
 
   // What stands about in a boss's fight. Drawn by code, its foot at x, y.
@@ -794,7 +794,7 @@ export function createRenderer(canvas, area, atlas) {
 
   // What the hero brings down. The ground under it is tinted but has no red edge:
   // it is no danger to the hero.
-  const hailOf = (z) => ({ cells: z.cells, look: z.look, left: z.stays, total: HAIL.time });
+  const hailOf = (z) => ({ cells: z.cells, look: z.look, left: z.stays, total: z.lasts ?? HAIL.time });
   const fades = (r) => Math.min(1, r.left / 0.4, (r.total - r.left) / 0.2 + 0.3);
   function drawWet(r, seen) {
     ctx.fillStyle = (LOOKS[r.look] ?? LOOKS.steel)[1];

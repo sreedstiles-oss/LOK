@@ -294,7 +294,7 @@ export const MONSTERS = {
   ] }),
   // From the original: where she lies, and an ice storm for anyone she sees.
   // Her hoard is new.
-  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 9.5, dmg: 1.75, magic: 'ice', iceproof: true, speed: 3.2, sight: 9, loot: [
+  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 12, dmg: 1.75, magic: 'ice', iceproof: true, speed: 3.2, sight: 9, loot: [
     { base: 'amulet', name: 'Frozen dragon’s ankh', mods: { con: 3, hp: 30, regen: 2 } },
     { base: 'greatbow', plus: 3, name: 'Frozen dragon’s bow' },
     { base: 'dragonscale', plus: 2, name: 'Frozen dragon’s scales', mods: { con: 1, hp: 20 } },
