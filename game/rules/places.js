@@ -42,6 +42,9 @@ export const ADDED = [
   { at: [15, 82], tile: 'Down Stair (WE)' }, { at: [47, 82], tile: 'Up Stairs (NS)' },
   { at: [30, 17], tile: 'Compass Rose (unaligned)' },
   { at: [28, 17], tile: 'Portal Pillar' }, { at: [32, 17], tile: 'Portal Pillar' },
+  // The passage from the lowest stair to the fire room is Darkness in the original,
+  // which looks like a hole in the map and lets nobody through. `alone` takes it away.
+  ...[128, 129, 130, 131, 132].map((x) => ({ at: [x, 82], tile: 'Burnt Stone Floor', alone: true })),
 ];
 
 // Caves drawn on the slant, where one cell joins the next only by its corner.
