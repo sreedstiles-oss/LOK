@@ -178,7 +178,7 @@ export function createHud(root, art, maps, act) {
     foe.hidden = !m;
     if (m) {
       const k = kindOf(m);
-      write(foeName, `${k.name.replace(/^./, (c) => c.toUpperCase())}, level ${k.level}${k.hard && k.boss ? ', hard' : ''}${m.stun > 0 ? ' (stunned)' : ''}`);
+      write(foeName, `${k.name.replace(/^./, (c) => c.toUpperCase())}, level ${k.level}${k.hard && k.boss ? ', hard' : ''}${m.open > 0 ? ' (open!)' : m.stun > 0 ? ' (stunned)' : m.shut ? ' (blows glance off)' : ''}`);
       foeName.className = k.level > hero.level + 3 ? 'deadly' : '';
       set(foeHp, m.hp, m.maxHp);
     }

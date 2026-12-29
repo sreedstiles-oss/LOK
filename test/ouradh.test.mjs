@@ -3,6 +3,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { begin } from '../game/rules/bosses.js';
 import { readFileSync } from 'node:fs';
 import { SPRITES, TILES } from '../game/art/sheet.js';
 import { alive } from '../game/rules/combat.js';
@@ -87,9 +88,12 @@ test('a stair, a trail and the well lead from the town to the bottom, and back',
   assert.equal(PORTALS.find((p) => p.id === 'riftsky').to, 'tamarisk');
 });
 
-test('what the Hollow Sun’s dark leaves lit is close enough to reach, and safe', real, () => {
+test('what the Doorkeeper leaves open is close enough to reach, and safe', real, () => {
   for (let seed = 1; seed <= 6; seed++) {
-    const { game, boss } = meet('knight', 'hollowsun', seed), away = dodger(game);
+    const { game, boss } = meet('knight', 'doorkeeper', seed), away = dodger(game);
+    game.monsters = [boss];
+    boss.state = 'hunt';
+    begin(game, boss, ['eclipse', { pools: 1 }]);
     game.hero.hp = game.hero.maxHp = 1e6;
     let darks = 0, last = null;
     for (let t = 0; t < 60 && alive(boss); t += 1 / 20) {
@@ -108,14 +112,15 @@ test('what the Hollow Sun’s dark leaves lit is close enough to reach, and safe
   }
 });
 
-test('the queen’s light goes round: its parts strike one after another, and none twice in a turn', real, () => {
-  const { game, boss } = meet('knight', 'ismerai', 2);
+test('the Doorkeeper’s light goes round: its parts strike one after another, and none twice in a turn', real, () => {
+  const { game, boss } = meet('knight', 'doorkeeper', 2);
+  boss.state = 'hunt';
+  begin(game, boss, ['sundial']);
   game.hero.hp = game.hero.maxHp = 1e6;
   const turn = new Map();
-  for (let t = 0; t < 12; t += 1 / 20) {
+  for (let t = 0; t < 5; t += 1 / 20) {
     for (const z of game.zones) if (!turn.has(z)) turn.set(z, game.time);
     update(game, 1 / 20, { dx: 0, dy: 0 });
-    if (boss.fight?.move === 'fan') break;
   }
   const marks = [...turn].slice(0, 8);
   assert.equal(marks.length, 8);

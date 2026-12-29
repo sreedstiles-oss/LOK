@@ -648,7 +648,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
 });
 
 test('an ice storm slows whoever stands in it, and other storms don’t', () => {
-  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['yoric', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
+  for (const [kind, slows] of [['icedragon', true], ['mama', true], ['riftdragon', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
     const { game, hero } = setup(wide, [10, 2]);
     hero.hp = hero.maxHp = 1e6;
     const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });

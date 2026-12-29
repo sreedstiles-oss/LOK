@@ -9,6 +9,7 @@ import { mover, position } from './movement.js';
 import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
+import { toll } from './ways.js';
 import { GAZE, PROCS, count, due } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
@@ -234,7 +235,11 @@ export function opened(game, skill) {
 }
 
 export function hurt(game, m, damage, tone = 'hit') {
-  if (!alive(m)) return;
+  if (!alive(m) || kindOf(m).rock) return;
+  if (kindOf(m).boss) {
+    damage = toll(game, m, damage, tone);
+    if (!damage) { float(game, m, 'glass', 'miss'); return; }
+  }
   if (m.guarded) damage *= kindOf(m).calls.guarded;
   if (m.seenBy > game.time) damage *= 1 + GAZE.more;
   if (game.hero.fury) damage *= 1 + (game.hero.fury / 100) * (1 - Math.max(0, game.hero.hp) / game.hero.maxHp);
@@ -249,6 +254,7 @@ export function hurt(game, m, damage, tone = 'hit') {
 }
 
 export function wake(game, m) {
+  if (kindOf(m).still) return;
   if (m.state === 'hunt') { m.lost = 0; return; }
   m.state = 'hunt';
   m.lost = 0;
@@ -262,8 +268,8 @@ export function wake(game, m) {
 
 // What is seen of the dead for a moment. A sword goes to pieces.
 function leaves(game, m) {
-  const { sprite, blade } = kindOf(m);
-  game.events.push(blade ? { type: 'burst', ...position(m), radius: 0.7, look: 'steel' } : { type: 'corpse', sprite, ...position(m) });
+  const { sprite, blade, still, look = 'steel' } = kindOf(m);
+  game.events.push(blade || still ? { type: 'burst', ...position(m), radius: still ? 1 : 0.7, look } : { type: 'corpse', sprite, ...position(m) });
 }
 
 function kill(game, m) {
@@ -385,7 +391,7 @@ export function stun(game, m, seconds) {
   wake(game, m);
 }
 
-export const isVisible = (game, m) => !m.under && game.visible.has(game.world.key(m.to.x, m.to.y))
+export const isVisible = (game, m) => !m.under && !(m.kind && kindOf(m).rock) && game.visible.has(game.world.key(m.to.x, m.to.y))
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
 // How many of the levels in a list the skill behind the hero's abilities has reached.

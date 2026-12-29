@@ -189,6 +189,11 @@ in every land, shoot from up to seven squares and run to another spot in sight
 every few seconds. They are slower than the hero. The numbers are `HOP` in
 `sim.js`, and their bows are drawn in `render.js`, as no picture has one.
 
+From Act 4 on each boss also has a rule of its own that decides how the fight is
+played (`game/rules/ways.js`): jars to break, a mirror not to strike, orders to
+obey, a bolt to lead into a spire. `test/ways.test.mjs` holds each of them, and
+that no such move is shared.
+
 Every boss fights in its own way (`game/rules/bosses.js`): charges along a
 marked line, jumps, rings that run outward, breath that sweeps across, pulls,
 webs, bolts to walk between. Whatever strikes the ground marks it first, and can
