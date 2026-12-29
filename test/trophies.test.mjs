@@ -15,6 +15,7 @@ import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
 import { PROCS } from '../game/rules/procs.js';
 import { regear, rehammer, renew } from '../game/regear.js';
+import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
 function heroOf(cls, level) {
@@ -344,4 +345,33 @@ test('returning hammers from older saves become Ydnac’s, Daisy’s or the gian
   assert.deepEqual(now({ base: 'returnhammer', plus: 3, tempered: 3 }), ['daisyhammer', 'Daisy’s hammer', 4]);
   assert.deepEqual(now({ base: 'returnhammer', plus: 7, name: 'Giant’s hammer of the law' }), ['lawhammer', 'Giant’s hammer of the law', 7]);
   assert.deepEqual(now({ base: 'returnaxe' }), ['returnaxe', undefined, undefined]);
+});
+
+test('Puck’s gauntlets: far better than what one wears by then, tempering kept', () => {
+  const hero = heroOf('martial', 20), hit = (item) => { hero.gear = { hands: item }; refresh(hero); const d = weaponDamage(hero); return (d.min + d.max) / 2 / hero.weapon.interval; };
+  const plain = hit({ base: 'puckgloves' }), dex = hero.now.dex;
+  assert.ok(plain > hit({ base: 'yasgloves', plus: 5 }) * 1.1);
+  assert.equal(dex, hero.now.dex + 5);
+  assert.ok(hit({ base: 'puckgloves', plus: 2, tempered: 2 }) > plain);
+  assert.equal(hero.laststand, 60);
+});
+
+test('Last Stand: a shield of 60 below a fifth of one’s health, once in ten minutes, also over a reload', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const game = arena(), { hero } = game;
+  hero.gear = { hands: make('puckgloves') }; refresh(hero); hero.hp = hero.maxHp;
+  const low = Math.floor(hero.maxHp * 0.2);
+  hurtHero(game, hero.maxHp - low - 5, 'x'); assert.ok(!hero.status.ward, 'not yet that low');
+  hurtHero(game, 6, 'x'); assert.equal(hero.ward, 60); assert.equal(hero.cooldowns.laststand, 600);
+  const was = hero.hp;
+  hurtHero(game, 50, 'x'); assert.equal(hero.hp, was); assert.equal(hero.ward, 10);
+  hurtHero(game, 15, 'x'); assert.equal(hero.hp, was - 5); assert.ok(!hero.status.ward, 'once only');
+  const again = fromSave(furnish(JSON.parse(readFileSync(AREA))), JSON.parse(JSON.stringify(toSave(game))));
+  assert.equal(again.hero.cooldowns.laststand, 600);
+  again.hero.hp = low - 1;
+  hurtHero(again, 1, 'x'); assert.ok(!again.hero.status.ward);
+  again.hero.cooldowns.laststand = 0;
+  hurtHero(again, 1, 'x'); assert.equal(again.hero.ward, 60);
+  // Without them, nothing of the kind.
+  hero.gear = {}; hero.cooldowns = {}; refresh(hero); hero.hp = low;
+  hurtHero(game, 1, 'x'); assert.ok(!hero.status.ward);
 });

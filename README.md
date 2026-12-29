@@ -88,7 +88,7 @@ the original's tiles after what the wiki and the guides say about each place.
 From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
-Vulcan), the ice that burns bare feet, and the holes in the woods of Oakvael.
+Vulcan; what Puck’s gauntlets do is new), the ice that burns bare feet, and the holes in the woods of Oakvael.
 New: the thirty-one bounties, all levels and numbers, the two sets of gear named
 Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
 the castle of Axe Glacier (only that Poraph once took the castle is the

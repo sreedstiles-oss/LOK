@@ -12,6 +12,7 @@ import { ICONS } from './ui/icons.js';
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
+  aura: ['#a8e4ff', '#1f6fd0'], // what glows blue by itself
   spirit: ['#e6fff6', '#3fc7a0'], thorn: ['#e9ffb0', '#4f9a2e'], // a summoner's doing
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
@@ -350,6 +351,13 @@ export function createRenderer(canvas, area, atlas) {
         ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
         ctx.globalCompositeOperation = 'source-over';
       }
+    }
+    if (mine && game.hero.gear.hands && info(game.hero.gear.hands).aura) {
+      // Gauntlets that glow blue, one on each side.
+      const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 3) * 1.5;
+      ctx.globalCompositeOperation = 'lighter';
+      for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, 10 + beat, 'aura');
+      ctx.globalCompositeOperation = 'source-over';
     }
     if (kindOf(m)?.archer) drawBow(game, m, x, y);
     if (size !== 1) ctx.restore();
@@ -917,7 +925,7 @@ export function createRenderer(canvas, area, atlas) {
   function drawLoot(game, l) {
     const [x, y] = centre(l);
     const hover = calm.matches ? 0 : Math.sin(game.time * 3 + l.x) * 2;
-    const colour = l.gold ? '#ffd84d' : RARITY[rarity(l.item)];
+    const colour = l.gold ? '#ffd84d' : info(l.item).aura ? '#7cc8ff' : RARITY[rarity(l.item)];
     ctx.fillStyle = 'rgba(0,0,0,.4)';
     ctx.beginPath();
     ctx.ellipse(x, y + 13, 12, 5, 0, 0, 7);
