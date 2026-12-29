@@ -5,6 +5,7 @@ import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
+import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
@@ -854,7 +855,7 @@ function heroFights(game) {
   if (w.range > 1 && order?.type !== 'attack' && m.state !== 'hunt') return;
   if (!isVisible(game, m) || !inReach(game, m, w.range)) return;
   if (!out) game.target = m;
-  game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + (hero.haste ?? 0) / 100);
+  game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + ((hero.haste ?? 0) + (game.gust > game.time ? GUST.haste : 0)) / 100);
   if (thrown) heroThrow(game, m);
   else heroStrike(game, m);
 }
@@ -1350,6 +1351,11 @@ function shots(game, dt) {
       s.at.x += s.way.x * s.speed * dt;
       s.at.y += s.way.y * s.speed * dt;
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
+      if (s.ours) {
+        // The hero's own. They fly on through whoever they hit.
+        for (const m of game.monsters) if (alive(m) && !m.under && !s.struck.has(m) && Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) < 0.7) { s.struck.add(m); s.ours(m); }
+        return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < s.range && (!world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque || burst());
+      }
       const there = position(me);
       if (Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
         if (me.struck !== s.volley) hurtHero(game, s.damage, s.by, s.look);

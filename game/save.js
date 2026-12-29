@@ -36,9 +36,9 @@ const REDRAWN = {
 };
 
 // Saves without it hold boss gear as it was before it followed one curve, and those
-// before 3 hold rings of one power that gave nothing else, and before 4 Carfel's
-// bracer had no power of its own.
-const GEAR = 4;
+// before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
+// bosses' things had a power of their own.
+const GEAR = 5;
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -218,7 +218,7 @@ export function fromSave(area, saved) {
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) {
     if (!save.gear) regear(i);
     if ((save.gear ?? 0) < 3) enrich(Math.random, i);
-    if ((save.gear ?? 0) < 4) renew(i);
+    if ((save.gear ?? 0) < 5) renew(i);
   }
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
