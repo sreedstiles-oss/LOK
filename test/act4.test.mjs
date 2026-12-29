@@ -26,7 +26,7 @@ test('they have at least 12% more health and damage than they had', () => {
 });
 
 test('on Hard they keep all of it, past the limits on a boss’s blows', () => {
-  const was = { giant: [9.5 * 1.15, 1.85], cursedking: [13 * 1.15, 2.2 * 0.86], throneshade: [0.75 * 0.65, 0.6 * 0.75], iceorc: [1.05, 1] };
+  const was = { sparky: [11 * 1.15, 1.85], cursedking: [13 * 1.15, 2.2 * 0.86], throneshade: [0.75 * 0.65, 0.6 * 0.75], iceorc: [1.05, 1] };
   for (const [id, [hp, dmg]] of Object.entries(was)) {
     const kind = hardKind(id, 30);
     assert.ok(kind.hp >= hp * 1.12 && kind.dmg >= dmg * 1.12, id);
