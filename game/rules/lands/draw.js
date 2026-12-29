@@ -11,7 +11,7 @@ const GROUND = {
   dirty: 'Dirty marble floor', blue: 'Bluish Marble Floor', rose: 'White granite with rose colored viens', skulls: 'Floor of Skulls', blood: 'Dark red liquid', mud: 'Tidal mud flats',
   snow: 'Snow', ice: 'Ice', gravel: 'Gravel Road', slabs: 'Sandstone Slabs',
   water: 'Water', lake: 'Clear fresh water', pool: 'Dark and cloudy water (dungeon water, greenish ti', lava: 'Lava', air: 'Open Air', dark: 'Darkness', alfalfa: 'Green Alfalfa', stonecobble: 'Sandstone Cobblestones', yellowbrick: 'Yellow Brick Road',
-  dune: 'Dune Sand', quicksand: 'Quicksand', paving: 'Noon Paving', mosaic: 'Noon Mosaic', unlit: 'Unlit Floor',
+  dune: 'Dune Sand', trodden: 'Trodden Sand', quicksand: 'Quicksand', paving: 'Noon Paving', mosaic: 'Noon Mosaic', unlit: 'Unlit Floor',
 };
 const THING = {
   rock: 'Solid Rock Cube', yellowrock: 'Yellow Solid Rock', greyrock: 'Dark Grey Solid Rock', brownrock: 'Dark Brown Solid Rock',
@@ -30,6 +30,8 @@ const THING = {
   palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
   // Each cell of the sphinx has its own piece of her: `sphinx3,0` is the fourth of the top row.
   ...Object.fromEntries(Array.from({ length: 132 }, (_, i) => `${i % 11},${Math.floor(i / 11)}`).map((at) => [`sphinx${at}`, `Sphinx ${at}`])),
+  // So has a tent: `tentred0,0` is its top left one. The inn is three cells wide.
+  ...Object.fromEntries(['red', 'blue', 'green', 'sand', 'purple', 'inn'].flatMap((cloth) => ['0,0', '1,0', '2,0', '0,1', '1,1', '2,1'].map((at) => [`tent${cloth}${at}`, `Tent ${cloth} ${at}`]))),
 };
 // Each way of building a wall: along, down and corner pieces, its doors, and
 // the wall that hides one.

@@ -235,3 +235,23 @@ test('the sphinx stands in one piece, and the door between her paws leads in and
   const out = world.stairs.get(world.key(inside.x, inside.y));
   assert.deepEqual([out.x, out.y], [x0 + 14, y0 + 37]);
 });
+
+test('Tamarisk is a small camp: no walls or doors, and everyone round the fire, each on open ground', real, () => {
+  const { world } = setup(), all = area(), L = LEVELS.tamarisk, folk = NPCS.filter((n) => levelAt(...n.at) === 'tamarisk');
+  assert.ok((L.x1 - L.x0 + 1) * (L.y1 - L.y0 + 1) <= 58 * 43 * 0.34); // a third of what it was
+  for (let y = L.y0; y <= L.y1; y++) for (let x = L.x0; x <= L.x1; x++) for (const id of all.stacks[all.cells[y][x]]) assert.ok(!/Wall|Door/.test(all.tiles[id].name));
+  assert.equal(folk.length, 16);
+  const fire = { x: L.x0 + 13, y: L.y0 + 12 };
+  for (const n of folk) {
+    assert.ok(world.open(...n.at) && world.open(...n.front) && !folk.some((o) => o.at.join() === n.front.join()), n.name);
+    assert.ok(distance({ x: n.front[0], y: n.front[1] }, fire) <= 9, n.name);
+  }
+});
+
+test('a hero saved in the old Tamarisk wakes by the fire', real, () => {
+  const fresh = JSON.parse(JSON.stringify(toSave(setup()))), { x0, y0 } = LEVELS.tamarisk, { width } = createWorld(area());
+  const back = fromSave(area(), { ...fresh, layout: 6, pos: { x: x0 + 40, y: y0 + 33 }, mark: null, found: [(y0 + 19) * width + x0 + 26] });
+  assert.ok(distance(back.me.to, { x: x0 + 13, y: y0 + 12 }) <= 3);
+  const [x, y] = PORTALS.find((p) => p.id === 'tamarisk').at;
+  assert.ok(back.world.found.has(y * width + x));
+});
