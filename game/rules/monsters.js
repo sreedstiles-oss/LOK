@@ -555,6 +555,18 @@ export const OAKVAEL = ['oakboar', 'oakbear', 'oakgriffin', 'orcsentry', 'orcarc
   'altarlich', 'banshee', 'stalker', 'pitbull', 'pitserpent', 'pitwyrm'];
 for (const id of OAKVAEL) MONSTERS[id].dmg *= 1.15;
 
+// And Axe Glacier: everyone there, bosses and those they call as well, has more
+// health and hits harder. Reed asked for at least 12% of both. `tougher` tells
+// hard.js, whose limits on a boss's blows would otherwise take it back.
+export const TOUGHER = 1.15;
+export const AXE = ['iceorc', 'icearcher', 'icegoblin', 'icewight', 'icewraith', 'icewyvern', 'snowwolf', 'giantaxe', 'gianthand', 'giantmage', 'icehob', 'ogre', 'rockworm',
+  'icespectre', 'icelizard', 'darkpriest', 'stormhand', 'icegargoyle', 'doomdemon', 'doomknight', 'yaswarrior', 'yasarcher', 'yasmage', 'yasassassin', 'icepresence', 'giantbear',
+  'throneshade', 'giant', 'kingwolf', 'sparky', 'cursedking', 'yoric', 'mama', 'asmodeus'];
+for (const id of AXE) {
+  const m = MONSTERS[id];
+  Object.assign(m, { hp: m.hp * TOUGHER, dmg: m.dmg * TOUGHER, tougher: TOUGHER });
+}
+
 // Above level 25 a level takes twice as many foes and bounties. ESTIMATE.
 export const pay = (level) => (level > 25 ? 0.5 : 1);
 
