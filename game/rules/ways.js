@@ -46,6 +46,8 @@ export const WAYS = {
   lucy: { weak: 1.4 },
   thessk: { weak: 1.4, tired: 'Thessk chokes on the sand it swallowed. Now!' },
   hollowsun: { weak: 1.4 },
+  // The eye of a storm that never leaves it. `r` is how far it reaches, and `power` what a second in it does.
+  lengdrake: { gale: { r: 1, power: 0.2 }, tip: 'A hurricane of hail turns round the Leng drake. It slows and hurts whoever is in it, and if you keep away the drake jumps after you.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
 
@@ -118,6 +120,10 @@ export function ways(game, m, dt) {
       for (let n = 0; n < 2; n++) { const at = pick(game, spots(game, m, m.home, 3, 6).filter((c) => fires.every((o) => distance(o, c) >= 5))); if (at) fires.push(at); }
       if (fires.length) game.perils.push({ type: 'cold', of: m, chill: 0, fires, next: 16 });
     }
+  }
+  if (way?.gale && !game.zones.some((z) => z.gale && z.of === m)) {
+    const { r, power } = way.gale, time = 3600;
+    game.zones.push({ cells: [{ ...m.to }], left: 1.2, total: 1.2, damage: might(m, power), look: 'ice', by: called(kindOf(m)), of: m, hail: true, gale: true, rides: r, stays: time, lasts: time });
   }
   if (way?.jars) m.jars = things(game, m).map((s) => s.kind);
   if (way?.faces && !m.plan && !(m.stun > 0)) {

@@ -203,7 +203,7 @@ export function createRenderer(canvas, area, atlas) {
     if (level.tint) { ctx.fillStyle = level.tint; ctx.fillRect(left, top, w, h); }
 
     for (const r of game.rains) drawRain(game, r, seen);
-    for (const z of game.zones) if (z.hail && z.burning) drawRain(game, hailOf(z), seen);
+    for (const z of game.zones) if (z.hail && z.burning) { drawRain(game, hailOf(z), seen); if (z.gale) drawGale(game, z); }
     drawDusk(game);
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
@@ -801,6 +801,24 @@ export function createRenderer(canvas, area, atlas) {
     ctx.globalAlpha = 0.3 * fades(r);
     for (const { x, y } of r.cells) if (seen(x, y)) ctx.fillRect(x * T, y * T, T, T);
     ctx.globalAlpha = 1;
+  }
+  // The wind of a hurricane, going round whoever is its eye.
+  function drawGale(game, z) {
+    if (z.of.under || !isVisible(game, z.of)) return;
+    const [cx, cy] = centre(position(z.of)), far = (z.rides + 0.5) * T;
+    ctx.lineCap = 'round';
+    for (let n = 0; n < 9; n++) {
+      const r = far * (0.45 + 0.55 * ((n % 3) / 2)), turn = (calm.matches ? 0 : game.time * (5.5 - (n % 3))) + (Math.floor(n / 3) * Math.PI * 2) / 3 + (n % 3) * 0.7;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, r, r * 0.92, 0, turn, turn + 1.1);
+      ctx.strokeStyle = 'rgba(24,62,112,.6)'; // or it is lost on snow
+      ctx.lineWidth = 6 - (n % 3) * 0.5;
+      ctx.stroke();
+      ctx.strokeStyle = n % 3 === 1 ? 'rgba(130,200,255,.75)' : 'rgba(235,248,255,.7)';
+      ctx.lineWidth = 3 - (n % 3) * 0.5;
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
   }
   // Each stone falls on a spot of its own and leaves a small ring there.
   const STONES = 3, FALL = 0.75;
