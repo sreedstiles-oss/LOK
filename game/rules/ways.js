@@ -9,8 +9,8 @@
 import { hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
-import { isSafe } from './places.js';
-import { DIRS, distance } from './world.js';
+import { inRoom, isSafe, roomOf } from './places.js';
+import { DIRS, distance, findPath } from './world.js';
 
 const tell = (game, text, tone = 'bad') => game.events.push({ type: 'log', text, tone });
 const sound = (game, name) => game.events.push({ type: 'sound', name });
@@ -56,6 +56,58 @@ export const WAYS = {
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
+
+// The iron liches' room. Two towers stand in it for as long as either of them fights, and
+// each burns whoever they see: `share` of all health, every `every` seconds. Nothing hurts
+// them. And whoever the liches have seen is dragged back in. Reed's idea.
+const LICHES = { towers: { share: 0.01, every: 0.5, wait: 1.2 }, drags: { wait: 0.9, every: 2.5, steps: 22, into: 3 } };
+WAYS.larry = { ...LICHES, tip: 'Nothing hurts the towers while Larry or Harvey stands, and there is no walking away. Bring them down fast.' };
+WAYS.harvey = { ...LICHES };
+const twins = (game) => game.monsters.filter((s) => WAYS[s.kind]?.towers && alive(s) && s.state === 'hunt');
+function raise(game, m, [x0, y0, x1, y1]) {
+  for (const at of [{ x: x0, y: y0 }, { x: x1, y: y1 }]) {
+    if (game.monsters.some((s) => s.kind === 'lasertower' && alive(s) && s.to.x === at.x && s.to.y === at.y) || !free(game, m, at)) continue;
+    put(game, m, 'lasertower', at, { wait: LICHES.towers.wait + (at.x === x0 ? 0 : 0.25), tick: 0 });
+  }
+}
+function lase(game, m, dt) {
+  const { hero, me, world } = game;
+  if (!twins(game).length) { m.hp = 0; burst(game, m.to, 1.4, 'fire'); return; }
+  m.beam = (m.wait -= dt) <= 0 && !hero.status.hidden && !isSafe(me.to.x, me.to.y) && world.sees(m.to.x, m.to.y, me.to.x, me.to.y, game.doors);
+  if (!m.beam) return;
+  if ((m.tick -= dt) > 1e-6) return;
+  m.tick += LICHES.towers.every;
+  hurtHero(game, hero.maxHp * LICHES.towers.share, 'a laser tower');
+}
+// A hero outside the room is pulled along the way they came.
+function drag(game, m, dt, room) {
+  const { hero, me, world } = game, { wait, every, steps, into } = LICHES.drags;
+  if (inRoom(me.to, room) || hero.status.hidden || isSafe(me.to.x, me.to.y)) { game.dragged = null; return; }
+  if (game.dragged && game.dragged.by !== m && twins(game).includes(game.dragged.by)) return; // one of them is enough
+  if (!game.dragged) {
+    game.dragged = { by: m, left: wait };
+    tell(game, `${Called(m)} has seen you, and reaches out.`);
+    sound(game, 'force');
+  }
+  if ((game.dragged.left -= dt) > 0) return;
+  game.dragged.left = every;
+  if (hero.status.brace || me.shoved) return;
+  const mid = { x: (room[0] + room[2]) >> 1, y: (room[1] + room[3]) >> 1 };
+  const way = findPath(world, me.to, mid, (x, y) => (game.occupied(x, y) ? 6 : world.at(x, y).water ? 20 : 0), 1500), end = way.at(-1), cells = [];
+  if (!end || distance(end, mid) > 1 || way.length > steps) return;
+  for (const c of way) {
+    if (game.occupied(c.x, c.y) || world.at(c.x, c.y).fire) break;
+    cells.push({ x: c.x, y: c.y });
+    if (cells.filter((o) => inRoom(o, room)).length >= into) break;
+  }
+  if (!cells.length) return;
+  me.shoved = cells;
+  me.ashore = { ...me.to };
+  game.path = [];
+  if (game.order && game.order.type !== 'attack') game.order = null;
+  game.events.push({ type: 'streak', from: position(me), to: position(m), look: 'curse' });
+  float(game, position(me), 'dragged in', 'hurt');
+}
 
 // Leaves a boss open for a while: it does nothing, and every blow does more.
 export function tire(game, m, seconds, text = WAYS[m.kind]?.tired) {
@@ -131,6 +183,8 @@ export function ways(game, m, dt) {
     const { r, power } = way.gale, time = 3600;
     game.zones.push({ cells: [{ ...m.to }], left: 1.2, total: 1.2, damage: might(m, power), look: 'ice', by: called(kindOf(m)), of: m, hail: true, gale: true, rides: r, stays: time, lasts: time });
   }
+  const room = way?.towers && roomOf(m);
+  if (room) { raise(game, m, room); drag(game, m, dt, room); }
   if (way?.saws) {
     const { n, more } = way.saws, want = n + more.filter((share) => m.hp <= m.maxHp * share).length;
     for (let have = game.perils.filter((p) => p.type === 'saw' && p.of === m).length; have < want; have++) {
@@ -163,6 +217,7 @@ function setJars(game, m, kinds) {
 export function stand(game, m, dt) {
   const { master } = m;
   m.flash = Math.max(0, (m.flash ?? 0) - dt);
+  if (m.kind === 'lasertower') { lase(game, m, dt); return; }
   if (!alive(master)) { m.hp = 0; return; }
   if (m.kind === 'eggsac') {
     m.ripe = (m.ripe ?? 9) - dt;
@@ -251,6 +306,28 @@ export const OWN = {
     };
     jump(times);
     root(times * (delay + 1.3));
+  },
+  // Larry: iron, thrown from wall to wall. Each line is marked before he flies along it.
+  ricochet(f, { times = 3, delay = 0.8, power = 1.3, hold = 0.5 }) {
+    const { game, m, later, mark, root } = f, { me, rng, world } = game, beat = delay + 0.55;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const lines = DIRS.map(([dx, dy]) => {
+        const line = [];
+        for (let k = 1; k <= 9; k++) { const c = { x: m.to.x + dx * k, y: m.to.y + dy * k }; if (!f.mayStand(c, true) || !world.open(c.x, c.y)) break; line.push(c); }
+        while (line.length && !f.mayStand(line.at(-1))) line.pop();
+        return line;
+      }).filter((l) => l.length >= 2);
+      // The line that comes nearest to the hero, or else any.
+      const near = (l) => Math.min(...l.map((c) => gap(c, me.to))) + rng() * 0.2;
+      const line = lines.map((l) => ({ l, n: near(l) })).sort((a, b) => a.n - b.n)[0]?.l;
+      if (!line) return;
+      mark(line, delay + 0.12, power, 'steel', { stuns: hold, slows: false });
+      later(delay, () => {
+        const to = [...line].reverse().find((c) => f.mayStand(c));
+        if (to) f.fly(to, 22, () => { burst(game, m.to, 1.2, 'steel'); sound(game, 'thud'); });
+      });
+    });
+    root(times * beat);
   },
   // Shidosha: gone, and there again somewhere else in the room. From there he kicks
   // his way in, and cuts to all sides of where he lands, straight or slantwise by turns.

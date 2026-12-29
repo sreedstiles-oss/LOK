@@ -1,6 +1,6 @@
 // The game, advanced by real time instead of rounds.
 
-import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, isSafe, isTown, landAt, landTitle, levelAt, nextLand } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
@@ -1090,9 +1090,10 @@ function passable(game, m) {
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
   // and heals, once the hero has gone much further.
-  const tied = kind.boss && m.state === 'hunt' && m.home;
+  const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
+    if (room && !inRoom({ x, y }, room)) return false;
     if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
@@ -1422,7 +1423,10 @@ function zones(game, dt) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.poisons) envenom(game, z.of);
       if (z.shoves && !game.over) shove(game, z.shoves, SHOVE.charge);
-      if (z.stuns && !game.over && stunHero(game, z.stuns)) tell(game, 'It knocks the wits out of you.', 'bad');
+      if (z.stuns && !game.over && !(game.time < me.dazed) && stunHero(game, z.stuns)) {
+        if (z.grace) me.dazed = game.time + z.stuns + z.grace;
+        tell(game, 'It knocks the wits out of you.', 'bad');
+      }
     }
     return z.burning;
   });

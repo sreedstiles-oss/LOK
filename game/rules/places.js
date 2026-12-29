@@ -270,6 +270,13 @@ NPCS.push(...parts.npcs);
 CRITTERS.push(...parts.critters);
 SPAWNS.push(...parts.spawns);
 BOSSES.push(...parts.bosses);
+// The room a boss never leaves, for the few who have one: [x0, y0, x1, y1].
+const ROOMS = new Map(BOSSES.filter((b) => b.room).map((b) => [b.kind, b]));
+export const inRoom = ({ x, y }, [x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+export function roomOf(m) {
+  const b = ROOMS.get(m.kind);
+  return b && m.home && inRoom(m.home, b.room) ? b.room : null;
+}
 PORTALS.push(...parts.portals);
 // Cells that go off underfoot.
 export const MINES = parts.mines;

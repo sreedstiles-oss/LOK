@@ -1,5 +1,6 @@
 // Every creature is a level plus multipliers, so the whole game can be retuned
 // from `base`. Flags: undead, silver (only silver or blunt bites fully), poison,
+// `grace` (seconds after one of its stuns in which nothing of the kind stuns again),
 // ranged, magic, fast, swims, charges, unseen (until it is close), fireproof,
 // iceproof, lightningproof, stuns (when its special lands), slows (its poison
 // weighs on the legs; ice storms and icy breath always do), nets (throws webs), rams (a short dash that stuns),
@@ -281,6 +282,7 @@ export const MONSTERS = {
   lurkerarm: M(199, 'arm of the king lurker', 28, { still: 'arm', look: 'curse', hp: 0.4, xp: 0 }),
   boulder: M(54, 'boulder', 33, { still: 'boulder', rock: true }),
   iceblock: M(88, 'block of ice', 32, { still: 'ice', look: 'ice', rock: true }),
+  lasertower: M(45, 'laser tower', 20, { still: 'tower', look: 'fire', rock: true }),
   spire: M(45, 'copper spire', 35, { still: 'spire', look: 'lightning', rock: true }),
   // Raised by the cursed king, so there is little to learn from it and nothing to take.
   throneshade: M(13, 'spectre of the throne', 21, { hp: 0.75, dmg: 0.6, magic: 'curse', ranged: 6, speed: 3.2, xp: 200000, like: 'spectre', ...venom, ...undead }),
@@ -376,8 +378,8 @@ Object.assign(MONSTERS, {
   glamuzu: M(197, 'Glamuzu', 19, { proper: true, boss: true, hp: 8, dmg: 1.65, stuns: 1, opens: true, loot: [
     { base: 'ring', name: 'Glamuzu’s sheriff’s ring', mods: { str: 4, dex: 4, ac: 4, hp: 35 } },
   ] }),
-  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 8, dmg: 1.4, needs: 'glow', def: 1, speed: 3.2, ...undead, loot: [] }),
-  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 7.5, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, like: 'larry', ...undead, loot: [] }),
+  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 17, dmg: 1.4, needs: 'glow', def: 1, speed: 3.6, grace: 1.2, ...undead, loot: [] }),
+  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 15, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, grace: 1.2, like: 'larry', ...undead, loot: [] }),
   pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 5, dmg: 1.4, def: 1, needs: 'silver', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
   wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 11, dmg: 1.95, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakescale', plus: 5, name: 'Wendy’s whirlwind scales', mods: { con: 4, hp: 45, fire: 10, thorns: 18 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Wendy’s whirlwind ring', mods: { dex: 4, str: 4, int: 4, wis: 4, hp: 40 } },

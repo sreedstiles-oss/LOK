@@ -96,7 +96,7 @@ for (const land of LANDS) {
       room: [drawn[id].x1, drawn[id].y1] };
     parts.npcs.push(...npcs.map((n) => ({ ...n, at: at(id, n.at), front: at(id, n.front) })));
     parts.spawns.push(...spawns.map((s) => ({ ...s, packs: Math.ceil(s.packs * share ** CROWDING), box: boxOf(id, s.box ?? [1, 1, plan.width - 2, plan.height - 2]) })));
-    parts.bosses.push(...bosses.map((b) => ({ guards: null, ...b, at: at(id, b.at) })));
+    parts.bosses.push(...bosses.map((b) => ({ guards: null, ...b, at: at(id, b.at), ...(b.room && { room: boxOf(id, b.room) }) })));
     parts.portals.push(...portals.map((p) => ({ ...p, land: land.id, at: at(id, p.at) })));
     parts.critters.push(...critters.map(([sprite, x, y, roam]) => [sprite, ...at(id, [x, y]), roam]));
     parts.falls.push(...falls.map((f) => ({ ...f, at: at(id, f.at), to: at(f.to[0], f.to.slice(1)) })));

@@ -66,7 +66,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
       boss.calling = 99; // the ground alone, and nobody else, nor the storm that some stand in
       begin(game, boss, move);
       let n = 0, step = null;
-      if (run(9, () => { for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
+      if (run(9, () => { for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); for (const m of game.monsters) if (m.kind === 'lasertower') m.wait = 9; const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
     assert.ok(hits <= (loose.includes(move[0]) ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
   }
@@ -362,7 +362,7 @@ test('a troll’s tricks strike whoever stands still, and nobody who leaves the 
       begin(b.game, b.m, move);
       if (a.run(4) > 0) still++;
       let n = 0, step = null;
-      if (b.run(4, () => { b.game.perils = b.game.perils.filter((p) => p.type !== 'saw'); const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
+      if (b.run(4, () => { b.game.perils = b.game.perils.filter((p) => p.type !== 'saw'); for (const m of b.game.monsters) if (m.kind === 'lasertower') m.wait = 9; const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
     assert.ok(still >= 2, `${kind}, ${move[0]}: ${still} of 3`);
     assert.ok(hits <= 1, `${kind}, ${move[0]}: ${hits} of 3 on the move`);

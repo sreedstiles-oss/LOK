@@ -9,7 +9,7 @@
 import { FIREBALL, kindOf, legs, shove } from './combat.js';
 import { base, called } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
-import { isSafe } from './places.js';
+import { inRoom, isSafe, roomOf } from './places.js';
 import { OWN, round, tire } from './ways.js';
 import { DIRS, distance } from './world.js';
 
@@ -115,13 +115,17 @@ export const FIGHTS = {
     { moves: [['fan', { shots: 5, look: 'arrow', speed: 6 }], ['blink'], ['hunt', { n: 3, look: 'steel' }]] },
     { at: 0.5, says: 'Driizalu stops playing.', moves: [['blink'], ['fan', { shots: 5, times: 3, look: 'arrow', speed: 6 }], ['pounce', { times: 2, look: 'steel' }]] },
   ] },
-  larry: { every: [4, 5.5], acts: [
-    { moves: [['cleave'], ['charge', { squares: 6 }]] },
-    { at: 0.5, says: 'Larry’s iron bones glow at the joints.', every: [3.5, 4.5], moves: [['charge', { times: 2 }], ['cleave', { back: true }], ['quake', { rings: 3 }]] },
+  // The two of them share a small room, with towers in it, and drag the hero in (see
+  // ways.js). One goes from wall to wall, and the other jumps between curses. Reed's idea.
+  larry: { every: [2.8, 3.8], reach: 12, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['ricochet'], ['slam', { times: 2 }], ['cleave']] },
+    { at: 0.66, says: 'Larry’s iron bones glow at the joints.', opens: ['ricochet', { times: 4 }], moves: [['slam', { times: 3 }], ['ricochet', { times: 4 }], ['cleave', { back: true }]] },
+    { at: 0.33, says: 'Larry is more spark than bone now.', every: [2, 3], opens: ['ricochet', { times: 6 }], moves: [['slam', { times: 4 }], ['ricochet', { times: 5 }], ['quake', { rings: 3 }]] },
   ] },
-  harvey: { every: [3.5, 5], acts: [
-    { moves: [['rain', { n: 3 }], ['rings', { rings: 2, count: 8 }]] },
-    { at: 0.5, says: 'Harvey reads faster.', every: [3, 4.5], moves: [['wheel', { arms: 2, n: 18 }], ['hunt', { n: 4 }], ['rain', { n: 4 }]] },
+  harvey: { every: [3, 4], reach: 12, leaps: { from: 4, every: 6 }, acts: [
+    { moves: [['rain', { n: 3 }], ['slam', { times: 2, look: 'curse' }], ['rings', { rings: 2, count: 8 }]] },
+    { at: 0.66, says: 'Harvey reads faster.', opens: ['nova', { r: 2, hold: 0.7, look: 'curse' }], moves: [['slam', { times: 2, look: 'curse' }], ['wheel', { arms: 2, n: 14 }], ['rain', { n: 4 }]] },
+    { at: 0.33, says: 'Harvey tears out the last page and reads that.', every: [2.2, 3.2], opens: ['slam', { times: 3, look: 'curse' }], moves: [['nova', { r: 2, hold: 0.7, look: 'curse' }], ['hunt', { n: 4 }], ['slam', { times: 3, look: 'curse' }]] },
   ] },
   pitwyrm: { every: [4.5, 6], acts: [
     { moves: [['stamp'], ['burrow', { times: 2, look: 'steel' }]] },
@@ -790,9 +794,10 @@ export function begin(game, m, move) {
   m.next = i + 1;
   const every = act.every ?? fight.every;
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
-  const mayStand = (c, crowded) => {
+  const room = roomOf(m), mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
     if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 9) return false;
+    if (room && !inRoom(c, room)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;
     const who = game.occupied(c.x, c.y);
@@ -809,7 +814,7 @@ export function begin(game, m, move) {
     mark(cells, delay, power, look = f.look, more) {
       const open = cells.filter((c) => world.open(c.x, c.y) && !isSafe(c.x, c.y));
       if (!open.length) return;
-      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...more });
+      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...(kind.grace && { grace: kind.grace }), ...more });
     },
     ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source, homes, life, bounces } = {}) {
       const loose = () => {
