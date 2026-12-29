@@ -267,8 +267,28 @@ export const unequipIn = (hero, set, slot) => within(hero, set, () => unequip(he
 
 // From the original: 1,600 at level 3, and twice as much for each level after.
 // `hero.xp` counts from the start of the level, so a level takes what it began with.
-export const xpFor = (level) => 1600 * 2 ** (level - FIRST_LEVEL);
-export const totalXp = (hero) => xpFor(hero.level) + hero.xp;
+// Reed, 2026-12-29: from level 10 on each takes a tenth more. What a kill can give
+// at most still goes by the plain doubling, or the tenth would undo itself.
+const STEEP = { from: 10, by: 1.1 };
+export const doubled = (level) => 1600 * 2 ** (level - FIRST_LEVEL);
+export const xpFor = (level) => (level < STEEP.from ? doubled(level) : Math.round(doubled(level) * STEEP.by));
+export function totalXp({ level, xp }) {
+  let total = doubled(FIRST_LEVEL) + xp;
+  for (let l = FIRST_LEVEL; l < level; l++) total += xpFor(l);
+  return total;
+}
+
+// Heroes from before that. They keep their level and how far they were through it.
+// The one Reed asked for is given the level that all their experience comes to now.
+export function steepen(hero, recount) {
+  if (hero.level < STEEP.from) return;
+  if (!recount) { hero.xp = Math.round((hero.xp * xpFor(hero.level)) / doubled(hero.level)); return; }
+  const { level } = hero, main = classOf(hero).main;
+  let left = doubled(level) + hero.xp - doubled(FIRST_LEVEL), now = FIRST_LEVEL;
+  while (now < MAX_LEVEL && left >= xpFor(now)) left -= xpFor(now++);
+  hero.stats[main] += Math.floor(now / 3) - Math.floor(level / 3);
+  Object.assign(hero, { level: now, xp: left });
+}
 
 // Returns how many levels were gained.
 export function gainXp(hero, amount) {

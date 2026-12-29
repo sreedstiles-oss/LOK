@@ -35,6 +35,7 @@ const M = (sprite, name, level, extra = {}) => ({ sprite, name, level, hp: 1, dm
 const undead = { undead: true, opens: true };
 const archer = { archer: true, ranged: 7 };
 const venom = { poison: true, slows: true };
+const lesser = { time: 6, share: 0.05, odds: 1, lesser: true };
 
 export const MONSTERS = {
   kobold: M(1, 'kobold', 3, { opens: true }),
@@ -112,14 +113,14 @@ export const MONSTERS = {
   towersalamander: M(22, 'tower salamander', 15, { fireproof: true, magic: 'fire', ranged: 5, dmg: 0.85, special: 'storm', like: 'salamander' }),
   greatwyrm: M(55, 'wyrm', 16, { hp: 2.2, dmg: 1.2, def: 1, magic: 'fire', ranged: 5 }),
 
-  // Oakvael. The kinds and where they live are the original's.
+  // Oakvael. The kinds and where they live are the original's. The lesser venom is Reed's.
   oakboar: M(3, 'great boar', 14, { hp: 0.8, dmg: 0.8, speed: 3.6, charges: true, like: 'boar' }),
   oakbear: M(24, 'oak bear', 15, { hp: 1.4, dmg: 1.15, like: 'bear' }),
   oakgriffin: M(23, 'forest griffin', 15, { swims: true, speed: 4.2, like: 'griffin' }),
   orcsentry: M(9, 'orc sentry', 15, { hp: 1.05, opens: true, like: 'orc' }),
   orcarcher: M(9, 'orc archer', 15, { hp: 0.8, dmg: 0.8, ...archer, opens: true, like: 'orc' }),
-  cityspider: M(25, 'great spider', 15, { hp: 0.8, dmg: 0.8, poison: true, nets: true, speed: 3.6, like: 'spider' }),
-  scorpion: M(52, 'scorpion', 16, { hp: 1.1, dmg: 0.95, def: 1, poison: true }),
+  cityspider: M(25, 'great spider', 15, { hp: 0.8, dmg: 0.8, poison: true, toxin: lesser, nets: true, speed: 3.6, like: 'spider' }),
+  scorpion: M(52, 'scorpion', 16, { hp: 1.1, dmg: 0.95, def: 1, poison: true, toxin: lesser }),
   viper: M(8, 'viper', 15, { hp: 0.7, dmg: 0.8, ...venom, speed: 4, like: 'cobra' }),
   cityrat: M(75, 'tomb rat', 14, { hp: 0.55, dmg: 0.6, speed: 3.8, like: 'rat' }),
   cavernhob: M(20, 'cavern hobgoblin', 16, { hp: 0.95, opens: true, like: 'hobgoblin' }),
@@ -545,6 +546,12 @@ export function roams(id) {
   const { like = id, archer } = MONSTERS[id];
   return archer || FODDER.has(like) ? 'band' : PACKS.has(like) || PACKS.has(id) ? 'pack' : 'alone';
 }
+
+// Reed found Oakvael too easy: everyone there but its bosses hits 15% harder.
+export const OAKVAEL = ['oakboar', 'oakbear', 'oakgriffin', 'orcsentry', 'orcarcher', 'cityspider', 'scorpion', 'viper', 'cityrat', 'cavernhob', 'cavernmage', 'cavernarcher',
+  'caverntroll', 'cavernspectre', 'wildwyrm', 'seasnake', 'seasorcerer', 'seathaum', 'templetroll', 'templearcher', 'altarwight', 'altarwraith', 'altarspectre', 'altarghoul',
+  'altarlich', 'banshee', 'stalker', 'pitbull', 'pitserpent', 'pitwyrm'];
+for (const id of OAKVAEL) MONSTERS[id].dmg *= 1.15;
 
 // Above level 25 a level takes twice as many foes and bounties. ESTIMATE.
 export const pay = (level) => (level > 25 ? 0.5 : 1);

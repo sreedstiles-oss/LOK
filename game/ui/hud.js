@@ -11,11 +11,11 @@ import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', slow: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
+  poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
   blessfire: 'Fire/ice blessing', blessdeath: 'Death/lightning blessing', blessstun: 'Stun blessing', blesspoison: 'Poison blessing',
 };
-const BAD = new Set(['poison', 'slow', 'net']);
+const BAD = new Set(['poison', 'slow', 'drag', 'net']);
 
 export function createHud(root, art, maps, act) {
   let game = null;
@@ -194,7 +194,7 @@ export function createHud(root, art, maps, act) {
     write(place, `${placeTitle(levelAt(game.me.to.x, game.me.to.y))}${game.hard[landOf(game)] ? ' · Hard' : ''}`);
     write(gold, `${number(hero.gold)} gold`);
     maps.small(chart, game);
-    const active = Object.entries(hero.status).filter(([, t]) => t > 0).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
+    const active = Object.entries(hero.status).filter(([k, t]) => t > 0 && !(k === 'drag' && hero.status.slow > 0)).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     const makes = hero.cls === 'summoner' && spellReady(game);
     if (makes) active.unshift({ k: 'spell', text: `Unite: ${makes.name}` });
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });

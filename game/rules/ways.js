@@ -6,7 +6,7 @@
 //
 // The ideas and the numbers are new, not the original's. ESTIMATE, tuned with bots.
 
-import { hurtHero, kindOf, shove, stunHero } from './combat.js';
+import { hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
 import { isSafe } from './places.js';
@@ -238,7 +238,7 @@ export const OWN = {
   strike(f, { times = 2, delay = 0.9, power = 0.9 }) {
     const { about, game, m, later, mark, root } = f, { hero, me, world } = game;
     const jump = (n) => {
-      const at = { ...me.to }, wait = delay + (hero.status.slow > 0 ? 0.4 : 0);
+      const at = { ...me.to }, wait = delay + (legs(hero) < 1 ? 0.4 : 0);
       root(m.plan.time + wait + 1.3);
       later(wait + 0.75, () => {
         const to = pick(game, round(m.to, 5).filter((c) => distance(c, me.to) >= 3 && f.mayStand(c) && world.sees(m.to.x, m.to.y, c.x, c.y)));

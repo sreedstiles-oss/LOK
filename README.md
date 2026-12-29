@@ -156,6 +156,7 @@ of Rift Glacier leave, each piece named after its lord, the haunted house as a m
 with the hallway below it, Pazuzu as a foe, and the ring behind the Overlord's throne that
 leads to the rift. Changed: glowing weapons hurt the Overlord, where it used to
 take magic, and anyone can reach Carfel. Each header in `lands/` says more.
+From level 10 on, every level takes a tenth more experience than plain doubling gives (`STEEP` in `hero.js`).
 Above level 25 experience comes half as fast (`pay` in `monsters.js`), and armour
 follows another curve (`armourShare` in `combat.js`), or good gear would have
 stopped nearly everything.
@@ -210,7 +211,9 @@ drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps afte
 away (`leaps`). Shidosha's room is full of spinning blades that nothing breaks (`saws` in `ways.js`),
 and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`). The snakes and the spider (the
 sand serpent, Cecil, Shelob, Thessk) carry a poison that takes a tenth of all health a second for six and slows (`toxin` in
-`monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it. All of it is new. So is the extra
+`monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it.
+The spiders and scorpions of Oakvael have a lesser one (`lesser` in `monsters.js`): 5% a second for six seconds and half
+speed, begun again with every hit and never more than one at a time. Everyone in Oakvael but its bosses hits 15% harder (`OAKVAEL`). All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.

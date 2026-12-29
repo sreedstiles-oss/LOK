@@ -6,7 +6,7 @@
 // The idea is Reed's, after Asmodeus. All of it is new, not the original's, and
 // every number here is an ESTIMATE, tuned with bots (test/duel.mjs).
 
-import { FIREBALL, kindOf, shove } from './combat.js';
+import { FIREBALL, kindOf, legs, shove } from './combat.js';
 import { base, called } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { isSafe } from './places.js';
@@ -425,7 +425,7 @@ const MOVES = {
   slam(f, { times = 3, r = 1, delay = 1, power = 1.05, hold = 0.5, look }) {
     const { about, game: { hero, me }, m, later, mark, root } = f, late = 0.5;
     const jump = (n) => {
-      const at = { ...me.to }, wait = delay + (hero.status.slow > 0 ? late : 0);
+      const at = { ...me.to }, wait = delay + (legs(hero) < 1 ? late : 0);
       root(m.plan.time + wait + 0.6);
       if (n > 1) later(wait + 0.3 + hold, () => jump(n - 1));
       if (!f.landing(at)) return;

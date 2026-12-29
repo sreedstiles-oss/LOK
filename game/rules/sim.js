@@ -6,7 +6,7 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
@@ -18,7 +18,6 @@ const RUN = 1.5;
 const SWIM = 0.5;
 const SHADOWS = 0.06; // share of all health that closes each second while hidden. ESTIMATE
 const MIRE = 0.45; // what quicksand leaves of a walk, for whoever isn't light as a feather. ESTIMATE
-const SLOW = 0.3; // what is left of a slowed hero's walk
 const SENSES = 3; // how near a thief notices the secret doors in sight. ESTIMATE
 const FROZEN = 4; // seconds of it after an ice storm. ESTIMATE
 const DOOR_CLOSES_AFTER = 0.8;
@@ -638,7 +637,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : hero.status.slow ? SLOW : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -1249,7 +1248,7 @@ function hail(game, m) {
 // falls, and without passing through what has struck by then.
 function wayOut(game, marked) {
   const { hero, me, world } = game, hot = new Set(marked.map((c) => world.key(c.x, c.y)));
-  const pace = WALK * (hero.status.slow ? SLOW : 1), steps = Math.floor((HAIL.delay - HAIL.react) * pace);
+  const pace = WALK * legs(hero), steps = Math.floor((HAIL.delay - HAIL.react) * pace);
   const struck = new Map(); // when each cell is first struck
   for (const z of game.zones) for (const c of z.cells) { const key = world.key(c.x, c.y); struck.set(key, Math.min(struck.get(key) ?? Infinity, Math.max(0, z.left))); }
   const seen = new Set([world.key(me.to.x, me.to.y)]);

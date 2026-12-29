@@ -6,7 +6,7 @@
 
 import { regear, rehammer, renew } from './regear.js';
 import { CLASSES } from './rules/classes.js';
-import { FIRST_LEVEL, MAX_LEVEL, refresh, xpFor } from './rules/hero.js';
+import { FIRST_LEVEL, MAX_LEVEL, refresh, steepen, xpFor } from './rules/hero.js';
 import { BASES, POTIONS, enrich } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
@@ -43,6 +43,10 @@ const REDRAWN = {
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
 // bosses' things had a power of their own, and before 6 all returning hammers were alike.
 const GEAR = 7;
+// Saves without it are from before levels 10 and up took more experience. Reed asked for
+// one hero, by this id, to have their level counted again from all their experience.
+export const LADDER = 2;
+const RECOUNTED = 'my5afu94izbdljdu';
 
 const pack = (bytes) => {
   const bits = new Uint8Array(Math.ceil(bytes.length / 8));
@@ -65,7 +69,7 @@ export function toSave(game) {
   const { hero } = game;
   const here = (at) => distance(at, game.me.to) < NEARBY;
   return {
-    version: VERSION, layout: LAYOUT, gear: GEAR, at: Date.now(),
+    version: VERSION, layout: LAYOUT, gear: GEAR, ladder: LADDER, at: Date.now(),
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
@@ -111,7 +115,7 @@ export function current(saved) {
   const share = Math.min(0.99, hero.xp / Math.round(10 * hero.level ** 1.2 * (7 + hero.level)));
   const level = Math.max(FIRST_LEVEL, hero.level);
   return {
-    ...save, version: VERSION,
+    ...save, version: VERSION, ladder: LADDER,
     hero: { ...hero, level, xp: hero.level < FIRST_LEVEL ? 0 : Math.round(xpFor(level) * share), boon: 0, locker: [] },
     quest: { index: OLD_BOUNTIES[save.quest.index] ?? 0, taken: false, count: 0 },
     slain: save.slain.filter((kind) => MONSTERS[kind]),
@@ -225,6 +229,7 @@ export function fromSave(area, saved) {
     if ((save.gear ?? 0) < 6) rehammer(i);
     if ((save.gear ?? 0) < 5) renew(i);
   }
+  if (save.ladder !== LADDER) steepen(hero, hero.id === RECOUNTED);
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
