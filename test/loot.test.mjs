@@ -140,7 +140,7 @@ test('rings and amulets grow in the one power that is chosen', () => {
   assert.ok(!listed.tempered);
 });
 
-test('bracers against stuns: two at every armourer from level 8, for different heroes, and they add up to 75% with a death ring', () => {
+test('bracers against stuns: two at every armourer from level 8, for different heroes, and they add up to 65% with a death ring', () => {
   const { hero } = setup(), rng = rngFrom(3);
   for (const level of [8, 16, 24]) for (let n = 0; n < 50; n++) {
     const steady = stockFor('armoury', level, rng).filter((i) => mods(i).stun);
@@ -154,7 +154,7 @@ test('bracers against stuns: two at every armourer from level 8, for different h
   assert.deepEqual([hero.stunproof, hero.deathproof], [50, 0]);
   hero.gear.ring = makeRing('deathring', 'legend', 2);
   refresh(hero);
-  assert.equal(hero.stunproof, 75);
+  assert.equal(hero.stunproof, 65);
 });
 
 test('the Autocrat’s bracers are often what he leaves, and never one for casters to a hero who isn’t', () => {

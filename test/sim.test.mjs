@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { addToBag, createHero, equip, equipIn, gainXp, guardOf, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
+import { CAP, addToBag, createHero, equip, equipIn, gainXp, guardOf, placeFor, refresh, rollStats, swapSets, unequip, unequipIn, weaponDamage } from '../game/rules/hero.js';
 import { NET, SHOVE, caught, heroStrike, hurtHero, known, lineTo, monsterStrike, netResist, rain, shove, slowHero, stunHero, throwNet, useAbility } from '../game/rules/combat.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
 import { BASES, GRADES, MOST, ODDS, POINTS, enrich, itemName, leastOf, make, makeRing, price, randomRing, sellPrice } from '../game/rules/items.js';
@@ -9,7 +9,7 @@ import { MONSTERS, quarry, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, BOUNTIES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
 import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, HAIL, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
-import { JEWELERS, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
+import { JEWELERS, bless, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
 import { fromSave, readable, toSave } from '../game/save.js';
@@ -186,7 +186,7 @@ test('two bracers and four rings go on together, and the fifth ring takes the pl
   assert.equal(hero.gear.ring3, undefined);
 });
 
-test('a death ring weakens curses, not blows, and never past three quarters', () => {
+test('a death ring weakens curses, not blows, and never past the cap', () => {
   const { game, hero } = setup(['.'], [0, 0]);
   hero.gear.ring = makeRing('deathring', 'legend', 1);
   refresh(hero);
@@ -195,7 +195,7 @@ test('a death ring weakens curses, not blows, and never past three quarters', ()
   assert.equal(lost(null), 100);
   for (const slot of ['ring2', 'ring3']) hero.gear[slot] = makeRing('deathring', 'legend', 4);
   refresh(hero);
-  assert.equal(hero.deathproof, 75);
+  assert.equal(hero.deathproof, 65);
 });
 
 test('a jeweler takes the price, gives any ring in any grade, and can’t be milked', () => {
@@ -1782,4 +1782,26 @@ test('every bounty names who is to be killed', () => {
   assert.equal(named('wrapped'), '5 wrapped dead');
   // Only those who are to be freed have none.
   assert.deepEqual(on.filter((q) => !quarry(q)).map((q) => q.kind), ['ianta', 'konran', 'princess']);
+});
+
+test('a healer’s blessings differ, add up with gear to the cap, and end after five minutes', () => {
+  const { game, hero } = setup(['.'], [0, 0]);
+  const lost = (look) => { hero.hp = hero.maxHp = 1000; hurtHero(game, 100, 'x', look); return 1000 - hero.hp; };
+  assert.equal(lost('lightning'), 100);
+  assert.equal(new Set([bless(game), bless(game), bless(game)]).size, 3);
+  for (const look of ['fire', 'ice', 'curse', 'lightning']) assert.equal(lost(look), 75);
+  assert.equal(lost(null), 100);
+  stunHero(game, 1);
+  assert.equal(game.me.stun, 0.75);
+  game.me.stun = 0;
+  for (const slot of ['ring', 'ring2', 'ring3']) hero.gear[slot] = makeRing('deathring', 'legend', 4);
+  refresh(hero);
+  assert.deepEqual([hero.deathproof, hero.stunproof, hero.stormproof], [CAP, CAP, 25]);
+  hero.gear = {};
+  for (let t = 0; t < 301; t += 0.1) update(game, 0.1, { dx: 0, dy: 0 });
+  assert.deepEqual([hero.fireproof, hero.deathproof, hero.stormproof, hero.stunproof], [0, 0, 0, 0]);
+  // A gear-capped hero gets something of use first.
+  hero.gear.ring = { base: 'ring', mods: { fire: 80, stun: 80 } };
+  refresh(hero);
+  assert.equal(bless(game), 'blessdeath');
 });
