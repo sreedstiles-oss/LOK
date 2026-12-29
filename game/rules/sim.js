@@ -1397,6 +1397,12 @@ function zones(game, dt) {
   game.pools = game.pools.filter((p) => (p.left -= dt) > 0 && alive(p.of));
   game.zones = game.zones.filter((z) => {
     if (z.of && !alive(z.of)) return false; // a boss's marks go with it
+    if (z.rides) {
+      const { state, to, flight } = z.of;
+      if (state !== 'hunt') return false;
+      // It comes down with a boss that jumps, and not before.
+      if (!flight && (z.at?.x !== to.x || z.at.y !== to.y)) { z.at = { ...to }; z.cells = around(game, to, z.rides).filter((c) => !isSafe(c.x, c.y)); }
+    }
     const within = z.cells.some((c) => c.x === me.to.x && c.y === me.to.y);
     if (z.burning) return smoulder(game, z, within, dt);
     z.left -= dt;
@@ -1404,7 +1410,7 @@ function zones(game, dt) {
     z.burning = !!z.stays;
     if (z.nets) { sound(game, 'net'); return z.burning; }
     if (z.hail) {
-      sound(game, 'ice');
+      sound(game, z.look);
       for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
       return smoulder(game, z, within, 0);
     }
@@ -1427,7 +1433,7 @@ function smoulder(game, z, within, dt) {
     const { hero, me } = game;
     if (!within || me.shoved) return z.stays > 0;
     const walked = !hero.status.slow;
-    if (slowHero(hero, HAIL.lingers) && walked) tell(game, 'The hail beats you to your knees.', 'bad');
+    if (z.look === 'ice' && slowHero(hero, HAIL.lingers) && walked) tell(game, 'The hail beats you to your knees.', 'bad');
     if (!(game.time < me.pelted)) { me.pelted = game.time + HAIL.beat - 1e-6; hurtHero(game, z.damage, z.by, z.look); }
     return z.stays > 0;
   }
