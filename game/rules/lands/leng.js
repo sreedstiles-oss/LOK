@@ -340,7 +340,6 @@ export default {
     },
     lengdeep: {
       name: 'The dungeons of Leng', dark: true, plan: deep,
-      portals: [{ id: 'lenghall', name: 'The first hall of the dungeons', at: [11, 6], hidden: true }],
       spawns: [{ box: [1, 1, 62, 29], packs: 25, kinds: DEEP }, { box: [1, 30, 34, 44], packs: 7, kinds: DEEP }],
       bosses: [{ kind: 'autocrat', at: [54, 37], guards: ['lich', 2] }],
     },
