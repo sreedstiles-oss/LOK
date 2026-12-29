@@ -862,7 +862,7 @@ function heroFights(game) {
   if (!isVisible(game, m) || !inReach(game, m, w.range)) return;
   if (!out) game.target = m;
   game.swing = w.interval / (hero.status.speed ? 1.35 : 1) / (1 + ((hero.haste ?? 0) + (game.gust > game.time ? GUST.haste : 0)) / 100);
-  if (thrown) heroThrow(game, m);
+  if (thrown || w.bounces || w.stuns) heroThrow(game, m, w);
   else heroStrike(game, m);
 }
 
@@ -1390,8 +1390,6 @@ function shots(game, dt) {
     s.at.y += (dy / left) * step;
     return true;
   });
-  game.back?.();
-  game.back = null;
 }
 
 function zones(game, dt) {

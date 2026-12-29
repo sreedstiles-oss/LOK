@@ -100,7 +100,7 @@ export function refresh(hero) {
   const martial = hero.cls === 'martial';
   const held = (item) => {
     const w = info(item);
-    return { name: w.name, kind: w.skill, returns: !!w.offhand, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
+    return { name: w.name, icon: w.icon, bounces: w.bounces, burns: w.burns, stuns: w.stuns, kind: w.skill, returns: !!w.offhand, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
   };
   const { weapon, shield, hands } = hero.gear;
   const fist = hands ? info(hands).fist ?? 0 : 0;
@@ -108,7 +108,7 @@ export function refresh(hero) {
     : { name: 'bare hands', skill: 'hand', min: 1 + fist / 2, max: 4 + fist, interval: 0.8, range: 1, plus: hands?.plus ?? 0, blunt: true, ...bareHands(hero), edge: martial ? c.edge : 0.6 };
   // What the other hand holds, and throws if it comes back. It goes by whichever is better, its own
   // skill or that of the weapon in the main hand. ESTIMATE: four fifths of its damage.
-  hero.off = shield && info(shield).slot === 'weapon' ? { ...held(shield), icon: info(shield).icon } : null;
+  hero.off = shield && info(shield).slot === 'weapon' ? held(shield) : null;
   hero.thrown = hero.off?.range > 1 ? hero.off : null;
   if (hero.off) {
     hero.off.edge *= 0.8;

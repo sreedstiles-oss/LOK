@@ -94,6 +94,9 @@ export function createPanels(root, art, maps, hooks) {
       if (b.twoHanded) line('Needs both hands');
       if (canHold(game.hero, item) && !b.offhand) line('Held in the offhand, it parries and strikes back');
       if (canHold(game.hero, item) && b.offhand) line('Held in the offhand, you throw it at whoever your other weapon can’t reach');
+      if (b.bounces) line('Bounces to two more foes near the first, then hits the first again on its way back', 'effect');
+      if (b.burns) line('Burns whoever it hits for 3 seconds', 'effect');
+      if (b.stuns) line(`${b.stuns}% chance that a hit stuns`, 'effect');
       if (b.glow || item.plus >= 3) line('Glows blue: bites what common steel can’t');
     if (b.silver) line('Silver: hurts the undead more');
     }
