@@ -124,7 +124,7 @@ const heights = plan(78, 50, 56, 'snow');
   p.box(34, 5, 72, 22, 'torn').sow('rubble', 0.06, 'torn');
   for (const [x, y, w, h, gap] of [[36, 6, 8, 6, [39, 11]], [47, 6, 9, 6, [51, 11]], [60, 6, 9, 6, [64, 11]], [37, 15, 8, 6, [40, 15]], [49, 15, 8, 6, [52, 15]], [61, 15, 9, 6, [65, 15]]]) p.house(x, y, x + w - 1, y + h - 1, 'granite', 'burnt', { gaps: [gap, [x + w - 1, y + 2]] }).sow('rubble', 0.15, 'burnt', [x, y, x + w - 1, y + h - 1]);
   p.put('fountain', [58, 13]).sow('tallgrass', 0.06, 'torn');
-  // The abandoned temple, with the way to Kesmai at the back of it.
+  // The abandoned temple. The way to Kesmai at the back of it is gone.
   p.house(4, 28, 28, 45, 'sooty', 'dirty', { gaps: [[28, 36], [28, 37]] }).wall('sooty', [12, 29, 12, 34], [12, 39, 12, 44]).put('pillar', [16, 32], [21, 32], [16, 41], [21, 41]).box(13, 36, 27, 37, 'carpet').put('fire', [15, 30], [24, 30], [15, 43], [24, 43]).put('skullaltar', [18, 35]).put('coffin', [6, 30], [6, 43]).sow('rubble', 0.05, 'dirty');
   p.road([[31, 36], [38, 28], [44, 22]], 2, 'gravel', 0.08).road([[8, 9], [20, 18], [34, 20]], 2, 'gravel', 0.1).road([[38, 28], [46, 36]], 2, 'gravel', 0.05).box(29, 35, 32, 38, 'snow');
   // Lockpick Town, around the burnt stump.
@@ -232,6 +232,7 @@ export default {
     },
     axe120: {
       name: 'The frozen river', dark: true, cold: true, plan: river, safe: [[59, 4, 68, 12]],
+      portals: [{ id: 'axeriver', name: 'The frozen river', at: [36, 22], hidden: true }],
       npcs: [
         { id: 'hrack', name: 'Hrack', sprite: 118, at: [63, 7], front: [63, 8], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'],
           says: 'Hiding’s no use up here. Your breath gives you away. So we learn to be quick.', refuse: 'You found the door. Now find it again, from the other side.' },
@@ -250,8 +251,6 @@ export default {
     axe180: {
       name: 'Harper Woods and Lockpick Town', plan: heights, safe: [[46, 27, 75, 47]],
       portals: [
-        { id: 'axetemple', name: 'The abandoned temple', at: [8, 36], hidden: true },
-        { id: 'lockpick', name: 'Lockpick Town', at: [62, 41], hidden: true },
         { id: 'purple', name: 'The purple portal', at: [18, 8], hidden: true, to: 'koboldcity', rose: 'Compass Rose (Underkingdom)' },
       ],
       npcs: [
@@ -259,7 +258,7 @@ export default {
         { id: 'aicze', name: 'Aicze', sprite: 166, at: [68, 30], front: [68, 31], role: 'train', skills: ['magic'], only: ['thaum'], says: 'They let me stay because I never ask where the offerings come from.', refuse: 'Thaumaturges only. The rest of you I just bless and count the candlesticks.' },
         { id: 'ogden', name: 'Ogden and Payton', sprite: 143, at: [53, 43], front: [53, 42], role: 'train', skills: ['hand'], from: 12, says: 'Payton holds, I hit. Then we swap. You’ll be holding first.', early: 'Go back down to Thurgen. We break beginners.' },
         { id: 'quelch', name: 'Quelch', sprite: 155, at: [70, 41], front: [69, 41], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'You climbed a hundred and eighty feet for a lesson. I’ll try to make it a good one.', refuse: 'I teach wizards. You I could turn into something, if you like.' },
-        { id: 'stump', name: 'A man by the stump', sprite: 111, at: [57, 36], front: [57, 37], role: 'advice', tips: ['That stump? Last sheriff we had. Friendly place, Lockpick.', 'The brotherhood’s old houses are just north. A few of the brothers still think they’re at home.', 'The temple in the west has a portal at the back. It goes to Kesmai. Nobody dusts it.', 'North of the temple, in Harper Woods, there’s a ring of trees like you’ve never seen, and a purple portal in it. Small people come out. They look worried.'] },
+        { id: 'stump', name: 'A man by the stump', sprite: 111, at: [57, 36], front: [57, 37], role: 'advice', tips: ['That stump? Last sheriff we had. Friendly place, Lockpick.', 'The brotherhood’s old houses are just north. A few of the brothers still think they’re at home.', 'The temple in the west had a portal at the back, to Kesmai. Nobody dusted it, and now it’s gone. There’s one on the frozen river, down the rope.', 'North of the temple, in Harper Woods, there’s a ring of trees like you’ve never seen, and a purple portal in it. Small people come out. They look worried.'] },
       ],
       critters: [[60, 60, 40, 5], [59, 50, 37, 4]],
       spawns: [
