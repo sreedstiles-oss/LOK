@@ -292,6 +292,7 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (mine && game.over) return;
     if (m === game.decoy) drawTimer(p, m.left / m.total);
+    if (mine && game.casting) drawTimer(p, 1 - game.casting.left / game.casting.total, LOOKS.holy[0]);
     if (m.aloft) y -= 8 + (calm.matches ? 0 : Math.sin(game.time * 5) * 3);
     if (mine && game.hero.status.hidden) alpha *= 0.45;
     if (m.stun > 0) x += Math.sin(game.time * 40) * 1.5;
@@ -421,11 +422,12 @@ export function createRenderer(canvas, area, atlas) {
     ctx.restore();
   }
 
-  // Under the decoy: which of the two it is, and how long it will stand.
-  function drawTimer(p, share) {
+  // Under the decoy: which of the two it is, and how long it will stand. Under a
+  // hero with a recall ring at work: how far along it is.
+  function drawTimer(p, share, look = LOOKS.curse[0]) {
     const [x, y] = centre(p);
     ctx.lineWidth = 4;
-    for (const [colour, part] of [['rgba(0,0,0,.6)', 1], [LOOKS.curse[0], share]]) {
+    for (const [colour, part] of [['rgba(0,0,0,.6)', 1], [look, share]]) {
       ctx.strokeStyle = colour;
       ctx.beginPath();
       ctx.ellipse(x, y + 14, 27, 13, 0, -Math.PI / 2, -Math.PI / 2 + part * Math.PI * 2);

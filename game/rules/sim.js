@@ -6,7 +6,7 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, breakCast, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
@@ -48,6 +48,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     // How the bounties stand in the land the hero is in.
     get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
+    casting: null, // a recall ring at work: { left, total } in seconds, see `cast`
     events: [],
     over: null, won: false,
   };
@@ -254,8 +255,7 @@ export function useItem(game, item) {
   if (!kind || kind === 'temper' || game.over) return; // that one needs to know what for: see temper in loot.js
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
   if (kind === 'recall') {
-    if (!takeFromBag(hero, item)) return;
-    recall(game);
+    startRecall(game, item);
     return;
   }
   if (kind === 'drake' && (hero.drakes ?? 0) >= DRAKE.most) { tell(game, 'Your body can’t take another.', 'dim'); return; }
@@ -323,10 +323,40 @@ function drink(game, id) {
   }
 }
 
+// A recall ring takes 5 seconds on the clock at the normal pace, which main.js runs at
+// 0.8 of these. Reed's: any attack or damage breaks it off. The ring is only used up
+// when it works. It holds the hero still: a step, a blow or a spell ends it too.
+export const RECALL = 4;
+function startRecall(game, item) {
+  const { me, hero } = game;
+  if (game.casting) return; // a hasty second tap
+  if (isTown(me.to.x, me.to.y) && !game.mark) {
+    takeFromBag(hero, item);
+    tell(game, 'The ring has nowhere to lead back to, and crumbles.', 'dim');
+    return;
+  }
+  if (hero.status.net) { tell(game, 'The net holds you.', 'dim'); return; }
+  game.path = [];
+  game.order = null;
+  game.casting = { left: RECALL, total: RECALL };
+  game.events.push({ type: 'cast' });
+  sound(game, 'holy');
+  tell(game, 'The recall ring begins to glow. Stand still.');
+}
+function cast(game, dt, { dx, dy }) {
+  const { casting, me, hero } = game;
+  if (!casting) return;
+  if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved, and the ring went dim. You still have it.'); return; }
+  if ((casting.left -= dt) > 1e-6) return;
+  game.casting = null;
+  const item = hero.bag.find((i) => i.base === 'recall');
+  if (item && takeFromBag(hero, item)) recall(game);
+}
+
 function recall(game) {
   const { x, y } = game.me.to;
   if (isTown(x, y)) {
-    if (!game.mark) { tell(game, 'The ring has nowhere to lead back to, and crumbles.', 'dim'); return; }
     travel(game, game.mark);
     game.mark = null;
   } else {
@@ -348,6 +378,7 @@ export function makeRoom(game, to) {
 export function travel(game, to) {
   const before = landAt(game.me.to.x, game.me.to.y);
   delete game.hero.status.net;
+  game.casting = null;
   game.near = null;
   makeRoom(game, to);
   place(game.me, to);
@@ -528,6 +559,7 @@ export function setHard(game, land, on) {
 export function update(game, dt, input) {
   game.time += dt;
   if (game.over) return;
+  cast(game, dt, input);
   game.near = game.monsters.filter((m) => distance(m.to, game.me.to) <= NEAR + 10);
   clocks(game, dt);
   moveHero(game, dt, input);
@@ -831,7 +863,7 @@ function leapNow(game, m) {
 
 function heroFights(game) {
   const { hero, order } = game;
-  if (game.me.stun > 0) return;
+  if (game.me.stun > 0 || game.casting) return;
   let m = game.target;
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
   if (order?.then && alive(m)) {
