@@ -152,7 +152,8 @@ const undead = plan(68, 48, 39, 'floor', 'rock');
   // The altar, laid out like a ring of standing stones, and torn open.
   p.blob(34, 23, 13, 10, 'skulls', 0.06).put('stone', [27, 18], [41, 18], [27, 28], [41, 28], [34, 15], [34, 31]).put('skullaltar', [34, 23], [33, 23], [35, 23]).put('fire', [31, 21], [37, 21], [31, 25], [37, 25]).sow('rubble', 0.06, 'skulls').sow('stain', 0.05, 'skulls');
   // The iron liches keep a room of their own, behind a door in the north wall.
-  p.house(27, 36, 43, 46, 'skull', 'blue', { doors: [[35, 36]] }).box(34, 32, 36, 35, 'floor').put('bonethrone', [32, 44], [38, 44]).put('fire', [29, 38], [41, 38]).put('coffin', [29, 44], [41, 44]);
+  // It is small, so that their towers (WAYS in ways.js) reach every corner of it.
+  p.house(30, 36, 40, 44, 'skull', 'blue', { doors: [[35, 36]] }).box(34, 32, 36, 35, 'floor');
   p.sow('coffin', 0.03, 'floor', [3, 3, 14, 13]).sow('bones', 0.08, 'floor').sow('rubble', 0.04, 'floor').sow('web', 0.03, 'floor').edge('rock');
 }
 
@@ -311,7 +312,7 @@ export default {
       spawns: [
         { packs: 27, kinds: [['altarlich', 2, 1, 1], ['altarwraith', 3, 1, 2], ['altarwight', 2, 1, 2], ['altarspectre', 2, 1, 1], ['altarghoul', 2, 1, 2], ['banshee', 2, 1, 4], ['stalker', 2, 1, 1]] },
       ],
-      bosses: [{ kind: 'larry', at: [32, 42] }, { kind: 'harvey', at: [37, 42] }],
+      bosses: [{ kind: 'larry', at: [33, 41], room: [31, 37, 39, 43] }, { kind: 'harvey', at: [37, 41], room: [31, 37, 39, 43] }],
     },
     reptilepit: {
       name: 'The Reptile Pit', dark: true, plan: pit, safe: [[2, 2, 12, 11], [54, 35, 62, 42]],

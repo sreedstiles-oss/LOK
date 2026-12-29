@@ -121,7 +121,7 @@ test('each lord has one move more on Hard, and it can be got away from', real, (
       for (let n = 0; n < 180; n++) {
         Object.assign(boss, { special: 99, swing: 99, ram: 99, net: 99 });
         Object.assign(game, { storm: 99, chill: 0, calm: 0, target: null, order: null, swing: 99 });
-        for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); // the storm that some stand in is no move
+        for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); for (const m of game.monsters) if (m.kind === 'lasertower') m.wait = 9; // the storm that some stand in is no move
         const before = hero.hp, now = away();
         if (n % 3 === 0) step = now;
         update(game, 1 / 20, step ?? { dx: 0, dy: 0 });

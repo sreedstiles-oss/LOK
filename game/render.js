@@ -206,6 +206,7 @@ export function createRenderer(canvas, area, atlas) {
     for (const r of game.rains) drawRain(game, r, seen);
     for (const z of game.zones) if (z.hail && z.burning) { drawRain(game, hailOf(z), seen); if (z.gale) drawGale(game, z); }
     drawDusk(game);
+    drawBeams(game);
     for (const s of game.shots) drawShot(s);
     for (const e of effects) drawEffect(e);
     for (const m of game.monsters) if (seen(m.to.x, m.to.y) && !m.under && (m.hp < m.maxHp || m === game.target)) drawHealth(m, m === game.target);
@@ -577,6 +578,11 @@ export function createRenderer(canvas, area, atlas) {
     } else if (still === 'ice') {
       path('#8fd0f7', '#24577f', [-22, -4], [-24, -44], [-8, -58], [14, -54], [24, -38], [22, -4]);
       path('#e6f7ff', '#8fd0f7', [-16, -40], [-6, -51], [2, -48], [-10, -20]);
+    } else if (still === 'tower') {
+      path('#3a3f4a', '#12141a', [-20, -3], [-13, -46], [13, -46], [20, -3]);
+      path('#5b6272', '#12141a', [-16, -44], [-16, -56], [16, -56], [16, -44]);
+      drawGlow(x, y - 62, (m.beam ? 30 : 15) + beat, 'fire');
+      oval(m.beam ? '#fff' : '#ff5a4a', '#5a0f0a', 0, -62, 8, 8);
     } else if (still === 'spire') {
       drawGlow(x, y - 54, 20 + beat, 'lightning');
       path('#c27a3a', '#3d2410', [-9, -4], [-3, -54], [3, -54], [9, -4]);
@@ -792,6 +798,24 @@ export function createRenderer(canvas, area, atlas) {
     ctx.strokeText(text, x, y - 62);
     ctx.fillStyle = p?.word && p.wait <= 0 ? '#ff6b57' : '#ffe14d';
     ctx.fillText(text, x, y - 62);
+  }
+
+  // What the liches' towers do to whoever they see.
+  function drawBeams(game) {
+    const [tx, ty] = centre(position(game.me));
+    for (const m of game.monsters) if (m.beam && m.hp > 0 && !game.over) {
+      const [x, y] = centre(position(m)), wide = calm.matches ? 1 : 1 + 0.25 * Math.sin(game.time * 30);
+      ctx.lineCap = 'round';
+      for (const [colour, w] of [['rgba(255,40,30,.35)', 13], ['#ff4a33', 6], ['#fff', 2]]) {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = w * wide;
+        ctx.beginPath();
+        ctx.moveTo(x, y - 34);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+    }
   }
 
   function drawZones(game, seen) {

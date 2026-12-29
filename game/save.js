@@ -12,14 +12,14 @@ import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
 import { MONSTERS } from './rules/monsters.js';
 import { place } from './rules/movement.js';
-import { BOUNTIES, LEVELS, PORTALS, isSafe, levelAt, START } from './rules/places.js';
+import { BOSSES, BOUNTIES, LEVELS, PORTALS, isSafe, levelAt, START } from './rules/places.js';
 import { createGame, look, makeRoom, noQuests, reach, sendHome, takeQuests } from './rules/sim.js';
 import { createWorld, distance } from './rules/world.js';
 
 const VERSION = 2;
 // How the other lands lie. Saves without it are from before they were made
 // smaller (rules/lands/cuts.js), and `relocate` moves what they hold along.
-const LAYOUT = 7;
+const LAYOUT = 8;
 // Levels drawn anew since then: the layout that brought each, and where whoever
 // was in it wakes up. That is outside the front door of the haunted house, and
 // where one comes in, for the rest. `rings` are the squares its portal was on, as
@@ -38,6 +38,9 @@ const REDRAWN = {
   darkpit: { layout: 6, wake: ['darkpit', 6, 6], rings: [[5, 7], [2, 5]] },
   tamarisk: { layout: 7, wake: ['tamarisk', 13, 14], rings: [[30, 25], [26, 19]] },
 };
+
+// Single rooms drawn anew, by the squares they took up as played. The liches in this one begin afresh.
+const ROOMS = [{ layout: 8, box: ['undeadaltar', 18, 24, 34, 34], wake: ['undeadaltar', 26, 20] }];
 
 // Saves without it hold boss gear as it was before it followed one curve, and those
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
@@ -137,17 +140,22 @@ export function relocate(save, world) {
 // What a hero knew of a level that has been drawn anew no longer holds, and its
 // lord begins afresh. What lay on its ground lies where the hero wakes.
 function rebuilt(save, { width, height }) {
-  const newer = (at) => { const id = levelAt(at.x, at.y); return REDRAWN[id]?.layout > save.layout ? id : null; };
+  const newer = (at) => {
+    const id = levelAt(at.x, at.y), anew = REDRAWN[id];
+    if (anew?.layout > save.layout) return anew;
+    const { x0, y0 } = LEVELS[id], x = at.x - x0, y = at.y - y0;
+    return ROOMS.find(({ layout, box: [level, a, b, c, d] }) => layout > save.layout && level === id && x >= a && x <= c && y >= b && y <= d) ?? null;
+  };
   const spot = ([id, x, y]) => ({ x: LEVELS[id].x0 + x, y: LEVELS[id].y0 + y });
-  const go = (at) => { const id = at && newer(at); return id ? { ...at, ...spot(REDRAWN[id].wake) } : at; };
+  const go = (at) => { const anew = at && newer(at); return anew ? { ...at, ...spot(anew.wake) } : at; };
   const cell = (k) => ({ x: k % width, y: Math.floor(k / width) });
   const explored = new Uint8Array(width * height);
   unpack(save.explored, explored);
   explored.forEach((seen, k) => { if (seen && newer(cell(k))) explored[k] = 0; });
   const known = (k) => {
-    const at = cell(k), id = newer(at);
-    if (!id) return [k];
-    if (!REDRAWN[id].rings?.some((r) => { const o = spot([id, ...r]); return o.x === at.x && o.y === at.y; })) return [];
+    const at = cell(k), anew = newer(at), id = levelAt(at.x, at.y);
+    if (!anew) return [k];
+    if (!anew.rings?.some((r) => { const o = spot([id, ...r]); return o.x === at.x && o.y === at.y; })) return [];
     const [x, y] = PORTALS.find((p) => levelAt(...p.at) === id).at;
     return [y * width + x];
   };
@@ -155,7 +163,13 @@ function rebuilt(save, { width, height }) {
     ...save, layout: LAYOUT, pos: go(save.pos), mark: go(save.mark), explored: pack(explored),
     found: save.found.flatMap(known),
     fights: save.fights?.filter((f) => !newer(f.home)),
-    fallen: save.fallen?.filter((g) => !newer(g.home)),
+    fallen: save.fallen?.flatMap((g) => {
+      const anew = newer(g.home);
+      if (!anew) return [g];
+      // Whoever fell in a single room stays dead, where they now stand. Not for Reed's own hero, who asked for them back.
+      const b = anew.box && save.hero.id !== RECOUNTED && BOSSES.find((o) => o.kind === g.kind);
+      return b ? [{ ...g, home: { x: b.at[0], y: b.at[1] } }] : [];
+    }),
     loot: save.loot?.map(go),
   };
 }

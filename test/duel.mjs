@@ -205,10 +205,19 @@ export function meet(cls, kind, seed, level = MONSTERS[kind].level, hard = false
   travel(game, near[Math.floor(rng() * Math.min(6, near.length))]);
   return { game, boss };
 }
+// Larry and Harvey share a room, and so a fight.
+const TWIN = { larry: 'harvey', harvey: 'larry' };
+function pair({ game, boss }) {
+  if (!TWIN[boss.kind]) return { game, boss };
+  const [x, y] = BOSSES.find((b) => b.kind === TWIN[boss.kind]).at;
+  if (game.me.to.x === x && game.me.to.y === y) travel(game, { x: x - 2, y: y - 2 });
+  const other = spawn(game, TWIN[boss.kind], { x, y }, { special: 2 });
+  return { game, boss, next: () => [boss, other].find(alive) };
+}
 export function duel(cls, kind, seed, { level, hard = !!process.env.HARD, spy = () => {}, set, ignore } = {}) {
   // With `ignore`, the hero goes for the boss whoever else is there.
   // `set` is another fight than one in a boss's lair: { game, boss, next }, where `next` says who follows a dead foe.
-  const { game, boss: first, next } = set ?? meet(cls, kind, seed, level, hard), { hero } = game;
+  const { game, boss: first, next } = set ?? pair(meet(cls, kind, seed, level, hard)), { hero } = game;
   let boss = first;
   const away = dodger(game), lurk = lurker(game), start = game.time;
   let input = { dx: 0, dy: 0 }, moves = 0, plan = null, low = 1;
