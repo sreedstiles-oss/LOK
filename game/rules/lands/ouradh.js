@@ -239,7 +239,6 @@ export default {
     },
     sennriver: {
       name: 'The river Senn', plan: river,
-      portals: [{ id: 'sennriver', name: 'The river Senn', at: [28, 41], hidden: true }],
       spawns: [
         { box: [2, 18, 60, 40], packs: 12, kinds: [['senncroc', 3, 1, 1], ['sandcobra', 1, 1, 2]] },
         { box: [2, 18, 88, 42], packs: 10, water: true, kinds: [['senncroc', 3, 1, 1], ['sennhippo', 3, 1, 1]] },
