@@ -204,7 +204,7 @@ test('a jeweler takes the price, gives any ring in any grade, and can’t be mil
   assert.ok(gamble(game, 'kesmai').problem);
   assert.equal(hero.gold, 4999);
   hero.gold = 5000;
-  const { ring } = gamble(game, 'kesmai');
+  const { find: ring } = gamble(game, 'kesmai');
   assert.ok(hero.bag.includes(ring));
   assert.equal(hero.gold, 0);
   hero.gold = 5000;
@@ -216,7 +216,7 @@ test('a jeweler takes the price, gives any ring in any grade, and can’t be mil
   for (const { price: cost, tier } of Object.values(JEWELERS)) {
     const rng = rngFrom(7), seen = {}, kinds = new Set();
     let back = 0;
-    for (let i = 0; i < 4000; i++) { const r = randomRing(rng, tier); seen[r.grade] = (seen[r.grade] ?? 0) + 1; kinds.add(r.base); back += sellPrice(r) / 4000; }
+    for (let i = 0; i < 4000; i++) { const r = randomRing(rng, tier); assert.ok(Object.values(r.mods).every(Number.isInteger), JSON.stringify(r)); seen[r.grade] = (seen[r.grade] ?? 0) + 1; kinds.add(r.base); back += sellPrice(r) / 4000; }
     for (const g of Object.keys(GRADES)) assert.ok(Math.abs(seen[g] / 4000 - ODDS[g]) < 0.03, g);
     assert.equal(kinds.size, 5);
     assert.ok(back < cost / 2, `sells for ${back} on average`);

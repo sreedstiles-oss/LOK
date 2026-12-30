@@ -11,7 +11,7 @@ import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, LOCKS, PORTALS, homeOf, levelAt } from '../game/rules/places.js';
 import { climb, createGame, isVisible, shutRing, travel, update } from '../game/rules/sim.js';
 import { GEMS, TRIALS, isStone, standing, waits } from '../game/rules/trials.js';
-import { NAMED, forgeNamed, gemsMissing, namedFor } from '../game/rules/town.js';
+import { NAMED, forgeNamed, gamble, gemsMissing, namedFor } from '../game/rules/town.js';
 import { createWorld, findPath } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea, rngFrom } from './bot.mjs';
@@ -188,4 +188,16 @@ test('the bounty of a room counts all of it', real, () => {
     const name = MONSTERS[q.kind].trial;
     assert.equal(TRIALS[name].kinds.filter((k) => countsAs(k, q.kind)).length, q.count, q.title);
   }
+});
+
+test('the last jeweler’s rings have numbers, and one from the day they had none gets them on loading', real, () => {
+  const game = fresh();
+  Object.assign(game.hero, { level: 40, gold: 1e6 });
+  game.slain.add('hollowsun');
+  for (let i = 0; i < 10; i++) { const { find } = gamble(game, 'trial'); assert.ok(Object.values(find.mods).every((n) => n > 0), JSON.stringify(find)); }
+  game.hero.bag = [{ base: 'strring', grade: 'legend', mods: { str: undefined, dex: NaN, hp: 91 } }];
+  const [ring] = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game)))).hero.bag;
+  assert.equal(ring.mods.str, 17);
+  assert.equal(ring.mods.hp, 91);
+  assert.ok(ring.mods.dex >= 1);
 });

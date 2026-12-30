@@ -427,15 +427,15 @@ const pointsOf = (item) => { const { power } = info(item), n = item.mods[power];
 export const powerOf = (item) => { const { power } = info(item); return power === 'death' ? `${item.mods.death}%` : `+${item.mods[power]}`; };
 // ESTIMATE: how likely each grade is, and what it gives by tier: what creatures
 // drop on the first levels, then the jewelers of Kesmai, Leng, Oakvael, Axe
-// Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The remake's strength rings run from +1 over +3 and +6 to +12.
+// Glacier, the UnderKingdom, Rift Glacier, the Ouradh Desert and the Final Test. The remake's strength rings run from +1 over +3 and +6 to +12.
 export const ODDS = { plain: 0.5, fine: 0.3, rare: 0.15, legend: 0.05 };
-export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8], fine: [2, 3, 5, 6, 7, 8, 9, 10], rare: [3, 5, 7, 8, 9, 10, 11, 12], legend: [6, 8, 10, 11, 12, 13, 14, 15] };
+export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8, 9], fine: [2, 3, 5, 6, 7, 8, 9, 10, 12], rare: [3, 5, 7, 8, 9, 10, 11, 12, 14], legend: [6, 8, 10, 11, 12, 13, 14, 15, 17] };
 
 // Reed's idea: every such ring also gives some of each stat it is not named for,
 // each rolled by itself, and never more than 6. MOST is the best roll by tier. A
 // better grade can't roll as low. A lord's ring gives more of them all at its level.
 const STATS = ['str', 'dex', 'con', 'int', 'wis'];
-export const MOST = [1, 2, 3, 4, 4, 5, 6, 6]; // ESTIMATE, but for the 6
+export const MOST = [1, 2, 3, 4, 4, 5, 6, 6, 6]; // ESTIMATE, but for the 6
 export const leastOf = (grade, tier) => 1 + Math.round((MOST[tier] - 1) * Object.keys(ODDS).indexOf(grade) / 5);
 export function addStats(rng, ring, tier) {
   const { power } = info(ring), least = leastOf(ring.grade, tier);
@@ -448,6 +448,16 @@ export function enrich(rng, ring) {
   if (!ring || !info(ring).power || Object.keys(ring.mods).length > 1) return;
   const bare = pointsOf(ring) - (ring.tempered ?? 0) - (ring.dire ? DIRE_POINTS : 0);
   addStats(rng, ring, Math.max(0, POINTS[ring.grade].findLastIndex((n) => n <= bare)));
+}
+
+// For one day the jeweler of the last act sold rings with no numbers on them. They get them now.
+export function mendRing(rng, ring) {
+  const power = ring && info(ring).power, last = MOST.length - 1;
+  if (!power || !ring.grade || Number.isFinite(ring.mods?.[power])) return;
+  const { hp } = ring.mods ?? {};
+  ring.mods = makeRing(ring.base, ring.grade, last).mods;
+  addStats(rng, ring, last);
+  if (hp) ring.mods.hp = hp;
 }
 
 export const DIRE_POINTS = 3; // what being dire adds to the power

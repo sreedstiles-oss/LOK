@@ -7,7 +7,7 @@
 import { regear, reglass, rehammer, renew } from './regear.js';
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, steepen, xpFor } from './rules/hero.js';
-import { BASES, POTIONS, enrich } from './rules/items.js';
+import { BASES, POTIONS, enrich, mendRing } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
 import { MONSTERS } from './rules/monsters.js';
@@ -240,6 +240,7 @@ export function fromSave(area, saved) {
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
     if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)]) {
+    mendRing(Math.random, i);
     if (!save.gear) regear(i);
     if ((save.gear ?? 0) < 3) enrich(Math.random, i);
     if ((save.gear ?? 0) < 6) rehammer(i);
