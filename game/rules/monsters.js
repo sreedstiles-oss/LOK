@@ -549,20 +549,21 @@ Object.assign(MONSTERS, {
 
 // ---- the Final Test ----
 
+// 10,000, 11,000 and 12,000 health, and how fast two of them run, are Reed's.
 // The first three who ever passed, and stayed to see who came next. New, like their
 // names; that three guardians wake together, and how each fights, is Reed's idea.
 Object.assign(MONSTERS, {
-  hadrec: M(1070, 'Hadrec', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 12.83, dmg: 2.25, def: 2, fireproof: true, firm: true, speed: 3.5, sight: 12, needs: 'glow', opens: true, loot: [
+  hadrec: M(1070, 'Hadrec', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 15.169, dmg: 2.25, def: 2, fireproof: true, firm: true, speed: 4.7, sight: 12, needs: 'glow', opens: true, loot: [
     { base: 'sunshield', plus: 9, name: 'Hadrec’s shield', mods: { guard: 45, con: 12, str: 9, hp: 150, fire: 20 } },
     { base: 'sunblade', plus: 9, name: 'Hadrec’s turning blade', mods: { twin: 14, crush: 16, str: 13, dex: 8 } },
     { base: 'sunhelm', plus: 9, name: 'Hadrec’s helm', mods: { con: 10, str: 10, dex: 10, int: 10, wis: 10, hp: 160, stun: 15 } },
   ] }),
-  sunniva: M(1071, 'Sunniva', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.25, hp: 10.12, dmg: 1.72, def: 1, lightningproof: true, ranged: 8, interval: 1.7, speed: 3.2, sight: 12, needs: 'glow', opens: true, loot: [
+  sunniva: M(1071, 'Sunniva', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.25, hp: 12.641, dmg: 1.72, def: 1, lightningproof: true, ranged: 8, interval: 1.7, speed: 3.2, sight: 12, needs: 'glow', opens: true, loot: [
     { base: 'sunbracer', plus: 9, name: 'Sunniva’s throwing bracer', mods: { twin: 18, str: 9, dex: 9, int: 9, wis: 9, hp: 55 } },
     { base: 'ring', name: 'Sunniva’s shout', mods: { thunder: 30, str: 13, dex: 13, int: 13, wis: 13, hp: 125 } },
     { base: 'sunbow', plus: 9, name: 'Sunniva’s bow', mods: { spark: 45, twin: 12, dex: 14 } },
   ] }),
-  orm: M(1072, 'Orm', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 11.48, dmg: 2.4, def: 1, iceproof: true, firm: true, interval: 1.9, speed: 3.8, sight: 12, needs: 'glow', opens: true, loot: [
+  orm: M(1072, 'Orm', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 13.905, dmg: 2.4, def: 1, iceproof: true, firm: true, interval: 1.9, speed: 4.9, sight: 12, needs: 'glow', opens: true, loot: [
     { base: 'sunboots', plus: 9, name: 'Orm’s leaping boots', mods: { stride: 14, kick: 14, str: 9, dex: 9, int: 9, wis: 9, hp: 80 } },
     { base: 'sunleggings', plus: 9, name: 'Orm’s greaves', mods: { quake: 22, str: 9, dex: 9, int: 9, wis: 9, con: 8, hp: 90 } },
     { base: 'doormaul', plus: 9, name: 'Orm’s poleaxe', mods: { quake: 15, str: 14, con: 8 } },

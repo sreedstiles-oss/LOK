@@ -2,7 +2,7 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { TRAP, alive, kindOf, purse } from './rules/combat.js';
-import { HAIL, armed, isVisible, prizeReady, readyQuests, shutRing, sightOf } from './rules/sim.js';
+import { HAIL, armed, isVisible, prizeReady, readyQuests, shutRing, shutStair, sightOf } from './rules/sim.js';
 import { auraOf, info, rarity } from './rules/items.js';
 import { altarOf, isStone } from './rules/trials.js';
 import { LAMP } from './rules/procs.js';
@@ -158,7 +158,7 @@ export function createRenderer(canvas, area, atlas) {
     if (level.land) for (const [k, { way }] of world.stairs) {
       const x = k % world.width, y = Math.floor(k / world.width);
       // A hole in the ground says it by itself.
-      if (known(x, y) && seen(x, y) && !look(x, y).under.some((t) => t.hole)) drawWay(game, x, y, way);
+      if (known(x, y) && seen(x, y) && !look(x, y).under.some((t) => t.hole)) { if (shutStair(game, { x, y })) drawBars(x, y); else drawWay(game, x, y, way); }
     }
     for (const { at } of world.falls.values()) if (known(...at) && seen(...at)) drawDrop(game, at);
     for (const at of MINES) if (seen(...at) && armed(game, world.key(...at))) drawMine(game, at);
@@ -545,6 +545,26 @@ export function createRenderer(canvas, area, atlas) {
 
   // An arrow where a stair, a rope or a gate leads on. Some of the tiles are
   // hardly to be seen on rough ground.
+  // A grating over a stair that is shut.
+  function drawBars(x, y) {
+    const left = x * T, top = y * T;
+    for (const [colour, width] of [['#0b0d10', 8], ['#9aa7b5', 4]]) {
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      for (const n of [0.14, 0.38, 0.62, 0.86]) { ctx.moveTo(left + T * n, top + 2); ctx.lineTo(left + T * n, top + T - 2); }
+      for (const n of [0.2, 0.8]) { ctx.moveTo(left + 2, top + T * n); ctx.lineTo(left + T - 2, top + T * n); }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#e0a92e';
+    ctx.strokeStyle = '#3a2508';
+    ctx.lineWidth = 3;
+    ctx.fillRect(left + T * 0.32, top + T * 0.44, T * 0.36, T * 0.3);
+    ctx.strokeRect(left + T * 0.32, top + T * 0.44, T * 0.36, T * 0.3);
+    ctx.beginPath();
+    ctx.arc(left + T / 2, top + T * 0.44, T * 0.11, Math.PI, 0);
+    ctx.stroke();
+  }
   function drawWay(game, x, y, way) {
     const [cx, cy] = centre({ x, y }), turn = way === 'up' ? -1 : 1;
     const up = cy + turn * (calm.matches ? 0 : Math.sin(game.time * 3) * 3);

@@ -6,7 +6,7 @@ import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
 import { quarry } from '../rules/monsters.js';
-import { currentQuest, isVisible, landOf, prizeReady, readyQuests, stairHere, tally } from '../rules/sim.js';
+import { currentQuest, isVisible, landOf, prizeReady, readyQuests, shutStair, stairHere, tally } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
@@ -179,7 +179,7 @@ export function createHud(root, art, maps, act) {
     const stair = stairHere(game);
     belt.stair.node.classList.toggle('away', !stair);
     if (stair) {
-      write(belt.stair.count, stair.way === 'up' ? 'Go up' : 'Go down');
+      write(belt.stair.count, shutStair(game, game.me.to) ? 'Shut' : stair.way === 'up' ? 'Go up' : 'Go down');
       belt.stair.node.setAttribute('aria-label', `${belt.stair.count.textContent} to ${LEVELS[levelAt(stair.x, stair.y)].name.toLowerCase()}`);
     }
     const m = alive(game.target) && isVisible(game, game.target) ? game.target : null;
