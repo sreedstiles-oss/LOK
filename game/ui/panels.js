@@ -459,7 +459,7 @@ export function createPanels(root, art, maps, hooks) {
     if (missing.length) return { title: npc.name, body: [
       el('p', { class: 'speech' }, deeds.passed ? 'You again. The rooms fill up after a while, and I’ve still got the hammer. Four more gems, another weapon.' : 'Four rooms, four gems. Bring me all of them and I’ll make you one weapon, any kind you like. It’ll have your name on it. I only do this for people who come back down.'),
       ...GEMS.map(gem), past] };
-    const kinds = Object.keys(NAMED), kind = open.kind ?? { martial: 'gloves', thief: 'dagger', wizard: 'staff', thaum: 'staff', summoner: 'staff' }[hero.cls] ?? 'sword', made = namedFor(hero, kind);
+    const kinds = Object.keys(NAMED), kind = open.kind ?? { martial: 'gloves', thief: 'dagger', hunter: 'bow', wizard: 'staff', thaum: 'staff', summoner: 'staff' }[hero.cls] ?? 'sword', made = namedFor(hero, kind);
     chosen = made;
     return { title: npc.name, wide: true, body: [
       el('p', { class: 'speech' }, 'All four. Well. Tell me what you want in your hand, and mind you mean it.'),

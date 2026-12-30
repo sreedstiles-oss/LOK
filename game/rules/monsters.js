@@ -574,7 +574,7 @@ Object.assign(MONSTERS, {
 // Each has less health and hits less hard than alone, one great move of its own (see
 // bosses.js), and none of the rules, helpers or venom it once had: [room, level, health, damage].
 const LAST = {
-  trog: ['trolls', 41, 6.52, 1.26], bridgetroll: ['trolls', 41, 7.14, 1.37], glamuzu: ['trolls', 41, 7.14, 1.37], drillsergeant: ['trolls', 41, 7.76, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
+  trog: ['trolls', 41, 7.82, 1.26], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
   vlad: ['grave', 42, 3.4, 0.61], larry: ['grave', 42, 3.97, 0.7], harvey: ['grave', 42, 3.69, 0.57], cursedking: ['grave', 42, 3.97, 0.57], swordmaster: ['grave', 42, 3.69, 0.81], apparition: ['grave', 42, 3.12, 0.57],
   odrun: ['grave', 42, 3.12, 0.53], ismerai: ['grave', 42, 3.4, 0.57], asmodeus: ['grave', 42, 4.54, 0.81], pazuzu: ['grave', 42, 3.97, 0.61], overlord: ['grave', 43, 12.05, 2.63],
   dragon: ['wings', 43, 3.86, 0.6], icedragon: ['wings', 43, 3.86, 0.6], kosh: ['wings', 43, 3.86, 0.6], lengdrake: ['wings', 43, 3.86, 0.52], wendy: ['wings', 43, 4.16, 0.55], sparky: ['wings', 43, 4.16, 0.55],
@@ -587,7 +587,7 @@ export const RISEN = Object.fromEntries(Object.entries(LAST).map(([was, [room]])
 for (const [was, [room, level, hp, dmg]] of Object.entries(LAST)) {
   const { calls, toxin, poison, slows, unseen, haunted, nets, rams, stuns, grace, own, needs, drains, ...old } = MONSTERS[was], lead = LEADS[room] === was;
   MONSTERS[`last${was}`] = { ...old, level, hp, dmg, trial: room, like: `last${LEADS[room]}`, needs: 'glow', opens: true, sight: 14, heavy: lead ? 1.4 : 3.2,
-    speed: Math.min(3.6, old.speed), size: lead ? (old.size ?? 1) * 1.1 : Math.min(1.25, old.size ?? 1.1), ...(HIDES[was] && { tint: HIDES[was] }), loot: [] };
+    speed: Math.min(3.6, old.speed * (room === 'trolls' ? 1.13 : 1)), size: lead ? (old.size ?? 1) * 1.1 : Math.min(1.25, old.size ?? 1.1), ...(HIDES[was] && { tint: HIDES[was] }), loot: [] };
 }
 MONSTERS.lasttrollking.loot = [
   { base: 'sunleggings', plus: 10, name: 'Troll King’s last leggings', mods: { regrow: 2, str: 10, dex: 10, int: 10, wis: 10, con: 9, hp: 100 } },

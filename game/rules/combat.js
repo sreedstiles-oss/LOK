@@ -12,6 +12,7 @@ import { mover, position } from './movement.js';
 import { landAt, landTitle } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
+import { HUNT, hinders, repel } from './hunter.js';
 import { toll } from './ways.js';
 import { GAZE, PROCS, beat, count, due, lodge, lampLight } from './procs.js';
 
@@ -414,9 +415,9 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun', 'arrows', 'pierce', 'charge']);
 // What takes a hand or a foot, and so can't be done by whoever is afraid.
-export const PHYSICAL = new Set(['strike', 'sweep', 'spin', 'chain', 'line', 'knives', 'leap']);
+export const PHYSICAL = new Set(['strike', 'sweep', 'spin', 'chain', 'line', 'knives', 'leap', 'arrows', 'pierce', 'circle', 'charge']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
 // What an ability costs this hero, and how much of any stamina they would lose they do lose:
@@ -444,13 +445,13 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
-  const why = balks(game, ability, target);
+  const why = balks(game, ability, target) ?? (hero.cls === 'hunter' ? hinders(game, ability) : null);
   if (why) return why;
   if (ability.kind === 'nova' && !inNova(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
   if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
-    const range = ability.kind === 'strike' || ability.kind === 'chain' ? hero.weapon.range : ability.kind === 'leap' ? leapReach(hero, ability) : ability.range;
+    const range = ability.kind === 'strike' || ability.kind === 'chain' ? hero.weapon.range : ability.kind === 'leap' ? leapReach(hero, ability) : ability.range ?? hero.weapon.range;
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
     if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
@@ -460,7 +461,7 @@ export function useAbility(game, ability, target) {
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
   if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') unhide(hero);
-  (EFFECTS[ability.kind] ?? PACT[ability.kind])(game, ability, target);
+  (EFFECTS[ability.kind] ?? PACT[ability.kind] ?? HUNT[ability.kind])(game, ability, target);
   return null;
 }
 
@@ -871,6 +872,7 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     if (land() && kind.shoves && !(m.shove > 0) && !game.over) { m.shove = SHOVE.every; shove(game, m.to, SHOVE.blow); }
   }
   function land() {
+    if (far && !game.over && repel(game, m, base(kind.level).dmg * kind.dmg * power, magic)) return;
     if (game.over || (!sure && parries(game, m))) return;
     if (!sure && rng() < missShare(hero, kind.level, !!kind.magic && far)) {
       float(game, me, 'miss', 'miss');

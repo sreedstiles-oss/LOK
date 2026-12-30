@@ -7,7 +7,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, leapOf, currentQuest, finishQuests, free, isPaid, readyQuests, takePrize, travel, foes, attack, quaff, rise, takeQuests, update, use, useItem, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
-import { alive, inNova, known, purse } from '../game/rules/combat.js';
+import { petWait, petsOf } from '../game/rules/hunter.js';
+import { alive, inNova, known, near, purse } from '../game/rules/combat.js';
 import { balks, countOf } from '../game/rules/allies.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { raises, temper } from '../game/rules/loot.js';
@@ -62,6 +63,14 @@ export function lurker(game) {
 // unites them when a good spell is ready, and calls them in when it gets close.
 export function herd(game) {
   const { hero, me } = game, can = (id) => known(hero).find((a) => a.id === id && !(hero.cooldowns[id] > 0) && hero.mp >= a.cost && !balks(game, a, game.target));
+  if (hero.cls === 'hunter' && !(me.stun > 0)) {
+    // Calls whoever fell, mends everyone in time, and sends back what is in the air.
+    const down = petsOf(hero.level).some((id) => !countOf(game, id) && !petWait(hero, id));
+    if (down && can('whistle')) use(game, can('whistle'));
+    if (can('regenerate') && (hero.hp < hero.maxHp * 0.6 || game.allies.some((a) => a.hp < a.maxHp * 0.35))) use(game, can('regenerate'));
+    if (can('reflexes') && game.shots.some((s) => s.target === me || (s.way && !s.ours && Math.hypot(s.at.x - me.to.x, s.at.y - me.to.y) < 3))) use(game, can('reflexes'));
+    return;
+  }
   if (hero.cls !== 'summoner' || me.stun > 0) return;
   const hunters = game.monsters.filter((m) => alive(m) && m.state === 'hunt' && distance(m.to, me.to) <= 9), share = hero.hp / hero.maxHp;
   const beside = hunters.filter((m) => distance(m.to, me.to) <= 2);
@@ -71,7 +80,7 @@ export function herd(game) {
   if (can('trade') && share < 0.5 && beside.some((m) => !m.prey)) use(game, can('trade'));
   if (share > (hunters.length ? 0.4 : 0.8)) for (const id of open.sort((a, b) => countOf(game, a) - countOf(game, b))) if (can(id)) { use(game, can(id)); return; }
 }
-export const idle = (game, a) => ['call', 'unite', 'rally', 'trade'].includes(a.kind); // `herd` sees to these
+export const idle = (game, a) => ['call', 'unite', 'rally', 'trade', 'whistle', 'regen'].includes(a.kind) || a.status === 'reflex' || (a.kind === 'circle' && !near(game, game.me.to, 4).length); // `herd` sees to these
 
 // Presses the foe again when a jumpkick is ready and they are not close by.
 export function leaps(game, m) {
@@ -396,7 +405,7 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     // 22 on the gear is what Axe Glacier leaves a hero with. MADE sets it from outside.
     while (hero.level < Math.max(12, Number(made))) gainXp(hero, xpFor(hero.level));
     const late = hero.level >= 22;
-    const skill = { wizard: 'staff', summoner: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', fighter: 'sword' }[cls];
+    const skill = { wizard: 'staff', summoner: 'staff', thaum: 'mace', thief: 'dagger', martial: 'hand', hunter: 'bow', fighter: 'sword' }[cls];
     for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = hero.level + 1;
     const kit = late
       ? [{ sword: 'dragonblade', mace: 'dragonmace', dagger: 'dragondagger', staff: 'dragonstaff' }[skill], { wizard: 'dragonrobe', summoner: 'dragonrobe', thaum: 'dragonrobe', fighter: 'dragonplate' }[cls] ?? 'wyrmhide', 'dragonhelm', 'dragongloves', 'dragonboots', 'dragonleggings', 'dragonbracer', 'dragonbracer', ['wizard', 'summoner', 'martial'].includes(cls) ? null : 'dragonshield']

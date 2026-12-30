@@ -1,7 +1,7 @@
 // Made by tools/build_art.mjs: where each of the game's own pictures is on sheet.png,
 // as x, y, width, height, and how far it reaches left of its cell and above it.
 
-export const HEIGHT = 1996;
+export const HEIGHT = 2056;
 export const SPRITES = {
   1001: [652, 100, 60, 60, 0, 3],
   1002: [712, 100, 60, 60, 0, 3],
@@ -44,6 +44,18 @@ export const SPRITES = {
   1070: [168, 1902, 60, 60, 0, 3],
   1071: [228, 1902, 60, 60, 0, 3],
   1072: [288, 1902, 60, 60, 0, 3],
+  1080: [348, 1902, 60, 60, 0, 3],
+  1081: [408, 1902, 60, 60, 0, 3],
+  1082: [468, 1902, 60, 60, 0, 3],
+  1083: [528, 1902, 60, 60, 0, 3],
+  1084: [588, 1902, 60, 60, 0, 3],
+  1085: [648, 1902, 60, 60, 0, 3],
+  1086: [708, 1902, 60, 60, 0, 3],
+  1087: [768, 1902, 60, 60, 0, 3],
+  1088: [828, 1902, 60, 60, 0, 3],
+  1089: [888, 1902, 60, 60, 0, 3],
+  1090: [948, 1902, 60, 60, 0, 3],
+  1091: [0, 1996, 60, 60, 0, 3],
 };
 export const TILES = [
   {"name":"Noon Wall (vert)","sprite":[0,0,55,100,0,45],"order":5,"solid":true,"dot":"#9b8966"},
@@ -265,7 +277,7 @@ export const TILES = [
   {"name":"Trestle Counter furs 1","sprite":[515,1843,63,57,8,0],"order":5,"solid":true,"dot":"#8b7158"},
   {"name":"Summit Pillar","sprite":[0,1902,92,94,39,38],"order":5,"solid":true,"dot":"#8b98a2"},
   {"name":"Summit Altar","sprite":[92,1902,76,74,13,17],"order":5,"solid":true,"dot":"#627685"},
-  {"name":"Summit Stone","sprite":[348,1902,55,55,0,0],"order":0,"dot":"#919ba8"},
-  {"name":"Summit Ring","sprite":[403,1902,55,55,0,0],"order":0,"dot":"#55616b"},
-  {"name":"Summit Drop: Open Air","sprite":[458,1902,55,55,0,0],"order":0,"solid":true,"dot":"#546d90"},
+  {"name":"Summit Stone","sprite":[60,1996,55,55,0,0],"order":0,"dot":"#919ba8"},
+  {"name":"Summit Ring","sprite":[115,1996,55,55,0,0],"order":0,"dot":"#55616b"},
+  {"name":"Summit Drop: Open Air","sprite":[170,1996,55,55,0,0],"order":0,"solid":true,"dot":"#546d90"},
 ];

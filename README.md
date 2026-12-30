@@ -185,7 +185,7 @@ Four gems make a weapon with the hero's name (`forgeNamed` in `town.js`). `rules
 what the page at the end tells. `node test/rooms.mjs [classes] [rooms] [rounds]` has bots fight them.
 
 The sheet holds pictures whose sources aren't in `tools/art/`, so don't build it anew:
-`ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` below what is there.
+`ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` and `hunter.mjs` below what is there.
 
 Some fights have a twist of their own, all new. A giant charges up to three
 squares and stuns whoever it runs into for half a second, every five seconds.

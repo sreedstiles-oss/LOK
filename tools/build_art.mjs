@@ -2,20 +2,22 @@
 // sheet.js with where each is. The creatures are in art/creatures.mjs, the walls,
 // grounds and things in art/tiles.mjs. All of it is original.
 // Needs Playwright, for its browser: node tools/build_art.mjs [preview.png]
-// With ADD=1 the sheet that is there stays as it is, and only what is in art/trial.mjs is laid
+// With ADD=1 the sheet that is there stays as it is, and only what is in art/trial.mjs and art/hunter.mjs is laid
 // below it. GAME is another folder to work in than ../game.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { CREATURES, DEFS } from './art/creatures.mjs';
 import { TILES } from './art/tiles.mjs';
-import * as TRIAL from './art/trial.mjs';
+import * as SUMMIT from './art/trial.mjs';
+import * as HUNTER from './art/hunter.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const OUT = process.env.GAME ? new URL(`file://${process.env.GAME}/art/`) : new URL('../game/art/', import.meta.url);
 const WIDTH = 1024; // as wide as the sheet it is joined to
 
 // What is there already, without anything that is about to be laid below it again.
+const TRIAL = { CREATURES: { ...SUMMIT.CREATURES, ...HUNTER.CREATURES }, TILES: { ...SUMMIT.TILES }, DEFS: () => SUMMIT.DEFS() + HUNTER.DEFS() };
 const ADD = !!process.env.ADD;
 const old = ADD ? await import(new URL('sheet.js', OUT)) : { HEIGHT: 0, SPRITES: {}, TILES: [] };
 const kept = { sprites: Object.entries(old.SPRITES).filter(([id]) => !TRIAL.CREATURES[id]), tiles: old.TILES.filter((t) => !TRIAL.TILES[t.name]) };

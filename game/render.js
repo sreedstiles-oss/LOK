@@ -98,6 +98,7 @@ export function createRenderer(canvas, area, atlas) {
     else if (e.type === 'streak' || e.type === 'fan') add(0.25);
     else if (e.type === 'blast') add(0.4);
     else if (e.type === 'rise') add(1.4);
+    else if (e.type === 'lance') add(0.45);
     else if (e.type === 'swing' && !e.ranged) add(0.16);
     else if (e.type === 'swing') add(0.2, { type: 'streak', look: 'arrow' });
     else if (e.type === 'hurt' && e.share > 0.12) shake = Math.min(1, 0.3 + e.share);
@@ -333,6 +334,8 @@ export function createRenderer(canvas, area, atlas) {
     }
     if (mine && game.over) return;
     if (m === game.decoy) drawTimer(p, m.left / m.total);
+    if (mine && game.drawing) { const share = 1 - game.drawing.left / game.drawing.total; drawTimer(p, share, LOOKS.gold[0]); drawGlow(x + T / 2, y + T / 2, 14 + share * 22, 'gold'); }
+    if (mine && game.hero.status.reflex) { ctx.strokeStyle = '#bfe6ff'; ctx.lineWidth = 3; ctx.setLineDash([14, 9]); ctx.lineDashOffset = calm.matches ? 0 : -game.time * 90; ctx.beginPath(); ctx.arc(x + T / 2, y + T / 2, 36, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
     if (mine && game.casting) drawTimer(p, 1 - game.casting.left / game.casting.total, LOOKS.holy[0]);
     if (m.aloft) y -= 8 + (calm.matches ? 0 : Math.sin(game.time * 5) * 3);
     if (mine && game.hero.status.hidden) alpha *= 0.45;
@@ -1201,6 +1204,33 @@ export function createRenderer(canvas, area, atlas) {
       ctx.moveTo(ax + (bx - ax) * t, ay + (by - ay) * t);
       ctx.lineTo(bx, by);
       ctx.stroke();
+    } else if (e.type === 'lance') {
+      // One arrow as wide as two squares, and the light it draws behind it.
+      const [ax, ay] = centre(e.from), [bx, by] = centre(e.to), go = Math.min(1, t * 1.6), a = Math.atan2(by - ay, bx - ax);
+      ctx.save();
+      ctx.translate(ax + (bx - ax) * go, ay + (by - ay) * go);
+      ctx.rotate(a);
+      ctx.globalAlpha = Math.min(1, (1 - t) * 2);
+      const far = Math.hypot(bx - ax, by - ay) * go, trail = ctx.createLinearGradient(-far, 0, 0, 0);
+      trail.addColorStop(0, 'rgba(255,190,70,0)');
+      trail.addColorStop(1, 'rgba(255,225,140,.75)');
+      ctx.fillStyle = trail;
+      ctx.fillRect(-far, -T * 0.7, far, T * 1.4);
+      ctx.fillStyle = '#fff6d8';
+      ctx.strokeStyle = '#6b3a08';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(T * 0.9, 0);
+      ctx.lineTo(-T * 0.1, -T * 0.85);
+      ctx.lineTo(T * 0.05, -T * 0.22);
+      ctx.lineTo(-T * 1.3, -T * 0.16);
+      ctx.lineTo(-T * 1.3, T * 0.16);
+      ctx.lineTo(T * 0.05, T * 0.22);
+      ctx.lineTo(-T * 0.1, T * 0.85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     } else if (e.type === 'rise') {
       // The hill comes up out of the ground, and sinks back.
       const [x, y] = centre(e), up = calm.matches ? 1 : Math.min(1, Math.sin(t * Math.PI) * 1.8), size = 3;

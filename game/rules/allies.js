@@ -16,6 +16,8 @@ import { alive, feed, heal, hurt, isVisible, kindOf, learn, near, stun, wake } f
 import { base } from './monsters.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
 import { isSafe } from './places.js';
+import { weaponDamage } from './hero.js';
+import { fallen } from './hunter.js';
 import { DIRS, distance, findPath } from './world.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
@@ -29,11 +31,26 @@ const burst = (game, at, radius, look) => game.events.push({ type: 'burst', x: a
 // foe who is choosing whom to go for. Kinds of damage: `blow` for whatever comes
 // from up close and `steel` for ground that shakes, or else the look of the shot
 // or the marked ground.
+const PET = { pet: true, role: 'tank', takes: { blow: 0.45, arrow: 0.5 }, else: 0.6, fears: [], draws: 3 };
+const ARCHER = { pet: true, role: 'range', takes: {}, else: 0.7, fears: [], draws: -1.5 };
 export const CREATURES = {
   cairn: { name: 'Cairn', role: 'tank', sprite: 2011, hp: 0.25, takes: { blow: 0.5, arrow: 0.35, steel: 0.7 }, fears: ['ice', 'lightning'], power: 0.25, interval: 1.6, speed: 4, draws: 3 },
   bramble: { name: 'Bramble', role: 'range', sprite: 2012, hp: 0.16, takes: {}, fears: ['fire'], power: 0.36, interval: 1.2, speed: 4.4, range: 6, draws: -1, look: 'thorn' },
   wisp: { name: 'Wisp', role: 'magic', sprite: 2013, hp: 0.12, takes: {}, fears: ['arrow', 'force'], power: 0.5, interval: 2, speed: 5, range: 6, draws: -1, look: 'spirit', splash: 1, aloft: true },
   bell: { name: 'Bell', role: 'buff', sprite: 2014, hp: 0.14, takes: {}, fears: ['blow', 'curse'], speed: 4.4, draws: -2, aloft: true },
+  // A hunter's animals: see hunter.js. Their `power` multiplies what the hunter's bow does in a
+  // second. `sweeps` is a share for whoever else is beside them, `leaps` how many more foes the
+  // lightning goes on to, and `holds` the odds of a short stun.
+  cat: { ...PET, name: 'Cat', sprite: 1082, hp: 0.45, power: 0.25, interval: 0.9, speed: 5.4 },
+  puma: { ...PET, name: 'Puma', sprite: 1083, hp: 0.5, power: 0.34, interval: 1, speed: 5.6, holds: 0.1 },
+  tiger: { ...PET, name: 'Tiger', sprite: 1084, hp: 0.55, power: 0.45, interval: 1.1, speed: 5.4, size: 1.1, holds: 0.12 },
+  bear: { ...PET, name: 'Bear', sprite: 1085, hp: 0.65, power: 0.6, interval: 1.4, speed: 4.8, size: 1.15, sweeps: 0.5, holds: 0.12 },
+  stormbear: { ...PET, name: 'Lightning bear', sprite: 1086, hp: 0.7, power: 0.7, interval: 1.4, speed: 5, size: 1.2, sweeps: 0.5, leaps: 3, holds: 0.12 },
+  monkey: { ...ARCHER, name: 'Monkey', sprite: 1087, hp: 0.28, power: 0.3, interval: 1.2, speed: 5, range: 5, look: 'steel' },
+  macaw: { ...ARCHER, name: 'Macaw', sprite: 1088, hp: 0.28, power: 0.38, interval: 1.2, speed: 5.4, range: 6, look: 'thorn', aloft: true },
+  raven: { ...ARCHER, name: 'Raven', sprite: 1089, hp: 0.3, power: 0.46, interval: 1.2, speed: 5.4, range: 6, look: 'curse', aloft: true },
+  eagle: { ...ARCHER, name: 'Eagle', sprite: 1090, hp: 0.32, power: 0.55, interval: 1.2, speed: 5.8, range: 7, look: 'arrow', aloft: true },
+  fireeagle: { ...ARCHER, name: 'Fire eagle', sprite: 1091, hp: 0.34, power: 0.65, interval: 1.3, speed: 5.8, range: 7, look: 'fire', splash: 1, burns: true, aloft: true },
 };
 const PRICE = 0.08; // of the health the summoner has at that moment. Reed's
 const SHIELD = { share: 0.3, time: 15, most: 0.5 }; // Reed's: 30% of what was paid. ESTIMATE: how long it lasts, and the most of all health it adds up to
@@ -159,25 +176,47 @@ function returnTo(game, a) {
   burst(game, a.to, 0.7, 'spirit');
 }
 
+// A summoner's magic, or what a hunter's weapon does in a second.
+function might(hero, pet) {
+  if (!pet) return hero.magicPower;
+  const { min, max } = weaponDamage(hero);
+  return (min + max) / 2 / hero.weapon.interval;
+}
 const harm = (game, a, m, power) => {
   const { hero, rng } = game;
   if (!alive(m)) return;
   // What they do teaches the summoner a little too.
-  learn(game, 'magic', 0.25, kindOf(m).level);
-  hurt(game, m, hero.magicPower * power * (countOf(game, 'bell') ? TOLL.power : 1) * between(rng, 0.85, 1.15), CREATURES[a.ally].splash ? 'spell' : 'hit');
+  const { pet } = CREATURES[a.ally];
+  learn(game, pet ? 'bow' : 'magic', pet ? 0.1 : 0.25, kindOf(m).level);
+  hurt(game, m, might(hero, pet) * power * (countOf(game, 'bell') ? TOLL.power : 1) * between(rng, 0.85, 1.15), CREATURES[a.ally].splash ? 'spell' : 'hit');
 };
 function strike(game, a, m) {
-  const { range, look, power, splash } = CREATURES[a.ally];
+  const { range, look, power, splash, sweeps, leaps, holds: grip, burns, interval, pet } = CREATURES[a.ally];
+  const hit = power * (pet ? interval : 1);
   if (!range) {
     a.lunge = 0.18;
     sound(game, 'thud');
-    harm(game, a, m, power);
+    harm(game, a, m, hit);
+    if (grip && alive(m) && game.rng() < grip) stun(game, m, 0.8);
+    if (sweeps) for (const o of near(game, a.to, 1)) if (o !== m && !o.under && o.state === 'hunt') harm(game, a, o, hit * sweeps);
+    if (leaps) {
+      let from = m;
+      for (const o of near(game, m.to, 3).filter((n) => n !== m && !n.under && n.state === 'hunt').slice(0, leaps)) {
+        game.events.push({ type: 'streak', from: position(from), to: position(o), look: 'lightning' });
+        harm(game, a, o, hit * 0.5);
+        from = o;
+      }
+      game.events.push({ type: 'burst', ...position(m), radius: 0.6, look: 'lightning' });
+    }
     return;
   }
   sound(game, splash ? 'force' : 'arrow');
   game.shots.push({ from: position(a), at: position(a), target: m, look, speed: 12, land() {
     if (splash) burst(game, position(m), 0.8, look);
-    for (const foe of splash ? near(game, m.to, splash) : [m]) if (!foe.under) harm(game, a, foe, foe === m ? power : power * 0.5);
+    for (const foe of splash ? near(game, m.to, splash) : [m]) if (!foe.under) {
+      harm(game, a, foe, foe === m ? hit : hit * 0.5);
+      if (burns && foe === m && alive(m) && !kindOf(m).fireproof) m.alight = { left: ALIGHT.time, tick: 0, dps: might(game.hero, pet) * ALIGHT.power * 0.4 };
+    }
   } });
 }
 
@@ -240,8 +279,8 @@ const heed = (game, m, who, seconds) => {
 // Damage of some kind to one of them, from a foe or from marked ground.
 export function hurtAlly(game, a, damage, look) {
   if (!game.allies.includes(a)) return;
-  const { name, takes, fears } = CREATURES[a.ally], ends = fears.includes(look);
-  damage = ends ? a.hp : Math.max(1, Math.round(damage * (takes[look] ?? 1)));
+  const { name, takes, fears, else: other = 1, pet } = CREATURES[a.ally], ends = fears.includes(look);
+  damage = ends ? a.hp : Math.max(1, Math.round(damage * (takes[look] ?? other)));
   a.hp -= damage;
   a.flash = 0.12;
   if (!ends) float(game, a, String(damage), 'ally');
@@ -249,6 +288,7 @@ export function hurtAlly(game, a, damage, look) {
   if (a.hp > 0) return;
   float(game, a, ends ? 'undone' : 'gone', 'ally');
   leave(game, a);
+  if (pet) { fallen(game, a); return; }
   game.events.push({ type: 'log', text: `${name} has gone back under the hills.`, tone: 'dim' });
 }
 // A foe's plain blow or shot at one of them.

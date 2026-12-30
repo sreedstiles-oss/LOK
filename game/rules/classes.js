@@ -116,6 +116,25 @@ export const CLASSES = {
       A('trade', 'Trade places', 'trade', 8, 3, 10, 'trade', { text: 'You and whichever spirit stands safest change places at once. Gets you out of nets, and whoever was on you goes for the spirit.' }),
     ],
   },
+  hunter: {
+    name: 'Hunter', main: 'dex', sprites: [1080, 1081], hp: 42, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 0.95,
+    start: { bow: 3 }, gear: ['shortbow', 'leather', 'boots'],
+    text: 'A bow or a crossbow, and two animals that fight beside you: one stands in front, the other strikes from a distance. Stronger ones come at levels 10, 20, 30 and 40.',
+    abilities: [
+      A('powershot', 'Power shot', 'powershot', 3, 20, 5, 'arrows', { bow: true, power: 1.6, extra: 0.55, more: [5, 15, 25, 35],
+        text: 'A hard shot at your target, with one more arrow behind it at bow skill 5, 15, 25 and 35.' }),
+      A('whistle', 'Summon pets', 'whistle', 3, 10, 3, 'whistle', { text: 'Brings both your animals to your side, and back on their feet if they fell. One that falls needs a minute before it can come back.' }),
+      A('stunshot', 'Stun shot', 'stunshot', 5, 20, 8, 'pierce', { bow: true, power: 1.4, through: 4, time: 0.75,
+        text: 'An arrow that goes through the first foe on its way and three squares on. It hurts one foe on each square and stuns them for ¾ second.' }),
+      A('circleshot', 'Circle shot', 'circleshot', 6, 30, 8, 'circle', { bow: true, power: 0.62, range: 6, more: [10, 20, 30],
+        text: 'A volley in every direction, 6 squares far. One more volley follows at bow skill 10, 20 and 30.' }),
+      A('reflexes', 'Quick reflexes', 'reflexes', 7, 20, 12, 'buff', { status: 'reflex', time: 3, glow: 'force',
+        text: 'For 3 seconds, every arrow, missile and spell that flies at you goes back to whoever sent it.' }),
+      A('regenerate', 'Regenerate', 'regenerate', 8, 0, 60, 'regen', { time: 20, text: 'Restores 120% of all health over 20 seconds, yours and your animals’.' }),
+      A('chargeshot', 'Charged shot', 'chargeshot', 9, 35, 12, 'charge', { bow: true, power: 3.6, range: 5, time: 1,
+        text: 'You draw for a second, at a quarter of your walk. Then an enormous arrow, two squares wide, carries everyone in its way off to the fifth square.' }),
+    ],
+  },
   thaum: {
     name: 'Thaumaturge', main: 'wis', sprites: [39, 40], hp: 42, hpPer: 9, mp: 8, mpPer: 7, pool: 'mana', edge: 0.95,
     gate: 'magic', shield: true, offhand: true, magicStat: 'wis', start: { mace: 2, magic: 3 }, gear: ['mace', 'robe', 'woodshield'],
@@ -139,7 +158,7 @@ export const SKILLS = { sword: 'Swords', dagger: 'Daggers', mace: 'Maces', staff
 // The order of the buttons, and so of the number keys. Attacks come first, by
 // level. These follow, with the heal at the far right: on a phone the right thumb
 // has the buffs and heals.
-const THUMB = ['light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'cry', 'shield', 'cleanse', 'heal', 'refresh', 'mend', 'vow'];
+const THUMB = ['whistle', 'reflexes', 'light', 'venom', 'speed', 'strength', 'focus', 'trade', 'decoy', 'hide', 'riposte', 'brace', 'cry', 'shield', 'cleanse', 'heal', 'refresh', 'mend', 'vow', 'regenerate'];
 export const forThumb = (a) => THUMB.includes(a.id);
 // A summoner's spirits stand together, and what they do together comes after them.
 // The martial artist's switch is the last before the buffs, within easy reach of the right thumb.

@@ -35,7 +35,7 @@ const KITS = [
 const CLOTH = { chain: 'robe', plate: 'archrobe', yasplate: 'yasrobe', dragonplate: 'dragonrobe', koboldplate: 'koboldrobe', cloudplate: 'cloudrobe', sunplate: 'sunrobe' };
 const SCALES = { chain: 'leather', plate: 'lizard', yasplate: 'griffinvest', dragonplate: 'wyrmhide', koboldplate: 'wyvernmail', cloudplate: 'cloudscale', sunplate: 'sunscale' };
 const THIEF = { mace: ['mace', 'flail', 'yasmace', 'dragonmace', 'koboldmace', 'cloudmace', 'sunmace'], bow: ['lightcrossbow', 'crossbow', 'yasbow', 'dragonbow', 'koboldbow', 'cloudbow', 'sunbow'] };
-const ARMS = { dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger', 'sundagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade', 'sunblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff', 'sunstaff'] };
+const ARMS = { bow: THIEF.bow, dagger: ['dagger', 'misericorde', 'yasdagger', 'dragondagger', 'kobolddagger', 'clouddagger', 'sundagger'], sword: ['shortsword', 'broadsword', 'yasblade', 'dragonblade', 'koboldblade', 'cloudblade', 'sunblade'], staff: ['staff', 'ebonystaff', 'yasstaff', 'dragonstaff', 'koboldstaff', 'cloudstaff', 'sunstaff'] };
 
 const LOOT = ['Crown of the cursed king', 'Claws of Asmodeus', 'Rover’s jade collar', 'Carfel’s ring', 'Signet of the Autocrat', 'Wendy’s whirlwind ring', 'Daisy’s ring of fire and ice'];
 
@@ -68,7 +68,7 @@ export function dressed(cls, level, needs) {
   const hero = createHero({ name: 'Duel', cls: cls === 'knight' ? 'fighter' : cls, stats: rollStats(cls === 'knight' ? 'fighter' : cls, rng) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
   if (cls === 'knight') hero.cls = 'knight';
-  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : { thief: 'dagger', martial: 'hand' }[cls] ?? 'sword';
+  const caster = !!CLASSES[hero.cls].magicStat && cls !== 'thief', skill = caster ? 'staff' : { thief: 'dagger', martial: 'hand', hunter: 'bow' }[cls] ?? 'sword';
   if (cls === 'thief' && process.env.WITH) hero.skills[process.env.WITH] = { level: level + 1, xp: 0 };
   for (const s of [skill, 'magic']) if (hero.skills[s]) hero.skills[s].level = level + 1;
   const tier = KITS.findLastIndex(([from]) => level >= from), [, plus, ...kit] = KITS[tier];
@@ -76,8 +76,8 @@ export function dressed(cls, level, needs) {
   // WITH=mace or WITH=bow gives a thief that instead of a dagger.
   const arm = cls === 'thief' && process.env.WITH ? (needs === 'silver' && process.env.WITH === 'mace' ? 'silvermace' : THIEF[process.env.WITH][tier]) : needs === 'silver' && skill === 'sword' ? (level < 16 ? 'silversword' : 'silverblade') : needs === 'silver' && skill === 'dagger' ? 'silverdagger' : ARMS[skill]?.[tier];
   for (const base of [arm, ...kit]) {
-    if (!base || ((caster || cls === 'thief' || cls === 'martial') && /shield/.test(base))) continue; // a martial artist's hands are empty
-    addToBag(hero, { ...make((caster ? CLOTH[base] : (cls === 'thief' || cls === 'martial') && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
+    if (!base || ((caster || ['thief', 'martial', 'hunter'].includes(cls)) && /shield/.test(base))) continue; // a martial artist's hands are empty
+    addToBag(hero, { ...make((caster ? CLOTH[base] : (['thief', 'martial', 'hunter'].includes(cls)) && SCALES[base]) || base), plus: base === arm && needs ? Math.max(3, plus) : plus }); equip(hero, hero.bag.at(-1));
   }
   // OVERLORD=1 is a hero who has all that the Overlord leaves.
   if (process.env.OVERLORD) for (const [slot, item] of Object.entries(hero.gear)) {

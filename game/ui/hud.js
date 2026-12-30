@@ -1,7 +1,8 @@
 // What stays on screen while playing.
 
 import { PHYSICAL, alive, costOf, kindOf, purse } from '../rules/combat.js';
-import { countOf, spellReady } from '../rules/allies.js';
+import { CREATURES, countOf, spellReady } from '../rules/allies.js';
+import { petWait, petsOf } from '../rules/hunter.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
@@ -11,6 +12,7 @@ import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
+  reflex: 'Quick reflexes', regen: 'Regenerating',
   poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', fear: 'Disarmed by fear', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
   blessfire: 'Fire/ice blessing', blessdeath: 'Death/lightning blessing', blessstun: 'Stun blessing', blesspoison: 'Poison blessing',
@@ -202,6 +204,9 @@ export function createHud(root, art, maps, act) {
     maps.small(chart, game);
     const active = Object.entries(hero.status).filter(([k, t]) => t > 0 && !(k === 'drag' && hero.status.slow > 0)).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     const makes = hero.cls === 'summoner' && spellReady(game);
+    if (hero.cls === 'hunter') for (const id of petsOf(hero.level)) {
+      if (!game.allies.some((a) => a.ally === id)) active.unshift({ k: 'pet', text: petWait(hero, id) > 0 ? `${CREATURES[id].name} back in ${Math.ceil(petWait(hero, id))}s` : `${CREATURES[id].name}: ready to summon` });
+    }
     if (makes) active.unshift({ k: 'spell', text: `Unite: ${makes.name}` });
     if (game.casting) active.unshift({ k: 'recall', text: `Recall ${Math.ceil((game.casting.left / game.casting.total) * 5)}s` });
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });

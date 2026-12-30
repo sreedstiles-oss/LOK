@@ -7,6 +7,7 @@ import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
+import { DRAWING, hunt, mendAll, repel } from './hunter.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { note } from './deeds.js';
 import { isStone, trialOf, trials } from './trials.js';
@@ -389,6 +390,8 @@ export function travel(game, to) {
   game.order = null;
   game.target = null;
   game.shots = [];
+  game.volleys = [];
+  game.drawing = null;
   game.pools = [];
   game.perils = [];
   game.zones = [];
@@ -570,6 +573,7 @@ export function update(game, dt, input) {
   burn(game, dt);
   heroFights(game);
   if (game.stale) { game.stale = false; look(game); }
+  hunt(game, dt, (m) => passable(game, m));
   allies(game, dt);
   weather(game, dt);
   trials(game);
@@ -611,6 +615,7 @@ function clocks(game, dt) {
     const { every, share } = POTIONS.balm;
     for (let n = beats(hero.status.balm, dt, every); n > 0; n--) heal(game, hero.maxHp * share);
   }
+  if (hero.status.regen) for (let n = beats(hero.status.regen, dt, 1); n > 0; n--) mendAll(game);
   const spell = hero.status.refresh && classOf(hero).abilities.find((a) => a.kind === 'refresh');
   if (spell) {
     for (let n = beats(hero.status.refresh, dt, spell.every); n > 0; n--) {
@@ -674,7 +679,7 @@ function moveHero(game, dt, input) {
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
   if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt * thrift(hero));
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100) * (game.drawing ? DRAWING : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -874,14 +879,14 @@ function leapNow(game, m) {
 
 function heroFights(game) {
   const { hero, order } = game;
-  if (game.me.stun > 0 || game.casting) return;
+  if (game.me.stun > 0 || game.casting || game.drawing) return;
   let m = game.target;
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
   // Fear takes the weapon out of their hands, but not the words out of their mouth.
   const afraid = hero.status.fear > 0;
   if (order?.then && alive(m) && !(afraid && PHYSICAL.has(order.then.kind))) {
     const { then } = order;
-    if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range)) {
+    if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range ?? hero.weapon.range)) {
       delete order.then;
       use(game, then);
       return;
@@ -1413,11 +1418,17 @@ function shots(game, dt) {
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
       if (s.ours) {
         // The hero's own. They fly on through whoever they hit.
-        for (const m of game.monsters) if (alive(m) && !m.under && !s.struck.has(m) && Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) < 0.7) { s.struck.add(m); s.ours(m); }
+        for (const m of game.monsters) {
+          if (!alive(m) || m.under || s.struck.has(m) || Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) >= 0.7) continue;
+          s.struck.add(m);
+          s.ours(m);
+          if (s.stops) return false;
+        }
         return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < s.range && (!world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque || burst());
       }
       const there = position(me);
       if (!s.snow && Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
+        if (s.of && repel(game, s.of, s.damage, s.look, s.at)) return false;
         if (me.struck !== s.volley) hurtHero(game, s.damage, s.by, s.look);
         me.struck = s.volley;
         return burst();
