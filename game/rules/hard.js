@@ -23,6 +23,15 @@ export function hardLevel(kind, land, heroLevel) {
   return Math.max(level + ABOVE, Math.round(Math.max(top, heroLevel) + ABOVE - Math.max(0, top - level) / 2));
 }
 
+// The level a hero needs before a ring takes them to a land: that of its weakest
+// creatures. Reed's. Nobody is turned out of a land they are in already, and
+// recall and a carrier home never leave it.
+export const floorOf = Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, land === 'kesmai' ? 1
+  : Math.min(...SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level)))]));
+export const barred = (game, land) => land !== landAt(game.me.to.x, game.me.to.y) && game.hero.level < floorOf[land];
+// Half way from there to the lord it ends with.
+export const middleOf = (land) => Math.round((Math.min(...SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level))) + MONSTERS[lordOf(land)].level) / 2);
+
 // The levels a land is for: from its weakest creatures to the lord it ends with.
 export function landLevels(game, land) {
   const levelOf = (kind) => (game.hard[land] ? hardLevel(kind, land, game.hero.level) : MONSTERS[kind].level);
@@ -56,7 +65,7 @@ export function hardKind(id, level) {
 // How good gear of a level is. It follows the steps from one steel to the next in items.js.
 const worth = (level) => 3 + 0.6 * level + 0.022 * level * level;
 const MOST = { fire: 60, death: 60, stun: 35, flame: 40, spark: 45, frost: 45, crush: 25, leech: 8, haste: 14, poison: 60, venom: 55, barbs: 45,
-  stride: 22, steady: 80, chill: 45, web: 28, quake: 28, grit: 20, fury: 30, twin: 25, thunder: 70, regrow: 2, mend: 40, fade: 13, guard: 65,
+  stride: 22, kick: 18, wind: 18, steady: 80, chill: 45, web: 28, quake: 28, grit: 20, fury: 30, twin: 25, thunder: 70, regrow: 2, mend: 40, fade: 13, guard: 65,
   noon: 20, sand: 20, toll: 20, mirage: 20, orbs: 20, winter: 20, gust: 20, cloud: 20, swords: 20, bleed: 20, gaze: 20, ghosts: 20, breath: 20, nova: 10 };
 const raised = (mods, by) => Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, Math.max(v, Math.min(MOST[k] ?? Infinity, Math.round(v * by)))]));
 

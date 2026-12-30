@@ -10,7 +10,7 @@ import { FIREBALL, kindOf, legs, shove } from './combat.js';
 import { base, called } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
-import { OWN, round, tire } from './ways.js';
+import { hatchling, OWN, round, tire } from './ways.js';
 import { DIRS, distance } from './world.js';
 
 const TURN = Math.PI * 2;
@@ -263,9 +263,9 @@ export const FIGHTS = {
   // The Ouradh Desert.
   // Under the mud, then up with its jaws open, then stuck.
   patience: { every: [1.6, 2.4], reach: 9, acts: [
-    { moves: [['burrow', { times: 2, tired: 3 }], ['cleave', { back: true }]] },
-    { at: 0.7, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3, delay: 0.95, tired: 3 }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
-    { at: 0.35, says: 'Old Patience has waited long enough.', every: [1.2, 1.8], moves: [['burrow', { times: 5, delay: 0.95, tired: 3.4 }], ['charge', { squares: 7, times: 2, delay: 0.85, dazed: 2 }], ['cleave', { back: true }]] },
+    { moves: [['burrow', { times: 2, tired: 3, brood: 5 }], ['cleave', { back: true }]] },
+    { at: 0.7, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3, delay: 0.95, tired: 3, brood: 5 }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
+    { at: 0.35, says: 'Old Patience has waited long enough.', every: [1.2, 1.8], moves: [['burrow', { times: 5, delay: 0.95, tired: 3.4, brood: 5 }], ['charge', { squares: 7, times: 2, delay: 0.85, dazed: 2 }], ['cleave', { back: true }]] },
   ] },
   // The sand runs towards its mouth.
   thessk: { every: [2.6, 3.4], reach: 9, acts: [
@@ -448,8 +448,10 @@ const MOVES = {
     root(0.6);
   },
   // Out of sight, under the ground or up in the dark, and back beneath the hero.
-  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up, poisons, stays }) {
+  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up, poisons, stays, brood }) {
     const { about, game, m, later, mark, root } = f, { me } = game, beat = delay + 0.35;
+    // Its young come up as it goes down.
+    for (let i = 0; i < (brood ?? 0); i++) later(0.35 + i * 0.22, () => hatchling(game, m, i));
     game.events.push({ type: 'burst', ...position(m), radius: 1.1, look });
     m.under = up ? 'up' : 'down';
     let last = null;

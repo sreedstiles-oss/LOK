@@ -224,6 +224,7 @@ export function fromSave(area, saved) {
   delete hero.status?.feather; // and a thief's
   hero.drakes ??= 0;
   hero.thanks ??= 0;
+  hero.ore ??= 0;
   hero.favours ??= [];
   hero.set ??= 1; // there was once a single weapon set
   hero.spare ??= {};

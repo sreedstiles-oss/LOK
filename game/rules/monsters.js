@@ -11,6 +11,7 @@
 // drains (its blows take stamina and mana), sniffs (finds a hidden hero).
 // `special` is a great move for those who aren't bosses: 'slam', 'storm' (three
 // marks that burst) or 'hail' (what every wight does). See special() in sim.js.
+// `storm` makes a wight's storms that many times as strong, and every other one fire: from Act 4 on.
 // `calls` is the court it raises each time its health falls to one of the shares
 // in `at`. While any of them stand, blows do it only `guarded` of their damage.
 // One that `splits` does so at every share: no blow takes it past the next.
@@ -23,7 +24,8 @@
 // left: `first` seconds into the fight, and `again` seconds after the last falls.
 // One that `feeds` gives its master that share of the master's health with every hit.
 // `frail` ones have a single point of health. A `blade` is a sword that flies by itself.
-// `size` is how much larger than its picture it is drawn. `tint` colours its
+// `size` is how much larger than its picture it is drawn, and `drawn` how large the picture
+// itself is already. One that `floats` lies on the water, and isn't cut off at the waist by it. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
@@ -149,7 +151,7 @@ export const MONSTERS = {
   icegoblin: M(209, 'glacier goblin', 16, { hp: 0.8, dmg: 0.85, opens: true, like: 'goblin' }),
   iceorc: M(9, 'glacier orc', 17, { hp: 1.05, opens: true, like: 'orc' }),
   icearcher: M(9, 'glacier archer', 17, { hp: 0.8, dmg: 0.75, ...archer, opens: true, like: 'orc' }),
-  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  icewight: M(12, 'frozen wight', 17, { hp: 0.8, magic: 'curse', special: 'hail', storm: 2.5, ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   icewyvern: M(17, 'snow wyvern', 18, { def: 2, speed: 3.6, like: 'wyvern' }),
   icewraith: M(11, 'frozen wraith', 18, { def: 1, speed: 3.2, magic: 'curse', ranged: 5, dmg: 0.9, like: 'wraith', ...undead }),
   snowwolf: M(5, 'snow wolf', 18, { hp: 0.75, dmg: 0.8, speed: 4.2, like: 'wolf' }),
@@ -236,32 +238,35 @@ export const MONSTERS = {
   riftwyrm: M(55, 'large wyrm', 32, { hp: 2.2, dmg: 1.2, def: 1, like: 'greatwyrm' }),
   golem: M(67, 'golem', 33, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, treasure: 'crystalshaft', odds: 0.3 }),
   ironwraith: M(11, 'iron wraith', 33, { hp: 1.2, def: 2, speed: 3.2, drains: true, like: 'wraith', ...undead }),
-  cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', special: 'hail', ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
+  cryptwight: M(12, 'crypt wight', 33, { hp: 0.8, magic: 'curse', special: 'hail', storm: 3, ranged: 6, dmg: 0.85, like: 'wight', ...undead }),
   cryptarcher: M(10, 'crypt archer', 33, { hp: 0.8, dmg: 0.75, ...archer, bones: true, like: 'skeleton', ...undead }),
   cloudspirit: M(45, 'cloud spirit', 34, { hp: 1, dmg: 0.9, magic: 'lightning', ranged: 6, lightningproof: true, treasure: 'spearhead', odds: 0.4 }),
 
-  // The Ouradh Desert. All of them are new, pictures too.
-  senncroc: M(1003, 'crocodile of the Senn', 35, { hp: 1.3, dmg: 1.1, swims: true, speed: 3, like: 'senncroc' }),
-  raider: M(1005, 'river raider', 35, { hp: 0.9, dmg: 0.9, opens: true, speed: 3.2 }),
-  raiderbow: M(1006, 'raider archer', 35, { hp: 0.75, dmg: 0.75, ...archer, opens: true, like: 'raider' }),
-  sandcaller: M(1007, 'sand caller', 36, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'raider' }),
-  jackal: M(1001, 'jackal', 35, { hp: 0.75, dmg: 0.8, speed: 4.4 }),
-  glassscorpion: M(1002, 'glass scorpion', 36, { hp: 1.2, dmg: 1, def: 1, ...venom, like: 'scorpion' }),
-  sandling: M(1021, 'sandling', 36, { hp: 1.3, dmg: 1.1, unseen: true, charges: true, speed: 3 }),
-  wrapped: M(1008, 'wrapped dead', 36, { hp: 1.5, dmg: 1.1, drains: true, speed: 2.1, ...undead }),
-  tombbow: M(1009, 'tomb archer', 36, { hp: 0.8, dmg: 0.75, ...archer, like: 'wrapped', ...undead }),
-  wakingstatue: M(1011, 'waking statue', 37, { hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, sight: 4 }),
-  noonguard: M(1013, 'guard of noon', 38, { hp: 1.2, dmg: 1.05, def: 2, treasure: 'sunshard', odds: 0.3, ...undead }),
-  noonbow: M(1006, 'archer of noon', 37, { hp: 0.8, dmg: 0.75, ...archer, like: 'noonguard', tint: ['#7a7a7a', '#ffd34d'], ...undead }),
-  noonpriest: M(1014, 'priest of noon', 38, { hp: 0.95, dmg: 0.95, magic: 'fire', ranged: 7, ...undead }),
-  unlit: M(1017, 'unlit', 39, { hp: 1, dmg: 1.1, unseen: true, drains: true, speed: 3.6, ...undead }),
-  unlitbow: M(1017, 'unlit archer', 38, { hp: 0.8, dmg: 0.75, ...archer, like: 'unlit', ...undead }),
-  creeper: M(1018, 'pit crawler', 39, { hp: 1.4, dmg: 1.05, nets: true, ...venom, speed: 3.2, treasure: 'blackglass', odds: 0.3 }),
+  // The Ouradh Desert. All of them are new, but the pictures are the original's.
+  senncroc: M(15, 'crocodile of the Senn', 35, { size: 1.2, floats: true, hp: 1.3, dmg: 1.1, swims: true, speed: 3, like: 'senncroc' }),
+  // Out of the underworld of Kesmai, as Reed wished: the desert is made after it, and so are its pictures.
+  sennhippo: M(91, 'hippo of the Senn', 35, { hp: 1.6, dmg: 1.3, swims: 'only', speed: 2.4, interval: 2, like: 'hippo' }),
+  sandcobra: M(8, 'desert cobra', 35, { size: 1.25, hp: 0.85, dmg: 0.8, ...venom, speed: 3.6, like: 'cobra' }),
+  raider: M(181, 'river raider', 35, { hp: 0.9, dmg: 0.9, opens: true, speed: 3.2 }),
+  raiderbow: M(171, 'raider archer', 35, { hp: 0.75, dmg: 0.75, ...archer, opens: true, like: 'raider' }),
+  sandcaller: M(179, 'sand caller', 36, { hp: 0.8, dmg: 0.9, magic: 'fire', ranged: 7, opens: true, like: 'raider' }),
+  jackal: M(4, 'jackal', 35, { size: 1.3, hp: 0.75, dmg: 0.8, speed: 4.4 }),
+  glassscorpion: M(52, 'glass scorpion', 36, { hp: 1.2, dmg: 1, def: 1, ...venom, like: 'scorpion' }),
+  sandling: M(79, 'sandling', 36, { hp: 1.3, dmg: 1.1, unseen: true, charges: true, speed: 3 }),
+  wrapped: M(195, 'wrapped dead', 36, { hp: 1.5, dmg: 1.1, drains: true, speed: 2.1, ...undead }),
+  tombbow: M(195, 'tomb archer', 36, { tint: ['#3a3a3a', '#d8b878'], hp: 0.8, dmg: 0.75, ...archer, like: 'wrapped', ...undead }),
+  wakingstatue: M(84, 'waking statue', 37, { size: 1.15, tint: ['#4a4a4a', '#d9ac6e'], hp: 2, dmg: 1.25, def: 2, interval: 2, speed: 2, sight: 4 }),
+  noonguard: M(173, 'guard of noon', 38, { hp: 1.2, dmg: 1.05, def: 2, treasure: 'sunshard', odds: 0.3, ...undead }),
+  noonbow: M(171, 'archer of noon', 37, { tint: ['#4a4a4a', '#ffd34d'], hp: 0.8, dmg: 0.75, ...archer, like: 'noonguard', ...undead }),
+  noonpriest: M(174, 'priest of noon', 38, { hp: 0.95, dmg: 0.95, magic: 'fire', ranged: 7, ...undead }),
+  unlit: M(83, 'unlit', 39, { hp: 1, dmg: 1.1, unseen: true, drains: true, speed: 3.6, ...undead }),
+  unlitbow: M(83, 'unlit archer', 38, { hp: 0.8, dmg: 0.75, ...archer, like: 'unlit', ...undead }),
+  creeper: M(196, 'pit crawler', 39, { size: 0.85, hp: 1.4, dmg: 1.05, nets: true, ...venom, speed: 3.2, treasure: 'blackglass', odds: 0.3 }),
   // Called up in the middle of a fight, like the king's spectres.
-  patient: M(1008, 'patient of Odrun', 36, { hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
-  queenshade: M(1015, 'mirage of the queen', 37, { hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, tint: ['#8a8a8a', '#ffe9a0'], ...undead }),
-  sunmote: M(1020, 'scrap of noon', 38, { hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
-  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.5, magic: 'curse', special: 'hail', ranged: 6, like: 'wight', xp: 4e9, ...undead }),
+  patient: M(195, 'patient of Odrun', 36, { size: 0.85, hp: 0.7, dmg: 0.6, speed: 2.8, ...undead }),
+  queenshade: M(182, 'mirage of the queen', 37, { tint: ['#7a7a7a', '#ffe9a0'], hp: 0.3, dmg: 0.45, magic: 'fire', ranged: 6, speed: 3.6, ...undead }),
+  sunmote: M(43, 'scrap of noon', 38, { size: 0.8, hp: 0.6, dmg: 0.5, magic: 'fire', ranged: 6, fireproof: true, speed: 3.2 }),
+  cryptguard: M(12, 'wight of the crypt', 32, { hp: 0.5, dmg: 0.75, magic: 'curse', special: 'hail', storm: 3, ranged: 6, like: 'wight', xp: 4e9, ...undead }),
   lucyspirit: M(45, 'spirit of the storm', 33, { hp: 0.6, dmg: 0.5, magic: 'lightning', ranged: 6, lightningproof: true }),
   // Shadows and young, there for a moment.
   shidoshade: M(187, 'shadow of Shidosha', 13, { hp: 0.35, dmg: 0.5, speed: 4, tint: ['#5a5a5a', '#5a6cff'] }),
@@ -272,8 +277,8 @@ export const MONSTERS = {
   youngvampire: M(56, 'young vampire', 17, { size: 0.75, hp: 0.5, dmg: 0.4, speed: 4, interval: 1.6, feeds: 0.02, xp: 0, tint: ['#4a1420', '#ff8a7a'], ...undead }),
   koshbow: M(10, 'skeleton archer', 15, { hp: 0.45, dmg: 0.55, ...archer, bones: true, xp: 0, ...undead }),
   recruit: M(1054, 'troll recruit', 26, { hp: 0.4, dmg: 0.6, opens: true, like: 'troll' }),
-  sandspawn: M(1021, 'young sandling', 35, { hp: 0.6, dmg: 0.7, charges: true, speed: 3.2, like: 'sandling' }),
-  croclet: M(1003, 'young crocodile', 34, { hp: 0.5, dmg: 0.7, swims: true, speed: 3.6, like: 'senncroc' }),
+  sandspawn: M(79, 'young sandling', 35, { size: 0.7, hp: 0.6, dmg: 0.7, charges: true, speed: 3.2, like: 'sandling' }),
+  croclet: M(15, 'young crocodile', 34, { size: 0.9, floats: true, hp: 0.4, dmg: 0.45, swims: true, speed: 3.8, xp: 0, like: 'senncroc' }),
   spiderling: M(25, 'spiderling', 26, { hp: 0.35, dmg: 0.4, poison: true, speed: 4 }),
   flyingsword: M(200, 'flying sword', 28, { frail: true, blade: true, dmg: 2.7, interval: 2, speed: 5, xp: 0, ...undead }),
   vampirebat: M(1060, 'vampire bat', 30, { hp: 0.6, dmg: 1.8, speed: 4.6, interval: 1.3, xp: 0 }),
@@ -499,6 +504,10 @@ Object.assign(MONSTERS, {
     calls: { kind: 'cryptguard', count: 3, at: [0.9, 0.75, 0.6, 0.45, 0.3, 0.15], guarded: 0.5, says: ['Three wights step out of the walls. While they stand, half of every blow goes through the apparition.', 'More wights step out of the walls.'] }, loot: [
       { base: 'bornbracer', plus: 7, name: 'Apparition’s bracer of mist', mods: { fade: 7, str: 4, dex: 4, int: 4, wis: 4, hp: 28 } },
       { base: 'thorhammer', plus: 6, name: 'Apparition’s thunder hammer', mods: { str: 6, spark: 20 } }, { base: 'nighthelm', plus: 7, name: 'Apparition’s helm of night vision', mods: { con: 5, str: 5, dex: 5, int: 5, wis: 5, hp: 35 } },
+      // For those who cast, and Reed's. The ring gives nothing that anyone else could use, so nobody else finds it.
+      { base: 'ring', name: 'Apparition’s ring of cold light', mods: { int: 10, wis: 10, magic: 6, mp: 90 } },
+      { base: 'bornrobe', plus: 7, name: 'Apparition’s shroud', mods: { fade: 6, death: 20, int: 6, wis: 6, hp: 60 } },
+      { base: 'bornstaff', plus: 7, name: 'Apparition’s staff of whispers', mods: { ghosts: 9, int: 6, wis: 6 } },
     ]}),
   lucy: M(88, 'Lucy the cloud dragon', 35, { proper: true, boss: true, size: 1.7, tint: ['#9a9a9a', '#dfe8ff'], hp: 21, dmg: 2, def: 1, needs: 'glow', sniffs: true, shoves: true, magic: 'lightning', lightningproof: true, stuns: 0.8, speed: 3.6, sight: 11,
     calls: { kind: 'lucyspirit', count: 4, at: [0.8, 0.55, 0.3], guarded: 0.4, says: 'Four spirits come out of the cloud and close around Lucy. Get rid of them, or your blows hardly touch her.' }, loot: [
@@ -509,27 +518,30 @@ Object.assign(MONSTERS, {
 
 // The lords of the Ouradh Desert, all new.
 Object.assign(MONSTERS, {
-  patience: M(1004, 'Old Patience', 36, { proper: true, boss: true, size: 1.9, swims: true, shoves: true, hp: 15.5, dmg: 3.3, speed: 3.6, sight: 8, loot: [
+  patience: M(1004, 'Old Patience', 36, { size: 2.4, drawn: 2.4, floats: true, proper: true, boss: true, swims: true, shoves: true, hp: 15.5, dmg: 3.3, speed: 3.6, sight: 8, loot: [
     { base: 'riverheart', qty: 1 }, { base: 'patiencetooth', plus: 7 }, { base: 'drakepotion', qty: 1 }, { base: 'sunscale', plus: 8, name: 'Patience’s hide', mods: { con: 9, hp: 130, fire: 20, thorns: 42 } },
+    // Reed's.
+    { base: 'sunboots', plus: 8, name: 'Patience’s Ancient Croc boots', mods: { stride: 10, kick: 10, str: 7, dex: 7, int: 7, wis: 7, hp: 50 } },
+    { base: 'sunbracer', plus: 8, name: 'Patience’s Ancient Croc bracers', mods: { wind: 10, str: 7, dex: 7, int: 7, wis: 7, hp: 40 } },
   ] }),
-  thessk: M(1016, 'Thessk', 36, { proper: true, boss: true, ...venom, toxin: { time: 6, share: 0.1, odds: 1 }, size: 1.8, hp: 14, dmg: 2.6, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
+  thessk: M(55, 'Thessk', 36, { proper: true, boss: true, ...venom, toxin: { time: 6, share: 0.1, odds: 1 }, size: 1.8, hp: 14, dmg: 2.6, def: 1, needs: 'glow', speed: 3.2, sight: 9, loot: [
     { base: 'sunleggings', plus: 7, name: 'Thessk’s sandwalkers', mods: { stride: 17, steady: 50, str: 6, dex: 6, int: 6, wis: 6, con: 4, hp: 55 } },
     { base: 'thesskbow', plus: 7, mods: { venom: 50 } }, { base: 'sungloves', plus: 7, name: 'Thessk’s venom gloves', mods: { venom: 55, poison: 25, dex: 7, str: 7, hp: 85 } }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { sand: 8, str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  odrun: M(1010, 'Master Odrun', 37, { proper: true, boss: true, size: 1.3, hp: 14, dmg: 1.65, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
+  odrun: M(175, 'Master Odrun', 37, { size: 1.4, proper: true, boss: true, hp: 14, dmg: 1.65, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
     calls: { kind: 'patient', count: 2, at: [0.7, 0.35], guarded: 1, says: 'Odrun rings a small bell, and two of his patients sit up.' }, loot: [
       { base: 'sunbracer', plus: 7, name: 'Odrun’s last bandage', mods: { mend: 25, str: 7, dex: 7, int: 7, wis: 7, hp: 36 } },
       { base: 'amulet', name: 'Odrun’s bell', mods: { toll: 11, con: 9, str: 8, dex: 8, int: 8, wis: 8, death: 30, hp: 115, regen: 4 } }, { base: 'drakepotion', qty: 1 },
     ] }),
-  doorkeeper: M(1012, 'Doorkeeper', 38, { boss: true, size: 1.8, rams: true, shoves: true, hp: 20, dmg: 3.2, def: 2, needs: 'glow', fireproof: true, interval: 2.2, stuns: 1.1, speed: 2.6, sight: 8, loot: [
+  doorkeeper: M(173, 'Doorkeeper', 38, { tint: ['#5a5a5a', '#e8a83c'], boss: true, size: 1.8, rams: true, shoves: true, hp: 20, dmg: 3.2, def: 2, needs: 'glow', fireproof: true, interval: 2.2, stuns: 1.1, speed: 2.6, sight: 8, loot: [
     { base: 'sunbracer', plus: 8, name: 'Doorkeeper’s hinge', mods: { guard: 45, str: 7, dex: 7, int: 7, wis: 7, hp: 40 } },
     { base: 'doormaul', plus: 7 }, { base: 'sunshield', plus: 8, name: 'Doorkeeper’s own door', mods: { con: 7, hp: 95, fire: 25 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  ismerai: M(1015, 'Queen Ismerai', 39, { proper: true, boss: true, size: 1.35, hp: 16.5, dmg: 2.6, def: 1, needs: 'glow', magic: 'fire', fireproof: true, ranged: 8, opens: true, speed: 3.4, sight: 10, ...undead,
+  ismerai: M(182, 'Queen Ismerai', 39, { size: 1.5, proper: true, boss: true, hp: 16.5, dmg: 2.6, def: 1, needs: 'glow', magic: 'fire', fireproof: true, ranged: 8, opens: true, speed: 3.4, sight: 10, ...undead,
     calls: { kind: 'queenshade', count: 3, at: [0.85, 0.65, 0.45, 0.25], guarded: 1, says: 'The air shakes, and there are four queens. One hit tells the mirages from the real one.' }, loot: [
       { base: 'mirage', plus: 7, name: 'Ismerai’s mirage' }, { base: 'noonstaff', plus: 7, name: 'Ismerai’s staff of noon' }, { base: 'ring', name: 'Ismerai’s seal', mods: { mirage: 6, str: 11, dex: 11, int: 11, wis: 11, hp: 95, fire: 25 } }, { base: 'drakepotion', qty: 1 },
     ] }),
-  hollowsun: M(1019, 'Hollow Sun', 40, { boss: true, size: 1.9, hp: 21.5, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12, loot: [
+  hollowsun: M(171, 'Hollow Sun', 40, { tint: ['#1a1a1a', '#ff7a1e'], eclipse: true, boss: true, size: 1.9, hp: 21.5, dmg: 2.3, def: 1, needs: 'glow', sniffs: true, magic: 'fire', fireproof: true, ranged: 10, speed: 2.8, sight: 12, loot: [
       { base: 'sunleggings', plus: 9, name: 'Hollow Sun’s burning leggings', mods: { scorch: 45, str: 8, dex: 8, int: 8, wis: 8, con: 7, hp: 72, fire: 15 } },
       { base: 'nooncrown', plus: 8 }, { base: 'ring', name: 'Ring of the hollow sun', mods: { str: 12, dex: 12, int: 12, wis: 12, hp: 115, flame: 8 } }, { base: 'sunscale', plus: 9, name: 'Hollow Sun’s mantle', mods: { con: 12, hp: 170, fire: 50, thorns: 50 } }, { base: 'sungloves', plus: 8, name: 'Hollow Sun’s grasp', mods: { flame: 42, str: 9, dex: 9, int: 9, wis: 9, hp: 105 } }, { base: 'drakepotion', qty: 3 },
     ] }),

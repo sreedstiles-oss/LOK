@@ -3,11 +3,11 @@
 import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
 import { mods } from './items.js';
-import { hardKind } from './hard.js';
+import { floorOf, hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
-import { landAt } from './places.js';
+import { landAt, landTitle } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 import { toll } from './ways.js';
@@ -369,6 +369,7 @@ export function reward(game, xp) {
   if (!gained) return;
   const { level } = game.hero;
   say(game, `You are now level ${level}.`, 'good');
+  for (const [land, floor] of Object.entries(floorOf)) if (floor > 1 && floor <= level && floor > level - gained) game.events.push({ type: 'toast', text: `The rings will take you to ${landTitle(land)} now.` });
   const c = classOf(game.hero);
   const learned = c.gate ? [] : c.abilities.filter((a) => a.level <= level && a.level > level - gained);
   for (const a of learned) say(game, `You learned ${a.name}.`, 'good');
@@ -379,8 +380,16 @@ export function reward(game, xp) {
 // ---- the hero's abilities ----
 
 export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun']);
+// What takes a hand or a foot, and so can't be done by whoever is afraid.
+export const PHYSICAL = new Set(['strike', 'sweep', 'spin', 'chain', 'line', 'knives', 'leap']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
+// What an ability costs this hero, and how much of any stamina they would lose they do lose:
+// Old Patience's bracers save some.
+export const thrift = (hero) => 1 - (hero.wind ?? 0) / 100;
+export const costOf = (hero, a) => (purse(hero) === 'st' ? Math.round(a.cost * thrift(hero) * 10) / 10 : a.cost);
+// Kicks are the martial artist's. Old Patience's boots make them harder.
+const kick = (hero) => 1 + (hero.kick ?? 0) / 100;
 
 // Tries an ability. Returns a short reason when it can't be used.
 export function useAbility(game, ability, target) {
@@ -389,7 +398,8 @@ export function useAbility(game, ability, target) {
   const gate = gateOf(hero);
   if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
-  if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
+  if (hero.status.fear > 0 && PHYSICAL.has(ability.kind)) return 'You’re too afraid to strike. Spells still work.';
+  if (hero[pool] < costOf(hero, ability)) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !((ability.cleanses || ability.cures) && ailing(hero))) return 'You aren’t hurt.';
   if (ability.kind === 'refresh' && hero.hp >= hero.maxHp && hero.mp >= hero.maxMp) return 'You don’t need it now.';
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
@@ -411,7 +421,7 @@ export function useAbility(game, ability, target) {
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
   breakCast(game, 'You acted. Recall broken off.');
-  hero[pool] -= ability.cost;
+  hero[pool] -= costOf(hero, ability);
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
   if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') unhide(hero);
@@ -576,7 +586,7 @@ const EFFECTS = {
     game.events.push({ type: 'burst', ...position(game.me), radius: 1.3, look: 'steel' });
     sound(game, 'miss');
     for (const m of near(game, game.me.to, 1)) {
-      if (!heroStrike(game, m, a.power) || !alive(m)) continue;
+      if (!heroStrike(game, m, a.power * kick(game.hero)) || !alive(m)) continue;
       stun(game, m, a.hold);
       m.stun = Math.max(m.stun, a.hold); // bosses too, for all of it, as with a nova
     }
@@ -589,7 +599,7 @@ const EFFECTS = {
     for (let i = 0; i < kicks; i++) {
       if (!alive(m)) m = near(game, me.to, 1).find((n) => !n.under);
       if (!m) break;
-      const hit = heroStrike(game, m, i ? a.extra : a.power);
+      const hit = heroStrike(game, m, (i ? a.extra : a.power) * kick(hero));
       again ||= hit === 'critical' || !alive(m);
       if (!i && hit && alive(m)) stun(game, m, a.stun);
     }
@@ -628,7 +638,7 @@ const EFFECTS = {
     me.to = { x: spot.x, y: spot.y };
     me.t = 0;
     game.path = [];
-    heroStrike(game, m, a.power);
+    heroStrike(game, m, a.power * kick(game.hero));
     if (!alive(m)) game.hero.cooldowns[a.id] = 0;
     game.swing = 0.4;
   },
@@ -775,6 +785,15 @@ export function armourShare(hero, level) {
   return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
 }
 
+// The share of blows that miss the hero, armour and luck together. Past level 25 it is half
+// of them at most, or 70% while a martial artist's Focus lasts. Reed's. Before that armour
+// may still turn more aside, for those lands were made for it. A bolt of magic minds armour half as much.
+export const MISS = { luck: 0.18, most: 0.5, focus: 0.2 };
+export function missShare(hero, level, bolt = false) {
+  const share = MISS.luck + armourShare(hero, level) * (bolt ? 0.5 : 1), focus = hero.status.focus ? MISS.focus : 0;
+  return level > 25 ? Math.min(MISS.most, share) + focus : share;
+}
+
 // Whether the hero turns a blow aside: some of them, for a thief, by what
 // the hands hold, or for a martial artist with none, and all that are aimed at one who is set to riposte. Whoever is next to
 // the hero gets a blow back at once, from a weapon made for it.
@@ -784,7 +803,7 @@ function parries(game, m) {
   if (me.stun > 0) return false;
   const { odds, far, answers, counter: weapon } = guardOf(hero);
   if (!hero.status.riposte && rng() >= (beside ? odds : far)) return false;
-  const counter = weapon && (answers === 1 || rng() < answers) ? weapon : null;
+  const counter = weapon && !(hero.status.fear > 0) && (answers === 1 || rng() < answers) ? weapon : null;
   float(game, me, !beside ? 'dodged' : counter ? 'parried' : 'blocked', 'heal');
   sound(game, 'miss');
   // A blow back would give away a hero who is hidden.
@@ -818,20 +837,20 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   }
   function land() {
     if (game.over || (!sure && parries(game, m))) return;
-    const dodge = kind.magic && far ? armourShare(hero, kind.level) * 0.5 : armourShare(hero, kind.level);
-    if (!sure && rng() > 0.82 - dodge) {
+    if (!sure && rng() < missShare(hero, kind.level, !!kind.magic && far)) {
       float(game, me, 'miss', 'miss');
       sound(game, 'miss');
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     if (hurtHero(game, damage, called(kind), far ? magic : null) === false) return; // it went right through
+    if (far && magic === 'curse' && !game.over && rng() < FEAR.odds) frighten(game, called(kind));
     if (kind.feeds) feed(game, m);
     if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
     if (!far && !game.over) answer(game, m);
     if (kind.drains && !game.over) {
       // From the original: their touch takes the vigour out of a hero. ESTIMATE: how much.
-      hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);
+      hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN * thrift(hero));
       hero.mp = Math.max(0, hero.mp - hero.maxMp * DRAIN);
     }
     if (kind.toxin && !game.over) {
@@ -941,6 +960,23 @@ export function stunHero(game, seconds) {
   const { hero, me } = game;
   if (hero.status.brace) return false;
   me.stun = Math.max(me.stun, seconds * (1 - hero.stunproof / 100));
+  return true;
+}
+
+// The fear of death, Reed's: a bolt of death magic may leave the hero unable to strike,
+// throw or shoot for a moment. Spells, potions and legs still work, and blows can still
+// be blocked. Protection from death magic shortens it, and once it has passed it leaves
+// the hero alone for `grace` seconds, however many there are. ESTIMATE: the numbers.
+export const FEAR = { odds: 0.15, time: 3, grace: 8 };
+export function frighten(game, by) {
+  const { hero, me } = game;
+  if (game.over || hero.status.fear || game.time < (me.brave ?? 0)) return false;
+  if (hero.status.brace || hero.status.immune) { float(game, me, 'resisted', 'heal'); return false; }
+  hero.status.fear = FEAR.time * (1 - hero.deathproof / 100);
+  me.brave = game.time + hero.status.fear + FEAR.grace;
+  float(game, me, 'disarmed', 'hurt');
+  sound(game, 'curse');
+  say(game, `${by.replace(/^t/, 'T')} puts the fear of death in you. You can’t strike, but you can cast.`, 'bad');
   return true;
 }
 

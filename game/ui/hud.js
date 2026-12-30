@@ -1,6 +1,6 @@
 // What stays on screen while playing.
 
-import { alive, kindOf, purse } from '../rules/combat.js';
+import { PHYSICAL, alive, costOf, kindOf, purse } from '../rules/combat.js';
 import { countOf, spellReady } from '../rules/allies.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
@@ -11,11 +11,11 @@ import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
+  poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', fear: 'Disarmed by fear', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
   blessfire: 'Fire/ice blessing', blessdeath: 'Death/lightning blessing', blessstun: 'Stun blessing', blesspoison: 'Poison blessing',
 };
-const BAD = new Set(['poison', 'slow', 'drag', 'net']);
+const BAD = new Set(['poison', 'slow', 'drag', 'net', 'fear']);
 
 export function createHud(root, art, maps, act) {
   let game = null;
@@ -71,6 +71,7 @@ export function createHud(root, art, maps, act) {
     return { node, shade, count };
   }
 
+  const aboutOf = (hero, a) => `${a.name}: ${a.text}${a.cost ? ` Costs ${costOf(hero, a)} ${classOf(hero).pool}.` : ''}`;
   function begin(next) {
     game = next;
     const { hero } = game;
@@ -80,7 +81,7 @@ export function createHud(root, art, maps, act) {
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
-      title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
+      title: aboutOf(hero, a) }) }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back. Takes 5 seconds, and any attack or damage breaks it off']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
@@ -133,20 +134,22 @@ export function createHud(root, art, maps, act) {
     for (const { a, node, shade, count } of slots) {
       const locked = gate.now < a.level, left = hero.cooldowns[a.id] ?? 0;
       node.classList.toggle('locked', locked);
-      node.classList.toggle('dry', !locked && hero[pool] < a.cost);
+      if (a.cost && node.dataset.cost !== String(costOf(hero, a))) { node.dataset.cost = costOf(hero, a); node.title = aboutOf(hero, a); }
+      const afraid = hero.status.fear > 0 && PHYSICAL.has(a.kind);
+      node.classList.toggle('dry', !locked && (afraid || hero[pool] < costOf(hero, a)));
       shade.style.transform = `scaleY(${locked ? 0 : Math.min(1, left / a.cooldown)})`;
       // A switch shows which way it is set.
       const on = a.kind === 'leap' && !locked && !hero.leapOff;
       if (a.kind === 'leap') {
         node.classList.toggle('out', on);
-        node.classList.toggle('dry', !locked && (hero.leapOff || hero[pool] < a.cost));
+        node.classList.toggle('dry', !locked && (afraid || hero.leapOff || hero[pool] < costOf(hero, a)));
         if (node.getAttribute('aria-pressed') !== String(on)) node.setAttribute('aria-pressed', String(on));
       }
       // How many of a spirit are there, and which spell they make together.
       const there = a.kind === 'call' ? countOf(game, a.id) : 0;
       if (a.kind === 'call') node.classList.toggle('out', there > 0);
       if (a.kind === 'unite') {
-        node.classList.toggle('dry', locked || !spell || hero[pool] < a.cost);
+        node.classList.toggle('dry', locked || !spell || hero[pool] < costOf(hero, a));
         node.classList.toggle('ready', !!spell);
         const now = spell?.icon ?? a.icon;
         if (node.dataset.icon !== now) {

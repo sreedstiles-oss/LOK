@@ -192,8 +192,26 @@ const pick = (game, cells) => cells[Math.floor(game.rng() * cells.length)];
 // Free ground in sight of `at`, between `least` and `most` squares from it.
 const spots = (game, m, at, least, most) => round(at, most).filter((c) => distance(c, at) >= least && free(game, m, c) && game.world.sees(at.x, at.y, c.x, c.y));
 
+// Old Patience's young, Reed's: one of the five that come up round the hero whenever it goes
+// under. There are never more than `BROOD` of them, and they go when it dies or gives up.
+const BROOD = 10;
+export function hatchling(game, m, n) {
+  if (m.state !== 'hunt' || game.over || game.monsters.filter((s) => s.master === m && alive(s)).length >= BROOD) return;
+  const at = pick(game, spots(game, m, game.me.to, 2, 4)) ?? pick(game, spots(game, m, m.to, 1, 4));
+  if (!at) return;
+  put(game, m, 'croclet', at, { swing: 1, special: 5 });
+  m.brood = true;
+  if (!n) tell(game, m.told ? 'Five more pairs of eyes come up out of the river.' : 'Old Patience goes under, and her young come up. Five of them.');
+  m.told = true;
+}
+
 // Every moment of a boss's turn, whatever else it is doing.
 export function ways(game, m, dt) {
+  if (m.brood && m.state !== 'hunt') {
+    game.monsters = game.monsters.filter((s) => s.master !== m);
+    Object.assign(m, { brood: false, told: false });
+    game.near = null;
+  }
   m.open = Math.max(0, (m.open ?? 0) - dt);
   const way = WAYS[m.kind];
   if (m.state !== 'hunt') {

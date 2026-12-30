@@ -1,7 +1,8 @@
 // The map as the rules see it: what blocks, what hides, what leads elsewhere.
 // Nothing here touches the page, so it runs under Node as well.
 
-import { ADDED, FALLS, GAPS, LINKS } from './places.js';
+import { furniture } from './furniture.js';
+import { ADDED, FALLS, GAPS, LINKS, NPCS } from './places.js';
 import { FIRST_ROW, HEIGHT, rows } from './lands/index.js';
 import { LEGEND, ROWS, TOP } from './underworld.js';
 import { SPRITES, TILES } from '../art/sheet.js';
@@ -11,7 +12,7 @@ export const DIRS = [
   [1, -1], [1, 1], [-1, 1], [-1, -1],
 ];
 const WATER = /^(Water$|Clear fresh water|Dark and cloudy water)/;
-const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite|Brazier|War Engine|Cauldron|Straw Recruit|Troll Banner|Sphinx/; // blocks the way but not the view
+const LOW = /Counter|counter|ltar|Reef|Open Air|Darkness|Fountain|anvil|Lava|Metal Bars|Table|Sarcophagus|Cask|Stalagmite|Brazier|War Engine|Cauldron|Straw Recruit|Camp Training Post|Troll Banner|Sphinx/; // blocks the way but not the view
 
 const OWN = 20000; // the first number of the game's own tiles, past all of the original's
 
@@ -49,6 +50,8 @@ export function furnish(original, below = 0) {
     return known.get(key);
   };
   for (let y = 0; y < HEIGHT; y++) cells[FIRST_ROW + y] = Array.from({ length: area.width }, (_, x) => stackFor(rows[y]?.[x] ?? ['Solid Rock Cube']));
+  // Last, for it stands in every land.
+  for (const { at: [x, y], tile: name } of furniture(NPCS)) cells[y][x] = stacks.push([...stacks[cells[y][x]], tile(name)]) - 1;
   return { ...area, height: cells.length, stacks, cells };
 }
 

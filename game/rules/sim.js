@@ -6,9 +6,9 @@ import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, breakCast, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
+import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
-import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
+import { floorOf, beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -451,7 +451,7 @@ function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
     const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
     game.slain.add(kind);
-    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}.` : ''}` });
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}, from level ${floorOf[nextLand(land)]}, and its jeweler will deal with you.` : ''}` });
     if (m?.hard && !game.hardSlain.has(kind)) {
       game.hardSlain.add(kind);
       const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;
@@ -638,7 +638,7 @@ function clocks(game, dt) {
     if (game.burn > 0.5) { game.burn = 0; hurtHero(game, 3 + hero.maxHp * 0.04, 'fire', 'fire'); }
   }
   if (t.water) {
-    hero.st -= 4.5 * dt;
+    hero.st -= 4.5 * dt * thrift(hero);
     if (hero.st <= 0) {
       hero.st = 0;
       game.drown = (game.drown ?? 0) + dt;
@@ -668,7 +668,7 @@ function moveHero(game, dt, input) {
   }
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
-  if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
+  if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt * thrift(hero));
   const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
@@ -857,7 +857,7 @@ export function look(game) {
 // The hero's jumpkick, if it could go off at `m` this moment.
 function leapNow(game, m) {
   const { hero, me } = game, a = leapOf(hero);
-  return a && !(hero.cooldowns[a.id] > 0) && hero[purse(hero)] >= a.cost && !hero.status.net && distance(me.to, m.to) >= 2
+  return a && !(hero.cooldowns[a.id] > 0) && hero[purse(hero)] >= costOf(hero, a) && !hero.status.net && distance(me.to, m.to) >= 2
     && isVisible(game, m) && inReach(game, m, leapReach(hero, a)) && landing(game, m) ? a : null;
 }
 
@@ -866,7 +866,9 @@ function heroFights(game) {
   if (game.me.stun > 0 || game.casting) return;
   let m = game.target;
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
-  if (order?.then && alive(m)) {
+  // Fear takes the weapon out of their hands, but not the words out of their mouth.
+  const afraid = hero.status.fear > 0;
+  if (order?.then && alive(m) && !(afraid && PHYSICAL.has(order.then.kind))) {
     const { then } = order;
     if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range)) {
       delete order.then;
@@ -874,6 +876,7 @@ function heroFights(game) {
       return;
     }
   }
+  if (afraid) return;
   if (order?.leap && m && isVisible(game, m)) {
     const jump = leapNow(game, m);
     if (jump || distance(m.to, game.me.to) < 2) order.leap = false; // or walked up to them first
@@ -1249,24 +1252,27 @@ function ram(game, m) {
 // falls for `time` seconds, hurting every `beat` and slowing whoever is in it and
 // for `lingers` more. It outlasts the wight. Its `power` grows with the wight's
 // level, as gear does. However many wights there are, they take turns, `gap`
-// seconds apart, there is always a way out, and where storms overlap they hurt no
+// seconds apart (from Act 4 on they are fiercer, and every other one is fire, see `storm`), there is always a way out, and where storms overlap they hurt no
 // more than one does. ESTIMATE: the numbers.
 export const HAIL = { size: 3, others: 3, apart: [6, 8], delay: 1.6, time: 5, beat: 1, power: [0.7, 0.012], lingers: 1, every: [7, 10], gap: 3, reach: 8, react: 0.3 };
 function hail(game, m) {
   const { me, rng, world } = game, kind = kindOf(m);
+  // Fire burns, but leaves the legs alone. The first is hail.
+  const fiery = !!kind.storm && !!game.fiery;
   const marked = game.zones.flatMap((z) => z.cells);
   const fall = (at, delay) => {
     const cells = around(game, at, HAIL.size).filter((c) => Math.hypot(c.x - at.x, c.y - at.y) <= HAIL.size + 0.3 && !isSafe(c.x, c.y));
     if (!cells.length || !wayOut(game, [...marked, ...cells])) return false;
     marked.push(...cells);
-    const damage = base(kind.level).dmg * kind.dmg * (HAIL.power[0] + HAIL.power[1] * kind.level);
-    game.zones.push({ cells, left: delay, total: delay, damage, look: 'ice', by: called(kind), stays: HAIL.time, hail: true });
+    const damage = base(kind.level).dmg * kind.dmg * (HAIL.power[0] + HAIL.power[1] * kind.level) * (kind.storm ?? 1);
+    game.zones.push({ cells, left: delay, total: delay, damage, look: fiery ? 'fire' : 'ice', by: called(kind), stays: HAIL.time, hail: true });
     return true;
   };
   // Whoever is hemmed in or slowed is left alone until they could walk away again.
   if (!fall({ ...me.to }, HAIL.delay)) { m.special = 0.5; return false; }
   m.special = HAIL.every[0] + rng() * (HAIL.every[1] - HAIL.every[0]);
-  if (!(game.time - game.hailed < 30)) tell(game, `${called(kind).replace(/^t/, 'T')} calls down the hail.`, 'bad');
+  if (!(game.time - game.hailed < 30)) tell(game, `${called(kind).replace(/^t/, 'T')} calls down ${fiery ? 'fire' : 'the hail'}.`, 'bad');
+  if (kind.storm) game.fiery = !fiery;
   game.hailed = game.time;
   const turn = Math.floor(rng() * 8);
   for (let n = 0, more = 0; n < 8 && more < HAIL.others; n++) {

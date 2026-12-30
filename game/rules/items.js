@@ -231,7 +231,7 @@ export const BASES = {
   dexring: wear('ring', 'Dexterity ring', 'ring', 0, 0, 1, { rare: true, power: 'dex', short: 'Dex' }),
   intring: wear('ring', 'Intelligence ring', 'ring', 0, 0, 1, { rare: true, power: 'int', short: 'Int' }),
   wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
-  deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
+  deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens fear and the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
   hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60, laststand: 70 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
   noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { lamp: 400, str: 9, dex: 9, int: 9, wis: 9, con: 9, hp: 130, regen: 4, death: 30 }, text: 'A little of the old noon, in black glass. It brightens as you fight, and then it’s midday. You see further underground, even in the pit of darkness.' }),
@@ -239,7 +239,7 @@ export const BASES = {
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
   recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once, after 5 seconds of standing still. Any attack or damage breaks it off, and you keep the ring. Use another in town to go back to where you left.' },
 
-  ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
+  ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, keep: true, text: 'Any smith takes it for the guild. With ytrill, Ironbar forges it into a black broadsword, and Silvermoon into a silver greataxe.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
   buddha: { name: 'Buddha figurine', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Shidosha’s. Puck, in the garden over Leng’s gym, wants it, along with silk cloth.' },
   silkcloth: { name: 'Silk cloth', icon: 'scroll', price: 1000, stack: true, keep: true, text: 'A gift from Konran. Puck, in the garden over Leng’s gym, wants it, along with Shidosha’s Buddha.' },
@@ -279,7 +279,7 @@ export const MOD_NAMES = {
   leech: '% of each blow’s damage comes back as health', haste: '% faster blows', thorns: 'damage to whoever hits you up close',
   venom: '% chance that a hit poisons and slows, up to three doses at once', barbs: '% chance that whoever hits you up close is poisoned and slowed',
   // Those of the lords' bracers and leggings: see trophies.js.
-  stride: '% faster running', steady: '% chance to stand fast when something pushes you',
+  stride: '% faster running', kick: '% harder kicks', wind: '% less stamina used', steady: '% chance to stand fast when something pushes you',
   chill: '% chance that whoever hits you up close is slowed for 3 seconds', web: '% chance that whoever hits you up close is stuck in a web for 2 seconds',
   quake: '% chance that a hit on you up close shakes the ground, which hurts and stuns everyone next to you',
   grit: '% less damage from foes while you have less than half your health', fury: '% more damage at the most, the more health you have lost',
@@ -304,7 +304,7 @@ export const MOD_NAMES = {
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
-  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
+  'stride', 'kick', 'wind', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
   'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'lamp', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
@@ -348,7 +348,12 @@ export function price(item) {
 // Dik was known for selling at three times what he paid, and here every shop does.
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
-export const rarity = (item) => (item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+// What somebody makes for the hero, and what is wanted for that or for an errand. Reed's: purple.
+const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern']);
+const ERRANDS = new Set(['ore', 'ytrill', 'buddha', 'silkcloth', 'obsidianegg', 'cellkey', 'stockskey', 'crystalshaft', 'spearhead', 'moonsilver', 'titanheart', 'riverheart',
+  'blackglass', 'sunshard', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
+export const questKind = (item) => (CRAFTED.has(item.base) ? 'Crafted' : ERRANDS.has(item.base) || item.name === 'Immortal sapphire ring' ? 'Quest item' : null);
+export const rarity = (item) => (questKind(item) ? 'quest' : item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
 // How a thing glows by itself, 'blue' or 'silver', if it does. Every legendary pair of gauntlets glows blue: Reed's.
 export const auraOf = (item) => info(item).aura ?? (info(item).slot === 'hands' && rarity(item) === 'legend' ? 'blue' : null);
@@ -436,7 +441,7 @@ export function makeRing(base, grade, tier) {
   const { power } = BASES[base], n = POINTS[grade][tier];
   return { base, grade, mods: { [power]: power === 'death' ? n * DEATH : n } };
 }
-function rollGrade(rng) {
+export function rollGrade(rng) {
   let roll = rng();
   return Object.keys(ODDS).find((g) => (roll -= ODDS[g]) < 0) ?? 'plain';
 }

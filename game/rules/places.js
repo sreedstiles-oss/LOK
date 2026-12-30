@@ -255,6 +255,7 @@ const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ourad
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;
+export const landBefore = (land) => ACTS[ACTS.indexOf(land) - 1] ?? null;
 export const byAct = (a, b) => actOf(a) - actOf(b);
 // A level with its act, such as "Act 1 · Dungeon, level 2".
 export const placeTitle = (level) => `Act ${actOf(LEVELS[level].land ?? 'kesmai')} · ${LEVELS[level].name}`;
