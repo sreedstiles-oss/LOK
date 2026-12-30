@@ -250,7 +250,8 @@ and `test/trophies.test.mjs` checks each, and that every act's are better than t
 Reed loved the fireballs of the Hollow Sun's ring, so other things that bosses of acts 4
 to 7 are known for do something of the kind now and then, with a hit. `procs.js` has them all:
 eight balls of lightning from the rift drake's torc, a storm cloud from Lucy's ring, a bell
-that tolls three times, a scrap of the sun, a mirage that foes go for. A new one needs an
+that tolls three times, a scrap of the sun, a mirage that foes go for. Hummingbird, the sword the
+Troll King hid, stuns everyone around the hero as the knight's Stunning roar does. A new one needs an
 entry there, a name and a place in `EFFECTS` in `items.js`, and its limits in `hero.js` and `hard.js`.
 
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps

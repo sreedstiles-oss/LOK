@@ -4,7 +4,7 @@
 // (`bear` in combat.js). ESTIMATE: all of it. For comparison, a fireball does 2 to
 // 3 times the hero's level.
 
-import { alive, bang, float, hunters, hurt, kindOf, sound, stun, throwAt } from './combat.js';
+import { ROAR, alive, bang, float, hunters, hurt, kindOf, roar, sound, stun, throwAt } from './combat.js';
 import { mover, position } from './movement.js';
 import { DIRS } from './world.js';
 
@@ -120,6 +120,12 @@ export const PROCS = {
     m.seenBy = game.time + GAZE.time;
     game.events.push({ type: 'burst', ...position(m), radius: 1, look: 'dark' });
     float(game, m, 'seen', 'spell');
+  },
+  // Hummingbird's, and Reed's: the knight's Stunning roar. It leaves alone those who haven't noticed the hero.
+  nova(game) {
+    const foes = hunters(game, game.me.to, ROAR.reach);
+    roar(game, foes, ROAR.time);
+    for (const n of foes) float(game, n, 'stunned', 'spell');
   },
   // Three spectres from around Poraph's throne.
   ghosts(game, m) {

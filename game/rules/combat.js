@@ -447,6 +447,14 @@ export function stun(game, m, seconds) {
   wake(game, m);
 }
 
+// The fighter's and knight's Stunning roar, which Hummingbird lets out too (`nova` in procs.js).
+export const ROAR = { reach: 2, time: 2.5 };
+export function roar(game, foes, seconds) {
+  game.events.push({ type: 'burst', ...position(game.me), radius: ROAR.reach + 0.5, look: 'steel' });
+  sound(game, 'roar');
+  for (const m of foes) stun(game, m, seconds);
+}
+
 export const isVisible = (game, m) => !m.under && !(m.kind && kindOf(m).rock) && game.visible.has(game.world.key(m.to.x, m.to.y))
   && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
@@ -652,9 +660,7 @@ const EFFECTS = {
     stun(game, m, a.time);
   },
   roar(game, a) {
-    game.events.push({ type: 'burst', ...position(game.me), radius: 2.5, look: 'steel' });
-    sound(game, 'roar');
-    for (const m of near(game, game.me.to, 2)) stun(game, m, a.time);
+    roar(game, near(game, game.me.to, ROAR.reach), a.time);
   },
   turn(game, a) {
     game.events.push({ type: 'burst', ...position(game.me), radius: a.range, look: 'holy' });

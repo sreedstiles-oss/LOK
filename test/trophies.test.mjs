@@ -273,18 +273,32 @@ test('what the lords’ most special things do with a hit', { skip: hasArea() ? 
     hero[k] = 0;
     const before = [foe.hp, by.hp];
     let stunned = foe.stun, slowed = foe.slowed ?? 0;
-    const struck = foe.wise, gusty = game.gust;
+    const both = by.stun, struck = foe.wise, gusty = game.gust;
     if (k === 'mirage') assert.ok(game.decoy.mirage && !struck);
     hero.maxHp = 1e6; hero.hp = 5e5;
     for (let t = 0; t < 100; t++) { game.target = null; game.order = null; game.swing = 9; update(game, 0.05, { dx: 0, dy: 0 }); }
     const lost = [1e6 - foe.hp, 1e6 - by.hp];
     if (k === 'gust') assert.ok(gusty > 0);
     else if (k === 'gaze') { foe.seenBy = game.time + 1; const was = foe.hp; hurt(game, foe, 100); assert.equal(was - foe.hp, 120); }
-    else if (k !== 'mirage') assert.ok(lost[0] > 30 && lost[0] < 30 * 6, `${k}: ${lost}`);
+    else if (!['mirage', 'nova'].includes(k)) assert.ok(lost[0] > 30 && lost[0] < 30 * 6, `${k}: ${lost}`);
     if (['noon', 'toll', 'orbs', 'winter', 'ghosts', 'breath'].includes(k)) assert.ok(lost[1] > 15, `${k}: ${lost} ${before}`);
     if (k === 'sand') assert.ok(stunned > 1);
+    if (k === 'nova') assert.ok(stunned === 2.5 && both === 2.5 && lost[0] < 30, `${stunned} ${both} ${lost}`);
     if (k === 'winter') assert.ok(slowed > 0);
   }
+});
+
+test('Hummingbird is a step up for a sword of act 5, and its hits stun one time in twenty', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const dps = (item) => { const hero = heroOf('knight', 30); hero.bag.push(item); equip(hero, item); const { min, max } = weaponDamage(hero); return ((min + max) / 2 / hero.weapon.interval) * (1 + hero.haste / 100); };
+  const mine = dps({ base: 'hummingbird', plus: 5 });
+  assert.ok(mine > dps(known('swordmaster')[0]) && mine > dps({ base: 'koboldblade', plus: 6 }) * 1.15);
+  assert.ok(mine <= dps({ base: 'overblade', plus: 7 }) && mine < dps({ base: 'mirage', plus: 5 }));
+  const game = arena(), { hero } = game, foe = game.monsters[0];
+  hero.gear = { weapon: { base: 'hummingbird', plus: 5 } };
+  refresh(hero);
+  let novas = 0;
+  for (let i = 0; i < 4000; i++) { foe.stun = 0; heroStrike(game, foe, 0.001, hero.weapon, true); if (foe.stun === 2.5) novas++; }
+  assert.ok(novas > 150 && novas < 250, String(novas));
 });
 
 test('the drill sergeant’s whistle adds to every fifth hit in a row on the same foe', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
@@ -298,7 +312,8 @@ test('the drill sergeant’s whistle adds to every fifth hit in a row on the sam
 
 test('each power of procs.js is on something a boss of acts 4 to 7 is known for, and older saves get it', () => {
   const all = bosses.filter(([id]) => LATE.includes(landOf[id])).flatMap(([id]) => known(id));
-  for (const k of [...Object.keys(PROCS), 'drill']) assert.ok(EFFECTS.includes(k) && all.some((l) => mods(l)[k]), k);
+  assert.equal(BASES.hummingbird.mods.nova, 5); // this one is the ghost's to give
+  for (const k of [...Object.keys(PROCS).filter((p) => p !== 'nova'), 'drill']) assert.ok(EFFECTS.includes(k) && all.some((l) => mods(l)[k]), k);
   const ring = { base: 'ring', name: 'Lucy’s ring of the open sky', mods: { str: 12, dex: 9, int: 9, wis: 9, hp: 80 } };
   renew(ring);
   assert.deepEqual([ring.mods.cloud, ring.mods.str], [7, 12]);

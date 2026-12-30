@@ -55,7 +55,7 @@ const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAV
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
 const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30, venom: 70, barbs: 60,
   stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
-  noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30 };
+  noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30, nova: 30 };
 
 // The most a hero can resist of anything, whatever they wear: some of it always gets
 // through. Reed's, who left the number between 60 and 70 to Claude.

@@ -86,7 +86,7 @@ export const BASES = {
   cloudstaff: weapon('Riftbound staff', 'staff', 'staff', 29, 45, 1.1, 55000, 30, { glow: true, blunt: true, twoHanded: true, deep: true, land: 'rift', mods: { magic: 17 } }),
   cloudbow: weapon('Riftbound bow', 'bow', 'bow', 35, 54, 1.2, 56000, 30, { glow: true, range: 8, twoHanded: true, deep: true, land: 'rift' }),
   trollcleaver: weapon('Troll King’s cleaver', 'axe', 'sword', 62, 98, 1.6, 40000, 29, { glow: true, twoHanded: true, rare: true, tone: 'legend', mods: { str: 6, con: 3, crush: 15 }, text: 'He used it for the roast, and for guests who complained about the roast.' }),
-  hummingbird: weapon('Hummingbird', 'katana', 'sword', 21, 33, 0.7, 40000, 27, { glow: true, silver: true, rare: true, keep: true, mods: { dex: 4 }, text: 'Vulcan’s best, stolen from his forge. So light that it strikes three times where another sword strikes twice.' }),
+  hummingbird: weapon('Hummingbird', 'katana', 'sword', 25, 38, 0.7, 40000, 27, { glow: true, silver: true, rare: true, keep: true, mods: { nova: 5, dex: 7, str: 5, con: 3 }, text: 'Vulcan’s best, stolen from his forge. So light that it strikes three times where another sword strikes twice.' }),
   blackrapier: weapon('Black rapier', 'sword', 'sword', 27, 42, 0.95, 40000, 28, { glow: true, rare: true, mods: { ac: 4 }, text: 'The Swordmaster’s. So narrow that it can hardly be seen.' }),
   carfeldagger: weapon('Carfel’s dagger', 'dagger', 'dagger', 21, 35, 0.75, 38000, 27, { silver: true, glow: true, range: 6, offhand: true, rare: true, text: 'Silver, with the mark of the Yasnaki. It comes back when thrown.' }),
   // The Overlord's own arms, new but for the staff. Only he leaves them, and what
@@ -293,6 +293,7 @@ export const MOD_NAMES = {
   swords: '% chance that a hit sends three flying swords after them', bleed: '% chance that a hit makes them bleed for 4 seconds, and you drink it',
   gaze: '% chance that a hit draws the Overlord’s eye: they take a fifth more from everything for 5 seconds', ghosts: '% chance that a hit sends three spectres at them and those nearby',
   breath: '% chance that a hit breathes fire over everyone in front of you', drill: 'damage with every fifth hit in a row on the same foe',
+  nova: '% chance that a hit stuns every foe within 2 squares for 2.5 seconds, bosses for 1',
   shards: 'damage to a foe and everyone beside them with every fourth hit: each leaves a shard of glass in them, and the fourth blows them up',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
@@ -300,7 +301,7 @@ export const MOD_NAMES = {
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
   'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
-  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'shards']; // more than a number: shown in the colour of legends
+  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {
