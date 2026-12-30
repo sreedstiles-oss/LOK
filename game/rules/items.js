@@ -188,7 +188,9 @@ export const BASES = {
   overgloves: wear('hands', 'Overlord’s gauntlets', 'gauntlet', 11, 40000, 33, { fist: 55, glow: true, rare: true, tone: 'legend', mods: { frost: 28, str: 5, dex: 5, int: 5, wis: 5, hp: 65 }, text: 'Whatever these take hold of goes numb.' }),
   borngloves: wornBorn('hands', 'Riftborn gauntlets', 'gauntlet', 12, 5, 3, { str: 3, dex: 4 }, { fist: 59, glow: true }, 'Your hands arrive a little before you do.'),
   sungloves: wear('hands', 'Sunsteel gauntlets', 'gauntlet', 13, 100000, 35, { deep: 35, fist: 62, glow: true }),
-  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: true, keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst.' }),
+  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: 'blue', keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst. Puck, in Kaza’s hut on the glacier of the rift, can make them better.' }),
+  // The same pair, made over in the rift: Reed's idea. `from` is what they were.
+  moongloves: wear('hands', 'Puck’s moonsilver gauntlets', 'gauntlet', 12, 60000, 34, { fist: 66, glow: true, silver: true, rare: true, tone: 'legend', aura: 'silver', from: 'puckgloves', keep: true, mods: { dex: 10, str: 8, hp: 80, haste: 8, laststand: 180 }, text: 'The same crystal, with moonsilver poured into every crack. Puck says that the cracks were the point.' }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
@@ -231,11 +233,11 @@ export const BASES = {
   wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
   deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
-  hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
+  hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60, laststand: 70 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
   noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { hp: 80, regen: 4, death: 15 }, text: 'A little of the old noon, in black glass. You see further underground, even in the pit of darkness.' }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
-  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
+  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once, after 5 seconds of standing still. Any attack or damage breaks it off, and you keep the ring. Use another in town to go back to where you left.' },
 
   ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
@@ -250,6 +252,7 @@ export const BASES = {
   stockskey: { name: 'Key to the stocks', icon: 'focus', price: 1000, stack: true, keep: true, text: 'The drill sergeant had it on his belt. Someone in the Troll King’s courtyard has been waiting for it.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
+  moonsilver: { name: 'Moonsilver', icon: 'ore', price: 1000, stack: true, keep: true, text: 'Silver that shines blue in the dark. Puck, in Kaza’s hut on the glacier of the rift, can work it into the crystalline gauntlets.' },
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },
   riverheart: { name: 'The river’s heart', icon: 'agate', price: 2000, stack: true, keep: true, text: 'A green stone that beats, slowly. Haru, on the jetty of Tamarisk, knows what to do with it.' },
   blackglass: { name: 'Black glass', icon: 'ore', price: 2000, stack: true, keep: true, text: 'From the pit under the Temple of Noon. Sefa, the glassmaker of Tamarisk, can use it.' },
@@ -345,6 +348,9 @@ export function price(item) {
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
 export const rarity = (item) => (item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+
+// How a thing glows by itself, 'blue' or 'silver', if it does. Every legendary pair of gauntlets glows blue: Reed's.
+export const auraOf = (item) => info(item).aura ?? (info(item).slot === 'hands' && rarity(item) === 'legend' ? 'blue' : null);
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 

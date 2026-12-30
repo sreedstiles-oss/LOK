@@ -386,6 +386,13 @@ test('Last Stand: a shield of 60 below a fifth of one’s health, once in ten mi
   hurtHero(again, 1, 'x'); assert.ok(!again.hero.status.ward);
   again.hero.cooldowns.laststand = 0;
   hurtHero(again, 1, 'x'); assert.equal(again.hero.ward, 60);
+  // The hummingbird amulet has one of 70, and both together make one shield, with one wait.
+  hero.gear = { amulet: make('hummingbirdamulet') }; refresh(hero); assert.equal(hero.laststand, 70);
+  hero.gear.hands = make('puckgloves'); refresh(hero); assert.equal(hero.laststand, 130);
+  hero.cooldowns = {}; delete hero.status.ward; hero.hp = Math.floor(hero.maxHp * 0.2) - 1; game.events.length = 0;
+  hurtHero(game, 1, 'x'); assert.equal(hero.ward, 130); assert.equal(hero.cooldowns.laststand, 600);
+  assert.ok(game.events.some((e) => /^The (gauntlets and amulet|amulet and gauntlets) blaze blue\. Last Stand: a shield of 130/.test(e.text ?? '')));
+  delete hero.status.ward;
   // Without them, nothing of the kind.
   hero.gear = {}; hero.cooldowns = {}; refresh(hero); hero.hp = low;
   hurtHero(game, 1, 'x'); assert.ok(!hero.status.ward);

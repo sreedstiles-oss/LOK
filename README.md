@@ -88,7 +88,7 @@ the original's tiles after what the wiki and the guides say about each place.
 From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
-Vulcan; what Puck’s gauntlets do is new), the ice that burns bare feet, and the holes in the woods of Oakvael.
+Vulcan; what Puck’s gauntlets do is new, and so is the better pair Puck makes of them in Rift Glacier for the rift drake's moonsilver, and the Last Stand of the hummingbird amulet), the ice that burns bare feet, and the holes in the woods of Oakvael.
 New: the thirty-one bounties, all levels and numbers, the two sets of gear named
 Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
 the castle of Axe Glacier (only that Poraph once took the castle is the
@@ -330,6 +330,10 @@ be, and fit for ten potions instead of five. A lord killed on Hard stays dead
 there for its usual time, but not off it, and the other way round.
 `HARD=1 LEVEL=35 node test/duel.mjs knight dragon,lucy 10` fights them so, and
 `DIRE=1` puts the hero in dire gear.
+
+A recall ring takes 5 seconds to work, at the normal pace. The hero stands still for
+it, and any attack or damage breaks it off, poison and misses included. The ring is
+used up only when it works (`cast` in `sim.js`).
 
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter whose Heal has become a vow, instead of

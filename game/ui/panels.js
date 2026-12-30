@@ -5,7 +5,7 @@ import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BAG_SIZE, BLESSING, BLESSINGS, CAP, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
 import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS, quarry } from '../rules/monsters.js';
-import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, sellPrice } from '../rules/items.js';
+import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, auraOf, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
@@ -102,7 +102,7 @@ export function createPanels(root, art, maps, hooks) {
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
-    if (b.aura) line('Glows blue: bites what common steel can’t');
+    if (auraOf(item)) line('Glows blue: bites what common steel can’t');
     if (b.aura && b.silver) line('Silver: hurts the undead more');
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
@@ -135,16 +135,16 @@ export function createPanels(root, art, maps, hooks) {
   function tile(item, { onpick, ondouble, label } = {}) {
     if (!item) return el('div', { class: 'tile empty' }, label ? el('small', {}, label) : null);
     return el('button', {
-      class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''} ${info(item).aura ? 'aura' : ''}`, 'aria-label': itemName(item), title: itemName(item),
+      class: `tile ${rarity(item)} ${chosen === item ? 'chosen' : ''} ${info(item).power ? 'charged' : ''} ${auraOf(item) ? `aura ${auraOf(item)}` : ''}`, 'aria-label': itemName(item), title: itemName(item),
       onclick: (e) => { tapped = { item, ondouble, at: performance.now(), x: e.clientX, y: e.clientY }; onpick(item); redo(); },
-    }, icon(info(item).icon), item.qty > 1 ? el('span', { class: 'count' }, String(item.qty)) : null, item.plus ? el('span', { class: 'plus' }, `+${item.plus}`) : null,
+    }, icon(info(item).icon, '', auraOf(item) === 'silver' && 'url(#moonsilver) #f4f8fc'), item.qty > 1 ? el('span', { class: 'count' }, String(item.qty)) : null, item.plus ? el('span', { class: 'plus' }, `+${item.plus}`) : null,
       info(item).power ? el('span', { class: 'power' }, `${info(item).short} ${powerOf(item).replace('%', '')}`) : null);
   }
   function details(actions, empty) {
     if (!chosen) return el('div', { class: 'details' }, el('p', { class: 'dim' }, empty));
     const { gear } = game.hero;
     const worn = Object.values(gear).includes(chosen) ? chosen : info(chosen).slot && gear[placeFor(game.hero, chosen)];
-    return el('div', { class: `details ${rarity(chosen)} ${info(chosen).aura ? 'aura' : ''}` }, el('h3', {}, itemName(chosen)), chosen.grade && el('p', { class: 'grade' }, GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
+    return el('div', { class: `details ${rarity(chosen)} ${auraOf(chosen) ? `aura ${auraOf(chosen)}` : ''}` }, el('h3', {}, itemName(chosen)), chosen.grade && el('p', { class: 'grade' }, GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
   }
 
   function bag() {

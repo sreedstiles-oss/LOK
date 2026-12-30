@@ -493,7 +493,7 @@ Object.assign(MONSTERS, {
     { base: 'titanmaul', plus: 6 }, { base: 'titanheart', qty: 1 },
   ]}),
   riftdrake: M(87, 'rift drake', 33, { boss: true, hp: 13, dmg: 1.8, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
-    { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Rift drake’s torc', mods: { orbs: 12, str: 7, dex: 7, int: 7, wis: 7, con: 5, hp: 95, stun: 10 } }, { base: 'bornscale', plus: 7, name: 'Rift drake’s scales', mods: { con: 7, hp: 70, fire: 40, stun: 12, thorns: 34 } }, { base: 'borngloves', plus: 7, name: 'Rift drake’s claws', mods: { spark: 32, str: 4, dex: 3, int: 7, wis: 7, hp: 75 } },
+    { base: 'moonsilver', qty: 1 }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Rift drake’s torc', mods: { orbs: 12, str: 7, dex: 7, int: 7, wis: 7, con: 5, hp: 95, stun: 10 } }, { base: 'bornscale', plus: 7, name: 'Rift drake’s scales', mods: { con: 7, hp: 70, fire: 40, stun: 12, thorns: 34 } }, { base: 'borngloves', plus: 7, name: 'Rift drake’s claws', mods: { spark: 32, str: 4, dex: 3, int: 7, wis: 7, hp: 75 } },
   ]}),
   apparition: M(61, 'apparition', 34, { boss: true, hp: 13, dmg: 1.45, needs: 'glow', drains: true, magic: 'curse', ranged: 7, speed: 3.2, ...undead,
     calls: { kind: 'cryptguard', count: 3, at: [0.9, 0.75, 0.6, 0.45, 0.3, 0.15], guarded: 0.5, says: ['Three wights step out of the walls. While they stand, half of every blow goes through the apparition.', 'More wights step out of the walls.'] }, loot: [
