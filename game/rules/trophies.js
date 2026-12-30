@@ -6,6 +6,7 @@
 
 import { classOf } from './hero.js';
 import { BASES } from './items.js';
+import { RISEN } from './monsters.js';
 
 // The curve. What a piece of body armour gives at a level, of which the other
 // slots have the shares in WEIGHT, and the + on anything.
@@ -87,6 +88,13 @@ export const LORDS = {
   ismerai: { of: 'Ismerai’s', gives: 'fire', parts: { robe: 'gown', head: 'diadem', feet: 'sandals', sword: 'royal sword' } },
   hollowsun: { of: 'Hollow Sun’s', gives: 'fire', parts: { head: 'corona', plate: 'burning plate', robe: 'burning robe', shield: 'disc', staff: 'last ray' } },
 };
+Object.assign(LORDS, {
+  hadrec: { of: 'Hadrec’s', gives: 'brute', parts: { shield: 'round shield', plate: 'bronze plate' } },
+  sunniva: { of: 'Sunniva’s', gives: 'storm', parts: { mace: 'hammer', scales: 'wolf coat', robe: 'winter robe' } },
+  orm: { of: 'Orm’s', gives: 'ice', parts: { staff: 'pole', scales: 'bear coat' } },
+});
+// Those who are back in the Final Test leave what they always left, only better.
+for (const [id, { was }] of Object.entries(RISEN)) LORDS[id] = { ...(LORDS[was] ?? { of: 'Overlord’s', gives: 'grave' }), set: undefined };
 const RIFTBORN = 'Riftborn ';
 
 export const partOf = (b) => (b.slot === 'weapon' ? b.skill : b.slot === 'body' ? (b.icon === 'robe' ? 'robe' : b.weight === 'heavy' ? 'plate' : 'scales') : b.slot);

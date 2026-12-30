@@ -46,8 +46,9 @@ function stage(kind, seed = 1) {
 test('no move of a boss from Act 4 on is every other boss’s too, and most have one that is theirs alone', () => {
   const uses = new Map();
   for (const kind of LATE) for (const name of movesOf(kind)) uses.set(name, [...(uses.get(name) ?? []), kind]);
-  for (const [name, kinds] of uses) assert.ok(kinds.length <= 9, `${name}: ${kinds}`);
-  for (const name of Object.keys(OWN)) assert.equal(Object.keys(FIGHTS).filter((k) => movesOf(k).has(name)).length, 1, name);
+  // Those back in the Final Test have moves of their old selves.
+  for (const [name, kinds] of uses) { const once = kinds.filter((k) => !k.startsWith('last')); assert.ok(once.length <= 9, `${name}: ${once}`); }
+  for (const name of Object.keys(OWN)) assert.equal(Object.keys(FIGHTS).filter((k) => !k.startsWith('last') && movesOf(k).has(name)).length, 1, name);
   const own = LATE.filter((k) => WAYS[k] || [...movesOf(k)].some((n) => uses.get(n).length === 1));
   assert.ok(own.length >= 20, `${own.length} of ${LATE.length}`);
 });

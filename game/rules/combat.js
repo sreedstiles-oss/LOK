@@ -1,8 +1,10 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
+import { addToBag, attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
-import { mods } from './items.js';
+import { info, make, mods } from './items.js';
+import { note, noteBlow, passed } from './deeds.js';
+import { fellWith, isStone, trialOf } from './trials.js';
 import { floorOf, hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
@@ -287,6 +289,7 @@ export function opened(game, skill) {
 
 export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m) || kindOf(m).rock) return;
+  if (isStone(m)) { float(game, m, 'stone', 'miss'); return; }
   if (kindOf(m).boss) {
     damage = toll(game, m, damage, tone);
     if (!damage) { float(game, m, 'glass', 'miss'); return; }
@@ -304,6 +307,7 @@ export function hurt(game, m, damage, tone = 'hit') {
     float(game, m, m.ward > 0 ? `shield ${held}` : 'shield breaks', 'miss');
     if (!damage) { m.flash = 0.12; wake(game, m); return; }
   }
+  noteBlow(game, Math.min(damage, m.hp));
   m.hp -= damage;
   m.flash = 0.12;
   wake(game, m);
@@ -312,7 +316,7 @@ export function hurt(game, m, damage, tone = 'hit') {
 }
 
 export function wake(game, m) {
-  if (kindOf(m).still) return;
+  if (kindOf(m).still || isStone(m)) return;
   if (m.state === 'hunt') { m.lost = 0; return; }
   m.state = 'hunt';
   m.lost = 0;
@@ -337,7 +341,38 @@ function kill(game, m) {
   leaves(game, m);
   sound(game, kind.boss ? 'bossdeath' : 'death');
   if (game.target === m) game.target = null;
+  note(game, 'kills');
+  if (kind.boss) note(game, 'bosses');
+  if (!kind.trial) { finish(game, m); return; }
 
+  // Those who fight as one leave nothing until all of them are down.
+  const all = fellWith(game, m);
+  if (!all) { say(game, `${called(kind).replace(/^t/, 'T')} falls. The others fight on.`, 'good'); return; }
+  const lucky = new Set([m, ...all.filter((o) => o !== m).sort(() => rng() - 0.5).slice(0, 2)]);
+  for (const o of all) finish(game, o, lucky.has(o));
+  triumph(game, trialOf(m.kind));
+}
+
+// One of the four rooms is done: whole again, every ability ready, and a gem.
+function triumph(game, { gem, name }) {
+  const { hero } = game;
+  cure(hero);
+  Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt, cooldowns: {} });
+  Object.assign(game, { gust: 0, shut: 0, zones: [], shots: [], perils: [], pools: [] });
+  sound(game, 'level');
+  float(game, game.me, 'whole again', 'heal');
+  let words = 'You’re healed, and everything you can do is ready again.';
+  if (![...hero.bag, ...hero.locker].some((i) => i.base === gem)) {
+    if (!addToBag(hero, make(gem))) hero.locker.push(make(gem));
+    words += ` ${info(make(gem)).name}${hero.bag.some((i) => i.base === gem) ? ' is yours' : ' is in your locker, for your bag is full'}.`;
+  }
+  if (gem === 'dragongem') { passed(game); words += ' The way back to the fire is open. Take the four gems to the last smith.'; }
+  game.events.push({ type: 'toast', title: `${name} have fallen`, text: words });
+}
+
+// What anyone who has fallen is worth, and leaves. Without a `find`, a lord leaves only gold.
+function finish(game, m, find = true) {
+  const { hero, rng } = game, kind = kindOf(m), { level } = kind;
   // One lucky kill far above the hero's level never gives more than a share of a level.
   const worth = kind.xp ?? base(level).xp * (kind.boss ? 6 : 1);
   const xp = Math.max(1, Math.round(Math.min(worth, doubled(hero.level) * (kind.boss ? 0.6 : 0.09))));
@@ -350,7 +385,7 @@ function kill(game, m) {
   for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; leaves(game, s); }
 
   const at = { x: m.to.x, y: m.to.y };
-  for (const thing of spoils(game, kind, landAt(at.x, at.y))) game.loot.push({ ...at, ...thing, age: 0 });
+  for (const thing of spoils(game, kind, landAt(at.x, at.y))) if (find || thing.gold) game.loot.push({ ...at, ...thing, age: 0 });
   game.onKill?.(m.kind, m);
   if (m.home) {
     const back = game.time + (kind.boss ? 1200 : between(rng, 150, 240));
@@ -469,7 +504,7 @@ export function roar(game, foes, seconds) {
 }
 
 export const isVisible = (game, m) => !m.under && !(m.kind && kindOf(m).rock) && game.visible.has(game.world.key(m.to.x, m.to.y))
-  && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
+  && !isStone(m) && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
 // How many of the levels in a list the skill behind the hero's abilities has reached.
 const grown = (hero, levels) => levels.filter((level) => gateOf(hero).now >= level).length;
@@ -1036,6 +1071,7 @@ export function hurtHero(game, damage, by, look) {
     sound(game, 'thud');
   }
   damage = Math.max(1, Math.round(damage));
+  note(game, 'taken', damage);
   game.calm = 0;
   if (hero.status.ward) {
     const kept = Math.min(hero.ward, damage);
@@ -1052,6 +1088,7 @@ export function hurtHero(game, damage, by, look) {
   if (hero.hp > 0) return void lastStand(game);
   hero.hp = 0;
   game.over = { by };
+  note(game, 'deaths');
   hero.status = {};
   refresh(hero);
   sound(game, 'fall');

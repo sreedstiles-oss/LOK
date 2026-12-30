@@ -6,7 +6,7 @@
 
 import { DEATH, DIRE_POINTS, info } from './items.js';
 import { MONSTERS, base } from './monsters.js';
-import { BOSSES, BOUNTIES, SPAWNS, landAt } from './places.js';
+import { BOSSES, BOUNTIES, SPAWNS, landAt, landBefore } from './places.js';
 
 // The lord a land ends with is the quarry of its last bounty, unless the land
 // names another. Leng does: the Autocrat came later, and is there for whoever wants more.
@@ -23,19 +23,25 @@ export function hardLevel(kind, land, heroLevel) {
   return Math.max(level + ABOVE, Math.round(Math.max(top, heroLevel) + ABOVE - Math.max(0, top - level) / 2));
 }
 
+// Everyone who lives in a land, or only its lords, if nobody else does.
+const living = (land) => { const those = SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => kind)); return those.length ? those : lordsOf[land]; };
+const weakest = (land) => Math.min(...living(land).map((kind) => MONSTERS[kind].level));
+
 // The level a hero needs before a ring takes them to a land: that of its weakest
 // creatures. Reed's. Nobody is turned out of a land they are in already, and
 // recall and a carrier home never leave it.
 export const floorOf = Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, land === 'kesmai' ? 1
-  : Math.min(...SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level)))]));
-export const barred = (game, land) => land !== landAt(game.me.to.x, game.me.to.y) && game.hero.level < floorOf[land];
+  : BOUNTIES[land].floor ?? weakest(land)]));
+// The Final Test has a door besides: the lord of the act before it has to be dead.
+export const sealed = (game, land) => (land === 'trial' && !beaten(game, landBefore(land)) ? landBefore(land) : null);
+export const barred = (game, land) => land !== landAt(game.me.to.x, game.me.to.y) && (game.hero.level < floorOf[land] || !!sealed(game, land));
 // Half way from there to the lord it ends with.
-export const middleOf = (land) => Math.round((Math.min(...SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => MONSTERS[kind].level))) + MONSTERS[lordOf(land)].level) / 2);
+export const middleOf = (land) => Math.round((weakest(land) + MONSTERS[lordOf(land)].level) / 2);
 
 // The levels a land is for: from its weakest creatures to the lord it ends with.
 export function landLevels(game, land) {
   const levelOf = (kind) => (game.hard[land] ? hardLevel(kind, land, game.hero.level) : MONSTERS[kind].level);
-  const kinds = SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === land).flatMap((s) => s.kinds.map(([kind]) => kind));
+  const kinds = living(land);
   return `Levels ${Math.min(...kinds.map(levelOf))} to ${levelOf(lordOf(land))}`;
 }
 

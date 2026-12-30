@@ -295,6 +295,7 @@ export default {
     },
     wellbottom: {
       name: 'The bottom of the well', dark: true, tint: 'rgba(40, 14, 90, .16)', plan: bottom,
+      portals: [{ id: 'wellgate', name: 'The light at the bottom of the well', at: [25, 8], hidden: true, only: 'trialcamp', after: 'ouradh' }],
       bosses: [{ kind: 'hollowsun', at: [25, 19] }],
     },
   },

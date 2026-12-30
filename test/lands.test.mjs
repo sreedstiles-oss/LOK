@@ -34,10 +34,11 @@ test('the acts number every land once, from the easiest to the hardest', () => {
   assert.deepEqual(tops, [...tops].sort((a, b) => a - b));
   assert.equal(landTitle('leng'), 'Act 2: Leng');
   assert.equal(nextLand('rift'), 'ouradh');
-  assert.equal(nextLand('ouradh'), null);
+  assert.equal(nextLand('ouradh'), 'trial');
+  assert.equal(nextLand('trial'), null);
   const game = { hard: {}, hero: { level: 35 } };
   assert.equal(landLevels(game, 'leng'), 'Levels 9 to 19');
-  assert.equal(landLevels({ ...game, hard: { leng: true } }, 'leng'), 'Levels 32 to 37');
+  assert.equal(landLevels({ ...game, hard: { leng: true } }, 'leng'), 'Levels 38 to 43');
 });
 
 test('each land can be crossed on foot from its own town', real, () => {
@@ -91,7 +92,7 @@ test('no bounty or stair of the lands is behind a hidden door', real, () => {
 });
 
 test('a ring out in the lands is news once, when it is first seen, and a save remembers it', real, () => {
-  const rings = PORTALS.filter((p) => p.hidden && p.land);
+  const rings = PORTALS.filter((p) => p.hidden && p.land && !p.after); // the one in the well shows itself once it opens
   assert.ok(rings.length >= 12);
   const news = (g) => g.events.filter((e) => e.type === 'ring').map((e) => e.name);
   for (const p of rings) {

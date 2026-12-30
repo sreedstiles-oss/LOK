@@ -177,6 +177,16 @@ Its pictures are drawn by code, in `tools/art/`. `node tools/build_art.mjs` (nee
 Playwright) paints them onto `game/art/sheet.png` and lists them in
 `game/art/sheet.js`; `furnish` in `world.js` adds them to the original's.
 
+Act 8, the Final Test, opens at level 38 once the Hollow Sun is dead: a camp and four rooms
+(`rules/lands/trial.js`), in each of which a whole company of lords fights as one
+(`rules/trials.js`): three guardians round an altar, all the trolls, all the dead and demons,
+all the dragons. After each room the hero is healed, every ability is ready, and there is a gem.
+Four gems make a weapon with the hero's name (`forgeNamed` in `town.js`). `rules/deeds.js` counts
+what the page at the end tells. `node test/rooms.mjs [classes] [rooms] [rounds]` has bots fight them.
+
+The sheet holds pictures whose sources aren't in `tools/art/`, so don't build it anew:
+`ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` below what is there.
+
 Some fights have a twist of their own, all new. A giant charges up to three
 squares and stuns whoever it runs into for half a second, every five seconds.
 The poison of snakes, ghouls and spectres, and any monster's ice storm or icy

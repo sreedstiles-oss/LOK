@@ -1,6 +1,6 @@
 // The game, advanced by real time instead of rounds.
 
-import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, LOCKS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
 import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
@@ -8,6 +8,8 @@ import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, take
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
+import { note } from './deeds.js';
+import { isStone, trialOf, trials } from './trials.js';
 import { floorOf, beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
 import { DIRS, distance, findPath } from './world.js';
@@ -445,13 +447,13 @@ export function takeQuests(game, land = landOf(game)) {
   const at = game.quests[land];
   at.taken = true;
   // A boss who is already dead counts.
-  for (const q of openQuests(game, land)) if (q.count === 1 && game.slain.has(q.kind)) at.counts[q.kind] = 1;
+  for (const q of openQuests(game, land)) if ((q.count === 1 || trialOf(q.kind)) && game.slain.has(q.kind)) at.counts[q.kind] = q.count;
 }
 function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
     const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
     game.slain.add(kind);
-    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}, from level ${floorOf[nextLand(land)]}, and its jeweler will deal with you.` : ''}` });
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}, from level ${floorOf[nextLand(land)]}, and its jeweler will deal with you.${nextLand(land) === 'trial' ? ' The way is any ring, or the one that has just opened at the bottom of the well.' : ''}` : ''}` });
     if (m?.hard && !game.hardSlain.has(kind)) {
       game.hardSlain.add(kind);
       const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;
@@ -496,6 +498,7 @@ export function finishQuests(game) {
     delete at.counts[q.kind];
     if (at.primary === q.kind) at.primary = null;
     game.hero.gold += q.gold;
+    note(game, 'gold', q.gold);
     reward(game, q.xp);
     if (q.item) give(game, structuredClone(q.item));
   }
@@ -509,6 +512,7 @@ export function takePrize(game) {
   const { prize } = BOUNTIES[landOf(game)];
   game.quest.prize = true;
   game.hero.gold += prize;
+  note(game, 'gold', prize);
   give(game, make('thankspotion'));
   sound(game, 'level');
   return prize;
@@ -568,6 +572,7 @@ export function update(game, dt, input) {
   if (game.stale) { game.stale = false; look(game); }
   allies(game, dt);
   weather(game, dt);
+  trials(game);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   bands(active, dt);
   for (const m of active) if (alive(m)) monsterTurn(game, m, dt);
@@ -758,6 +763,8 @@ export function climb(game) {
   const stair = stairHere(game);
   // The other end is a stair too. A hasty second tap must not lead straight back.
   if (!stair || game.over || game.me.stun > 0 || game.hero.status.net || game.time < game.landed + 0.5) return;
+  const { x, y } = game.me.to, lock = LOCKS.find((l) => l.x === x && l.y === y);
+  if (lock && !game.slain.has(lock.needs)) { game.events.push({ type: 'toast', text: 'It’s shut. Everyone in this room has to fall first.' }); return; }
   sound(game, 'stairs');
   travel(game, stair);
   game.landed = game.time;
@@ -779,6 +786,8 @@ function fall(game, { to, floors }) {
   hurtHero(game, FALL.damage * floors, 'a long fall');
 }
 
+// The ring at the bottom of the well is dead until the Hollow Sun is.
+export const shutRing = (game, p) => !!p.after && !beaten(game, p.after);
 function arrive(game, { x, y }) {
   const { world, hero, rng } = game;
   const drop = world.falls.get(world.key(x, y));
@@ -794,7 +803,7 @@ function arrive(game, { x, y }) {
     if (senses ? game.visible.has(world.key(sx, sy)) : rng() < 0.1 + hero.now.int * 0.01) openSecret(game, sx, sy);
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
-  if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
+  if (portal && !game.path.length && !shutRing(game, portal)) game.events.push({ type: 'portal', portal });
 }
 
 // The Overlord's concussion mines, the original's. Each is a mark on the floor,
@@ -817,6 +826,7 @@ function collect(game, at) {
     if (distance(l, at) > (l.gold ? 1 : 0)) return true;
     if (l.gold) {
       hero.gold += l.gold;
+      note(game, 'gold', l.gold);
       tell(game, `You pick up ${l.gold} gold.`);
       sound(game, 'coins');
       return false;
@@ -849,7 +859,7 @@ export function look(game) {
   // A ring that is not on the list from the start joins it when it is first seen.
   for (const p of PORTALS) {
     const k = world.key(...p.at);
-    if (p.hidden && !game.explored[k] && game.visible.has(k)) game.events.push({ type: 'ring', name: p.name });
+    if (p.hidden && !p.after && !game.explored[k] && game.visible.has(k)) game.events.push({ type: 'ring', name: p.name });
   }
   for (const k of game.visible) game.explored[k] = 1;
 }
@@ -906,6 +916,7 @@ function monsterTurn(game, m, dt) {
   const { world, me, hero, rng } = game;
   const kind = kindOf(m);
   if (kind.still) { stand(game, m, dt); return; }
+  if (isStone(m)) { Object.assign(m, { poison: null, slowed: 0, stun: 0 }); return; }
   m.swing = Math.max(0, m.swing - dt);
   m.special = Math.max(0, m.special - dt);
   m.rush = Math.max(0, (m.rush ?? 0) - dt);
@@ -952,7 +963,7 @@ function monsterTurn(game, m, dt) {
   }
 
   const can = passable(game, m);
-  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1) * (m.slowed > 0 ? (kind.boss ? VENOM.slowBoss : VENOM.slow) : 1);
+  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1) * (m.slowed > 0 && !kind.firm ? (kind.boss ? VENOM.slowBoss : VENOM.slow) : 1);
   if (m.state !== 'hunt') m.dash = 0;
   // The hero, if the next cell is theirs to be struck in.
   const touching = () => distance(m.to, me.to) === 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y);

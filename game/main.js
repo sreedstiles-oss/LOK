@@ -255,7 +255,7 @@ function start(art, revived) {
     if (!game) return;
     if (e.type === 'log') hud.say(e.text, e.tone, e.tail);
     else if (e.type === 'sound') play(e.name);
-    else if (e.type === 'toast') hud.toast(e.text);
+    else if (e.type === 'toast') { if (e.title) hud.toast(e.text, e.title); else hud.toast(e.text); }
     else if (e.type === 'ring') hud.toast('You can come back here from other rings.', e.name);
     else if (e.type === 'found') { hud.say(`You pick up: ${itemName(e.item)}.`); if (e.item.base === 'temper') hud.toast('It makes one thing better for good. Use it from your bag.', 'Tempering potion'); }
     else if (e.type === 'level') hud.toast(e.learned.length ? `You learned ${e.learned.join(' and ')}.` : 'You feel stronger.', `Level ${e.level}`);

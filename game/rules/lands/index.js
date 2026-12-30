@@ -17,9 +17,10 @@ import axe from './axe.js';
 import underkingdom from './underkingdom.js';
 import rift from './rift.js';
 import ouradh from './ouradh.js';
+import trial from './trial.js';
 
 // Add new lands at the end: a land's place on the map depends on those before it.
-export const LANDS = [leng, oakvael, axe, underkingdom, rift, ouradh];
+export const LANDS = [leng, oakvael, axe, underkingdom, rift, ouradh, trial];
 
 export const WIDTH = 145;
 export const FIRST_ROW = 118; // right below the underworld
@@ -41,7 +42,7 @@ const CROWDING = 0.5;
 const FLAT = new Set(['stair', 'pit']); // drawn in place of the ground
 
 export const rows = []; // rows[y][x] is a list of tile names, where a land has drawn something
-export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {} };
+export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {}, locks: [] };
 
 const drawn = {}; // where each level's plan is on the big map, and what is cut from it
 const kept = (cuts, n) => n - cuts.filter((c) => c < n).length;
@@ -66,7 +67,7 @@ for (const land of LANDS) {
   // The far corner of a box is the last cell in it that is left.
   const boxOf = (id, [x0, y0, x1, y1]) => { const [x, y] = at(id, [x1 + 1, y1 + 1]); return [...at(id, [x0, y0]), x - 1, y - 1]; };
 
-  for (const { from, to, by = 'stair', only } of land.links) {
+  for (const { from, to, by = 'stair', only, needs } of land.links) {
     const [upper, lower] = STAIRS[by];
     for (const [end, tile, there] of [[from, upper, only !== 'up'], [to, lower, only !== 'down']]) {
       if (!there) continue;
@@ -76,6 +77,7 @@ for (const land of LANDS) {
       cell.flat = FLAT.has(by) && !tile.startsWith('Climb');
     }
     parts.links.push([at(from[0], from.slice(1)), at(to[0], to.slice(1)), ...(only ? [only] : [])]);
+    if (needs) parts.locks.push([at(from[0], from.slice(1)), needs]); // shut until that lord has fallen
   }
   for (const [id, level] of Object.entries(land.levels)) {
     const { plan, npcs = [], spawns = [], bosses = [], portals = [], critters = [], safe = [], falls = [], mines = [], ...about } = level;

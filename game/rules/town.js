@@ -2,10 +2,12 @@
 
 import { cure, opened } from './combat.js';
 import { BLESSING, BLESSINGS, CAP, GUILD, LOCKER_SIZE, addToBag, bagSize, classOf, lessonPrice, refresh, skillCap, skillLevel, takeFromBag } from './hero.js';
-import { info, price, randomRing, rollGrade, sellPrice, stockFor } from './items.js';
+import { info, make, price, randomRing, rollGrade, sellPrice, stockFor } from './items.js';
 import { beaten, lordOf, middleOf } from './hard.js';
 import { suits } from './loot.js';
 import { landBefore } from './places.js';
+import { note } from './deeds.js';
+import { GEMS } from './trials.js';
 import { boxed, ringHealth } from './trophies.js';
 
 // A shop keeps its goods until the hero gains a level or ten minutes pass.
@@ -32,7 +34,7 @@ export function buy(game, npc, item) {
 export function sell(game, item) {
   if (info(item).keep) return 'That is worth more than any shop can pay.';
   const value = sellPrice(item);
-  if (takeFromBag(game.hero, item)) game.hero.gold += value;
+  if (takeFromBag(game.hero, item)) { game.hero.gold += value; note(game, 'gold', value); }
   return null;
 }
 // The jewelers sell a ring unseen: which one, and how good, is luck. `tier` is
@@ -40,7 +42,7 @@ export function sell(game, item) {
 // ESTIMATE: those of the other five.
 export const JEWELERS = {
   kesmai: { price: 5000, tier: 1 }, leng: { price: 10000, tier: 2 }, oakvael: { price: 15000, tier: 3 }, axe: { price: 20000, tier: 4 },
-  underkingdom: { price: 25000, tier: 5 }, rift: { price: 30000, tier: 6 }, ouradh: { price: 35000, tier: 7 },
+  underkingdom: { price: 25000, tier: 5 }, rift: { price: 30000, tier: 6 }, ouradh: { price: 35000, tier: 7 }, trial: { price: 40000, tier: 8 },
 };
 // Reed's: the box holds amulets and weapons too, for whoever pays more. A martial artist's weapons are gauntlets.
 export const BOXES = { ring: { name: 'Ring', times: 1 }, amulet: { name: 'Amulet', times: 1.5 }, weapon: { name: 'Weapon', times: 2 } };
@@ -205,6 +207,19 @@ export function giveAgate(game) {
 // The masters of the other lands. Each wants certain things, does one favour,
 // and says so in lands/. A favour with `once` is never done again.
 export const isDone = (hero, npc) => !!npc.trade.once && !!hero.favours?.includes(npc.id);
+// The last smith: the four gems for a weapon that bears the hero's own name. Reed's.
+export const NAMED = { sword: 'testsword', great: 'testgreat', dagger: 'testdagger', bow: 'testbow', staff: 'teststaff', gloves: 'testgloves' };
+export const gemsMissing = (hero) => GEMS.filter((g) => !carried(hero, g));
+export const namedFor = (hero, kind) => ({ ...make(NAMED[kind]), plus: 10, name: `${hero.name}’${/s$/i.test(hero.name) ? '' : 's'} ${info(make(NAMED[kind])).short}` });
+export function forgeNamed(game, kind) {
+  const { hero } = game;
+  if (gemsMissing(hero).length) return 'The smith needs all four gems.';
+  for (const g of GEMS) takeFromBag(hero, carried(hero, g));
+  hero.bag.push(namedFor(hero, kind));
+  refresh(hero);
+  return null;
+}
+
 export function trade(game, npc) {
   const { hero } = game;
   const { needs = [], gold = 0, gives, once, cls, refuse } = npc.trade;

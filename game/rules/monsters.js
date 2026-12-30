@@ -547,6 +547,60 @@ Object.assign(MONSTERS, {
     ] }),
 });
 
+// ---- the Final Test ----
+
+// The first three who ever passed, and stayed to see who came next. New, like their
+// names; that three guardians wake together, and how each fights, is Reed's idea.
+Object.assign(MONSTERS, {
+  hadrec: M(1070, 'Hadrec', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 12.83, dmg: 2.25, def: 2, fireproof: true, firm: true, speed: 3.5, sight: 12, needs: 'glow', opens: true, loot: [
+    { base: 'sunshield', plus: 9, name: 'Hadrec’s shield', mods: { guard: 45, con: 12, str: 9, hp: 150, fire: 20 } },
+    { base: 'sunblade', plus: 9, name: 'Hadrec’s turning blade', mods: { twin: 14, crush: 16, str: 13, dex: 8 } },
+    { base: 'sunhelm', plus: 9, name: 'Hadrec’s helm', mods: { con: 10, str: 10, dex: 10, int: 10, wis: 10, hp: 160, stun: 15 } },
+  ] }),
+  sunniva: M(1071, 'Sunniva', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.25, hp: 10.12, dmg: 1.72, def: 1, lightningproof: true, ranged: 8, interval: 1.7, speed: 3.2, sight: 12, needs: 'glow', opens: true, loot: [
+    { base: 'sunbracer', plus: 9, name: 'Sunniva’s throwing bracer', mods: { twin: 18, str: 9, dex: 9, int: 9, wis: 9, hp: 55 } },
+    { base: 'ring', name: 'Sunniva’s shout', mods: { thunder: 30, str: 13, dex: 13, int: 13, wis: 13, hp: 125 } },
+    { base: 'sunbow', plus: 9, name: 'Sunniva’s bow', mods: { spark: 45, twin: 12, dex: 14 } },
+  ] }),
+  orm: M(1072, 'Orm', 41, { proper: true, boss: true, trial: 'three', like: 'hadrec', size: 1.3, hp: 11.48, dmg: 2.4, def: 1, iceproof: true, firm: true, interval: 1.9, speed: 3.8, sight: 12, needs: 'glow', opens: true, loot: [
+    { base: 'sunboots', plus: 9, name: 'Orm’s leaping boots', mods: { stride: 14, kick: 14, str: 9, dex: 9, int: 9, wis: 9, hp: 80 } },
+    { base: 'sunleggings', plus: 9, name: 'Orm’s greaves', mods: { quake: 22, str: 9, dex: 9, int: 9, wis: 9, con: 8, hp: 90 } },
+    { base: 'doormaul', plus: 9, name: 'Orm’s poleaxe', mods: { quake: 15, str: 14, con: 8 } },
+  ] }),
+});
+
+// Lords from the other lands, back for one more fight, a whole roomful at a time. Reed's.
+// Each has less health and hits less hard than alone, one great move of its own (see
+// bosses.js), and none of the rules, helpers or venom it once had: [room, level, health, damage].
+const LAST = {
+  trog: ['trolls', 41, 6.52, 1.26], bridgetroll: ['trolls', 41, 7.14, 1.37], glamuzu: ['trolls', 41, 7.14, 1.37], drillsergeant: ['trolls', 41, 7.76, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
+  vlad: ['grave', 42, 3.4, 0.61], larry: ['grave', 42, 3.97, 0.7], harvey: ['grave', 42, 3.69, 0.57], cursedking: ['grave', 42, 3.97, 0.57], swordmaster: ['grave', 42, 3.69, 0.81], apparition: ['grave', 42, 3.12, 0.57],
+  odrun: ['grave', 42, 3.12, 0.53], ismerai: ['grave', 42, 3.4, 0.57], asmodeus: ['grave', 42, 4.54, 0.81], pazuzu: ['grave', 42, 3.97, 0.61], overlord: ['grave', 43, 12.05, 2.63],
+  dragon: ['wings', 43, 3.86, 0.6], icedragon: ['wings', 43, 3.86, 0.6], kosh: ['wings', 43, 3.86, 0.6], lengdrake: ['wings', 43, 3.86, 0.52], wendy: ['wings', 43, 4.16, 0.55], sparky: ['wings', 43, 4.16, 0.55],
+  mama: ['wings', 43, 4.46, 0.6], rover: ['wings', 43, 4.16, 0.69], riftdragon: ['wings', 43, 4.46, 0.6], riftdrake: ['wings', 43, 4.16, 0.55], lucy: ['wings', 44, 14.11, 2.24],
+};
+const LEADS = { trolls: 'trollking', grave: 'overlord', wings: 'lucy' };
+// So that dragons of the same picture can be told apart.
+const HIDES = { kosh: ['#5a5a5a', '#a89a7a'], wendy: ['#8a8a8a', '#b98cff'], mama: ['#8a8a8a', '#ff9ac0'], riftdragon: ['#8a8a8a', '#5ce0ff'], sparky: ['#8a8a8a', '#ffe25a'], rover: ['#7a7a7a', '#ff7a3a'], riftdrake: ['#7a7a7a', '#6a8cff'], harvey: ['#7a7a7a', '#a08cff'] };
+export const RISEN = Object.fromEntries(Object.entries(LAST).map(([was, [room]]) => [`last${was}`, { was, room }]));
+for (const [was, [room, level, hp, dmg]] of Object.entries(LAST)) {
+  const { calls, toxin, poison, slows, unseen, haunted, nets, rams, stuns, grace, own, needs, drains, ...old } = MONSTERS[was], lead = LEADS[room] === was;
+  MONSTERS[`last${was}`] = { ...old, level, hp, dmg, trial: room, like: `last${LEADS[room]}`, needs: 'glow', opens: true, sight: 14, heavy: lead ? 1.4 : 3.2,
+    speed: Math.min(3.6, old.speed), size: lead ? (old.size ?? 1) * 1.1 : Math.min(1.25, old.size ?? 1.1), ...(HIDES[was] && { tint: HIDES[was] }), loot: [] };
+}
+MONSTERS.lasttrollking.loot = [
+  { base: 'sunleggings', plus: 10, name: 'Troll King’s last leggings', mods: { regrow: 2, str: 10, dex: 10, int: 10, wis: 10, con: 9, hp: 100 } },
+  { base: 'ring', name: 'Troll King’s signet', mods: { crush: 14, str: 14, dex: 14, int: 14, wis: 14, hp: 130 } },
+];
+MONSTERS.lastoverlord.loot = [
+  { base: 'sunbracer', plus: 10, name: 'Overlord’s last bracer', mods: { fade: 9, str: 10, dex: 10, int: 10, wis: 10, hp: 60 } },
+  { base: 'amulet', name: 'Overlord’s second eye', mods: { gaze: 14, str: 12, dex: 12, int: 12, wis: 12, con: 12, hp: 170, regen: 5, death: 30 } },
+];
+MONSTERS.lastlucy.loot = [
+  { base: 'sunscale', plus: 10, name: 'Hide of eleven dragons', mods: { con: 15, hp: 210, fire: 50, thorns: 60, stun: 15 } },
+  { base: 'sungloves', plus: 10, name: 'Claws of eleven dragons', mods: { flame: 45, spark: 40, str: 12, dex: 12, int: 12, wis: 12, hp: 140 } },
+];
+
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // What a bounty is on, as "6 skeletons" or "Daisy". `prey` on the bounty is for
 // names that don't take an s. Null when nobody is to be killed.

@@ -59,7 +59,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
   const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     if (['bolt', 'order', 'dusk', 'noon'].includes(move[0])) continue; // nothing marked, see ways.test.mjs
-    if (move[0] === 'squall') continue; // it follows the boss, who follows the hero
+    if (['squall', 'whirl'].includes(move[0])) continue; // it follows the boss, who follows the hero
     let hits = 0;
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);

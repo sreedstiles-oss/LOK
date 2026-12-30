@@ -12,6 +12,7 @@ const GROUND = {
   snow: 'Snow', ice: 'Ice', gravel: 'Gravel Road', slabs: 'Sandstone Slabs',
   water: 'Water', lake: 'Clear fresh water', pool: 'Dark and cloudy water (dungeon water, greenish ti', lava: 'Lava', air: 'Open Air', dark: 'Darkness', alfalfa: 'Green Alfalfa', stonecobble: 'Sandstone Cobblestones', yellowbrick: 'Yellow Brick Road',
   dune: 'Dune Sand', trodden: 'Trodden Sand', quicksand: 'Quicksand', paving: 'Noon Paving', mosaic: 'Noon Mosaic', unlit: 'Unlit Floor',
+  summitstone: 'Summit Stone', summitring: 'Summit Ring', summitdrop: 'Summit Drop: Open Air',
 };
 const THING = {
   rock: 'Solid Rock Cube', yellowrock: 'Yellow Solid Rock', greyrock: 'Dark Grey Solid Rock', brownrock: 'Dark Brown Solid Rock',
@@ -27,7 +28,7 @@ const THING = {
   bones: 'Floor littered with crushed and splintered bones.', stain: 'Blood Stains', rubble: 'Dungeon Rubble', grave: ['An overgrown grave.', 'Tombstone 2'], freshgrave: ['A fresh grave.', 'Tombstone 1'],
   fountain: ['Fountain Pool', 'Fountain Center Piece (vertical)'], bars: 'Black Metal Bars (horz)', vbars: 'Black Metal Bars (vert)', falls: 'Waterfall (horz)',
   engine: 'War Engine', cauldron: 'Cauldron', strawman: 'Straw Recruit', trainingpost: 'Camp Training Post', camppot: 'Camp Cauldron', banner: 'Troll Banner', kingstatue: 'Unfinished King',
-  palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
+  palm: 'Date Palm', cliff: 'Red Cliff', blackrock: 'Black Glass Rock', obelisk: 'Noon Obelisk', noonpillar: 'Noon Pillar', statue: 'Noon Statue', brazier: 'Brazier', summitaltar: 'Summit Altar', summitpillar: 'Summit Pillar', sarcophagus: 'Painted Sarcophagus', sunaltar: 'Noon Altar',
   // A drop four cells wide and two deep, seen from above, and the ground that breaks off before it.
   ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [[`drop${i},0`, `Cliff Drop ${i},0`], [`drop${i},1`, `Cliff Drop ${i},1: Open Air`], [`brink${i}`, `Cliff Edge ${i}`]])),
   // Each cell of the sphinx has its own piece of her: `sphinx3,0` is the fourth of the top row.

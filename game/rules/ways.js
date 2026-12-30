@@ -10,6 +10,7 @@ import { FIREBALL, hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
+import { SHIELDED, sheltered } from './trials.js';
 import { DIRS, distance, findPath } from './world.js';
 
 const tell = (game, text, tone = 'bad') => game.events.push({ type: 'log', text, tone });
@@ -56,6 +57,10 @@ export const WAYS = {
   sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
   cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
+  lasttrollking: { weak: 1.4, sheltered: true }, lastoverlord: { sheltered: true }, lastlucy: { sheltered: true },
+  hadrec: { tip: 'Hadrec is dangerous to stand beside while he turns. Step away until he slows.' },
+  sunniva: { tip: 'Sunniva’s axes can’t go through a pillar. Her shout puts a shield round all three.' },
+  orm: { tip: 'When Orm lands, his poleaxe goes round. Stand right beside him, or well away.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
 
@@ -171,6 +176,7 @@ export function toll(game, m, damage, tone) {
 }
 function shareOf(game, m, way = WAYS[m.kind]) {
   if (way.faces) return behind(m, game.me.to) || m.open > 0 ? way.weak : way.hide;
+  if (way.sheltered && sheltered(game, m)) return SHIELDED;
   if (m.open > 0) return way.weak ?? 1;
   if (way.jars) return 1 - way.each * (m.jars?.length ?? 0);
   if (way.arms) return things(game, m, 'lurkerarm').length ? way.arms : 1;
@@ -293,6 +299,56 @@ export function stand(game, m, dt) {
 
 // Like those in bosses.js, with the same tools.
 export const OWN = {
+  // Hadrec: round and round, and after the hero as he goes. Keep away until it is over.
+  whirl({ about, m, mark, root, game }, { time = 4, delay = 0.95, power = 0.55 }) {
+    game.zones = game.zones.filter((z) => !(z.of === m && z.rides));
+    mark(about(m.to, 1), delay, power, 'steel', { hail: true, rides: 1, stays: time, lasts: time, stuns: 0, slows: false });
+    root(delay);
+  },
+  // Sunniva: axes along marked lines, as far as the first pillar.
+  hurl(f, { axes = 2, times = 1, delay = 0.95, power = 1.35, long = 14 }) {
+    const { game, m, later, mark, root } = f, { me, world } = game;
+    for (let n = 0; n < times; n++) later(n * 0.8, () => {
+      const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x), from = { ...m.to }, cells = [], ends = [];
+      for (let i = 0; i < axes; i++) {
+        const turn = aim + (axes === 2 ? i * 0.42 : (i - (axes - 1) / 2) * 0.42) * (n % 2 ? -1 : 1);
+        let end = null;
+        for (let k = 1; k <= long; k++) {
+          const c = { x: Math.round(from.x + Math.cos(turn) * k), y: Math.round(from.y + Math.sin(turn) * k) };
+          if (!world.open(c.x, c.y) || !world.sees(from.x, from.y, c.x, c.y)) break;
+          end = c;
+          if (!cells.some((o) => o.x === c.x && o.y === c.y)) cells.push(c);
+        }
+        if (end) ends.push(end);
+      }
+      if (cells.length) mark(cells, delay, power, 'steel', { stuns: 0, slows: false });
+      later(delay - 0.1, () => { for (const to of ends) game.events.push({ type: 'streak', from, to, look: 'steel' }); sound(game, 'arrow'); });
+    });
+    root(delay + (times - 1) * 0.8);
+  },
+  // And her shout: a shield round each of the three who still stands.
+  rally(f, { share = 0.07, delay = 0.7 }) {
+    const { game, m, later, root } = f, { trial } = kindOf(m);
+    later(delay, () => {
+      tell(game, 'Sunniva shouts, and a shield closes round everyone on her side.');
+      sound(game, 'force');
+      for (const o of game.monsters) if (alive(o) && o.state === 'hunt' && kindOf(o).trial === trial) { o.ward = Math.round(o.maxHp * share); burst(game, position(o), 1.3, 'holy'); }
+    });
+    root(delay + 0.3);
+  },
+  // Orm: down on the hero, and then the poleaxe goes round at arm's length. Right beside
+  // him it goes over the hero's head.
+  vault(f, { times = 1, delay = 0.95, power = 1.45, swing = 1.15 }) {
+    const { about, game: { me }, m, later, mark, root } = f, beat = delay + 1.35;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const at = { ...me.to };
+      if (!f.landing(at)) return;
+      mark(about(at, 1), delay + 0.25, power, 'steel', { stuns: 0, slows: false });
+      later(delay, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
+      later(delay + 0.32, () => mark(about(m.to, 2).filter((c) => distance(c, m.to) === 2), 0.85, swing, 'steel', { stuns: 0, slows: false }));
+    });
+    root(times * beat);
+  },
   // King Wolf: away again, out of reach.
   leapaway(f) {
     const { game, m, root } = f, { me } = game;

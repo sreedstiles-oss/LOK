@@ -185,7 +185,7 @@ export function wits(game, boss) {
 let area = null;
 export const areaNow = () => (area ??= furnish(JSON.parse(readFileSync(AREA))));
 // The two of them, a few steps apart.
-export function meet(cls, kind, seed, level = MONSTERS[kind].level, hard = false) {
+export function meet(cls, kind, seed, level = Math.min(40, MONSTERS[kind].level), hard = false) {
   const lair = BOSSES.find((b) => b.kind === kind);
   const world = createWorld(areaNow()), rng = rngFrom(seed), hero = dressed(cls, level, MONSTERS[kind].needs);
   const game = createGame(world, hero, { random: rng, populate: false, hard: hard ? { [landAt(...lair.at)]: true } : {} });

@@ -8,6 +8,8 @@
 
 const weapon = (name, icon, skill, min, max, interval, price, level, more) => ({ slot: 'weapon', name, icon, skill, min, max, interval, price, level, ...more });
 const wear = (slot, name, icon, ac, price, level, more) => ({ slot, name, icon, ac, price, level, ...more });
+const test = (short) => ({ short, glow: true, silver: true, rare: true, tone: 'legend', aura: 'gold', keep: true, text: 'Made of four gems and everything you did to get them. There is only one, and it knows whose it is.' });
+const elite = { str: 18, dex: 18, int: 18, wis: 18, con: 14, hp: 220, regen: 6, haste: 10, nova: 6 };
 // Riftborn things, by what each gives besides cold and stuns. See below.
 const RARE = { rare: true, tone: 'legend' };
 const born = (name, icon, skill, min, max, interval, mods, more, text) => weapon(name, icon, skill, min, max, interval, 45000, 34, { glow: true, ...RARE, ...more, mods: { flame: 8, ...mods }, text });
@@ -117,6 +119,13 @@ export const BASES = {
   sunmace: weapon('Sunsteel mace', 'mace', 'mace', 42, 66, 1.15, 100000, 35, { glow: true, blunt: true, deep: 35 }),
   sunstaff: weapon('Sunsteel staff', 'staff', 'staff', 37, 56, 1.1, 100000, 35, { glow: true, blunt: true, twoHanded: true, deep: 35, mods: { magic: 23 } }),
   sunbow: weapon('Sunsteel bow', 'bow', 'bow', 45, 67, 1.2, 102000, 35, { glow: true, range: 8, twoHanded: true, deep: 35 }),
+  // The last smith's, for the four gems. Each bears the name of whoever it was made for,
+  // and all of them do about the same in a second. Reed's idea. ESTIMATE: the numbers.
+  testsword: weapon('Sword of the Final Test', 'katana', 'sword', 76, 114, 1, 250000, 40, { ...test('Sword'), mods: { ...elite, leech: 6, flame: 45, spark: 45 } }),
+  testgreat: weapon('Greatsword of the Final Test', 'axe', 'sword', 140, 210, 1.7, 250000, 40, { ...test('Greatsword'), twoHanded: true, mods: { ...elite, con: 20, hp: 320, leech: 6, crush: 30, flame: 45 } }),
+  testdagger: weapon('Dagger of the Final Test', 'dagger', 'dagger', 57, 86, 0.75, 250000, 40, { ...test('Dagger'), mods: { ...elite, leech: 6, venom: 60, spark: 45 } }),
+  testbow: weapon('Bow of the Final Test', 'bow', 'bow', 91, 137, 1.2, 250000, 40, { ...test('Bow'), range: 9, twoHanded: true, mods: { ...elite, leech: 6, twin: 15, frost: 45 } }),
+  teststaff: weapon('Staff of the Final Test', 'staff', 'staff', 84, 125, 1.1, 250000, 40, { ...test('Staff'), blunt: true, twoHanded: true, mods: { ...elite, magic: 45, mp: 300, leech: 6, flame: 45, frost: 45 } }),
   patiencetooth: weapon('Patience’s tooth', 'dagger', 'dagger', 34, 54, 0.75, 110000, 35, { glow: true, silver: true, rare: true, mods: { con: 6, bleed: 18 }, text: 'She had about seventy of these, and was never in a hurry to use them.' }),
   thesskbow: weapon('Rib of Thessk', 'bow', 'bow', 48, 72, 1.2, 112000, 35, { glow: true, range: 9, twoHanded: true, rare: true, mods: { dex: 5 }, text: 'It bends as she did. It shoots further than any other bow.' }),
   mirage: weapon('Mirage', 'sword', 'sword', 38, 57, 0.8, 120000, 37, { glow: true, silver: true, rare: true, mods: { dex: 6, ac: 6 }, text: 'The queen’s. It’s never quite where it seems to be, so it gets there sooner.' }),
@@ -191,6 +200,7 @@ export const BASES = {
   puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: 'blue', keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst. Puck, in Kaza’s hut on the glacier of the rift, can make them better.' }),
   // The same pair, made over in the rift: Reed's idea. `from` is what they were.
   moongloves: wear('hands', 'Puck’s moonsilver gauntlets', 'gauntlet', 12, 60000, 34, { fist: 66, glow: true, silver: true, rare: true, tone: 'legend', aura: 'silver', from: 'puckgloves', keep: true, mods: { dex: 10, str: 8, hp: 80, haste: 8, laststand: 180 }, text: 'The same crystal, with moonsilver poured into every crack. Puck says that the cracks were the point.' }),
+  testgloves: wear('hands', 'Gauntlets of the Final Test', 'gauntlet', 22, 250000, 40, { ...test('Gauntlets'), fist: 104, mods: { ...elite, leech: 6, spark: 45, crush: 20 } }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
@@ -256,6 +266,10 @@ export const BASES = {
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },
   riverheart: { name: 'The river’s heart', icon: 'agate', price: 2000, stack: true, keep: true, text: 'A green stone that beats, slowly. Haru, on the jetty of Tamarisk, knows what to do with it.' },
   blackglass: { name: 'Black glass', icon: 'ore', price: 2000, stack: true, keep: true, text: 'From the pit under the Temple of Noon. Sefa, the glassmaker of Tamarisk, can use it.' },
+  summitgem: { name: 'Gem of the summit', icon: 'agate', price: 0, stack: true, keep: true, text: 'Cold and clear. The first of four. The last smith, by the last fire, can use them.' },
+  trollgem: { name: 'Gem of the trolls', icon: 'agate', price: 0, stack: true, keep: true, text: 'Green, and it smells a little. The second of four, for the last smith.' },
+  gravegem: { name: 'Gem of the dead', icon: 'agate', price: 0, stack: true, keep: true, text: 'If you hold it to your ear, somebody is complaining. The third of four, for the last smith.' },
+  dragongem: { name: 'Gem of the dragons', icon: 'agate', price: 0, stack: true, keep: true, text: 'Still warm. The last of four, for the last smith.' },
   sunshard: { name: 'Splinter of noon', icon: 'agate', price: 2000, stack: true, keep: true, text: 'Warm, and too bright to look at. Sefa, the glassmaker of Tamarisk, can use it.' },
   bowl: { name: 'Bowl of peanut butter and bananas', icon: 'balm', price: 1000, stack: true, keep: true, text: 'It’s Elvis’s, and the Overlord stole it. Take it to Elvis, in the plaza of Kobold City, and he gives you the Immortal sapphire ring for it.' },
   kookoopotion: { use: 'royal', name: 'King Kookoo’s potion', icon: 'manapotion', price: 6000, stack: true, keep: true, text: 'Raises your health by 20 for good, and your mana too if you have any. It works once.' },
@@ -349,13 +363,13 @@ export function price(item) {
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
 // What somebody makes for the hero, and what is wanted for that or for an errand. Reed's: purple.
-const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern']);
+const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern', 'testsword', 'testgreat', 'testdagger', 'testbow', 'teststaff', 'testgloves']);
 const ERRANDS = new Set(['ore', 'ytrill', 'buddha', 'silkcloth', 'obsidianegg', 'cellkey', 'stockskey', 'crystalshaft', 'spearhead', 'moonsilver', 'titanheart', 'riverheart',
-  'blackglass', 'sunshard', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
+  'blackglass', 'sunshard', 'summitgem', 'trollgem', 'gravegem', 'dragongem', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
 export const questKind = (item) => (CRAFTED.has(item.base) ? 'Crafted' : ERRANDS.has(item.base) || item.name === 'Immortal sapphire ring' ? 'Quest item' : null);
 export const rarity = (item) => (questKind(item) ? 'quest' : item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
-// How a thing glows by itself, 'blue' or 'silver', if it does. Every legendary pair of gauntlets glows blue: Reed's.
+// How a thing glows by itself, 'blue', 'silver' or 'gold', if it does. Every legendary pair of gauntlets glows blue: Reed's.
 export const auraOf = (item) => info(item).aura ?? (info(item).slot === 'hands' && rarity(item) === 'legend' ? 'blue' : null);
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];

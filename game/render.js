@@ -2,8 +2,9 @@
 // as damage numbers live here, fed by the rules' events.
 
 import { TRAP, alive, kindOf, purse } from './rules/combat.js';
-import { HAIL, armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
+import { HAIL, armed, isVisible, prizeReady, readyQuests, shutRing, sightOf } from './rules/sim.js';
 import { auraOf, info, rarity } from './rules/items.js';
+import { altarOf, isStone } from './rules/trials.js';
 import { LAMP } from './rules/procs.js';
 import { isMoving, position } from './rules/movement.js';
 import { wares } from './rules/furniture.js';
@@ -11,11 +12,12 @@ import { BOUNTIES, LEVELS, MINES, NPCS, PORTALS, landAt, levelAt } from './rules
 import { WAYS } from './rules/ways.js';
 import { ICONS } from './ui/icons.js';
 
+const STONE = ['#3a3e44', '#c6ccd4']; // the three of the summit, asleep
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
   glass: ['#7d5fd6', '#ff7a2e'], // volcanic
-  blue: ['#a8e4ff', '#1f6fd0'], silver: ['#ffffff', '#3f8dff'], // what glows by itself, see auraOf in items.js
+  gold: ['#fff3b0', '#ff9d1e'], blue: ['#a8e4ff', '#1f6fd0'], silver: ['#ffffff', '#3f8dff'], // what glows by itself, see auraOf in items.js
   spirit: ['#e6fff6', '#3fc7a0'], thorn: ['#e9ffb0', '#4f9a2e'], // a summoner's doing
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
@@ -149,7 +151,10 @@ export function createRenderer(canvas, area, atlas) {
     for (let y = y0; y <= Math.min(level.y1, y1 + 1); y++)
       for (let x = x0; x <= Math.min(level.x1, x1 + 1); x++)
         if (known(x, y)) for (const t of look(x, y).under) { blit(t.sprite, x * T, y * T); if (t.pit) drawEyes(game, x * T, y * T); }
-    for (const p of PORTALS) if (seen(...p.at)) drawPortal(game, p);
+    for (const p of PORTALS) if (seen(...p.at) && !shutRing(game, p)) drawPortal(game, p);
+    // The altar calls, as long as those round it are stone.
+    const altar = altarOf(levelAt(game.me.to.x, game.me.to.y));
+    if (altar && seen(altar.x, altar.y) && game.monsters.some(isStone)) { const [ax, ay] = centre(altar); drawGlow(ax, ay, calm.matches ? 60 : 60 + Math.sin(game.time * 2.5) * 12, 'ice'); }
     if (level.land) for (const [k, { way }] of world.stairs) {
       const x = k % world.width, y = Math.floor(k / world.width);
       // A hole in the ground says it by itself.
@@ -368,7 +373,7 @@ export function createRenderer(canvas, area, atlas) {
       ctx.drawImage(tinted(m.sprite, '#8a8a8a', '#ffb400'), x - ox, y - oy);
       drawGlints(game, m);
     } else {
-      const paint = m.kind && (kindOf(m).tint ?? (kindOf(m).haunted && HAUNTED));
+      const paint = isStone(m) ? STONE : m.kind && (kindOf(m).tint ?? (kindOf(m).haunted && HAUNTED));
       if (paint) ctx.drawImage(tinted(m.sprite, ...paint), x - ox, y - oy);
       else ctx.drawImage(atlas, sx, sy, w, h, x - ox, y - oy, w, h);
       if (m.poison) {
@@ -417,12 +422,12 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
-    const aura = mine && game.hero.gear.hands && auraOf(game.hero.gear.hands);
+    const { hands, weapon } = game.hero.gear, aura = mine && ((weapon && auraOf(weapon)) || (hands && auraOf(hands)));
     if (aura) {
       // Gauntlets that glow blue, one on each side.
       const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 3) * 1.5;
       ctx.globalCompositeOperation = 'lighter';
-      for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, (aura === 'silver' ? 13 : 10) + beat, aura);
+      for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, (aura === 'gold' ? 16 : aura === 'silver' ? 13 : 10) + beat, aura);
       ctx.globalCompositeOperation = 'source-over';
     }
     if (mine && game.hero.lamp && game.lamp) {
@@ -1056,7 +1061,7 @@ export function createRenderer(canvas, area, atlas) {
   // Goods on a shop's floor lie still. What can be picked up bobs.
   function drawLoot(game, l) {
     const hover = calm.matches ? 0 : Math.sin(game.time * 3 + l.x) * 2;
-    const colour = l.gold ? '#ffd84d' : auraOf(l.item) === 'silver' ? '#dcebff' : auraOf(l.item) ? '#7cc8ff' : RARITY[rarity(l.item)];
+    const colour = l.gold ? '#ffd84d' : auraOf(l.item) === 'gold' ? '#ffcf5a' : auraOf(l.item) === 'silver' ? '#dcebff' : auraOf(l.item) ? '#7cc8ff' : RARITY[rarity(l.item)];
     drawGoods(l.x, l.y, l.gold ? 'gold' : info(l.item).icon, colour, hover);
   }
   function drawGoods(cx, cy, icon, colour, hover = 0) {
@@ -1276,7 +1281,7 @@ export function createRenderer(canvas, area, atlas) {
         ctx.fillStyle = '#ffe14d';
         ctx.fill();
       }
-    } else if (kind && m.state === 'idle' && !isMoving(m) && kind.swims !== 'only' && ((m.band?.lead ?? m).wait > 0)) {
+    } else if (kind && !isStone(m) && m.state === 'idle' && !isMoving(m) && kind.swims !== 'only' && ((m.band?.lead ?? m).wait > 0)) {
       ctx.textAlign = 'center';
       ctx.lineJoin = 'round';
       for (let n = 0; n < 3; n++) {

@@ -1,7 +1,7 @@
 // Made by tools/build_art.mjs: where each of the game's own pictures is on sheet.png,
 // as x, y, width, height, and how far it reaches left of its cell and above it.
 
-export const HEIGHT = 1902;
+export const HEIGHT = 1996;
 export const SPRITES = {
   1001: [652, 100, 60, 60, 0, 3],
   1002: [712, 100, 60, 60, 0, 3],
@@ -41,6 +41,9 @@ export const SPRITES = {
   1057: [720, 260, 60, 60, 0, 3],
   1058: [780, 260, 60, 60, 0, 3],
   1060: [840, 260, 60, 60, 0, 3],
+  1070: [168, 1902, 60, 60, 0, 3],
+  1071: [228, 1902, 60, 60, 0, 3],
+  1072: [288, 1902, 60, 60, 0, 3],
 };
 export const TILES = [
   {"name":"Noon Wall (vert)","sprite":[0,0,55,100,0,45],"order":5,"solid":true,"dot":"#9b8966"},
@@ -246,8 +249,8 @@ export const TILES = [
   {"name":"Cliff Edge 3","sprite":[165,1097,55,75,0,20],"order":2,"dot":"#c98a4c"},
   {"name":"Rope over the cliff","sprite":[230,940,60,85,3,27],"order":4,"dot":"#754e27"},
   {"name":"Rope up the cliff","sprite":[300,940,60,110,3,57],"order":6,"dot":"#754e27"},
-  {"name":"Sand Hole","under":true,"hole":true,"sprite":[268, 1326, 79, 79, 12, 12],"order":2,"dot":"#2a170c"},
-  {"name":"Heap of Fallen Sand","under":true,"sprite":[349, 1326, 79, 79, 12, 18],"order":2,"dot":"#d4ac64"},
+  {"name":"Sand Hole","under":true,"hole":true,"sprite":[268,1326,79,79,12,12],"order":2,"dot":"#2a170c"},
+  {"name":"Heap of Fallen Sand","under":true,"sprite":[349,1326,79,79,12,18],"order":2,"dot":"#d4ac64"},
   {"name":"The Black Pit","sprite":[0,1606,190,150,95,48],"order":1,"under":true,"hole":true,"pit":true,"dot":"#0a0406"},
   {"name":"The Black Pit, its other half","sprite":[0,1606,1,1,0,0],"order":1,"under":true,"hole":true,"dot":"#0a0406"},
   {"name":"Camp Training Post","sprite":[126,1758,88,96,40,42],"order":5,"solid":true,"dot":"#9b774b"},
@@ -260,4 +263,9 @@ export const TILES = [
   {"name":"Trestle Counter bows 1","sprite":[450,1843,63,57,8,0],"order":5,"solid":true,"dot":"#6f3a2e"},
   {"name":"Trestle Counter furs 0","sprite":[515,1758,63,85,8,30],"order":5,"solid":true,"dot":"#8d7358"},
   {"name":"Trestle Counter furs 1","sprite":[515,1843,63,57,8,0],"order":5,"solid":true,"dot":"#8b7158"},
+  {"name":"Summit Pillar","sprite":[0,1902,92,94,39,38],"order":5,"solid":true,"dot":"#8b98a2"},
+  {"name":"Summit Altar","sprite":[92,1902,76,74,13,17],"order":5,"solid":true,"dot":"#627685"},
+  {"name":"Summit Stone","sprite":[348,1902,55,55,0,0],"order":0,"dot":"#919ba8"},
+  {"name":"Summit Ring","sprite":[403,1902,55,55,0,0],"order":0,"dot":"#55616b"},
+  {"name":"Summit Drop: Open Air","sprite":[458,1902,55,55,0,0],"order":0,"solid":true,"dot":"#546d90"},
 ];

@@ -10,6 +10,7 @@ import { FIREBALL, kindOf, legs, shove } from './combat.js';
 import { base, called } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
+import { waits } from './trials.js';
 import { hatchling, OWN, round, tire } from './ways.js';
 import { DIRS, distance } from './world.js';
 
@@ -298,6 +299,44 @@ export const FIGHTS = {
   ] },
 };
 
+// The Final Test. The three of the summit: one spins, one throws and shouts, one leaps.
+Object.assign(FIGHTS, {
+  hadrec: { every: [3.4, 4.6], reach: 9, acts: [
+    { moves: [['whirl'], ['cleave', { back: true }]] },
+    { at: 0.5, says: 'Hadrec doesn’t stop turning.', every: [2.6, 3.6], moves: [['whirl', { time: 5.5 }], ['cleave', { back: true }]] },
+  ] },
+  sunniva: { every: [3.2, 4.4], reach: 12, acts: [
+    { moves: [['hurl'], ['rally'], ['hurl', { times: 2 }]] },
+    { at: 0.5, says: 'Sunniva takes an axe in each hand, and another in her teeth.', every: [2.6, 3.6], moves: [['hurl', { times: 3 }], ['rally'], ['hurl', { times: 2, axes: 3 }]] },
+  ] },
+  orm: { every: [3, 4.2], reach: 10, acts: [
+    { moves: [['vault'], ['cross', { look: 'steel' }], ['vault', { times: 2 }]] },
+    { at: 0.5, says: 'Orm’s feet hardly touch the ground.', every: [2.4, 3.4], moves: [['vault', { times: 3 }], ['cross', { look: 'steel' }]] },
+  ] },
+});
+// The old lords have one or two moves each here, for they are many. Their leaders have more.
+const crowd = (...moves) => ({ every: [7, 10], reach: 12, acts: [{ moves }] });
+Object.assign(FIGHTS, Object.fromEntries(Object.entries({
+  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
+  vlad: crowd(['blink', { look: 'curse' }]), larry: crowd(['ricochet', { times: 2 }]), harvey: crowd(['hunt', { n: 2, look: 'curse' }]), cursedking: crowd(['icefall']), swordmaster: crowd(['cross']), apparition: crowd(['rings', { rings: 1, count: 10 }]),
+  odrun: crowd(['stalkers', { n: 2, look: 'curse' }]), ismerai: crowd(['fan', { shots: 5, look: 'fire' }]), asmodeus: crowd(['firestorm', { n: 4, times: 1 }]), pazuzu: crowd(['nova', { r: 2 }]),
+  dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),
+  mama: crowd(['wave']), rover: crowd(['charge', { squares: 7, look: 'fire', dazed: 2 }]), riftdragon: crowd(['burrow', { times: 2, up: true, look: 'ice' }]), riftdrake: crowd(['seeds', { n: 2, count: 6 }]),
+  trollking: { every: [3.4, 4.6], reach: 10, acts: [
+    { moves: [['quake', { rings: 3 }], ['cleave', { back: true }]] },
+    { at: 0.8, says: 'The Troll King looks round. There’s nobody left to stand behind.', every: [2.4, 3.2], opens: ['quake', { rings: 4, back: true }], moves: [['charge', { times: 2, dazed: 2 }], ['regrow'], ['quake', { rings: 4 }], ['cleave', { back: true }]] },
+  ] },
+  overlord: { every: [3.8, 5], reach: 12, acts: [
+    { moves: [['pull', { r: 1, delay: 1.5 }], ['wheel', { arms: 2, n: 18 }]] },
+    { at: 0.8, says: 'The Overlord gets up out of his chair.', every: [2.4, 3.4], opens: ['rings', { rings: 4, stamp: true }], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 3 }], ['cross', { times: 2 }], ['firestorm', { n: 8, times: 3 }]] },
+  ] },
+  lucy: { every: [3.8, 5], reach: 13, acts: [
+    { moves: [['sweep'], ['stalkers', { n: 2 }]] },
+    { at: 0.8, says: 'Lucy spreads her wings from wall to wall. It’s just the two of you now.', every: [2, 2.8], opens: ['storm', { rings: 3 }], moves: [['sweep', { twice: true }], ['stalkers', { n: 3 }], ['firestorm', { n: 8, times: 3 }], ['wheel', { arms: 3 }]] },
+    { at: 0.35, says: 'The last dragon there is lets go of the whole sky.', every: [1.8, 2.4], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 4 }], ['sweep', { twice: true }], ['stalkers', { n: 4 }], ['firestorm', { n: 10, times: 3 }]] },
+  ] },
+}).map(([was, fight]) => [`last${was}`, fight])));
+
 // On Hard, the one move more that each has. It can be got away from like all the
 // others: test/hard.test.mjs tries each.
 // Others who have moves of their own, though they are no bosses. They have one
@@ -332,6 +371,8 @@ const LEARNED = {
   titan: ['rain', { n: 6, look: 'steel' }], riftdrake: ['pounce', { times: 2 }], apparition: ['sweep'], lucy: ['pull', { r: 2, delay: 1.4 }],
   patience: ['wave', { look: 'steel' }], thessk: ['stripes', { times: 3, look: 'steel' }], odrun: ['cross', { times: 2, look: 'curse' }],
   doorkeeper: ['quake', { rings: 5, back: true }], ismerai: ['sundial', { turns: 2 }], hollowsun: ['eclipse', { times: 2 }],
+  hadrec: ['quake', { rings: 3 }], sunniva: ['rain', { n: 4, look: 'steel' }], orm: ['stamp'],
+  ...Object.fromEntries(Object.keys(FIGHTS).filter((k) => k.startsWith('last')).map((k) => [k, ['lasttrog', 'lastcursedking', 'lasttrollking', 'lastoverlord', 'lastlucy'].includes(k) ? ['stripes', { times: 2 }] : ['rain', { n: 3 }]])),
 };
 const SHORTER = 0.8, SOONER = 0.1; // the pauses between moves, and how much earlier a fight changes
 const HARD_FIGHTS = Object.fromEntries(Object.entries(FIGHTS).map(([kind, fight]) => {
@@ -776,7 +817,7 @@ const opener = (m, act) => (m.act !== act.n && act.n > (m.act ?? 0) ? act.opens 
 const chases = (game, m, d) => { const { leaps } = fightOf(m); return !!leaps && d >= leaps.from && !(game.time < m.leapt); };
 
 // Whether the next move can begin.
-export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 || !!opener(m, actOf(m)) || chases(game, m, d)) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => !!fightOf(m) && !m.plan && !waits(game, m) && (m.special <= 0 || !!opener(m, actOf(m)) || chases(game, m, d)) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 
@@ -817,13 +858,13 @@ export function begin(game, m, move) {
     mark(cells, delay, power, look = f.look, more) {
       const open = cells.filter((c) => world.open(c.x, c.y) && !isSafe(c.x, c.y));
       if (!open.length) return;
-      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...(kind.grace && { grace: kind.grace }), ...more });
+      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * (kind.heavy ?? 1) * power, look, by: called(kind), of: m, slows: look === 'ice', ...(kind.grace && { grace: kind.grace }), ...more });
     },
     ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source, homes, life, bounces } = {}) {
       const loose = () => {
         // Of those let go at the same moment, only one can hit.
         const from = { ...(source ?? position(m)) }, volley = game.time;
-        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley, ...(homes && { homes, life }), ...(bounces && { bounces, life }) });
+        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * (kind.heavy ?? 1) * FIREBALL.power, by: called(kind), of: m, volley, ...(homes && { homes, life }), ...(bounces && { bounces, life }) });
         plan.balls--;
         if (plan.heard !== plan.time) { plan.heard = plan.time; sound(game, look === 'steel' ? 'arrow' : look); }
       };

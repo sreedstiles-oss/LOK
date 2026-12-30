@@ -3,14 +3,16 @@
 import { costOf, missShare } from '../rules/combat.js';
 import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
 import { BLESSING, BLESSINGS, CAP, GUILD, LOCKER_SIZE, MAX_LEVEL, attackRating, bagSize, oreHealth, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
-import { barred, beaten, floorOf, middleOf, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
+import { sealed, barred, beaten, floorOf, middleOf, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
 import { MONSTERS, called, quarry } from '../rules/monsters.js';
-import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, auraOf, questKind, sellPrice } from '../rules/items.js';
+import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, make, mods, placesFor, plusDamage, powerOf, price, rarity, auraOf, questKind, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landBefore, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
 import { boxLevel, ringHealth } from '../rules/trophies.js';
-import { BOXES, SMITHS, boxPrice, giveOre, unbeaten, AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
+import { deedsOf, lasted } from '../rules/deeds.js';
+import { GEMS } from '../rules/trials.js';
+import { BOXES, SMITHS, boxPrice, giveOre, unbeaten, NAMED, forgeNamed, gemsMissing, namedFor, AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -42,7 +44,7 @@ export function createPanels(root, art, maps, hooks) {
     }
   }, true);
 
-  const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, hard, captive, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, lastsmith, deeds, hard, captive, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -129,7 +131,7 @@ export function createPanels(root, art, maps, hooks) {
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
-    if (auraOf(item)) line('Glows blue: bites what common steel can’t');
+    if (auraOf(item)) line(`Glows ${auraOf(item) === 'gold' ? 'gold' : 'blue'}: bites what common steel can’t`);
     if (b.aura && b.silver) line('Silver: hurts the undead more');
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
@@ -449,6 +451,45 @@ export function createPanels(root, art, maps, hooks) {
     if (!needs.every(has)) return favour(npc, lacking);
     return favour(npc, words, gold ? `${label} ${needs.length ? 'and ' : 'for '}${number(gold)} gold` : label, () => trade(game, npc), done);
   }
+  // The last smith: four gems for a weapon with the hero's own name on it, and then the tale of it all.
+  function lastsmith(npc) {
+    const { hero } = game, missing = gemsMissing(hero), deeds = deedsOf(game);
+    const gem = (g) => el('p', { class: missing.includes(g) ? 'dim' : 'reward' }, `${missing.includes(g) ? '○' : '✓'} ${itemName(make(g))}`);
+    const past = deeds.passed && el('div', { class: 'actions' }, button('What you’ve done', () => show('deeds'), { class: 'action' }));
+    if (missing.length) return { title: npc.name, body: [
+      el('p', { class: 'speech' }, deeds.passed ? 'You again. The rooms fill up after a while, and I’ve still got the hammer. Four more gems, another weapon.' : 'Four rooms, four gems. Bring me all of them and I’ll make you one weapon, any kind you like. It’ll have your name on it. I only do this for people who come back down.'),
+      ...GEMS.map(gem), past] };
+    const kinds = Object.keys(NAMED), kind = open.kind ?? { martial: 'gloves', thief: 'dagger', wizard: 'staff', thaum: 'staff', summoner: 'staff' }[hero.cls] ?? 'sword', made = namedFor(hero, kind);
+    chosen = made;
+    return { title: npc.name, wide: true, body: [
+      el('p', { class: 'speech' }, 'All four. Well. Tell me what you want in your hand, and mind you mean it.'),
+      el('div', { class: 'actions' }, kinds.map((k) => button(info(namedFor(hero, k)).short, () => { open.kind = k; redo(); }, { class: k === kind ? 'action main' : 'action', 'aria-pressed': String(k === kind) }))),
+      details([button(`Give the four gems for ${itemName(made)}`, () => {
+        const problem = forgeNamed(game, kind);
+        if (problem) { hooks.toast(problem); return; }
+        chosen = null;
+        hooks.sound('level');
+        hooks.changed();
+        show('deeds', itemName(made));
+      }, { class: 'action main' })], ''), past] };
+  }
+  // The page at the end. Reed's idea.
+  function deeds(prize) {
+    const { hero } = game, d = deedsOf(game), end = d.passed;
+    const fact = (name, value) => el('div', {}, el('dt', {}, name), el('dd', {}, value));
+    const short = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : number(Math.round(n)));
+    return { title: end ? `${hero.name} passed the Final Test` : `${hero.name}’s deeds`, wide: true, body: [
+      prize && el('p', { class: 'reward' }, `${prize}: it’s in your bag, and it’s still glowing.`),
+      el('p', {}, `${end ? `Level ${end.level}` : `Level ${hero.level}`} ${classOf(hero).name.toLowerCase()}. ${end ? 'Nobody is left who hasn’t lost to you at least once.' : ''}`),
+      el('dl', { class: 'tallies' },
+        fact(end ? 'Time to pass the test' : 'Time played', lasted(end?.time ?? game.time)),
+        fact('Creatures killed', number(d.kills)), fact('Bosses killed', number(d.bosses)), fact('Different bosses beaten', `${[...game.slain].filter((k) => MONSTERS[k]?.boss).length}`),
+        fact('Gold earned', number(d.gold)), fact('Damage dealt', short(d.dealt)), fact('Hardest hit', number(Math.round(d.best))), fact('Damage taken', short(d.taken)), fact('Deaths', number(d.deaths)),
+        fact('Weapon in hand', hero.gear.weapon ? itemName(hero.gear.weapon) : hero.gear.hands ? itemName(hero.gear.hands) : 'bare hands')),
+      el('h3', {}, 'You, now'),
+      el('dl', { class: 'tallies' }, fact('Health', number(hero.maxHp)), hero.maxMp > 0 && fact('Mana', number(hero.maxMp)), ...['str', 'dex', 'int', 'wis', 'con'].map((k) => fact(MOD_NAMES[k].replace(/^[+% ]*/, '').replace(/^./, (c) => c.toUpperCase()), String(hero.now[k])))),
+      d.since > 60 && el('p', { class: 'dim' }, `Kills, gold, damage and deaths have been counted since ${lasted(d.since)} into this hero’s life. The game kept no count before that. The time and the different bosses go all the way back.`)] };
+  }
   function captive(npc) {
     if (npc.key && !game.hero.bag.some((i) => i.base === npc.key)) return favour(npc, npc.locked);
     return favour(npc, npc.words, npc.label, () => free(game, npc), npc.thanks);
@@ -552,18 +593,21 @@ export function createPanels(root, art, maps, hooks) {
     const go = (p) => { if (barred(game, landOfRing(p))) return; close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
     if (here.only) {
       const below = PORTALS.find((p) => p.id === here.only);
+      if (here.after) return { title: here.name, body: [
+        el('p', {}, `Where the Hollow Sun hung there is a door of light. Beyond it: ${landTitle(landOfRing(below))}. A fire to rest by, and then four rooms with everyone you ever beat in them. You are level ${game.hero.level}.`),
+        el('div', { class: 'actions' }, button(barred(game, landOfRing(below)) ? `Opens at level ${floorOf[landOfRing(below)]}` : 'Step through', () => go(below), { class: 'action main', disabled: barred(game, landOfRing(below)) }))] };
       return { title: here.name, body: [
         el('p', { class: 'speech' }, 'Someone cut words into the stone between the graves: urruku ya zi xul.'),
         el('p', {}, `They lead to the underworld. You go in alive, with all you carry, and you can leave whenever you like. The creatures there are level 8 to 12, and their ruler is worse. You are level ${game.hero.level}.`),
         el('div', { class: 'actions' }, button('Say the words', () => go(below), { class: 'action main' }))] };
     }
-    const shut = (p) => (p.id === 'under' || p.hidden) && !game.explored[game.world.key(...p.at)];
+    const shut = (p) => (p.id === 'under' || p.hidden) && !game.explored[game.world.key(...p.at)] || !!p.after;
     const ways = PORTALS.filter((p) => p.id !== here.id && !shut(p) && (!p.only || p.only === here.id));
     return { title: here.name, body: [
       el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
       hardWay(landOf(game)),
       // Where this ring led in the original comes first, then the other towns, its own land, and the rest.
-      groups(here, ways).map(([title, list]) => [el('h3', {}, title), el('div', { class: 'rows' }, list.map((p) => { const no = barred(game, landOfRing(p)); return el('button', { class: 'action ring', disabled: no, onclick: () => go(p) }, p.name, el('small', {}, no ? `Opens at level ${floorOf[landOfRing(p)]}. You are level ${game.hero.level}` : about(p))); }))]),
+      groups(here, ways).map(([title, list]) => [el('h3', {}, title), el('div', { class: 'rows' }, list.map((p) => { const no = barred(game, landOfRing(p)); return el('button', { class: 'action ring', disabled: no, onclick: () => go(p) }, p.name, el('small', {}, no ? (game.hero.level >= floorOf[landOfRing(p)] ? `Opens when ${called(MONSTERS[lordOf(sealed(game, landOfRing(p)))])} is dead` : `Opens at level ${floorOf[landOfRing(p)]}. You are level ${game.hero.level}`) : about(p))); }))]),
       PORTALS.some((p) => p.id === 'under' && shut(p)) && el('p', { class: 'dim' }, 'One ring is missing: the underworld’s. The way there is the graveyard, in the east of the island. After a first visit it is listed here.')] };
   }
 
@@ -583,7 +627,8 @@ export function createPanels(root, art, maps, hooks) {
           cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round(missShare(hero, hero.level) * 100)}%`),
           (c.parries || guard.odds > 0) && cell(guard.counter && guard.answers === 1 ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
           [['Fire and ice', 'fireproof'], ['Death magic', 'deathproof'], ['Lightning', 'stormproof'], ['Stun', 'stunproof'], ['Poison', 'poisonproof']].map(([label, k]) => hero[k] > 0 && cell(`${label} resistance`, `${hero[k]}%${hero[k] === CAP ? ' (most)' : ''}`)),
-          c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
+          c.magicStat && cell('Magic power', String(Math.round(hero.magicPower)))),
+        el('div', { class: 'actions' }, button('What you’ve done', () => show('deeds'), { class: 'action' }))),
       el('div', {},
         el('h3', {}, 'Skills'),
         el('div', { class: 'rows' }, Object.entries(hero.skills).map(([s, v]) => {

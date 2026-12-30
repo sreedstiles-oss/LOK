@@ -244,14 +244,14 @@ export const BOUNTIES = {
     offer: 'You look like you can hold a sword the right way round. Here’s my whole list. Take all of it, and bring me what’s done whenever you pass.',
     over: 'Nothing left on my list. If you want more, take the ring in the square to another land. They have worse things there than we ever did.',
   },
-  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, offer: land.offer, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
+  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, offer: land.offer, find: land.find, over: land.over, lord: land.lord, floor: land.floor, list: parts.quests[land.id] }])),
 };
 // The lands are numbered as acts, from the easiest to the hardest. The numbers
 // are only shown. Nothing is stored or worked out by them, and any act can be
 // visited at any time. Every new land needs a place in this list.
-const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
+const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh', 'trial'];
 // What a land pays for its whole list, on top of a potion of thanks. ESTIMATE.
-[5000, 10000, 20000, 30000, 40000, 50000, 60000].forEach((gold, i) => { BOUNTIES[ACTS[i]].prize = gold; });
+[5000, 10000, 20000, 30000, 40000, 50000, 60000, 100000].forEach((gold, i) => { BOUNTIES[ACTS[i]].prize = gold; });
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;
@@ -279,5 +279,7 @@ export function roomOf(m) {
   return b && m.home && inRoom(m.home, b.room) ? b.room : null;
 }
 PORTALS.push(...parts.portals);
+// Stairs that stay shut until a lord has fallen: cell, and who.
+export const LOCKS = parts.locks.map(([[x, y], needs]) => ({ x, y, needs }));
 // Cells that go off underfoot.
 export const MINES = parts.mines;
