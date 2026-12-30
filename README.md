@@ -5,7 +5,7 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 ## The game
 
 A single-player game for the browser, in real time instead of rounds: the
-original's six professions and a new one, the summoner, its townsfolk and monsters where it had them, four
+original's six professions and two new ones, the summoner and the hunter, its townsfolk and monsters where it had them, four
 dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie six more
 lands: Leng, Oakvael, Axe Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The world waits while a panel is open, and the game saves by itself.
 
@@ -366,6 +366,11 @@ as Light let them. Fireball opens at magic 3 instead of 6, and Refresh at 6. Mag
 missile sends one more missile for every 5 magic. Nova, around the wizard, took
 the place of Concussion. Ice storm is hail that keeps falling and slows whoever is
 in it.
+
+The hunter is new too, and Reed's: a bow or crossbow and two animals, a tank and an archer,
+which change at levels 10, 20, 30 and 40. `hunter.js` holds the shots and the calling, the
+animals are among the creatures of `allies.js` and fight for a share of what the hunter's bow
+does in a second. Their numbers, and the levels at which abilities open, are ESTIMATES.
 
 The summoner is new altogether, and so are the four spirits: their names, what
 is told of them, their spells and their pictures (`tools/draw_summons.py` paints
