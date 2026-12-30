@@ -123,6 +123,26 @@ test('only so many of a room make a great move at once', real, () => {
   }
 });
 
+test('the dragons’ hail slows and their jumps stun, to the last of them, and none has less than 5,000 health', real, () => {
+  const seen = (kinds) => {
+    const { game } = enter('martial', 'wings', 5), all = standing(game, 'wings');
+    for (const m of all) assert.ok(m.maxHp >= 5000, `${m.kind} ${m.maxHp}`);
+    for (const m of all) if (!kinds.includes(m.kind)) hurt(game, m, 1e7);
+    hurt(game, standing(game, 'wings')[0], 1);
+    const got = new Set();
+    for (let i = 0; i < 2400; i++) {
+      game.hero.hp = game.hero.maxHp = 1e6;
+      for (const m of standing(game, 'wings')) m.hp = Math.min(m.hp, m.maxHp * 0.7);
+      update(game, 0.05, still);
+      if (game.me.stun > 0) got.add('stunned');
+      if (game.hero.status.slow) got.add('slowed');
+    }
+    return [...got].sort().join();
+  };
+  assert.equal(seen(TRIALS.wings.kinds), 'slowed,stunned');
+  assert.equal(seen(['lastlucy']), 'slowed,stunned', 'Lucy alone too');
+});
+
 test('four gems make one weapon of any kind, with the hero’s name and a golden glow, all of them alike in damage', real, () => {
   const rates = [], wearer = { gloves: 'martial', dagger: 'thief', bow: 'thief', staff: 'wizard' };
   for (const kind of Object.keys(NAMED)) {

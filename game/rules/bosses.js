@@ -320,8 +320,8 @@ Object.assign(FIGHTS, Object.fromEntries(Object.entries({
   trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
   vlad: crowd(['blink', { look: 'curse' }]), larry: crowd(['ricochet', { times: 2 }]), harvey: crowd(['hunt', { n: 2, look: 'curse' }]), cursedking: crowd(['icefall']), swordmaster: crowd(['cross']), apparition: crowd(['rings', { rings: 1, count: 10 }]),
   odrun: crowd(['stalkers', { n: 2, look: 'curse' }]), ismerai: crowd(['fan', { shots: 5, look: 'fire' }]), asmodeus: crowd(['firestorm', { n: 4, times: 1 }]), pazuzu: crowd(['nova', { r: 2 }]),
-  dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),
-  mama: crowd(['wave']), rover: crowd(['charge', { squares: 7, look: 'fire', dazed: 2 }]), riftdragon: crowd(['burrow', { times: 2, up: true, look: 'ice' }]), riftdrake: crowd(['seeds', { n: 2, count: 6 }]),
+  dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['hailfall', { n: 1, time: 4 }], ['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),
+  mama: crowd(['wave']), rover: crowd(['charge', { squares: 7, look: 'fire', dazed: 2 }]), riftdragon: crowd(['burrow', { times: 2, up: true, look: 'ice' }]), riftdrake: crowd(['slam', { times: 2 }], ['seeds', { n: 2, count: 6 }]),
   trollking: { every: [3.4, 4.6], reach: 10, acts: [
     { moves: [['quake', { rings: 3 }], ['cleave', { back: true }]] },
     { at: 0.8, says: 'The Troll King looks round. There’s nobody left to stand behind.', every: [2.4, 3.2], opens: ['quake', { rings: 4, back: true }], moves: [['charge', { times: 2, dazed: 2 }], ['regrow'], ['quake', { rings: 4 }], ['cleave', { back: true }]] },
@@ -331,9 +331,9 @@ Object.assign(FIGHTS, Object.fromEntries(Object.entries({
     { at: 0.8, says: 'The Overlord gets up out of his chair.', every: [2.4, 3.4], opens: ['rings', { rings: 4, stamp: true }], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 3 }], ['cross', { times: 2 }], ['firestorm', { n: 8, times: 3 }]] },
   ] },
   lucy: { every: [3.8, 5], reach: 13, acts: [
-    { moves: [['sweep'], ['stalkers', { n: 2 }]] },
-    { at: 0.8, says: 'Lucy spreads her wings from wall to wall. It’s just the two of you now.', every: [2, 2.8], opens: ['storm', { rings: 3 }], moves: [['sweep', { twice: true }], ['stalkers', { n: 3 }], ['firestorm', { n: 8, times: 3 }], ['wheel', { arms: 3 }]] },
-    { at: 0.35, says: 'The last dragon there is lets go of the whole sky.', every: [1.8, 2.4], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 4 }], ['sweep', { twice: true }], ['stalkers', { n: 4 }], ['firestorm', { n: 10, times: 3 }]] },
+    { moves: [['sweep'], ['hailfall', { n: 1, time: 4 }], ['stalkers', { n: 2 }]] },
+    { at: 0.8, says: 'Lucy spreads her wings from wall to wall. It’s just the two of you now.', every: [2, 2.8], opens: ['storm', { rings: 3 }], moves: [['sweep', { twice: true }], ['hailfall', { n: 2 }], ['slam', { times: 2 }], ['stalkers', { n: 3 }], ['firestorm', { n: 8, times: 3 }], ['wheel', { arms: 3 }]] },
+    { at: 0.35, says: 'The last dragon there is lets go of the whole sky.', every: [1.8, 2.4], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 4 }], ['hailfall', { n: 2 }], ['slam', { times: 3 }], ['sweep', { twice: true }], ['stalkers', { n: 4 }], ['firestorm', { n: 10, times: 3 }]] },
   ] },
 }).map(([was, fight]) => [`last${was}`, fight])));
 

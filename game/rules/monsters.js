@@ -577,8 +577,8 @@ const LAST = {
   trog: ['trolls', 41, 7.82, 1.26], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
   vlad: ['grave', 42, 3.4, 0.61], larry: ['grave', 42, 3.97, 0.7], harvey: ['grave', 42, 3.69, 0.57], cursedking: ['grave', 42, 6.31, 0.57], swordmaster: ['grave', 42, 6.08, 0.81], apparition: ['grave', 42, 3.12, 0.57],
   odrun: ['grave', 42, 3.12, 0.53], ismerai: ['grave', 42, 3.4, 0.57], asmodeus: ['grave', 42, 7.28, 0.81], pazuzu: ['grave', 42, 6.67, 0.61], overlord: ['grave', 43, 12.05, 2.63],
-  dragon: ['wings', 43, 3.86, 0.6], icedragon: ['wings', 43, 3.86, 0.6], kosh: ['wings', 43, 3.86, 0.6], lengdrake: ['wings', 43, 3.86, 0.52], wendy: ['wings', 43, 4.16, 0.55], sparky: ['wings', 43, 4.16, 0.55],
-  mama: ['wings', 43, 4.46, 0.6], rover: ['wings', 43, 4.16, 0.69], riftdragon: ['wings', 43, 4.46, 0.6], riftdrake: ['wings', 43, 4.16, 0.55], lucy: ['wings', 44, 14.11, 2.24],
+  dragon: ['wings', 43, 5.85, 0.6], icedragon: ['wings', 43, 5.85, 0.6], kosh: ['wings', 43, 5.85, 0.6], lengdrake: ['wings', 43, 5.85, 0.52], wendy: ['wings', 43, 6.2, 0.55], sparky: ['wings', 43, 6.2, 0.55],
+  mama: ['wings', 43, 6.55, 0.6], rover: ['wings', 43, 6.2, 0.69], riftdragon: ['wings', 43, 6.55, 0.6], riftdrake: ['wings', 43, 6.2, 0.55], lucy: ['wings', 44, 14.11, 2.24],
 };
 const LEADS = { trolls: 'trollking', grave: 'overlord', wings: 'lucy' };
 // So that dragons of the same picture can be told apart.
