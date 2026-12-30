@@ -235,7 +235,7 @@ export const BASES = {
   noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { hp: 80, regen: 4, death: 15 }, text: 'A little of the old noon, in black glass. You see further underground, even in the pit of darkness.' }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
-  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
+  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once, after 5 seconds of standing still. Any attack or damage breaks it off, and you keep the ring. Use another in town to go back to where you left.' },
 
   ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },

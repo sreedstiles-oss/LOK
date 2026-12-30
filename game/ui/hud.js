@@ -81,7 +81,7 @@ export function createHud(root, art, maps, act) {
     slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
       title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
-    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back']]
+    const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back. Takes 5 seconds, and any attack or damage breaks it off']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
     const stair = slot('E', 'stairs', 'Take the stair', () => act.climb(), { class: 'stair' });
@@ -166,7 +166,10 @@ export function createHud(root, art, maps, act) {
         continue;
       }
       const n = hero.bag.find((i) => i.base === p.base)?.qty ?? 0;
-      write(p.count, String(n));
+      const cast = p.base === 'recall' ? game.casting : null;
+      write(p.count, cast ? String(Math.ceil((cast.left / cast.total) * 5)) : String(n));
+      p.shade.style.transform = `scaleY(${cast ? cast.left / cast.total : 0})`;
+      p.node.classList.toggle('ready', !!cast);
       p.node.classList.toggle('dry', !n);
     }
     drawSwap(belt.swap);
@@ -197,6 +200,7 @@ export function createHud(root, art, maps, act) {
     const active = Object.entries(hero.status).filter(([k, t]) => t > 0 && !(k === 'drag' && hero.status.slow > 0)).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     const makes = hero.cls === 'summoner' && spellReady(game);
     if (makes) active.unshift({ k: 'spell', text: `Unite: ${makes.name}` });
+    if (game.casting) active.unshift({ k: 'recall', text: `Recall ${Math.ceil((game.casting.left / game.casting.total) * 5)}s` });
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();

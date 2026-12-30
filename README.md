@@ -330,6 +330,10 @@ there for its usual time, but not off it, and the other way round.
 `HARD=1 LEVEL=35 node test/duel.mjs knight dragon,lucy 10` fights them so, and
 `DIRE=1` puts the hero in dire gear.
 
+A recall ring takes 5 seconds to work, at the normal pace. The hero stands still for
+it, and any attack or damage breaks it off, poison and misses included. The ring is
+used up only when it works (`cast` in `sim.js`).
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter whose Heal has become a vow, instead of
 the original's five spells. The returning hammer and the returning axe can be

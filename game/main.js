@@ -262,6 +262,7 @@ function start(art, revived) {
     else if (e.type === 'talk') { release(); panels.talk(e.npc); }
     else if (e.type === 'portal') { release(); panels.show('portal', e.portal); }
     else if (e.type === 'travel') { release(); held.clear(); if (e.land) hud.toast(`${landLevels(game, e.land)}. ${game.quests[e.land].taken ? 'Welcome back.' : `For work here, see ${BOUNTIES[e.land].call}.`}`, landTitle(e.land)); }
+    else if (e.type === 'cast') { release(); held.clear(); } // a finger still on the ground would walk on
     else if (e.type === 'fell') setTimeout(() => { if (game?.over) panels.show('fell', e); }, 900);
     else if (e.type === 'won') { const winner = game; setTimeout(() => { if (game === winner) panels.show('won'); }, 2500); }
   }

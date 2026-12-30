@@ -8,7 +8,7 @@ import { BASES, GRADES, MOST, ODDS, POINTS, enrich, itemName, leastOf, make, mak
 import { MONSTERS, quarry, roams } from '../game/rules/monsters.js';
 import { isMoving, place, position } from '../game/rules/movement.js';
 import { BOSSES, BOUNTIES, FALLS, LINKS, NPCS, PORTALS, QUESTS, SPAWNS, isSafe, landAt, levelAt } from '../game/rules/places.js';
-import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, HAIL, RAM, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
+import { attack, choosePrimary, climb, createGame, currentQuest, finishQuests, HAIL, RAM, RECALL, quaff, readyQuests, reach, rise, spawn, sightOf, swapWeapons, takeQuests, travel, update, use, walkTo } from '../game/rules/sim.js';
 import { JEWELERS, bless, buy, forge, gamble, giveAgate, knight, learn, sell, stock, stow, takeOut } from '../game/rules/town.js';
 import { LEGEND, ROWS, TOP } from '../game/rules/underworld.js';
 import { DIRS, createWorld, distance, findPath, furnish } from '../game/rules/world.js';
@@ -1805,4 +1805,56 @@ test('a healer’s blessings differ, add up with gear to the cap, and end after 
   hero.gear.ring = { base: 'ring', mods: { fire: 80, stun: 80, poison: 80 } };
   refresh(hero);
   assert.equal(bless(game), 'blessdeath');
+});
+
+const recalling = (cls) => {
+  const it = setup(Array(12).fill('.'.repeat(60)), [55, 5], cls);
+  it.rings = () => it.hero.bag.find((i) => i.base === 'recall')?.qty ?? 0;
+  assert.equal(it.rings(), 1);
+  quaff(it.game, 'recall');
+  assert.ok(it.game.casting);
+  return it;
+};
+
+test('a recall ring works after its time, and only then is it used up', () => {
+  const { game, rings } = recalling();
+  const from = { ...game.me.to };
+  run(game, RECALL - 0.1);
+  quaff(game, 'recall'); // a second tap changes nothing
+  assert.deepEqual([game.me.to, rings()], [from, 1]);
+  run(game, 0.2);
+  assert.notDeepEqual(game.me.to, from);
+  assert.deepEqual([game.mark, rings(), game.casting], [from, 0, null]);
+});
+
+test('attacks, damage, nets, stuns, steps and moves of the hero’s own break a recall off, and the ring is kept', () => {
+  const breaks = {
+    miss: ({ game }) => { game.rng = () => 0.999; monsterStrike(game, spawn(game, 'wolf', { x: 56, y: 5 })); },
+    poison: ({ game }) => hurtHero(game, 1, 'poison'),
+    shielded: ({ game, hero }) => { hero.status.ward = 9; hero.ward = 500; hurtHero(game, 5, 'a wolf'); },
+    net: ({ game }) => throwNet(game, spawn(game, 'wolf', { x: 58, y: 5 })),
+    stun: ({ game }) => stunHero(game, 1),
+    shove: ({ game }) => shove(game, { x: 56, y: 5 }, 1),
+    key: ({ game }) => run(game, 0.05, { dx: 1 }),
+    tap: ({ game }) => walkTo(game, { x: 50, y: 5 }),
+    attack: ({ game }) => attack(game, spawn(game, 'wolf', { x: 50, y: 5 })),
+    spell: ({ game }) => assert.equal(useAbility(game, { id: 'x', kind: 'buff', status: 'shield', time: 1, cost: 0, level: 0, cooldown: 1 }, null), null),
+  };
+  for (const [name, act] of Object.entries(breaks)) {
+    const it = recalling();
+    run(it.game, 1);
+    act(it);
+    run(it.game, 0.05);
+    assert.equal(it.game.casting, null, name);
+    assert.equal(it.rings(), 1, name);
+    assert.equal(it.game.mark, null, name);
+  }
+});
+
+test('a potion does not break a recall off', () => {
+  const { game, hero } = recalling();
+  hero.hp = 1;
+  quaff(game, 'balm');
+  run(game, 0.5);
+  assert.ok(hero.status.balm && game.casting);
 });

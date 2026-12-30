@@ -408,6 +408,7 @@ export function useAbility(game, ability, target) {
     if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
+  breakCast(game, 'You acted. Recall broken off.');
   hero[pool] -= ability.cost;
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
@@ -795,6 +796,7 @@ export function feed(game, m) {
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
+  breakCast(game);
   const kind = kindOf(m);
   const far = distance(m.to, me.to) > 1 || !!kind.turns;
   const magic = kind.turns ? kind.turns[(m.turn = (m.turn ?? -1) + 1) % kind.turns.length] : kind.magic;
@@ -905,6 +907,7 @@ export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
 export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
 export function throwNet(game, m) {
   const { me } = game;
+  breakCast(game);
   sound(game, 'net');
   game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
     caught(game, called(kindOf(m)));
@@ -939,6 +942,14 @@ export function slowHero(hero, seconds) {
   return true;
 }
 
+// Ends a recall ring's work early. Whatever is aimed at the hero does, hit or miss.
+export function breakCast(game, why = 'Recall broken off. Ring kept.') {
+  if (!game.casting) return;
+  game.casting = null;
+  float(game, game.me, 'interrupted', 'miss');
+  say(game, why, 'bad');
+}
+
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
 // Reed's: a shield worth `hero.laststand` when health drops below a fifth. The wait is
 // among the hero's cooldowns, so it goes on when the page is loaded again.
@@ -961,6 +972,7 @@ const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the h
 export function hurtHero(game, damage, by, look) {
   const { hero } = game, foes = !NATURE.has(by);
   if (game.over) return;
+  breakCast(game);
   if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
