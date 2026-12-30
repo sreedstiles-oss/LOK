@@ -13,7 +13,7 @@ import { BOSSES, LEVELS, NPCS, isSafe, landAt } from '../game/rules/places.js';
 import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
-import { PROCS, lodge } from '../game/rules/procs.js';
+import { LAMP, PROCS, lodge } from '../game/rules/procs.js';
 import { regear, reglass, rehammer, renew } from '../game/regear.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
@@ -299,6 +299,22 @@ test('Hummingbird is a step up for a sword of act 5, and its hits stun one time 
   let novas = 0;
   for (let i = 0; i < 4000; i++) { foe.stun = 0; heroStrike(game, foe, 0.001, hero.weapon, true); if (foe.stun === 2.5) novas++; }
   assert.ok(novas > 150 && novas < 250, String(novas));
+});
+
+test('the Noon Lantern opens with every twentieth hit, and reaches everyone near', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const game = arena(), { hero } = game, wild = clearing(game);
+  travel(game, { x: wild.x, y: wild.y + 1 });
+  game.monsters = [];
+  const [foe, by] = [0, 2].map((n) => spawn(game, 'giantbear', { x: wild.x + n, y: wild.y }, { state: 'hunt', hp: 1e6, maxHp: 1e6 }));
+  hero.gear = { weapon: make('longsword'), amulet: make('noonlantern') };
+  refresh(hero);
+  hero.hp = 100;
+  for (let i = 1; i < LAMP.hits; i++) heroStrike(game, foe, 0.001, hero.weapon, true);
+  assert.deepEqual([by.hp, hero.hp, game.lamp], [1e6, 100, LAMP.hits - 1]);
+  heroStrike(game, foe, 0.001, hero.weapon, true);
+  assert.ok(by.hp === 1e6 - hero.lamp && by.stun === LAMP.stun && foe.hp < 1e6 - hero.lamp && hero.hp > 100 && game.lamp === 0);
+  const bell = known('odrun').find((l) => l.base === 'amulet').mods, mine = mods(make('noonlantern'));
+  for (const k of ['str', 'dex', 'int', 'wis', 'con', 'hp', 'death', 'regen']) assert.ok(mine[k] >= bell[k], k);
 });
 
 test('the drill sergeant’s whistle adds to every fifth hit in a row on the same foe', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {

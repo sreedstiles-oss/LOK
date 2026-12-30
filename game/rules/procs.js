@@ -162,6 +162,22 @@ export function lodge(game, m, stray) {
   hurt(game, m, shards, 'big');
 }
 
+// The Noon Lantern takes in a little light with each hit, whoever it is that is hit, and
+// opens when it is full. render.js shows how full it is. ESTIMATE: the numbers.
+export const LAMP = { hits: 20, reach: 4, stun: 1.5, heals: 0.1 };
+export function lampLight(game) {
+  const { hero, me } = game;
+  if (!hero.lamp) { game.lamp = 0; return; }
+  game.lamp = (game.lamp ?? 0) + 1;
+  if (game.lamp < LAMP.hits) return;
+  game.lamp = 0;
+  sound(game, 'holy');
+  game.events.push({ type: 'burst', ...position(me), radius: LAMP.reach + 0.5, look: 'holy' });
+  float(game, me, 'noon', 'heal');
+  if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * LAMP.heals);
+  for (const n of hunters(game, me.to, LAMP.reach)) { hurt(game, n, hero.lamp, 'big'); if (alive(n)) stun(game, n, LAMP.stun); }
+}
+
 // The drill sergeant counts: every fifth hit in a row on the same foe does `drill` more.
 export function count(game, m) {
   if (!game.hero.drill) return;

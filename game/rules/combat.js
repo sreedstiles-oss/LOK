@@ -11,7 +11,7 @@ import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 import { toll } from './ways.js';
-import { GAZE, PROCS, beat, count, due, lodge } from './procs.js';
+import { GAZE, PROCS, beat, count, due, lodge, lampLight } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -163,6 +163,7 @@ function bear(game, m) {
   for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m);
   for (const [k, effect] of Object.entries(PROCS)) if (hero[k] && alive(m) && rng() * 100 < hero[k]) effect(game, m);
   if (alive(m)) count(game, m);
+  lampLight(game);
   lodge(game, m);
 }
 // Something goes off around `at`, who or whatever that is.

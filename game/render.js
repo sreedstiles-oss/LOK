@@ -4,6 +4,7 @@
 import { TRAP, alive, kindOf } from './rules/combat.js';
 import { HAIL, armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
 import { auraOf, info, rarity } from './rules/items.js';
+import { LAMP } from './rules/procs.js';
 import { isMoving, position } from './rules/movement.js';
 import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
 import { WAYS } from './rules/ways.js';
@@ -376,6 +377,12 @@ export function createRenderer(canvas, area, atlas) {
       const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 3) * 1.5;
       ctx.globalCompositeOperation = 'lighter';
       for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, (aura === 'silver' ? 13 : 10) + beat, aura);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    if (mine && game.hero.lamp && game.lamp) {
+      // The Noon Lantern, by how much light is in it.
+      const [cx, cy] = centre(p);
+      drawGlow(cx + 15 + x - p.x * T, cy + 2 + y - p.y * T, 5 + 15 * (game.lamp / LAMP.hits), 'holy');
       ctx.globalCompositeOperation = 'source-over';
     }
     if (kindOf(m)?.archer) drawBow(game, m, x, y);

@@ -40,7 +40,7 @@ test('it opens in a land once its last lord has fallen, and changes only that la
   assert.ok(of(game, 'kesmai').every((m) => m.hard > MONSTERS[m.kind].level && kindOf(m).level === m.hard));
   assert.equal(of(game, 'kesmai').length, count);
   assert.deepEqual(of(game, 'leng').map((m) => m.maxHp), before);
-  assert.equal(lord(game, 'dragon').hard, 22);
+  assert.equal(lord(game, 'dragon').hard, 28);
   assert.equal(setHard(game, 'kesmai', false), null);
   assert.ok(game.monsters.every((m) => !m.hard && kindOf(m) === MONSTERS[m.kind]));
 });
@@ -77,14 +77,16 @@ test('the creatures of a land on Hard keep up with the hero', real, () => {
   while (game.hero.level < 30) gainXp(game.hero, xpFor(game.hero.level));
   travel(game, { x: homeOf('leng')[0], y: homeOf('leng')[1] });
   travel(game, { x: 32, y: 18 });
-  assert.equal(lord(game, 'dragon').hard, 32);
+  assert.equal(lord(game, 'dragon').hard, 38);
   assert.equal(lord(game, 'dragon').hp, lord(game, 'dragon').maxHp);
 });
 
 test('nobody is weaker on Hard than off it, at any level of the hero', () => {
   for (const [land, lords] of Object.entries(lordsOf)) for (const kind of lords) for (let hero = 3; hero <= 40; hero++) {
     const at = hardLevel(kind, land, hero);
-    assert.ok(at >= MONSTERS[kind].level + 2 && at <= 42, `${kind} ${at}`);
+    assert.ok(at >= MONSTERS[kind].level + 8 && at <= 48, `${kind} ${at}`);
+    const { hp, dmg } = hardKind(kind, at);
+    assert.ok(hp >= MONSTERS[kind].hp * 2 && dmg === MONSTERS[kind].dmg * 2, kind);
   }
   assert.deepEqual(Object.keys(BOUNTIES).map(lordOf), ['dragon', 'vlad', 'wendy', 'asmodeus', 'overlord', 'lucy', 'hollowsun']);
 });

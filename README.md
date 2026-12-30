@@ -254,6 +254,10 @@ that tolls three times, a scrap of the sun, a mirage that foes go for. Hummingbi
 Troll King hid, stuns everyone around the hero as the knight's Stunning roar does. A new one needs an
 entry there, a name and a place in `EFFECTS` in `items.js`, and its limits in `hero.js` and `hard.js`.
 
+The Noon Lantern, which Sefa makes in the desert, fills with light as the hero lands hits and
+opens with every twentieth (`lampLight` in `procs.js`): it hurts and stuns every foe within 4
+squares and heals the hero a little.
+
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
 on is pushed two or three squares, into lava if there is any that way. Nobody
 walks into lava, but whoever is pushed there burns until they step out. His
@@ -321,9 +325,10 @@ hail raining there for three seconds (`rain` in `combat.js`), which slows.
 
 A land whose last lord has fallen can be put on Hard, and back, from Bounties or
 any ring, though not from the wild of that same land. All of it is new
-(`game/rules/hard.js`). Its creatures rise to the hero's level: the last lord is
-two levels above the hero, and the others keep half their distance to it. They
-keep up as the hero grows. The lords last longer, pause less, change sooner and
+(`game/rules/hard.js`). Its creatures rise to the hero's level and past it: the last lord is
+eight levels above the hero, and the others keep half their distance to it. They
+keep up as the hero grows. Each has twice the health and does twice the damage it does off
+Hard, on top of what the levels bring. The lords pause less, change sooner and
 know one move more (`LEARNED` in `bosses.js`). Each leaves a tempering potion
 every time, and its find is dire: as good as gear of the lord's new level would
 be, and fit for ten potions instead of five. A lord killed on Hard stays dead

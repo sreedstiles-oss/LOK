@@ -15,9 +15,9 @@ export const lordsOf = Object.fromEntries(Object.keys(BOUNTIES).map((land) => [l
   [...new Set(BOSSES.filter((b) => landAt(...b.at) === land && MONSTERS[b.kind].boss).map((b) => b.kind))]]));
 export const beaten = (game, land) => game.slain.has(lordOf(land)) || (land === 'kesmai' && game.won);
 
-// How strong a creature is on Hard: the land's last lord is two levels above
+// How strong a creature is on Hard: the land's last lord is eight levels above
 // the hero, or above what it was, and the others keep half their distance to it.
-const ABOVE = 2;
+const ABOVE = 8;
 export function hardLevel(kind, land, heroLevel) {
   const { level } = MONSTERS[kind], top = MONSTERS[lordOf(land)].level;
   return Math.max(level + ABOVE, Math.round(Math.max(top, heroLevel) + ABOVE - Math.max(0, top - level) / 2));
@@ -30,24 +30,21 @@ export function landLevels(game, land) {
   return `Levels ${Math.min(...kinds.map(levelOf))} to ${levelOf(lordOf(land))}`;
 }
 
-// The same creature at that level. Lords who used to fall in a moment last
-// longer. Up to level 25 good armour turns most blows aside, so there they hit
-// harder too. Above it armour does less, so nobody hits like the worst of them
-// did, least of all those whose bolts never stop. Whoever a lord calls up is
-// weaker than the rest, or a hero would never get through to the lord.
+// The same creature at that level, with twice the health and twice the damage that
+// it has off Hard, on top of what the levels bring. Reed's, as are the eight levels.
+// Whoever a lord calls up gets less of both, or a hero would never get through to the lord.
+const TWICE = 2, FEWEST = 9; // a lord who used to fall in a moment counts as having at least so much health
+const CALL = { hp: 0.65, dmg: 0.75 };
 const made = new Map();
 const CALLED = new Set(Object.values(MONSTERS).flatMap((k) => k.calls?.kind ?? []));
 export function hardKind(id, level) {
   const key = `${id} ${level}`;
   if (made.has(key)) return made.get(key);
-  // What makes a whole land tougher comes on top of the limits below.
-  const by = MONSTERS[id].tougher ?? 1, k = { ...MONSTERS[id], hp: MONSTERS[id].hp / by, dmg: MONSTERS[id].dmg / by }, kind = { ...k, level, hard: true, was: k.level };
-  const low = level <= 25;
-  if (k.boss) Object.assign(kind, { hp: Math.max(9, k.hp * (low ? 1.4 : 1.15)), dmg: low ? k.dmg * 1.35 : Math.min(Math.max(k.turns ? 1.3 : k.ranged ? 1.5 : 1.85, k.dmg * 0.86), k.dmg * 1.1), size: (k.size ?? 1) * 1.12 });
+  const k = MONSTERS[id], less = !k.boss && CALLED.has(id) ? CALL : { hp: 1, dmg: 1 };
+  const kind = { ...k, level, hard: true, was: k.level, hp: (k.boss ? Math.max(FEWEST, k.hp) : k.hp) * TWICE * less.hp, dmg: k.dmg * TWICE * less.dmg };
+  if (k.boss) kind.size = (k.size ?? 1) * 1.12;
   // A shield keeps its share of the health behind it.
   if (k.calls?.ward) kind.calls = { ...k.calls, ward: Math.round((k.calls.ward * base(level).hp * kind.hp) / (base(k.level).hp * k.hp)) };
-  if (!k.boss && CALLED.has(id)) Object.assign(kind, { hp: k.hp * 0.65, dmg: k.dmg * 0.75 });
-  Object.assign(kind, { hp: kind.hp * by, dmg: kind.dmg * by });
   // What the called up are worth follows their level too, and stays little.
   if (k.xp) { delete kind.xp; if (!k.boss) kind.xp = Math.round(base(level).xp / 10); }
   made.set(key, kind);
