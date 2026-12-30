@@ -86,6 +86,7 @@ test('nobody is weaker on Hard than off it, at any level of the hero', () => {
     const at = hardLevel(kind, land, hero);
     assert.ok(at >= MONSTERS[kind].level + 8 && at <= Math.max(48, MONSTERS[kind].level + 10), `${kind} ${at}`);
     const { hp, dmg } = hardKind(kind, at);
+    if (MONSTERS[kind].trial) continue; // twice, all told: see trial.test.mjs
     assert.ok(hp >= MONSTERS[kind].hp * 2 && dmg === MONSTERS[kind].dmg * 2, kind);
   }
   assert.deepEqual(Object.keys(BOUNTIES).map(lordOf), ['dragon', 'vlad', 'wendy', 'asmodeus', 'overlord', 'lucy', 'hollowsun', 'lastlucy']);

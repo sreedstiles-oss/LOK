@@ -11,8 +11,8 @@ import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landBefore, lan
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
 import { boxLevel, ringHealth } from '../rules/trophies.js';
 import { deedsOf, lasted } from '../rules/deeds.js';
-import { GEMS } from '../rules/trials.js';
-import { BOXES, SMITHS, boxPrice, giveOre, unbeaten, NAMED, forgeNamed, gemsMissing, namedFor, AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
+import { GEMS, HARD_GEMS } from '../rules/trials.js';
+import { BOXES, SMITHS, boxPrice, giveOre, unbeaten, NAMED, forgeNamed, forgeRing, gemsMissing, hardMissing, hasRing, namedFor, ringFor, AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -131,12 +131,12 @@ export function createPanels(root, art, maps, hooks) {
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
-    if (auraOf(item)) line(`Glows ${auraOf(item) === 'gold' ? 'gold' : 'blue'}: bites what common steel can’t`);
+    if (auraOf(item) && b.slot !== 'ring') line(`Glows ${auraOf(item) === 'gold' ? 'gold' : 'blue'}: bites what common steel can’t`);
     if (b.aura && b.silver) line('Silver: hurts the undead more');
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
-    const wait = mods(item).laststand && game.hero.cooldowns.laststand;
-    if (wait > 0) line(`Last Stand is ready again in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${Math.ceil(wait)} seconds`}`);
+    const wait = mods(item).undying ? game.hero.cooldowns.undying : mods(item).laststand && game.hero.cooldowns.laststand;
+    if (wait > 0) line(`${mods(item).undying ? 'It can save you' : 'Last Stand is ready'} again in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${Math.ceil(wait)} seconds`}`);
     if (item.tempered) line(`Tempered ${item.tempered} of ${mostFor(item)} times`);
     if (item.dire) line(`Dire: made to outdo its kind, and takes ${TEMPER.dire} tempering potions`);
     if (b.text) line(b.text);
@@ -453,12 +453,29 @@ export function createPanels(root, art, maps, hooks) {
   }
   // The last smith: four gems for a weapon with the hero's own name on it, and then the tale of it all.
   function lastsmith(npc) {
-    const { hero } = game, missing = gemsMissing(hero), deeds = deedsOf(game);
+    const { hero } = game, missing = gemsMissing(hero), hard = hardMissing(hero), deeds = deedsOf(game), wears = hasRing(hero);
     const gem = (g) => el('p', { class: missing.includes(g) ? 'dim' : 'reward' }, `${missing.includes(g) ? '○' : '✓'} ${itemName(make(g))}`);
+    const rough = (g) => el('p', { class: hard.includes(g) ? 'dim' : 'reward' }, `${hard.includes(g) ? '○' : '✓'} ${itemName(make(g))}`);
     const past = deeds.passed && el('div', { class: 'actions' }, button('What you’ve done', () => show('deeds'), { class: 'action' }));
+    // The ring first: whoever has the four Hard gems has come for it.
+    if (!hard.length && !wears) {
+      const ring = ringFor(hero);
+      chosen = ring;
+      return { title: npc.name, wide: true, body: [
+        el('p', { class: 'speech' }, 'Put those down. Slowly. I’ve heard of this being done, and the person who told me was lying. There’s enough here for one ring. One, ever. Give me your hand, I need the size.'),
+        details([button(`Give the four Hard gems for ${itemName(ring)}`, () => {
+          const problem = forgeRing(game);
+          if (problem) { hooks.toast(problem); return; }
+          chosen = null;
+          hooks.sound('level');
+          hooks.changed();
+          show('deeds', itemName(ring));
+        }, { class: 'action main' })], ''), past] };
+    }
+    const quest = deeds.passed && !wears && [el('h3', {}, 'The One Ring'), el('p', { class: 'dim' }, 'Turn on Hard mode for this land, under Bounties, and the rooms are shut again. Each gives a Hard gem. Four of those make one ring with your name on it.'), ...HARD_GEMS.map(rough)];
     if (missing.length) return { title: npc.name, body: [
       el('p', { class: 'speech' }, deeds.passed ? 'You again. The rooms fill up after a while, and I’ve still got the hammer. Four more gems, another weapon.' : 'Four rooms, four gems. Bring me all of them and I’ll make you one weapon, any kind you like. It’ll have your name on it. I only do this for people who come back down.'),
-      ...GEMS.map(gem), past] };
+      ...GEMS.map(gem), ...(quest || []), past] };
     const kinds = Object.keys(NAMED), kind = open.kind ?? { martial: 'gloves', thief: 'dagger', hunter: 'bow', wizard: 'staff', thaum: 'staff', summoner: 'staff' }[hero.cls] ?? 'sword', made = namedFor(hero, kind);
     chosen = made;
     return { title: npc.name, wide: true, body: [
@@ -471,7 +488,7 @@ export function createPanels(root, art, maps, hooks) {
         hooks.sound('level');
         hooks.changed();
         show('deeds', itemName(made));
-      }, { class: 'action main' })], ''), past] };
+      }, { class: 'action main' })], ''), ...(quest || []), past] };
   }
   // The page at the end. Reed's idea.
   function deeds(prize) {

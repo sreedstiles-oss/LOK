@@ -182,7 +182,9 @@ Act 8, the Final Test, opens at level 38 once the Hollow Sun is dead: a camp and
 (`rules/trials.js`): three guardians round an altar, all the trolls, all the dead and demons,
 all the dragons. After each room the hero is healed, every ability is ready, and there is a gem.
 Four gems make a weapon with the hero's name (`forgeNamed` in `town.js`). `rules/deeds.js` counts
-what the page at the end tells. `node test/rooms.mjs [classes] [rooms] [rounds]` has bots fight them.
+what the page at the end tells. `node test/rooms.mjs [classes] [rooms] [rounds]` has bots fight them. On Hard the stairs are shut again until
+each room is beaten there, every lord has twice the health and damage and no more (what eight levels
+would add is taken off), and each room gives a Hard gem. Four of those make the One Ring, once.
 
 The sheet holds pictures whose sources aren't in `tools/art/`, so don't build it anew:
 `ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` and `hunter.mjs` below what is there.

@@ -433,6 +433,19 @@ export function createRenderer(canvas, area, atlas) {
       for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, (aura === 'gold' ? 16 : aura === 'silver' ? 13 : 10) + beat, aura);
       ctx.globalCompositeOperation = 'source-over';
     }
+    if (mine && game.hero.undying) {
+      // The One Ring: a thin band of gold that turns round whoever wears it, dim while it rests.
+      const [cx, cy] = centre(p), at = calm.matches ? 0 : game.time * 1.6, rests = game.hero.cooldowns.undying > 0;
+      for (const [i, width, colour] of [0, 1, 2].flatMap((n) => [[n, 5, '#5a3200'], [n, 2.6, '#ffd050']])) {
+        ctx.globalAlpha = rests ? 0.3 : 0.95;
+        ctx.lineWidth = width;
+        ctx.strokeStyle = colour;
+        ctx.beginPath();
+        ctx.ellipse(cx + x - p.x * T, cy + 12 + y - p.y * T, 27, 13, 0, at + i * 2.1, at + i * 2.1 + 1.5);
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     if (mine && game.hero.lamp && game.lamp) {
       // The Noon Lantern, by how much light is in it.
       const [cx, cy] = centre(p);

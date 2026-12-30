@@ -56,7 +56,10 @@ export function hardKind(id, level) {
   const key = `${id} ${level}`;
   if (made.has(key)) return made.get(key);
   const k = MONSTERS[id], less = !k.boss && CALLED.has(id) ? CALL : { hp: 1, dmg: 1 };
-  const kind = { ...k, level, hard: true, was: k.level, hp: (k.boss ? Math.max(FEWEST, k.hp) : k.hp) * TWICE * less.hp, dmg: k.dmg * TWICE * less.dmg };
+  const kind = { ...k, level, hard: true, was: k.level, hp: (k.boss && !k.trial ? Math.max(FEWEST, k.hp) : k.hp) * TWICE * less.hp, dmg: k.dmg * TWICE * less.dmg };
+  // A whole room of the Final Test at once has twice of both and no more: what the levels
+  // would add on top is taken off again, or no hero could stand it.
+  if (k.trial) { kind.hp *= base(k.level).hp / base(level).hp; kind.dmg *= base(k.level).dmg / base(level).dmg; }
   if (k.boss) kind.size = (k.size ?? 1) * 1.12;
   // A shield keeps its share of the health behind it.
   if (k.calls?.ward) kind.calls = { ...k.calls, ward: Math.round((k.calls.ward * base(level).hp * kind.hp) / (base(k.level).hp * k.hp)) };

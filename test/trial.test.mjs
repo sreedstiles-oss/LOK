@@ -2,16 +2,16 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hurt } from '../game/rules/combat.js';
+import { UNDYING, hurt, hurtHero, kindOf } from '../game/rules/combat.js';
 import { deedsOf, lasted } from '../game/rules/deeds.js';
 import { barred } from '../game/rules/hard.js';
 import { createHero, equip, refresh, rollStats, weaponDamage } from '../game/rules/hero.js';
 import { auraOf, info } from '../game/rules/items.js';
-import { MONSTERS, countsAs } from '../game/rules/monsters.js';
+import { MONSTERS, base, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, LOCKS, PORTALS, homeOf, levelAt } from '../game/rules/places.js';
-import { climb, createGame, isVisible, shutRing, travel, update } from '../game/rules/sim.js';
-import { GEMS, TRIALS, isStone, standing, waits } from '../game/rules/trials.js';
-import { NAMED, forgeNamed, gamble, gemsMissing, namedFor } from '../game/rules/town.js';
+import { climb, createGame, isVisible, setHard, shutRing, shutStair, travel, update } from '../game/rules/sim.js';
+import { GEMS, HARD_GEMS, TRIALS, isStone, standing, waits } from '../game/rules/trials.js';
+import { NAMED, forgeNamed, forgeRing, gamble, gemsMissing, hardMissing, namedFor } from '../game/rules/town.js';
 import { createWorld, findPath } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea, rngFrom } from './bot.mjs';
@@ -200,4 +200,63 @@ test('the last jeweler’s rings have numbers, and one from the day they had non
   assert.equal(ring.mods.str, 17);
   assert.equal(ring.mods.hp, 91);
   assert.ok(ring.mods.dex >= 1);
+});
+
+test('on Hard every room is shut again, has twice the health and damage, and gives a Hard gem', real, () => {
+  const game = fresh();
+  Object.assign(game.hero, { level: 40 });
+  for (const l of LOCKS) game.slain.add(l.needs);
+  assert.ok(LOCKS.every((l) => !shutStair(game, l)));
+  const [x, y] = homeOf('trial');
+  travel(game, { x, y });
+  assert.equal(setHard(game, 'trial', true), null);
+  assert.ok(LOCKS.every((l) => shutStair(game, l)), 'shut again');
+  for (const [i, [name, t]] of Object.entries(TRIALS).entries()) {
+    const all = standing(game, name);
+    assert.equal(all.length, t.kinds.length);
+    for (const m of all) {
+      const off = base(MONSTERS[m.kind].level);
+      assert.equal(m.hard >= MONSTERS[m.kind].level + 8, true);
+      assert.ok(Math.abs(m.maxHp / (off.hp * MONSTERS[m.kind].hp) - 2) < 0.01, `${m.kind} ${m.maxHp}`);
+      assert.ok(Math.abs((kindOf(m).dmg * base(m.hard).dmg) / (MONSTERS[m.kind].dmg * off.dmg) - 2) < 0.01, m.kind);
+      m.state = 'hunt';
+      strike(game, m);
+    }
+    assert.ok(game.hero.bag.some((g) => g.base === HARD_GEMS[i]), name);
+    assert.ok(!game.hero.bag.some((g) => g.base === t.gem), 'not the usual one');
+    assert.equal(LOCKS.filter((l) => !shutStair(game, l)).length, i + 1);
+  }
+  const back = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.ok(LOCKS.every((l) => !shutStair(back, l)));
+  assert.equal(hardMissing(back.hero).length, 0);
+  travel(back, { x, y });
+  assert.equal(setHard(back, 'trial', false), null);
+  assert.ok(LOCKS.every((l) => !shutStair(back, l)), 'and off Hard they stay open');
+});
+
+test('four Hard gems make the One Ring, once, and it turns one killing blow in ten minutes', real, () => {
+  const game = fresh(), { hero } = game;
+  hero.level = 40;
+  assert.match(forgeRing(game), /four/);
+  hero.bag.push(...GEMS.map((b) => ({ base: b })));
+  assert.match(forgeRing(game), /four/, 'the usual gems won’t do');
+  hero.bag.push(...HARD_GEMS.map((b) => ({ base: b })));
+  assert.equal(forgeRing(game), null);
+  assert.equal(gemsMissing(hero).length, 0, 'the usual ones are still there');
+  const ring = hero.bag.at(-1);
+  assert.equal(ring.name, 'Ann’s One Ring');
+  hero.bag.push(...HARD_GEMS.map((b) => ({ base: b })));
+  equip(hero, ring);
+  refresh(hero);
+  assert.match(forgeRing(game), /only one/);
+  hero.hp = 10;
+  hurtHero(game, 1e6, 'someone');
+  assert.equal(game.over, null);
+  assert.equal(hero.hp, hero.maxHp);
+  assert.equal(hero.cooldowns.undying, UNDYING);
+  const back = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
+  assert.ok(back.hero.cooldowns.undying > UNDYING - 5, 'a reload doesn’t bring it back');
+  assert.equal(Object.values(back.hero.gear).find((i) => i?.base === 'onering').name, 'Ann’s One Ring');
+  hurtHero(game, 1e6, 'someone');
+  assert.ok(game.over, 'and not twice');
 });

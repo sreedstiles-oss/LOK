@@ -4,7 +4,7 @@ import { addToBag, attackRating, classOf, doubled, gainXp, gateOf, guardOf, prac
 import { SKILLS } from './classes.js';
 import { info, make, mods } from './items.js';
 import { note, noteBlow, passed } from './deeds.js';
-import { fellWith, isStone, trialOf } from './trials.js';
+import { fellWith, hardGem, isStone, trialOf } from './trials.js';
 import { floorOf, hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
@@ -351,11 +351,12 @@ function kill(game, m) {
   if (!all) { say(game, `${called(kind).replace(/^t/, 'T')} falls. The others fight on.`, 'good'); return; }
   const lucky = new Set([m, ...all.filter((o) => o !== m).sort(() => rng() - 0.5).slice(0, 2)]);
   for (const o of all) finish(game, o, lucky.has(o));
-  triumph(game, trialOf(m.kind));
+  triumph(game, trialOf(m.kind), m.hard);
 }
 
 // One of the four rooms is done: whole again, every ability ready, and a gem.
-function triumph(game, { gem, name }) {
+function triumph(game, { gem: usual, name }, hard) {
+  const gem = hard ? hardGem(usual) : usual;
   const { hero } = game;
   cure(hero);
   Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt, cooldowns: {} });
@@ -367,7 +368,7 @@ function triumph(game, { gem, name }) {
     if (!addToBag(hero, make(gem))) hero.locker.push(make(gem));
     words += ` ${info(make(gem)).name}${hero.bag.some((i) => i.base === gem) ? ' is yours' : ' is in your locker, for your bag is full'}.`;
   }
-  if (gem === 'dragongem') { passed(game); words += ' The way back to the fire is open. Take the four gems to the last smith.'; }
+  if (usual === 'dragongem') { passed(game); words += ` The way back to the fire is open. Take the four ${hard ? 'Hard gems' : 'gems'} to the last smith.`; }
   game.events.push({ type: 'toast', title: `${name} have fallen`, text: words });
 }
 
@@ -1048,6 +1049,21 @@ function lastStand(game) {
   const by = Object.entries(hero.gear).filter(([, i]) => i && mods(i).laststand).map(([slot]) => (slot === 'hands' ? 'gauntlets' : slot));
   say(game, `The ${by.join(' and ') || 'shield'} ${by.length === 1 && by[0] !== 'gauntlets' ? 'blazes' : 'blaze'} blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
 }
+// The One Ring's: a blow that would kill fills the hero up instead. Reed asked for something
+// super powered. ESTIMATE: how often.
+export const UNDYING = 600;
+function undying(game) {
+  const { hero } = game;
+  if (!hero.undying || hero.cooldowns.undying > 0) return false;
+  hero.cooldowns.undying = UNDYING;
+  hero.hp = Math.round(hero.maxHp * Math.min(100, hero.undying) / 100);
+  cure(hero);
+  sound(game, 'level');
+  game.events.push({ type: 'burst', ...position(game.me), radius: 3, look: 'holy' });
+  float(game, game.me, 'not today', 'heal');
+  say(game, 'You should be dead. The ring disagrees, and you’re whole again. It needs ten minutes before it can do that again.', 'good');
+  return true;
+}
 // What no gear turns aside: it isn't a foe's.
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
 const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the hero's health
@@ -1088,6 +1104,7 @@ export function hurtHero(game, damage, by, look) {
   sound(game, 'hurt');
   game.events.push({ type: 'hurt', share: damage / hero.maxHp });
   if (hero.hp > 0) return void lastStand(game);
+  if (undying(game)) return;
   hero.hp = 0;
   game.over = { by };
   note(game, 'deaths');

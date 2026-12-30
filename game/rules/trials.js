@@ -22,6 +22,9 @@ export const TRIALS = {
     wakes: 'Eleven dragons breathe in at the same time.', again: 'The dragons settle down again, every one of them whole.' },
 };
 export const GEMS = Object.values(TRIALS).map((t) => t.gem);
+// On Hard, each room gives another gem. Reed's.
+export const hardGem = (gem) => `hard${gem}`;
+export const HARD_GEMS = GEMS.map(hardGem);
 
 const nameOf = (kind) => MONSTERS[kind]?.trial;
 export const trialOf = (kind) => TRIALS[nameOf(kind)];

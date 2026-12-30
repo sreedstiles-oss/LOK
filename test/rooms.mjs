@@ -1,10 +1,13 @@
 // The four rooms of the Final Test, fought over and over by the hero of duel.mjs.
 // It says how often the hero wins, how long it takes and how low health went.
 // Run: node test/rooms.mjs [classes] [rooms] [rounds]. LEVEL, DIRE and TROPHIES as in duel.mjs.
+// HARD=1 has them on Hard, NAMED=1 gives the hero the last smith's weapon at +10 and RING=1 the One Ring.
 
 import { alive } from '../game/rules/combat.js';
 import { BOSSES, LEVELS } from '../game/rules/places.js';
+import { refresh } from '../game/rules/hero.js';
 import { createGame, travel, update } from '../game/rules/sim.js';
+import { namedFor, ringFor } from '../game/rules/town.js';
 import { TRIALS, altarOf, sheltered, standing } from '../game/rules/trials.js';
 import { createWorld, distance } from '../game/rules/world.js';
 import { areaNow, dressed, duel } from './duel.mjs';
@@ -14,6 +17,10 @@ const DOORS = { three: [12, 22], trolls: [8, 12], grave: [10, 14], wings: [12, 1
 export function enter(cls, name, seed, level = 40) {
   const { level: id, kinds, stone } = TRIALS[name], { x0, y0 } = LEVELS[id];
   const hero = dressed(cls, level, 'glow'), game = createGame(createWorld(areaNow()), hero, { random: rngFrom(seed), populate: false });
+  if (process.env.HARD) game.hard.trial = true;
+  if (process.env.NAMED) { delete hero.gear.shield; const kind = { martial: 'gloves', thief: 'dagger', hunter: 'bow', wizard: 'staff', summoner: 'staff', thaum: 'staff' }[cls] ?? 'sword'; hero.gear[kind === 'gloves' ? 'hands' : 'weapon'] = namedFor(hero, kind); }
+  if (process.env.RING) hero.gear.ring = ringFor(hero);
+  if (process.env.NAMED || process.env.RING) { refresh(hero); hero.hp = hero.maxHp; }
   for (const kind of kinds) { const { at: [x, y] } = BOSSES.find((b) => b.kind === kind); game.spawn(kind, { x, y }); }
   const altar = stone && altarOf(id);
   travel(game, stone ? { x: altar.x, y: altar.y + 1 } : { x: x0 + DOORS[name][0], y: y0 + DOORS[name][1] });

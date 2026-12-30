@@ -764,8 +764,9 @@ function inReach(game, m, range) {
 // The stair, rope or pit under the hero's feet. Walking over one does nothing:
 // it is taken with `climb`.
 export const stairHere = ({ world, me }) => world.stairs.get(world.key(me.to.x, me.to.y));
-// A stair of the Final Test is shut until this hero has beaten the room it leads out of. Reed's.
-export const shutStair = (game, { x, y }) => { const lock = LOCKS.find((l) => l.x === x && l.y === y); return !!lock && !game.slain.has(lock.needs); };
+// A stair of the Final Test is shut until this hero has beaten the room it leads out of, and
+// on Hard until they have beaten it there. Reed's.
+export const shutStair = (game, { x, y }) => { const lock = LOCKS.find((l) => l.x === x && l.y === y); return !!lock && !(game.hard.trial ? game.hardSlain : game.slain).has(lock.needs); };
 export function climb(game) {
   const stair = stairHere(game);
   // The other end is a stair too. A hasty second tap must not lead straight back.

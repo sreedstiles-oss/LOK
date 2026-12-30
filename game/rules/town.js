@@ -7,7 +7,7 @@ import { beaten, lordOf, middleOf } from './hard.js';
 import { suits } from './loot.js';
 import { landBefore } from './places.js';
 import { note } from './deeds.js';
-import { GEMS } from './trials.js';
+import { GEMS, HARD_GEMS } from './trials.js';
 import { boxed, ringHealth } from './trophies.js';
 
 // A shop keeps its goods until the hero gains a level or ten minutes pass.
@@ -216,6 +216,20 @@ export function forgeNamed(game, kind) {
   if (gemsMissing(hero).length) return 'The smith needs all four gems.';
   for (const g of GEMS) takeFromBag(hero, carried(hero, g));
   hero.bag.push(namedFor(hero, kind));
+  refresh(hero);
+  return null;
+}
+
+// And one ring for the four gems from Hard, once for each hero. Reed's.
+export const hardMissing = (hero) => HARD_GEMS.filter((g) => !carried(hero, g));
+export const hasRing = (hero) => [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)].some((i) => i?.base === 'onering');
+export const ringFor = (hero) => ({ ...make('onering'), name: `${hero.name}’${/s$/i.test(hero.name) ? '' : 's'} One Ring` });
+export function forgeRing(game) {
+  const { hero } = game;
+  if (hasRing(hero)) return 'There is only one.';
+  if (hardMissing(hero).length) return 'The smith needs all four Hard gems.';
+  for (const g of HARD_GEMS) takeFromBag(hero, carried(hero, g));
+  hero.bag.push(ringFor(hero));
   refresh(hero);
   return null;
 }

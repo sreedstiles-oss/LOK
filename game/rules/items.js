@@ -243,6 +243,11 @@ export const BASES = {
   wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
   deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens fear and the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
+  // For the four Hard gems, with the hero's name on it. Reed's idea. A power from each room:
+  // twin from the summit, regrow from the trolls, gaze from the dead and breath from the dragons.
+  onering: wear('ring', 'One Ring', 'ring', 0, 500000, 40, { rare: true, tone: 'legend', aura: 'gold', keep: true,
+    mods: { undying: 100, str: 40, dex: 40, int: 40, wis: 40, con: 30, hp: 600, regen: 15, haste: 10, leech: 5, twin: 15, regrow: 2, gaze: 12, breath: 12 },
+    text: 'Made of the four Hard gems. The smith put their hammer away afterwards. There won’t be another.' }),
   hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60, laststand: 70 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
   noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { lamp: 400, str: 9, dex: 9, int: 9, wis: 9, con: 9, hp: 130, regen: 4, death: 30 }, text: 'A little of the old noon, in black glass. It brightens as you fight, and then it’s midday. You see further underground, even in the pit of darkness.' }),
 
@@ -273,6 +278,11 @@ export const BASES = {
   sunshard: { name: 'Splinter of noon', icon: 'agate', price: 2000, stack: true, keep: true, text: 'Warm, and too bright to look at. Sefa, the glassmaker of Tamarisk, can use it.' },
   bowl: { name: 'Bowl of peanut butter and bananas', icon: 'balm', price: 1000, stack: true, keep: true, text: 'It’s Elvis’s, and the Overlord stole it. Take it to Elvis, in the plaza of Kobold City, and he gives you the Immortal sapphire ring for it.' },
   kookoopotion: { use: 'royal', name: 'King Kookoo’s potion', icon: 'manapotion', price: 6000, stack: true, keep: true, text: 'Raises your health by 20 for good, and your mana too if you have any. It works once.' },
+  // Those that the same rooms give on Hard. The last smith makes one ring of them.
+  hardsummitgem: { name: 'Hard gem of the summit', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'The same stone, but it hums. The first of four from Hard mode, for the last smith.' },
+  hardtrollgem: { name: 'Hard gem of the trolls', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'A chip in it closed up while you looked. The second of four from Hard mode.' },
+  hardgravegem: { name: 'Hard gem of the dead', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'Nobody in it is complaining. They’re waiting. The third of four from Hard mode.' },
+  harddragongem: { name: 'Hard gem of the dragons', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'Too hot to hold for long. The last of four from Hard mode, for the last smith.' },
   agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
 };
 
@@ -302,6 +312,7 @@ export const MOD_NAMES = {
   fade: '% chance that a foe’s blow or spell goes right through you', guard: '% of a hard blow stopped, once every 10 seconds',
   scorch: 'damage each second to every foe next to you',
   laststand: 'health shield when you drop below 20% health, once every 10 minutes (Last Stand)',
+  undying: '% of your health back instead of a killing blow, once every 10 minutes',
   // Those of procs.js.
   noon: '% chance that a hit brings a scrap of the sun down on them and everyone beside them', sand: '% chance that the ground swallows whoever you hit, which holds and hurts them',
   toll: '% chance that a hit rings the bell three times: hurts every foe within 3 squares and heals you a little', mirage: '% chance that a hit leaves a mirage of you, which foes go for instead',
@@ -318,7 +329,7 @@ export const MOD_NAMES = {
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
-  'stride', 'kick', 'wind', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
+  'stride', 'kick', 'wind', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand', 'undying',
   'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'lamp', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
@@ -363,9 +374,9 @@ export function price(item) {
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
 // What somebody makes for the hero, and what is wanted for that or for an errand. Reed's: purple.
-const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern', 'testsword', 'testgreat', 'testdagger', 'testbow', 'teststaff', 'testgloves']);
+const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern', 'testsword', 'testgreat', 'testdagger', 'testbow', 'teststaff', 'testgloves', 'onering']);
 const ERRANDS = new Set(['ore', 'ytrill', 'buddha', 'silkcloth', 'obsidianegg', 'cellkey', 'stockskey', 'crystalshaft', 'spearhead', 'moonsilver', 'titanheart', 'riverheart',
-  'blackglass', 'sunshard', 'summitgem', 'trollgem', 'gravegem', 'dragongem', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
+  'blackglass', 'sunshard', 'summitgem', 'trollgem', 'gravegem', 'dragongem', 'hardsummitgem', 'hardtrollgem', 'hardgravegem', 'harddragongem', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
 export const questKind = (item) => (CRAFTED.has(item.base) ? 'Crafted' : ERRANDS.has(item.base) || item.name === 'Immortal sapphire ring' ? 'Quest item' : null);
 export const rarity = (item) => (questKind(item) ? 'quest' : item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
