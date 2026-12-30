@@ -184,7 +184,13 @@ export function trade(game, npc) {
     for (const worn of [hero.gear, hero.spare]) for (const slot of Object.keys(worn)) if (worn[slot] === item) delete worn[slot];
   }
   hero.gold -= gold;
-  if (gives) addToBag(hero, structuredClone(gives));
+  if (gives) {
+    const given = structuredClone(gives);
+    // A thing made over keeps the tempering it had.
+    const old = items.find((i) => i.base === info(given).from);
+    if (old?.tempered) Object.assign(given, { plus: (given.plus ?? 0) + old.tempered, tempered: old.tempered });
+    addToBag(hero, given);
+  }
   if (once) (hero.favours ??= []).push(npc.id);
   refresh(hero);
   return null;

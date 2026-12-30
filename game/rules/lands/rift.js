@@ -208,6 +208,7 @@ export default {
           'The apparition stands at the end of the north hallway. People go in for Thor’s hammer, and come out with a helm, or the other way round, or not.',
           'Three doors in the clouds, and Lucy behind one. She smells magic, so hiding won’t help you.',
           'When Lucy calls her four spirits, leave her be and see to them. Then see to her.',
+          'Puck, the ninja from Leng, is staying in Kaza’s hut on the glacier. Those crystal gauntlets can be made better, with moonsilver from the drake’s hoard.',
           'Ulfang made a spear for Lucy once. It only wants mending.',
           'Death spells come in every shape here. A ring against death is worth more than a thick coat.',
         ] },
@@ -245,6 +246,10 @@ export default {
       name: 'The glacier', cold: true, plan: glacier, slot: [88, 60], redrawn: true, safe: [[9, 22, 16, 28]],
       npcs: [
         { id: 'kaza', name: 'Yasashii Kaza', sprite: 143, at: [13, 23], front: [13, 25], role: 'train', skills: ['hand'], says: 'The name means gentle wind. You’ll see why when you’re lying down.' },
+        { id: 'riftpuck', name: 'Puck', sprite: 51, at: [11, 23], front: [11, 25], role: 'favour',
+          trade: { needs: ['puckgloves', 'moonsilver'], gives: { base: 'moongloves', plus: 8 }, label: 'Give the gauntlets and the moonsilver', done: 'The moonsilver gauntlets are yours. They’re in your bag, with any tempering the old pair had.',
+            lacking: 'Yes, there’s a Puck in Leng as well. I was a ninja, don’t ask. The crystalline gauntlets I make down there were never finished. They want moonsilver, and the rift drake sleeps on the last of it, in the cave above the wyrms. Bring me that and your pair, and I’ll do it properly.',
+            words: 'You wore them all the way up here? Good, they’re warm. Give me the silver, and look away. It gets bright.' } },
       ],
       spawns: [
         { box: [11, 27, 36, 34], packs: 6, kinds: [['riftwolf', 2, 2, 3], ['rifttiger', 2, 2, 3], ['rifttroll', 2, 1, 2]] },

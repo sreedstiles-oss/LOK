@@ -3,7 +3,7 @@
 
 import { TRAP, alive, kindOf } from './rules/combat.js';
 import { HAIL, armed, isVisible, prizeReady, readyQuests, sightOf } from './rules/sim.js';
-import { info, rarity } from './rules/items.js';
+import { auraOf, info, rarity } from './rules/items.js';
 import { isMoving, position } from './rules/movement.js';
 import { BOUNTIES, LEVELS, MINES, PORTALS, landAt, levelAt } from './rules/places.js';
 import { WAYS } from './rules/ways.js';
@@ -13,7 +13,7 @@ const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
   glass: ['#7d5fd6', '#ff7a2e'], // volcanic
-  aura: ['#a8e4ff', '#1f6fd0'], // what glows blue by itself
+  blue: ['#a8e4ff', '#1f6fd0'], silver: ['#ffffff', '#3f8dff'], // what glows by itself, see auraOf in items.js
   spirit: ['#e6fff6', '#3fc7a0'], thorn: ['#e9ffb0', '#4f9a2e'], // a summoner's doing
 };
 const HAUNTED = ['#7a7a7a', '#5fd0c0'];
@@ -370,11 +370,12 @@ export function createRenderer(canvas, area, atlas) {
         ctx.globalCompositeOperation = 'source-over';
       }
     }
-    if (mine && game.hero.gear.hands && info(game.hero.gear.hands).aura) {
+    const aura = mine && game.hero.gear.hands && auraOf(game.hero.gear.hands);
+    if (aura) {
       // Gauntlets that glow blue, one on each side.
       const [cx, cy] = centre(p), beat = calm.matches ? 0 : Math.sin(game.time * 3) * 1.5;
       ctx.globalCompositeOperation = 'lighter';
-      for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, 10 + beat, 'aura');
+      for (const side of [-1, 1]) drawGlow(cx + side * 13 + x - p.x * T, cy + 6 + y - p.y * T, (aura === 'silver' ? 13 : 10) + beat, aura);
       ctx.globalCompositeOperation = 'source-over';
     }
     if (kindOf(m)?.archer) drawBow(game, m, x, y);
@@ -981,7 +982,7 @@ export function createRenderer(canvas, area, atlas) {
   function drawLoot(game, l) {
     const [x, y] = centre(l);
     const hover = calm.matches ? 0 : Math.sin(game.time * 3 + l.x) * 2;
-    const colour = l.gold ? '#ffd84d' : info(l.item).aura ? '#7cc8ff' : RARITY[rarity(l.item)];
+    const colour = l.gold ? '#ffd84d' : auraOf(l.item) === 'silver' ? '#dcebff' : auraOf(l.item) ? '#7cc8ff' : RARITY[rarity(l.item)];
     ctx.fillStyle = 'rgba(0,0,0,.4)';
     ctx.beginPath();
     ctx.ellipse(x, y + 13, 12, 5, 0, 0, 7);

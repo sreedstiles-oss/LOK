@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, EFFECTS, THANKS, info, make, mods, placesFor, plusDamage, price } from './items.js';
+import { BASES, DRAKE, EFFECTS, THANKS, auraOf, info, make, mods, placesFor, plusDamage, price } from './items.js';
 
 export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
@@ -135,7 +135,7 @@ const MASTER = 13;
 function bareHands(hero) {
   const { hands } = hero.gear, b = hands && info(hands);
   const master = hero.cls === 'martial' && skillLevel(hero, 'hand') >= MASTER;
-  return { silver: master || !!b?.silver, glow: master || !!b?.glow || hands?.plus >= 3 };
+  return { silver: master || !!b?.silver, glow: master || !!b?.glow || hands?.plus >= 3 || !!(hands && auraOf(hands)) };
 }
 
 export function weaponDamage(hero, weapon = hero.weapon) {

@@ -15,7 +15,7 @@ export function el(tag, props = {}, ...children) {
   return node;
 }
 
-export function icon(name, className = '') {
+export function icon(name, className = '', fill = null) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('viewBox', '0 0 512 512');
@@ -23,6 +23,7 @@ export function icon(name, className = '') {
   svg.setAttribute('class', `icon ${className}`);
   const path = document.createElementNS(NS, 'path');
   path.setAttribute('d', ICONS[name]);
+  if (fill) path.setAttribute('fill', fill); // one of those in index.html
   svg.append(path);
   return svg;
 }

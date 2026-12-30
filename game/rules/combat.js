@@ -2,6 +2,7 @@
 
 import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
+import { mods } from './items.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
@@ -951,7 +952,8 @@ export function breakCast(game, why = 'Recall broken off. Ring kept.') {
 }
 
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
-// Reed's: a shield worth `hero.laststand` when health drops below a fifth. The wait is
+// Reed's: a shield worth `hero.laststand` when health drops below a fifth. Several things
+// that give one make a single, stronger shield, with one wait for them all. The wait is
 // among the hero's cooldowns, so it goes on when the page is loaded again.
 export const LAST_STAND = { below: 0.2, every: 600, time: 30 };
 function lastStand(game) {
@@ -963,7 +965,8 @@ function lastStand(game) {
   sound(game, 'holy');
   game.events.push({ type: 'burst', ...position(game.me), radius: 1.2, look: 'lightning' });
   float(game, game.me, 'Last Stand', 'heal');
-  say(game, `The gauntlets blaze blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
+  const by = Object.entries(hero.gear).filter(([, i]) => i && mods(i).laststand).map(([slot]) => (slot === 'hands' ? 'gauntlets' : slot));
+  say(game, `The ${by.join(' and ') || 'shield'} ${by.length === 1 && by[0] !== 'gauntlets' ? 'blazes' : 'blaze'} blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
 }
 // What no gear turns aside: it isn't a foe's.
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
