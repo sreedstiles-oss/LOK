@@ -436,7 +436,7 @@ export const OWN = {
     root(0.2 + times * beat);
   },
   // Yoric: a snowball that grows as it rolls, and takes the hero with it.
-  snowball(f, { times = 1, delay = 1.05, power = 1.6, chunks }) {
+  snowball(f, { times = 1, delay = 1.05, power = 1.3, chunks }) {
     const { game: { me, world }, m, later, mark, root } = f, beat = 1.25;
     for (let n = 0; n < times; n++) later(n * beat, () => {
       const far = gap(me.to, m.to) || 1, way = { x: (me.to.x - m.to.x) / far, y: (me.to.y - m.to.y) / far }, rows = new Map();

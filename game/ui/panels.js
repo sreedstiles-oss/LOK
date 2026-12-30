@@ -130,7 +130,7 @@ export function createPanels(root, art, maps, hooks) {
     const dps = (h) => hit(h, h.weapon);
     return [...(aside ? [['thrown damage a second', blow(trial) - blow(hero)]] : []), ['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% fire and ice protection', trial.fireproof - hero.fireproof], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof], ['% poison resistance', trial.poisonproof - hero.poisonproof]]
       .filter(([, d]) => Math.abs(d) >= 0.1)
-      .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now${aside ? ', in the offhand' : ''}`));
+      .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now`)).map((l, i) => (aside && !i ? [el('li', {}, 'In your offhand:'), l] : l)).flat();
   }
   function tile(item, { onpick, ondouble, label } = {}) {
     if (!item) return el('div', { class: 'tile empty' }, label ? el('small', {}, label) : null);
