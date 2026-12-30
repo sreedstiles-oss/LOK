@@ -336,7 +336,8 @@ held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe. New: both bounce to two more foes for half a
 blow and a third of one, then strike the first again on the way back, which is best in a
 crowd. Daisy's hammer burns as well. Ydnac's hits one foe only, but has a 15% chance to
-stun (`heroThrow` in `combat.js`).
+stun (`heroThrow` in `combat.js`). Vulcan's obsidian axe, for the King Wolf's egg, bounces to three. Each hit by
+its owner, with either hand, leaves a shard of glass in the foe, and the fourth sets them off and hurts everyone beside them (`lodge` in `procs.js`).
 
 The wizard's Refresh is new. It restores health and mana over a few seconds and
 took the place of the original's Light, so wizards always see as far underground

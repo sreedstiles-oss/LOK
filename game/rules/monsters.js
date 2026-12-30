@@ -155,6 +155,11 @@ export const MONSTERS = {
   snowwolf: M(5, 'snow wolf', 18, { hp: 0.75, dmg: 0.8, speed: 4.2, like: 'wolf' }),
   icehob: M(20, 'glacier hobgoblin', 18, { opens: true, like: 'hobgoblin' }),
   icelizard: M(70, 'ice lizard', 19, { hp: 1.1, dmg: 0.9, magic: 'ice', ranged: 5, iceproof: true }),
+  // Those at the top of the mountain, where the trio lives, are of a stronger kind. New.
+  lairgoblin: M(209, 'lair goblin', 23, { opens: true, like: 'goblin' }),
+  lairshaman: M(2, 'lair shaman', 23, { hp: 0.85, magic: 'ice', ranged: 6, dmg: 0.9, special: 'storm', opens: true, like: 'goblin' }),
+  frostfang: M(70, 'frostfang lizard', 23, { hp: 1.3, magic: 'ice', ranged: 5, iceproof: true, size: 1.2, like: 'icelizard' }),
+  peakwolf: M(5, 'peak wolf', 22, { hp: 0.85, dmg: 0.9, speed: 4.4, size: 1.15, like: 'wolf' }),
   giantaxe: M(101, 'giant’s axeman', 19, { opens: true }),
   gianthand: M(187, 'giant’s wrestler', 19, { hp: 0.9, dmg: 0.85, interval: 1.2, speed: 3.6, opens: true }),
   giantmage: M(205, 'giant’s sorcerer', 19, { hp: 0.8, dmg: 0.9, magic: 'ice', ranged: 7, opens: true, like: 'sorcerer' }),
@@ -396,7 +401,7 @@ Object.assign(MONSTERS, {
     { base: 'goldenegg', qty: 1 }, { base: 'ytrill', qty: 1 }, { base: 'lawhammer', plus: 6, name: 'Giant’s hammer of the law', mods: { str: 5, crush: 10 } },
     { base: 'giantbow', plus: 6, name: 'Giant’s longbow', mods: { dex: 5, crush: 10 } }, { base: 'giantcrossbow', plus: 6, name: 'Giant’s arbalest', mods: { dex: 5, drill: 30 } },
   ] }),
-  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 11, dmg: 2, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
+  sparky: M(87, 'Sparky', 23, { proper: true, boss: true, hp: 17, dmg: 2.4, needs: 'glow', magic: 'lightning', lightningproof: true, iceproof: true, stuns: 1.6, speed: 3.4, sight: 9, loot: [
     { base: 'drakepotion', qty: 1 }, { base: 'drakescale', plus: 6, name: 'Sparky’s scales', mods: { con: 4, hp: 50, fire: 10, stun: 10, thorns: 19 } }, { base: 'dragongloves', plus: 6, name: 'Sparky’s claws', mods: { spark: 20, str: 4, dex: 4, int: 4, wis: 4, hp: 45 } },
   ] }),
   // Reed's idea. Poraph, father of giants, is the original's: he took the castle
@@ -407,11 +412,12 @@ Object.assign(MONSTERS, {
       { base: 'dragonhelm', plus: 6, name: 'Crown of the cursed king', mods: { ghosts: 12, str: 3, int: 3, wis: 3, con: 3, hp: 60, fire: 30 } },
       { base: 'drakepotion', qty: 1 },
     ] }),
-  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 11, dmg: 2.25, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9, loot: [
+  yoric: M(47, 'Yoric the Yeti', 24, { proper: true, boss: true, hp: 18, dmg: 3.5, needs: 'glow', magic: 'ice', iceproof: true, speed: 3.6, sight: 9,
+    calls: { kind: 'lairgoblin', count: 2, at: [0.7, 0.4], guarded: 1, says: 'Yoric kicks his larder open, and two goblins run out of it, at you.' }, loot: [
     { base: 'dragonleggings', plus: 6, name: 'Yoric’s snow trousers', mods: { chill: 25, str: 3, dex: 3, int: 3, wis: 3, hp: 28, fire: 10 } },
     { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Yoric’s frozen heart', mods: { frost: 10, str: 4, con: 4, fire: 40, hp: 50 } },
   ] }),
-  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 13, dmg: 2.3, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 19, dmg: 3.4, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
     { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8, thorns: 20 } }, { base: 'ring', name: 'Mama’s winter ring', mods: { winter: 7, str: 5, dex: 5, int: 5, wis: 5, fire: 40, hp: 45 } },
   ] }),
   // Reed's idea too. In the original he built the castle and was banished. That he
@@ -561,7 +567,7 @@ for (const id of OAKVAEL) MONSTERS[id].dmg *= 1.15;
 // hard.js, whose limits on a boss's blows would otherwise take it back.
 export const TOUGHER = 1.15;
 export const AXE = ['iceorc', 'icearcher', 'icegoblin', 'icewight', 'icewraith', 'icewyvern', 'snowwolf', 'giantaxe', 'gianthand', 'giantmage', 'icehob', 'ogre', 'rockworm',
-  'icespectre', 'icelizard', 'darkpriest', 'stormhand', 'icegargoyle', 'doomdemon', 'doomknight', 'yaswarrior', 'yasarcher', 'yasmage', 'yasassassin', 'icepresence', 'giantbear',
+  'icespectre', 'icelizard', 'lairgoblin', 'lairshaman', 'frostfang', 'peakwolf', 'darkpriest', 'stormhand', 'icegargoyle', 'doomdemon', 'doomknight', 'yaswarrior', 'yasarcher', 'yasmage', 'yasassassin', 'icepresence', 'giantbear',
   'throneshade', 'giant', 'kingwolf', 'sparky', 'cursedking', 'yoric', 'mama', 'asmodeus'];
 for (const id of AXE) {
   const m = MONSTERS[id];

@@ -140,6 +140,22 @@ export const PROCS = {
   },
 };
 
+// Vulcan's glass. Each hit leaves a shard in them, and the fourth sets all of them off,
+// which hurts everyone beside them too and leaves a shard in each. Shards that come
+// without a blow (`stray`), as those do, never set anything off themselves.
+export const SHARDS = 4;
+export function lodge(game, m, stray) {
+  const { shards } = game.hero;
+  if (!shards || !alive(m) || kindOf(m).rock) return;
+  m.shards = Math.min((m.shards ?? 0) + 1, stray ? SHARDS - 1 : SHARDS);
+  if (m.shards < SHARDS) return;
+  m.shards = 0;
+  bang(game, m, 1.6, 'fire');
+  float(game, m, 'shatter', 'big');
+  for (const n of hunters(game, m.to, 1)) if (n !== m) { hurt(game, n, shards, 'big'); lodge(game, n, true); }
+  hurt(game, m, shards, 'big');
+}
+
 // The drill sergeant counts: every fifth hit in a row on the same foe does `drill` more.
 export function count(game, m) {
   if (!game.hero.drill) return;

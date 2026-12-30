@@ -75,7 +75,7 @@ test('what a trade needs comes on top until the hero has it, or has what it was 
     addToBag(game.hero, make(base));
     assert.ok(!wanted(game.hero, base), base);
     if (!gives) continue;
-    game.hero.bag = [make(gives)];
+    game.hero.bag = [structuredClone(NPCS.find((n) => n.trade?.gives?.base === gives)?.trade.gives ?? make(gives))];
     assert.ok(!wanted(game.hero, base), `${base} after ${gives}`);
   }
   // Any old ring is not the ring the bowl is wanted for.

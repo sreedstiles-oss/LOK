@@ -12,6 +12,7 @@ import { ICONS } from './ui/icons.js';
 const LOOKS = {
   fire: ['#ffb02e', '#ff5a1f'], ice: ['#d8f4ff', '#59b8ff'], force: ['#f4e9ff', '#b07bff'], curse: ['#d6ff9a', '#6bbf2a'],
   lightning: ['#ffffff', '#9fd0ff'], dark: ['#c9b0ff', '#3a1f78'], holy: ['#fffbe0', '#ffd84d'], steel: ['#ffffff', '#c9d2d6'], arrow: ['#f2e2bd', '#8a6a3a'], net: ['#ffffff', '#c9d2d6'],
+  glass: ['#7d5fd6', '#ff7a2e'], // volcanic
   aura: ['#a8e4ff', '#1f6fd0'], // what glows blue by itself
   spirit: ['#e6fff6', '#3fc7a0'], thorn: ['#e9ffb0', '#4f9a2e'], // a summoner's doing
 };
@@ -330,6 +331,21 @@ export function createRenderer(canvas, area, atlas) {
           ctx.beginPath();
           ctx.arc(cx + (n - (m.poison.doses - 1) / 2) * 11, cy + 33, 4, 0, 7);
           ctx.fill();
+        }
+      }
+      if (m.shards) {
+        // Vulcan's glass, one splinter for each hit so far.
+        const [cx, cy] = centre(p);
+        for (let n = 0; n < m.shards; n++) {
+          const sx = cx + (n - 1) * 13, sy = cy - 2 + (n % 2) * 9;
+          ctx.beginPath();
+          ctx.moveTo(sx - 5, sy - 12); ctx.lineTo(sx + 4, sy - 9); ctx.lineTo(sx + 1, sy + 7);
+          ctx.closePath();
+          ctx.fillStyle = '#1b1230';
+          ctx.strokeStyle = LOOKS.glass[1];
+          ctx.lineWidth = 2.5;
+          ctx.fill();
+          ctx.stroke();
         }
       }
       if (m.alight) {

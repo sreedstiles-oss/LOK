@@ -64,7 +64,7 @@ export const BASES = {
   dragonstaff: weapon('Dragonsteel staff', 'staff', 'staff', 16, 27, 1.1, 12000, 19, { glow: true, blunt: true, twoHanded: true, mods: { magic: 8 } }),
   dragonbow: weapon('Dragonsteel bow', 'bow', 'bow', 19, 32, 1.2, 12500, 20, { glow: true, range: 8, twoHanded: true }),
   greataxe: weapon('Silver greataxe', 'axe', 'sword', 26, 44, 1.5, 9000, 16, { silver: true, glow: true, twoHanded: true, rare: true, text: 'Silver, and it glows. Nothing in the known lands is proof against it.' }),
-  obsidianaxe: weapon('Obsidian axe', 'axe', 'mace', 20, 36, 1.2, 9000, 17, { range: 6, offhand: true, glow: true, rare: true, keep: true, text: 'Vulcan’s work. It comes back to the hand that threw it.' }),
+  obsidianaxe: weapon('Obsidian axe', 'axe', 'mace', 23, 40, 1.2, 15000, 21, { range: 6, offhand: true, glow: true, rare: true, keep: true, bounces: 3, look: 'glass', text: 'Volcanic glass, older than the mountain. It comes back to the hand that threw it.' }),
   yetidagger: weapon('Brych’s misericorde', 'dagger', 'dagger', 13, 23, 0.75, 6000, 17, { glow: true, rare: true, keep: true, text: 'Brych, in the woods of Oakvael, lost it to the Yeti, and gives a knight a halberd for it.' }),
   halberd: weapon('Knight’s halberd', 'axe', 'sword', 24, 42, 1.4, 9000, 17, { glow: true, twoHanded: true, rare: true, keep: true }),
   doomcrossbow: weapon('Doom crossbow', 'crossbow', 'bow', 20, 34, 1.5, 9000, 16, { glow: true, range: 8, twoHanded: true, rare: true }),
@@ -241,7 +241,7 @@ export const BASES = {
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
   buddha: { name: 'Buddha figurine', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Shidosha’s. Puck, in the garden over Leng’s gym, wants it, along with silk cloth.' },
   silkcloth: { name: 'Silk cloth', icon: 'scroll', price: 1000, stack: true, keep: true, text: 'A gift from Konran. Puck, in the garden over Leng’s gym, wants it, along with Shidosha’s Buddha.' },
-  obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
+  obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes an axe from it that comes back when thrown, and leaves its glass in whoever it hits.' },
   goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
   drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
   thankspotion: { use: 'thanks', name: 'Potion of thanks', icon: 'balm', price: 6000, stack: true, keep: true, tone: 'rare', text: 'Raises your health by 4, for good. There is one in each land, for whoever finishes every bounty there.' },
@@ -293,13 +293,14 @@ export const MOD_NAMES = {
   swords: '% chance that a hit sends three flying swords after them', bleed: '% chance that a hit makes them bleed for 4 seconds, and you drink it',
   gaze: '% chance that a hit draws the Overlord’s eye: they take a fifth more from everything for 5 seconds', ghosts: '% chance that a hit sends three spectres at them and those nearby',
   breath: '% chance that a hit breathes fire over everyone in front of you', drill: 'damage with every fifth hit in a row on the same foe',
+  shards: 'damage to a foe and everyone beside them with every fourth hit: each leaves a shard of glass in them, and the fourth blows them up',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
   'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
-  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill']; // more than a number: shown in the colour of legends
+  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {

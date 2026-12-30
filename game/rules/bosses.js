@@ -151,10 +151,10 @@ export const FIGHTS = {
     { at: 0.3, says: 'The mountain begins to come down.', every: [2.2, 3], opens: ['hammer', { legs: 3 }], moves: [['slam', { times: 3 }], ['crumble', { times: 2 }], ['hammer', { legs: 3 }], ['quake', { rings: 5, power: 1.6 }], ['rain', { n: 8, look: 'steel' }]] },
   ] },
   // Balls of lightning that spring off the walls.
-  sparky: { every: [3.2, 4.2], reach: 8, acts: [
-    { moves: [['marbles', { n: 5 }], ['breath']] },
-    { at: 0.66, says: 'Sparks run along the walls, and come back.', opens: ['marbles', { n: 8 }], moves: [['breath'], ['marbles', { n: 5, times: 2 }], ['hunt', { n: 5 }]] },
-    { at: 0.33, says: 'Sparky can hardly hold it in. Then he doesn’t.', every: [2.8, 3.6], opens: ['marbles', { n: 7, times: 2 }], moves: [['hunt', { n: 6 }], ['marbles', { n: 6, times: 2 }], ['breath']] },
+  sparky: { every: [2.8, 3.6], reach: 9, leaps: { from: 4, every: 5 }, acts: [
+    { moves: [['marbles', { n: 6 }], ['breath'], ['slam', { times: 2 }]] },
+    { at: 0.7, says: 'Sparks run along the walls, and come back.', opens: ['marbles', { n: 8, times: 2 }], moves: [['breath'], ['marbles', { n: 6, times: 2 }], ['slam', { times: 2 }], ['hunt', { n: 5 }]] },
+    { at: 0.4, says: 'Sparky can hardly hold it in. Then he doesn’t.', every: [2.2, 3], opens: ['marbles', { n: 8, times: 3 }], moves: [['hunt', { n: 6 }], ['marbles', { n: 7, times: 2 }], ['slam', { times: 3 }], ['breath']] },
   ] },
   // Poraph and Asmodeus are as Reed asked for them and liked them.
   cursedking: { every: [4.5, 6], reach: 6, acts: [
@@ -162,16 +162,16 @@ export const FIGHTS = {
     { at: 0.3, every: [3, 4.5], moves: [['lines'], ['icefall']] },
   ] },
   // Snowballs that grow as they roll.
-  yoric: { every: [3, 4], reach: 9, acts: [
-    { moves: [['snowball'], ['pounce', { delay: 1 }], ['snowball', { times: 2 }]] },
-    { at: 0.66, says: 'Yoric begins to roll them two at a time.', opens: ['snowball', { times: 3 }], moves: [['wave'], ['snowball', { times: 2 }], ['pounce', { times: 2 }]] },
-    { at: 0.33, says: 'Yoric pounds the slope until all of it moves.', every: [2.4, 3.2], opens: ['snowball', { times: 5 }], moves: [['wave', { times: 2 }], ['snowball', { times: 3 }], ['pounce', { times: 2 }], ['snowball', { times: 2 }]] },
+  yoric: { every: [2.6, 3.4], reach: 9, leaps: { from: 4, every: 5 }, acts: [
+    { moves: [['snowball', { times: 2 }], ['pounce', { times: 2, delay: 1 }], ['snowball', { times: 3 }]] },
+    { at: 0.7, says: 'Yoric begins to roll them one after another.', opens: ['snowball', { times: 4, chunks: 8 }], moves: [['wave'], ['snowball', { times: 3, chunks: 8 }], ['pounce', { times: 3 }]] },
+    { at: 0.4, says: 'Yoric pounds the slope until all of it moves.', every: [2, 2.8], opens: ['snowball', { times: 6, chunks: 8 }], moves: [['wave', { times: 2 }], ['snowball', { times: 4, chunks: 8 }], ['pounce', { times: 3 }], ['snowball', { times: 3 }]] },
   ] },
   // The cold itself (see ways.js), and two fires to stand by.
-  mama: { every: [3.4, 4.4], reach: 8, acts: [
-    { moves: [['breath'], ['pounce', { delay: 1 }]] },
-    { at: 0.66, says: 'Mama has stopped being patient.', opens: ['storm', { r: 4, delay: 1.8, rings: 1 }], moves: [['sweep'], ['pounce', { times: 2 }], ['breath']] },
-    { at: 0.33, says: 'Mama screams, and the ice screams back.', every: [2.8, 3.6], opens: ['storm', { r: 4, delay: 1.8 }], moves: [['sweep', { twice: true }], ['pounce', { times: 3 }], ['breath', { stays: 3 }]] },
+  mama: { every: [2.8, 3.6], reach: 9, leaps: { from: 4, every: 5 }, acts: [
+    { moves: [['breath'], ['pounce', { times: 2, delay: 1 }], ['sweep']] },
+    { at: 0.7, says: 'Mama has stopped being patient.', opens: ['storm', { r: 4, delay: 1.8, rings: 1 }], moves: [['sweep'], ['pounce', { times: 3 }], ['breath', { stays: 2 }]] },
+    { at: 0.4, says: 'Mama screams, and the ice screams back.', every: [2.2, 3], opens: ['storm', { r: 4, delay: 1.8 }], moves: [['sweep', { twice: true }], ['pounce', { times: 4 }], ['breath', { stays: 3 }]] },
   ] },
   asmodeus: { every: [5, 6], reach: 10, acts: [
     { moves: [['rings', { stamp: true }], ['wheel', { arms: 3 }], ['firestorm', { n: 6 }]] },

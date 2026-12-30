@@ -2,8 +2,9 @@
 // save from then holds it with its old name and figures, and `regear` makes each
 // what it is now. Whatever tempering added stays on top.
 
-import { EFFECTS } from './rules/items.js';
+import { BASES, EFFECTS } from './rules/items.js';
 import { MONSTERS } from './rules/monsters.js';
+import { NPCS } from './rules/places.js';
 
 // [name then, name now, + then, powers then]
 export const NAMED = [
@@ -71,6 +72,17 @@ export function rehammer(item) {
   if (item.name) { item.base = item.name === 'Giant’s hammer of the law' ? 'lawhammer' : 'ydnachammer'; return; }
   const tempered = item.tempered ?? 0, ydnacs = (item.plus ?? 0) - tempered >= 2;
   Object.assign(item, ydnacs ? { base: 'ydnachammer', name: 'Ydnac’s hammer' } : { base: 'daisyhammer', name: 'Daisy’s hammer', plus: Math.max(item.plus ?? 0, 1 + tempered) });
+}
+
+// Vulcan's axe was once plain, and worse than the giant's hammer. Tempering stays on top.
+export function reglass(item) {
+  if (item?.base !== 'obsidianaxe' || item.name) return;
+  const now = NPCS.find((n) => n.id === 'vulcan').trade.gives;
+  item.name = now.name;
+  item.plus = Math.max(item.plus ?? 0, now.plus + (item.tempered ?? 0));
+  item.mods = { ...now.mods, ...Object.fromEntries(Object.entries(item.mods ?? {}).map(([k, v]) => [k, Math.max(v, now.mods[k] ?? 0)])) };
+  const { min, max } = BASES.obsidianaxe;
+  if (item.up?.min) Object.assign(item.up, { min: Math.max(item.up.min, Math.round(min * 1.15)), max: Math.max(item.up.max, Math.round(max * 1.15)) });
 }
 
 // Named things that have since been given more, such as a power of their own.

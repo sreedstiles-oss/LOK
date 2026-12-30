@@ -94,7 +94,7 @@ export function createPanels(root, art, maps, hooks) {
       if (b.twoHanded) line('Needs both hands');
       if (canHold(game.hero, item) && !b.offhand) line('Held in the offhand, it parries and strikes back');
       if (canHold(game.hero, item) && b.offhand) line('Held in the offhand, you throw it at whoever your other weapon can’t reach');
-      if (b.bounces) line('Bounces to two more foes near the first, then hits the first again on its way back', 'effect');
+      if (b.bounces) line(`Bounces to ${b.bounces === true ? 'two' : 'three'} more foes near the first, then hits the first again on its way back`, 'effect');
       if (b.burns) line('Burns whoever it hits for 3 seconds', 'effect');
       if (b.stuns) line(`${b.stuns}% chance that a hit stuns`, 'effect');
       if (b.glow || item.plus >= 3) line('Glows blue: bites what common steel can’t');
@@ -115,17 +115,22 @@ export function createPanels(root, art, maps, hooks) {
     if (against && against !== item && canWear(game.hero, item)) out.push(...compare(item));
     return el('ul', { class: 'facts' }, out);
   }
+  const hit = (h, w) => { const d = weaponDamage(h, w); return ((d.min + d.max) / 2 / w.interval) * (1 + h.haste / 100) * Math.min(0.97, 0.8 + (attackRating(h, w) - h.level) * 0.035); };
   function compare(item) {
     const { hero } = game;
     const trial = structuredClone(hero);
     const at = hero.bag.indexOf(item);
     const mine = at >= 0 ? trial.bag[at] : structuredClone(item);
     if (at < 0) trial.bag.length = Math.min(trial.bag.length, BAG_SIZE - 3), trial.bag.push(mine);
-    if (equip(trial, mine)) return [];
-    const dps = (h) => { const d = weaponDamage(h); return ((d.min + d.max) / 2 / h.weapon.interval) * (1 + h.haste / 100) * Math.min(0.97, 0.8 + (attackRating(h) - h.level) * 0.035); };
-    return [['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% fire and ice protection', trial.fireproof - hero.fireproof], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof], ['% poison resistance', trial.poisonproof - hero.poisonproof]]
+    // What is thrown from the offhand is weighed there, for whoever holds something else in the main hand.
+    const { skill, offhand } = info(item);
+    const aside = !!offhand && canHold(hero, item) && (hero.cls === 'martial' || (!!hero.gear.weapon && skillLevel(hero, hero.weapon.skill) > skillLevel(hero, skill)));
+    if (aside ? equip(trial, mine, 'shield') : equip(trial, mine)) return [];
+    const blow = (h) => (h.thrown ? hit(h, h.thrown) : 0);
+    const dps = (h) => hit(h, h.weapon);
+    return [...(aside ? [['thrown damage a second', blow(trial) - blow(hero)]] : []), ['damage a second', dps(trial) - dps(hero)], ['armour', trial.ac - hero.ac], ['health', trial.maxHp - hero.maxHp], ['mana', trial.maxMp - hero.maxMp], ['magic power', trial.magicPower - hero.magicPower], ['% fire and ice protection', trial.fireproof - hero.fireproof], ['% death protection', trial.deathproof - hero.deathproof], ['% stun resistance', trial.stunproof - hero.stunproof], ['% poison resistance', trial.poisonproof - hero.poisonproof]]
       .filter(([, d]) => Math.abs(d) >= 0.1)
-      .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now`));
+      .map(([label, d]) => el('li', { class: d > 0 ? 'better' : 'worse' }, `${d > 0 ? '▲' : '▼'} ${Math.abs(d) < 10 ? Number(Math.abs(d).toFixed(1)) : Math.round(Math.abs(d))}${label.startsWith('%') ? '' : ' '}${label} than now${aside ? ', in the offhand' : ''}`));
   }
   function tile(item, { onpick, ondouble, label } = {}) {
     if (!item) return el('div', { class: 'tile empty' }, label ? el('small', {}, label) : null);

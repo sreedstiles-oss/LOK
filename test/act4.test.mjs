@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hardKind } from '../game/rules/hard.js';
 import { AXE, MONSTERS, TOUGHER, base } from '../game/rules/monsters.js';
-import { BOSSES, SPAWNS, landAt } from '../game/rules/places.js';
+import { BOSSES, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
 
 test('all who live in Axe Glacier are on the list, bosses and whoever they call too, and nobody else is', () => {
   const here = new Set(), elsewhere = new Set();
@@ -26,9 +26,16 @@ test('they have at least 12% more health and damage than they had', () => {
 });
 
 test('on Hard they keep all of it, past the limits on a boss’s blows', () => {
-  const was = { sparky: [11 * 1.15, 1.85], cursedking: [13 * 1.15, 2.2 * 0.86], throneshade: [0.75 * 0.65, 0.6 * 0.75], iceorc: [1.05, 1] };
+  const was = { sparky: [17 * 1.15, 1.85], cursedking: [13 * 1.15, 2.2 * 0.86], throneshade: [0.75 * 0.65, 0.6 * 0.75], iceorc: [1.05, 1] };
   for (const [id, [hp, dmg]] of Object.entries(was)) {
     const kind = hardKind(id, 30);
     assert.ok(kind.hp >= hp * 1.12 && kind.dmg >= dmg * 1.12, id);
   }
+});
+
+test('nobody far below level 22 lives in the last parts of Axe Glacier', () => {
+  const late = ['axetop', 'axelairs', 'axeabyss'];
+  const found = SPAWNS.filter((s) => late.includes(levelAt(s.box[0], s.box[1])));
+  assert.ok(found.length >= 5);
+  for (const s of found) for (const [kind] of s.kinds) assert.ok(MONSTERS[kind].level >= 22, kind);
 });
