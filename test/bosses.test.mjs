@@ -69,7 +69,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
       let n = 0, step = null;
       if (run(9, () => { for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); for (const m of game.monsters) if (m.kind === 'lasertower') m.wait = 9; const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;
     }
-    assert.ok(hits <= (loose.includes(move[0]) ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
+    assert.ok(hits <= (loose.includes(move[0]) || move[1]?.chunks ? 2 : 1), `${kind}, ${move[0]}: ${hits} of 3`);
   }
 });
 

@@ -208,7 +208,7 @@ export function ways(game, m, dt) {
     if (way?.cold) {
       const fires = [];
       for (let n = 0; n < 2; n++) { const at = pick(game, spots(game, m, m.home, 3, 6).filter((c) => fires.every((o) => distance(o, c) >= 5))); if (at) fires.push(at); }
-      if (fires.length) game.perils.push({ type: 'cold', of: m, chill: 0, fires, next: 16 });
+      if (fires.length) game.perils.push({ type: 'cold', of: m, chill: 0, fires, next: 12 });
     }
   }
   if (way?.gale && !game.zones.some((z) => z.gale && z.of === m)) {
@@ -436,7 +436,7 @@ export const OWN = {
     root(0.2 + times * beat);
   },
   // Yoric: a snowball that grows as it rolls, and takes the hero with it.
-  snowball(f, { times = 1, delay = 1.05, power = 1.6 }) {
+  snowball(f, { times = 1, delay = 1.05, power = 1.3, chunks }) {
     const { game: { me, world }, m, later, mark, root } = f, beat = 1.25;
     for (let n = 0; n < times; n++) later(n * beat, () => {
       const far = gap(me.to, m.to) || 1, way = { x: (me.to.x - m.to.x) / far, y: (me.to.y - m.to.y) / far }, rows = new Map();
@@ -448,6 +448,9 @@ export const OWN = {
       }
       for (const [row, cells] of rows) mark(cells, delay + row * 0.13, power, 'ice', { stuns: 0, slows: false, shoves: { ...m.to } });
       later(delay, () => f.game.shots.push({ from: { ...m.to }, at: { ...m.to }, way, look: 'ice', speed: 1 / 0.13, damage: 0, of: m, snow: true }));
+      // Later on they go to pieces where they stop, and the pieces fly on.
+      const last = Math.max(0, ...rows.keys()), end = rows.get(last)?.find((c) => gap(c, { x: m.to.x + way.x * last, y: m.to.y + way.y * last }) < 0.8);
+      if (chunks && end && last > 2) for (let k = 0; k < chunks; k++) f.ball(delay + last * 0.13, ((k + 0.5) / chunks) * Math.PI * 2, { from: end, speed: 4 });
     });
     root(times * beat);
   },
@@ -709,7 +712,7 @@ const PERILS = {
   },
   cold(game, p, dt, at) {
     const { me } = game, warm = p.fires.some((c) => gap(at, c) < 1.6), was = p.chill;
-    p.chill = Math.max(0, p.chill + (warm ? -dt / 1.6 : dt / 15));
+    p.chill = Math.max(0, p.chill + (warm ? -dt / 1.6 : dt / 11));
     if (was < 0.7 && p.chill >= 0.7) tell(game, 'You’re freezing. Get to a fire!');
     if (p.chill >= 1) {
       p.chill = 0.45;
@@ -718,7 +721,7 @@ const PERILS = {
       if (hurtHero(game, might(p.of, 1.7), 'the cold of Mama’s winter', 'ice') !== false && !game.over) stunHero(game, 1);
     }
     if ((p.next -= dt) <= 0 && p.fires.length) {
-      p.next = 14;
+      p.next = 10;
       const near = [...p.fires].sort((a, b) => gap(a, at) - gap(b, at))[0];
       const to = pick(game, spots(game, p.of, p.of.home, 3, 6).filter((c) => p.fires.every((o) => distance(o, c) >= 4)));
       if (to) {

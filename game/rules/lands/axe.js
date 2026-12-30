@@ -240,7 +240,7 @@ export default {
       spawns: [
         { box: [2, 2, 30, 47], packs: 17, kinds: [['ogre', 4, 1, 2], ['icehob', 2, 2, 3], ['snowwolf', 2, 2, 3], ['rockworm', 5, 1, 1], ['icespectre', 1, 1, 1], ['icegargoyle', 1, 1, 2]] },
         { box: [31, 2, 42, 47], packs: 6, kinds: [['icelizard', 1, 1, 1]] },
-        { box: [45, 15, 70, 46], packs: 13, kinds: [['ogre', 3, 1, 2], ['icehob', 2, 2, 3], ['iceorc', 1, 3, 3], ['icespectre', 1, 1, 1], ['icewraith', 1, 1, 2]] },
+        { box: [45, 15, 70, 46], packs: 13, kinds: [['ogre', 3, 1, 2], ['icehob', 2, 2, 3], ['icespectre', 1, 1, 1], ['icewraith', 1, 1, 2]] },
       ],
     },
     axedoom: {
@@ -263,7 +263,7 @@ export default {
       critters: [[60, 60, 40, 5], [59, 50, 37, 4]],
       spawns: [
         { box: [33, 4, 74, 23], packs: 16, kinds: [['yaswarrior', 3, 1, 2], ['yasarcher', 2, 1, 3], ['yasmage', 2, 1, 1], ['yasassassin', 1, 1, 1]] },
-        { box: [2, 2, 32, 26], packs: 7, kinds: [['snowwolf', 2, 2, 3], ['yaswarrior', 1, 1, 2], ['icewyvern', 1, 1, 1]] },
+        { box: [2, 2, 32, 26], packs: 7, kinds: [['peakwolf', 2, 2, 3], ['yaswarrior', 1, 1, 2], ['icegargoyle', 1, 1, 1]] },
         { box: [5, 29, 27, 44], packs: 9, kinds: [['yaswarrior', 2, 1, 2], ['yasarcher', 1.5, 1, 3], ['yasmage', 2, 1, 2], ['darkpriest', 1, 1, 1]] },
       ],
     },
@@ -272,19 +272,19 @@ export default {
       npcs: [
         { id: 'axeghost', name: 'The confessor ghost', sprite: 14, at: [26, 18], front: [26, 19], role: 'heal' },
         { id: 'vulcan', name: 'Vulcan', sprite: 107, at: [8, 7], front: [8, 9], role: 'favour',
-          trade: { needs: ['obsidianegg'], gives: { base: 'obsidianaxe' }, label: 'Give the obsidian egg', done: 'The obsidian axe is yours. It fits in the offhand, and comes back when thrown.',
+          trade: { needs: ['obsidianegg'], gives: { base: 'obsidianaxe', plus: 6, name: 'Vulcan’s obsidian axe', mods: { str: 5, dex: 5, shards: 50 } }, label: 'Give the obsidian egg', done: 'The obsidian axe is yours. It fits in the offhand, comes back when thrown, and leaves glass in whoever you hit. The fourth shard sets it off.',
             lacking: 'The King Wolf of Rose Pass carries an obsidian egg. Bring it here, and I’ll make you an axe that leaves your hand and comes home again. Don’t let my daughter see it first.',
             words: 'Quick, before Alia looks. Yes. Volcanic glass, and older than the mountain. This’ll be the best thing I’ve made.' } },
         { id: 'alia', name: 'Alia', sprite: 97, at: [11, 8], front: [11, 9], role: 'advice', tips: ['Is that an egg in your bag? I collect eggs.', 'Father says I steal. I only borrow, and then I forget.', 'The cave with the drake is down the south-east side. Say goodbye to the ghost on your way.'] },
       ],
-      spawns: [{ box: [14, 2, 40, 28], packs: 4, kinds: [['icelizard', 1, 1, 1], ['snowwolf', 1, 2, 2]] }],
+      spawns: [{ box: [14, 2, 40, 28], packs: 4, kinds: [['frostfang', 1, 1, 1], ['peakwolf', 1, 2, 2]] }],
     },
     axelairs: {
       name: 'The lairs of the trio', dark: true, cold: true, plan: lairs,
       spawns: [
-        { box: [34, 30, 46, 40], packs: 2, kinds: [['icelizard', 1, 1, 2]] },
-        { box: [8, 17, 26, 28], packs: 4, kinds: [['icegoblin', 1, 2, 3]] },
-        { box: [4, 4, 26, 15], packs: 2, kinds: [['icelizard', 1, 1, 1]] },
+        { box: [34, 30, 46, 40], packs: 2, kinds: [['frostfang', 1, 1, 2]] },
+        { box: [8, 17, 26, 28], packs: 4, kinds: [['lairgoblin', 2, 2, 3], ['lairshaman', 1, 1, 1]] },
+        { box: [4, 4, 26, 15], packs: 2, kinds: [['frostfang', 1, 1, 1]] },
       ],
       bosses: [{ kind: 'sparky', at: [24, 37], guards: ['icepresence', 1] }, { kind: 'yoric', at: [14, 8], guards: ['giantbear', 1] }, { kind: 'mama', at: [51, 11] }],
     },

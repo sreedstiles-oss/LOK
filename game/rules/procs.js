@@ -4,7 +4,7 @@
 // (`bear` in combat.js). ESTIMATE: all of it. For comparison, a fireball does 2 to
 // 3 times the hero's level.
 
-import { alive, bang, float, hunters, hurt, kindOf, sound, stun, throwAt } from './combat.js';
+import { ROAR, alive, bang, float, hunters, hurt, kindOf, roar, sound, stun, throwAt } from './combat.js';
 import { mover, position } from './movement.js';
 import { DIRS } from './world.js';
 
@@ -121,6 +121,12 @@ export const PROCS = {
     game.events.push({ type: 'burst', ...position(m), radius: 1, look: 'dark' });
     float(game, m, 'seen', 'spell');
   },
+  // Hummingbird's, and Reed's: the knight's Stunning roar. It leaves alone those who haven't noticed the hero.
+  nova(game) {
+    const foes = hunters(game, game.me.to, ROAR.reach);
+    roar(game, foes, ROAR.time);
+    for (const n of foes) float(game, n, 'stunned', 'spell');
+  },
   // Three spectres from around Poraph's throne.
   ghosts(game, m) {
     const others = hunters(game, m.to, 4).filter((n) => n !== m);
@@ -139,6 +145,22 @@ export const PROCS = {
     for (const n of hunters(game, game.me.to, 3)) if (!kindOf(n).fireproof && (n === m || cells.some((c) => c.x === n.to.x && c.y === n.to.y))) hurt(game, n, levels(game, 1.8, 2.6), 'spell');
   },
 };
+
+// Vulcan's glass. Each hit leaves a shard in them, and the fourth sets all of them off,
+// which hurts everyone beside them too and leaves a shard in each. Shards that come
+// without a blow (`stray`), as those do, never set anything off themselves.
+export const SHARDS = 4;
+export function lodge(game, m, stray) {
+  const { shards } = game.hero;
+  if (!shards || !alive(m) || kindOf(m).rock) return;
+  m.shards = Math.min((m.shards ?? 0) + 1, stray ? SHARDS - 1 : SHARDS);
+  if (m.shards < SHARDS) return;
+  m.shards = 0;
+  bang(game, m, 1.6, 'fire');
+  float(game, m, 'shatter', 'big');
+  for (const n of hunters(game, m.to, 1)) if (n !== m) { hurt(game, n, shards, 'big'); lodge(game, n, true); }
+  hurt(game, m, shards, 'big');
+}
 
 // The drill sergeant counts: every fifth hit in a row on the same foe does `drill` more.
 export function count(game, m) {

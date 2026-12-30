@@ -4,7 +4,7 @@
 // 1, levels took less experience, and four of the bosses were others. Those
 // saves still load: `current` turns one into version 2.
 
-import { regear, rehammer, renew } from './regear.js';
+import { regear, reglass, rehammer, renew } from './regear.js';
 import { CLASSES } from './rules/classes.js';
 import { FIRST_LEVEL, MAX_LEVEL, refresh, steepen, xpFor } from './rules/hero.js';
 import { BASES, POTIONS, enrich } from './rules/items.js';
@@ -45,7 +45,7 @@ const ROOMS = [{ layout: 8, box: ['undeadaltar', 18, 24, 34, 34], wake: ['undead
 // Saves without it hold boss gear as it was before it followed one curve, and those
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
 // bosses' things had a power of their own, and before 6 all returning hammers were alike.
-const GEAR = 7;
+const GEAR = 8;
 // Saves without it are from before levels 10 and up took more experience. Reed asked for
 // one hero, by this id, to have their level counted again from all their experience.
 export const LADDER = 2;
@@ -241,6 +241,7 @@ export function fromSave(area, saved) {
     if (!save.gear) regear(i);
     if ((save.gear ?? 0) < 3) enrich(Math.random, i);
     if ((save.gear ?? 0) < 6) rehammer(i);
+    if ((save.gear ?? 0) < 8) reglass(i);
     if ((save.gear ?? 0) < 5) renew(i);
   }
   if (save.ladder !== LADDER) steepen(hero, hero.id === RECOUNTED);

@@ -117,9 +117,11 @@ button { cursor: pointer; }
 .tile small { font-size: 13px; }
 button.tile:hover { background: var(--stone); }
 .tile.fine { color: var(--fine); } .tile.rare { color: var(--rare); } .tile.legend { color: var(--legend); }
-/* What glows blue by itself, such as Puck’s gauntlets. */
+/* What glows blue by itself: every legendary pair of gauntlets. */
 .tile.aura { color: #a8e4ff; border-color: #3aa0ff; box-shadow: inset 0 0 14px rgba(58,160,255,.55); }
 .tile.aura .icon { filter: drop-shadow(0 0 3px #3aa0ff) drop-shadow(0 0 8px #3aa0ff); animation: aura 2.4s ease-in-out infinite alternate; }
+/* Puck’s second pair: silver above, blue below. */
+.tile.aura.silver { color: #f4f8fc; border-color: #c9d8e8; box-shadow: inset 0 0 16px rgba(58,160,255,.8), 0 0 8px #3aa0ff; }
 @keyframes aura { from { opacity: .8; } to { opacity: 1; } }
 .tile.chosen { border-color: var(--plaster); background: var(--stone); }
 .plus { position: absolute; left: 4px; top: 1px; font-size: 14px; font-weight: 700; }
@@ -143,6 +145,7 @@ button.tile:hover { background: var(--stone); }
 .details h3 { margin-top: 0; font-size: 20px; color: var(--ink); }
 .details.fine h3 { color: var(--fine); } .details.rare h3 { color: var(--rare); } .details.legend h3 { color: var(--legend); }
 .details.aura h3 { color: #a8e4ff; text-shadow: 0 0 10px #3aa0ff; }
+.details.aura.silver h3 { color: #f4f8fc; }
 .facts { list-style: none; margin: 0 0 14px; padding: 0; }
 .better { color: var(--good); } .worse { color: var(--bad); }
 .facts .good { color: var(--fine); } .facts .effect { color: #ff9a5c; }

@@ -64,7 +64,7 @@ export const BASES = {
   dragonstaff: weapon('Dragonsteel staff', 'staff', 'staff', 16, 27, 1.1, 12000, 19, { glow: true, blunt: true, twoHanded: true, mods: { magic: 8 } }),
   dragonbow: weapon('Dragonsteel bow', 'bow', 'bow', 19, 32, 1.2, 12500, 20, { glow: true, range: 8, twoHanded: true }),
   greataxe: weapon('Silver greataxe', 'axe', 'sword', 26, 44, 1.5, 9000, 16, { silver: true, glow: true, twoHanded: true, rare: true, text: 'Silver, and it glows. Nothing in the known lands is proof against it.' }),
-  obsidianaxe: weapon('Obsidian axe', 'axe', 'mace', 20, 36, 1.2, 9000, 17, { range: 6, offhand: true, glow: true, rare: true, keep: true, text: 'Vulcan’s work. It comes back to the hand that threw it.' }),
+  obsidianaxe: weapon('Obsidian axe', 'axe', 'mace', 23, 40, 1.2, 15000, 21, { range: 6, offhand: true, glow: true, rare: true, keep: true, bounces: 3, look: 'glass', text: 'Volcanic glass, older than the mountain. It comes back to the hand that threw it.' }),
   yetidagger: weapon('Brych’s misericorde', 'dagger', 'dagger', 13, 23, 0.75, 6000, 17, { glow: true, rare: true, keep: true, text: 'Brych, in the woods of Oakvael, lost it to the Yeti, and gives a knight a halberd for it.' }),
   halberd: weapon('Knight’s halberd', 'axe', 'sword', 24, 42, 1.4, 9000, 17, { glow: true, twoHanded: true, rare: true, keep: true }),
   doomcrossbow: weapon('Doom crossbow', 'crossbow', 'bow', 20, 34, 1.5, 9000, 16, { glow: true, range: 8, twoHanded: true, rare: true }),
@@ -86,7 +86,7 @@ export const BASES = {
   cloudstaff: weapon('Riftbound staff', 'staff', 'staff', 29, 45, 1.1, 55000, 30, { glow: true, blunt: true, twoHanded: true, deep: true, land: 'rift', mods: { magic: 17 } }),
   cloudbow: weapon('Riftbound bow', 'bow', 'bow', 35, 54, 1.2, 56000, 30, { glow: true, range: 8, twoHanded: true, deep: true, land: 'rift' }),
   trollcleaver: weapon('Troll King’s cleaver', 'axe', 'sword', 62, 98, 1.6, 40000, 29, { glow: true, twoHanded: true, rare: true, tone: 'legend', mods: { str: 6, con: 3, crush: 15 }, text: 'He used it for the roast, and for guests who complained about the roast.' }),
-  hummingbird: weapon('Hummingbird', 'katana', 'sword', 21, 33, 0.7, 40000, 27, { glow: true, silver: true, rare: true, keep: true, mods: { dex: 4 }, text: 'Vulcan’s best, stolen from his forge. So light that it strikes three times where another sword strikes twice.' }),
+  hummingbird: weapon('Hummingbird', 'katana', 'sword', 25, 38, 0.7, 40000, 27, { glow: true, silver: true, rare: true, keep: true, mods: { nova: 5, dex: 7, str: 5, con: 3 }, text: 'Vulcan’s best, stolen from his forge. So light that it strikes three times where another sword strikes twice.' }),
   blackrapier: weapon('Black rapier', 'sword', 'sword', 27, 42, 0.95, 40000, 28, { glow: true, rare: true, mods: { ac: 4 }, text: 'The Swordmaster’s. So narrow that it can hardly be seen.' }),
   carfeldagger: weapon('Carfel’s dagger', 'dagger', 'dagger', 21, 35, 0.75, 38000, 27, { silver: true, glow: true, range: 6, offhand: true, rare: true, text: 'Silver, with the mark of the Yasnaki. It comes back when thrown.' }),
   // The Overlord's own arms, new but for the staff. Only he leaves them, and what
@@ -188,7 +188,9 @@ export const BASES = {
   overgloves: wear('hands', 'Overlord’s gauntlets', 'gauntlet', 11, 40000, 33, { fist: 55, glow: true, rare: true, tone: 'legend', mods: { frost: 28, str: 5, dex: 5, int: 5, wis: 5, hp: 65 }, text: 'Whatever these take hold of goes numb.' }),
   borngloves: wornBorn('hands', 'Riftborn gauntlets', 'gauntlet', 12, 5, 3, { str: 3, dex: 4 }, { fist: 59, glow: true }, 'Your hands arrive a little before you do.'),
   sungloves: wear('hands', 'Sunsteel gauntlets', 'gauntlet', 13, 100000, 35, { deep: 35, fist: 62, glow: true }),
-  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: true, keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst.' }),
+  puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: 'blue', keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst. Puck, in Kaza’s hut on the glacier of the rift, can make them better.' }),
+  // The same pair, made over in the rift: Reed's idea. `from` is what they were.
+  moongloves: wear('hands', 'Puck’s moonsilver gauntlets', 'gauntlet', 12, 60000, 34, { fist: 66, glow: true, silver: true, rare: true, tone: 'legend', aura: 'silver', from: 'puckgloves', keep: true, mods: { dex: 10, str: 8, hp: 80, haste: 8, laststand: 180 }, text: 'The same crystal, with moonsilver poured into every crack. Puck says that the cracks were the point.' }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
@@ -231,17 +233,17 @@ export const BASES = {
   wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
   deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
-  hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
+  hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60, laststand: 70 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
   noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { hp: 80, regen: 4, death: 15 }, text: 'A little of the old noon, in black glass. You see further underground, even in the pit of darkness.' }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
-  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once. Use another in town to go back to where you left.' },
+  recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once, after 5 seconds of standing still. Any attack or damage breaks it off, and you keep the ring. Use another in town to go back to where you left.' },
 
   ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
   buddha: { name: 'Buddha figurine', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Shidosha’s. Puck, in the garden over Leng’s gym, wants it, along with silk cloth.' },
   silkcloth: { name: 'Silk cloth', icon: 'scroll', price: 1000, stack: true, keep: true, text: 'A gift from Konran. Puck, in the garden over Leng’s gym, wants it, along with Shidosha’s Buddha.' },
-  obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes a returning axe from it.' },
+  obsidianegg: { name: 'Obsidian egg', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Vulcan, on the mountain top of Axe Glacier, makes an axe from it that comes back when thrown, and leaves its glass in whoever it hits.' },
   goldenegg: { name: 'Golden egg', icon: 'agate', price: 9000, stack: true, text: 'Of no use at all, and worth a great deal.' },
   drakepotion: { use: 'drake', name: 'Drake potion', icon: 'balm', price: 6000, stack: true, text: 'Raises your health by 8, for good. The body takes ten of them and no more.' },
   thankspotion: { use: 'thanks', name: 'Potion of thanks', icon: 'balm', price: 6000, stack: true, keep: true, tone: 'rare', text: 'Raises your health by 4, for good. There is one in each land, for whoever finishes every bounty there.' },
@@ -250,6 +252,7 @@ export const BASES = {
   stockskey: { name: 'Key to the stocks', icon: 'focus', price: 1000, stack: true, keep: true, text: 'The drill sergeant had it on his belt. Someone in the Troll King’s courtyard has been waiting for it.' },
   crystalshaft: { name: 'Crystal shaft', icon: 'staff', price: 1000, stack: true, keep: true, text: 'Blue crystal, cracked at one end. Ulfang, the smith of Rift Glacier Town, has been looking for it.' },
   spearhead: { name: 'Spearhead', icon: 'icespear', price: 1000, stack: true, keep: true, text: 'It was broken off in a dragon. Ulfang, the smith of Rift Glacier Town, knows whose it is.' },
+  moonsilver: { name: 'Moonsilver', icon: 'ore', price: 1000, stack: true, keep: true, text: 'Silver that shines blue in the dark. Puck, in Kaza’s hut on the glacier of the rift, can work it into the crystalline gauntlets.' },
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },
   riverheart: { name: 'The river’s heart', icon: 'agate', price: 2000, stack: true, keep: true, text: 'A green stone that beats, slowly. Haru, on the jetty of Tamarisk, knows what to do with it.' },
   blackglass: { name: 'Black glass', icon: 'ore', price: 2000, stack: true, keep: true, text: 'From the pit under the Temple of Noon. Sefa, the glassmaker of Tamarisk, can use it.' },
@@ -293,13 +296,15 @@ export const MOD_NAMES = {
   swords: '% chance that a hit sends three flying swords after them', bleed: '% chance that a hit makes them bleed for 4 seconds, and you drink it',
   gaze: '% chance that a hit draws the Overlord’s eye: they take a fifth more from everything for 5 seconds', ghosts: '% chance that a hit sends three spectres at them and those nearby',
   breath: '% chance that a hit breathes fire over everyone in front of you', drill: 'damage with every fifth hit in a row on the same foe',
+  nova: '% chance that a hit stuns every foe within 2 squares for 2.5 seconds, bosses for 1',
+  shards: 'damage to a foe and everyone beside them with every fourth hit: each leaves a shard of glass in them, and the fourth blows them up',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
   'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
-  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill']; // more than a number: shown in the colour of legends
+  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {
@@ -343,6 +348,9 @@ export function price(item) {
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
 export const rarity = (item) => (item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+
+// How a thing glows by itself, 'blue' or 'silver', if it does. Every legendary pair of gauntlets glows blue: Reed's.
+export const auraOf = (item) => info(item).aura ?? (info(item).slot === 'hands' && rarity(item) === 'legend' ? 'blue' : null);
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
 

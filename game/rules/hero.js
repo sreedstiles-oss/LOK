@@ -1,7 +1,7 @@
 // The hero's numbers: stats, gear, experience and skills.
 
 import { CLASSES, SKILLS } from './classes.js';
-import { BASES, DRAKE, EFFECTS, THANKS, info, make, mods, placesFor, plusDamage, price } from './items.js';
+import { BASES, DRAKE, EFFECTS, THANKS, auraOf, info, make, mods, placesFor, plusDamage, price } from './items.js';
 
 export const BAG_SIZE = 24;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
@@ -55,7 +55,7 @@ const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAV
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
 const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30, venom: 70, barbs: 60,
   stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
-  noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30 };
+  noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30, nova: 30 };
 
 // The most a hero can resist of anything, whatever they wear: some of it always gets
 // through. Reed's, who left the number between 60 and 70 to Claude.
@@ -113,7 +113,7 @@ export function refresh(hero) {
   const martial = hero.cls === 'martial';
   const held = (item) => {
     const w = info(item);
-    return { name: w.name, icon: w.icon, bounces: w.bounces, burns: w.burns, stuns: w.stuns, kind: w.skill, returns: !!w.offhand, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
+    return { name: w.name, icon: w.icon, bounces: w.bounces, look: w.look, burns: w.burns, stuns: w.stuns, kind: w.skill, returns: !!w.offhand, skill: w.skill, min: w.min, max: w.max, interval: w.interval, range: w.range ?? 1, plus: item.plus ?? 0, silver: w.silver, glow: w.glow || item.plus >= 3, blunt: w.blunt, bane: w.bane, edge: martial ? 0.8 : c.edge };
   };
   const { weapon, shield, hands } = hero.gear;
   const fist = hands ? info(hands).fist ?? 0 : 0;
@@ -135,7 +135,7 @@ const MASTER = 13;
 function bareHands(hero) {
   const { hands } = hero.gear, b = hands && info(hands);
   const master = hero.cls === 'martial' && skillLevel(hero, 'hand') >= MASTER;
-  return { silver: master || !!b?.silver, glow: master || !!b?.glow || hands?.plus >= 3 };
+  return { silver: master || !!b?.silver, glow: master || !!b?.glow || hands?.plus >= 3 || !!(hands && auraOf(hands)) };
 }
 
 export function weaponDamage(hero, weapon = hero.weapon) {

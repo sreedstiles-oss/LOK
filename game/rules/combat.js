@@ -2,6 +2,7 @@
 
 import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
+import { mods } from './items.js';
 import { hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
@@ -10,7 +11,7 @@ import { landAt } from './places.js';
 import { distance, DIRS } from './world.js';
 import { PACT, balks } from './allies.js';
 import { toll } from './ways.js';
-import { GAZE, PROCS, beat, count, due } from './procs.js';
+import { GAZE, PROCS, beat, count, due, lodge } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -162,6 +163,7 @@ function bear(game, m) {
   for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m);
   for (const [k, effect] of Object.entries(PROCS)) if (hero[k] && alive(m) && rng() * 100 < hero[k]) effect(game, m);
   if (alive(m)) count(game, m);
+  lodge(game, m);
 }
 // Something goes off around `at`, who or whatever that is.
 export function bang(game, at, radius, look) {
@@ -222,9 +224,9 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
 
 // Hammers and axes that come back. ESTIMATE: all of it. One that `bounces` goes on from
 // whoever it hit to the nearest foe and the next, for these shares of a blow, and then
-// strikes the first again on its way back. Alone with one foe it only comes back, or it
+// strikes the first again on its way back. That is two more foes, or as many as `bounces` says. Alone with one foe it only comes back, or it
 // would beat Ydnac's there too. Bounces can't miss, and nothing the hero wears goes off with them.
-export const BOUNCE = { reach: 3, shares: [0.5, 0.35], back: 0.35 };
+export const BOUNCE = { reach: 3, shares: [0.5, 0.35, 0.35], back: 0.35 };
 const DAZE = 1.2, BURN = 3; // seconds
 function burn(game, m, w) {
   if (!alive(m) || kindOf(m).fireproof || m.burnt > game.time) return;
@@ -237,7 +239,7 @@ export function heroThrow(game, m, w = game.hero.thrown) {
   // The list of shots may be being gone through just now, so these start after it.
   const fly = (of, target, land) => {
     const from = position(of);
-    (game.flames ??= []).push({ from, at: { ...from }, target, look: w.burns ? 'fire' : 'steel', icon: w.icon, speed: 15, land });
+    (game.flames ??= []).push({ from, at: { ...from }, target, look: w.look ?? (w.burns ? 'fire' : 'steel'), icon: w.icon, speed: 15, land });
   };
   const home = (of) => fly(of, me, () => {});
   const glance = (n, share) => {
@@ -245,9 +247,10 @@ export function heroThrow(game, m, w = game.hero.thrown) {
     sound(game, w.blunt ? 'thud' : 'hit');
     hurt(game, n, bite(game, n, w, share));
     if (w.burns) burn(game, n, w);
+    lodge(game, n, true);
   };
   const hop = (of, n) => {
-    const next = n < BOUNCE.shares.length && hunters(game, of.to, BOUNCE.reach).filter((o) => !struck.has(o) && !kindOf(o).rock && !(o.mirror > 0))
+    const next = n < (w.bounces === true ? 2 : w.bounces) && hunters(game, of.to, BOUNCE.reach).filter((o) => !struck.has(o) && !kindOf(o).rock && !(o.mirror > 0))
       .sort((a, b) => distance(a.to, of.to) - distance(b.to, of.to))[0];
     if (next) {
       struck.add(next);
@@ -406,6 +409,7 @@ export function useAbility(game, ability, target) {
     if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
+  breakCast(game, 'You acted. Recall broken off.');
   hero[pool] -= ability.cost;
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
@@ -443,6 +447,14 @@ export function stun(game, m, seconds) {
   m.stun = Math.max(m.stun, kindOf(m).boss ? seconds * 0.4 : seconds);
   m.windup = null;
   wake(game, m);
+}
+
+// The fighter's and knight's Stunning roar, which Hummingbird lets out too (`nova` in procs.js).
+export const ROAR = { reach: 2, time: 2.5 };
+export function roar(game, foes, seconds) {
+  game.events.push({ type: 'burst', ...position(game.me), radius: ROAR.reach + 0.5, look: 'steel' });
+  sound(game, 'roar');
+  for (const m of foes) stun(game, m, seconds);
 }
 
 export const isVisible = (game, m) => !m.under && !(m.kind && kindOf(m).rock) && game.visible.has(game.world.key(m.to.x, m.to.y))
@@ -650,9 +662,7 @@ const EFFECTS = {
     stun(game, m, a.time);
   },
   roar(game, a) {
-    game.events.push({ type: 'burst', ...position(game.me), radius: 2.5, look: 'steel' });
-    sound(game, 'roar');
-    for (const m of near(game, game.me.to, 2)) stun(game, m, a.time);
+    roar(game, near(game, game.me.to, ROAR.reach), a.time);
   },
   turn(game, a) {
     game.events.push({ type: 'burst', ...position(game.me), radius: a.range, look: 'holy' });
@@ -793,6 +803,7 @@ export function feed(game, m) {
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
+  breakCast(game);
   const kind = kindOf(m);
   const far = distance(m.to, me.to) > 1 || !!kind.turns;
   const magic = kind.turns ? kind.turns[(m.turn = (m.turn ?? -1) + 1) % kind.turns.length] : kind.magic;
@@ -903,6 +914,7 @@ export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
 export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
 export function throwNet(game, m) {
   const { me } = game;
+  breakCast(game);
   sound(game, 'net');
   game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
     caught(game, called(kindOf(m)));
@@ -937,8 +949,17 @@ export function slowHero(hero, seconds) {
   return true;
 }
 
+// Ends a recall ring's work early. Whatever is aimed at the hero does, hit or miss.
+export function breakCast(game, why = 'Recall broken off. Ring kept.') {
+  if (!game.casting) return;
+  game.casting = null;
+  float(game, game.me, 'interrupted', 'miss');
+  say(game, why, 'bad');
+}
+
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
-// Reed's: a shield worth `hero.laststand` when health drops below a fifth. The wait is
+// Reed's: a shield worth `hero.laststand` when health drops below a fifth. Several things
+// that give one make a single, stronger shield, with one wait for them all. The wait is
 // among the hero's cooldowns, so it goes on when the page is loaded again.
 export const LAST_STAND = { below: 0.2, every: 600, time: 30 };
 function lastStand(game) {
@@ -950,7 +971,8 @@ function lastStand(game) {
   sound(game, 'holy');
   game.events.push({ type: 'burst', ...position(game.me), radius: 1.2, look: 'lightning' });
   float(game, game.me, 'Last Stand', 'heal');
-  say(game, `The gauntlets blaze blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
+  const by = Object.entries(hero.gear).filter(([, i]) => i && mods(i).laststand).map(([slot]) => (slot === 'hands' ? 'gauntlets' : slot));
+  say(game, `The ${by.join(' and ') || 'shield'} ${by.length === 1 && by[0] !== 'gauntlets' ? 'blazes' : 'blaze'} blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
 }
 // What no gear turns aside: it isn't a foe's.
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
@@ -959,6 +981,7 @@ const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the h
 export function hurtHero(game, damage, by, look) {
   const { hero } = game, foes = !NATURE.has(by);
   if (game.over) return;
+  breakCast(game);
   if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
   if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
   if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;

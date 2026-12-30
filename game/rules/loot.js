@@ -33,7 +33,7 @@ const TRADES = [
 ];
 // Whether some trade still waits for this, and the hero has none to give.
 export const wanted = (hero, base) => !owned(hero, base)
-  && TRADES.some((t) => t.needs.includes(base) && !t.over?.(hero) && !(t.gives && things(hero).some((i) => i.base === t.gives.base && i.name === t.gives.name)));
+  && TRADES.some((t) => t.needs.includes(base) && !t.over?.(hero) && !(t.gives && things(hero).some((i) => (i.base === t.gives.base && i.name === t.gives.name) || info(i).from === t.gives.base)));
 const TRADED = new Set(TRADES.flatMap((t) => t.needs));
 
 // Whether the hero has a use for it. With a single find, one for another
@@ -130,7 +130,7 @@ export function spoils({ hero, rng }, kind, where) {
 // ---- the tempering potion ----
 
 // What one potion adds to a ring or an amulet, by what it gives. Anything else is 1.
-const STEP = { hp: 6, mp: 6, fire: 5, death: 5, poison: 5, venom: 5, barbs: 5, flame: 5, spark: 5, frost: 5, crush: 3, leech: 1, haste: 2, thorns: 5, drill: 8, breath: 2, bleed: 2, orbs: 2, winter: 2, cloud: 2, sand: 2, toll: 2, twin: 2 };
+const STEP = { hp: 6, mp: 6, fire: 5, death: 5, poison: 5, venom: 5, barbs: 5, flame: 5, spark: 5, frost: 5, crush: 3, leech: 1, haste: 2, thorns: 5, drill: 8, shards: 8, breath: 2, bleed: 2, orbs: 2, winter: 2, cloud: 2, sand: 2, toll: 2, twin: 2, laststand: 10 };
 const JEWELS = ['ring', 'amulet'];
 
 // What a potion could raise in this thing: [power, amount]. Weapons and armour

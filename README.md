@@ -88,7 +88,7 @@ the original's tiles after what the wiki and the guides say about each place.
 From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
-Vulcan; what Puck’s gauntlets do is new), the ice that burns bare feet, and the holes in the woods of Oakvael.
+Vulcan; what Puck’s gauntlets do is new, and so is the better pair Puck makes of them in Rift Glacier for the rift drake's moonsilver, and the Last Stand of the hummingbird amulet), the ice that burns bare feet, and the holes in the woods of Oakvael.
 New: the thirty-one bounties, all levels and numbers, the two sets of gear named
 Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
 the castle of Axe Glacier (only that Poraph once took the castle is the
@@ -213,7 +213,9 @@ and he teleports about it, kicks his way in and cuts to all sides (`shadowkick`)
 sand serpent, Cecil, Shelob, Thessk) carry a poison that takes a tenth of all health a second for six and slows (`toxin` in
 `monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it.
 The spiders and scorpions of Oakvael have a lesser one (`lesser` in `monsters.js`): 5% a second for six seconds and half
-speed, begun again with every hit and never more than one at a time. Everyone in Oakvael but its bosses hits 15% harder (`OAKVAEL`). All of it is new. So is the extra
+speed, begun again with every hit and never more than one at a time. Everyone in Oakvael but its bosses hits 15% harder (`OAKVAEL`).
+Everyone in Axe Glacier, bosses and those they call included, has 15% more health and hits 15% harder (`AXE`). The last areas (the mountain top, the
+lairs of the trio and the woods below) have creatures of level 22 and 23 of their own, and Yoric calls two of them into his fight. All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.
@@ -248,7 +250,8 @@ and `test/trophies.test.mjs` checks each, and that every act's are better than t
 Reed loved the fireballs of the Hollow Sun's ring, so other things that bosses of acts 4
 to 7 are known for do something of the kind now and then, with a hit. `procs.js` has them all:
 eight balls of lightning from the rift drake's torc, a storm cloud from Lucy's ring, a bell
-that tolls three times, a scrap of the sun, a mirage that foes go for. A new one needs an
+that tolls three times, a scrap of the sun, a mirage that foes go for. Hummingbird, the sword the
+Troll King hid, stuns everyone around the hero as the knight's Stunning roar does. A new one needs an
 entry there, a name and a place in `EFFECTS` in `items.js`, and its limits in `hero.js` and `hard.js`.
 
 Asmodeus charges like a giant, and whoever he hits up close, runs into or stamps
@@ -328,6 +331,10 @@ there for its usual time, but not off it, and the other way round.
 `HARD=1 LEVEL=35 node test/duel.mjs knight dragon,lucy 10` fights them so, and
 `DIRE=1` puts the hero in dire gear.
 
+A recall ring takes 5 seconds to work, at the normal pace. The hero stands still for
+it, and any attack or damage breaks it off, poison and misses included. The ring is
+used up only when it works (`cast` in `sim.js`).
+
 Healing is simpler too: no potions to buy or pick up, but two that fill again
 by themselves. A knight is a fighter whose Heal has become a vow, instead of
 the original's five spells. The returning hammer and the returning axe can be
@@ -335,7 +342,8 @@ held in the offhand by anyone but a wizard, and are thrown at whoever the main
 weapon can't reach. Ironbar sells the axe. New: both bounce to two more foes for half a
 blow and a third of one, then strike the first again on the way back, which is best in a
 crowd. Daisy's hammer burns as well. Ydnac's hits one foe only, but has a 15% chance to
-stun (`heroThrow` in `combat.js`).
+stun (`heroThrow` in `combat.js`). Vulcan's obsidian axe, for the King Wolf's egg, bounces to three. Each hit by
+its owner, with either hand, leaves a shard of glass in the foe, and the fourth sets them off and hurts everyone beside them (`lodge` in `procs.js`).
 
 The wizard's Refresh is new. It restores health and mana over a few seconds and
 took the place of the original's Light, so wizards always see as far underground

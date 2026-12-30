@@ -4,11 +4,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { FAVOURS, MAX_LEVEL, addToBag, createHero, equip, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
+import { FAVOURS, MAX_LEVEL, addToBag, createHero, equip, gainXp, refresh, rollStats, weaponDamage, xpFor } from '../game/rules/hero.js';
 import { armourShare, heroStrike } from '../game/rules/combat.js';
-import { BASES, info, make } from '../game/rules/items.js';
+import { BASES, auraOf, info, make } from '../game/rules/items.js';
 import house from '../game/rules/lands/house.js';
-import { spoils } from '../game/rules/loot.js';
+import { spoils, wanted } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { LEVELS, MINES, NPCS, PORTALS, SPAWNS, landAt, levelAt } from '../game/rules/places.js';
 import { moved } from '../game/rules/lands/index.js';
@@ -113,6 +113,34 @@ test('Difrod teaches knights once, for the Titan’s heart, and Ulfang mends his
   addToBag(hero, make('spearhead'));
   assert.equal(trade(game, who('ulfang')), null);
   assert.ok(has(game, 'ulfangspear') && !has(game, 'spearhead') && !has(game, 'crystalshaft'));
+});
+
+test('Puck makes the crystalline gauntlets over for moonsilver, and tempering stays', real, () => {
+  const game = setup({ level: 33 }), { hero } = game, puck = who('riftpuck');
+  hero.cls = 'martial';
+  const wear = (item) => { hero.gear = { hands: item }; refresh(hero); };
+  const drops = () => spoils(game, MONSTERS.riftdrake).some((d) => d.item?.base === 'moonsilver');
+  assert.ok(drops(), 'the drake always has it');
+  wear({ base: 'puckgloves', plus: 3, tempered: 3 });
+  assert.ok(trade(game, puck) && hero.gear.hands, 'nothing is taken without the silver');
+  addToBag(hero, make('moonsilver'));
+  assert.equal(trade(game, puck), null);
+  assert.ok(!hero.gear.hands && !has(game, 'moonsilver'));
+  const made = hero.bag.find((i) => i.base === 'moongloves');
+  assert.deepEqual([made.plus, made.tempered, auraOf(made)], [11, 3, 'silver']);
+  assert.ok(!drops() && !wanted(hero, 'buddha'), 'nobody needs more of what they were made of');
+  const dps = (item) => { wear(item); const d = weaponDamage(hero); return (d.min + d.max) / hero.weapon.interval * (1 + hero.haste / 100); };
+  const mine = dps(structuredClone(puck.trade.gives));
+  assert.equal(hero.laststand, 180);
+  for (const other of [{ base: 'puckgloves' }, { base: 'overgloves', plus: 7 }, MONSTERS.lucy.loot.find((l) => l.base === 'borngloves')]) assert.ok(mine > dps(structuredClone(other)), other.base);
+});
+
+test('every legendary pair of gauntlets glows blue, and bites like it', () => {
+  assert.equal(auraOf({ base: 'overgloves', plus: 7 }), 'blue');
+  assert.equal(auraOf({ base: 'puckgloves' }), 'blue');
+  assert.equal(auraOf({ base: 'steelgloves', plus: 1, name: 'Smokey’s claws' }), 'blue');
+  assert.equal(auraOf({ base: 'steelgloves', plus: 6 }), null);
+  assert.equal(auraOf({ base: 'overcrown', plus: 7 }), null);
 });
 
 test('Ulfang’s spear bites Lucy half as deep again', real, () => {

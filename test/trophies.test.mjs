@@ -6,15 +6,15 @@ import test from 'node:test';
 import { CLASSES } from '../game/rules/classes.js';
 import { createHero, equip, refresh, rollStats, skillCap, weaponDamage } from '../game/rules/hero.js';
 import { heroStrike, heroThrow, hurt, hurtHero, monsterStrike, outlast, shove } from '../game/rules/combat.js';
-import { BASES, EFFECTS, info, itemName, make, mods } from '../game/rules/items.js';
+import { BASES, EFFECTS, info, itemName, make, mods, plusDamage } from '../game/rules/items.js';
 import { spoils } from '../game/rules/loot.js';
 import { MONSTERS } from '../game/rules/monsters.js';
-import { BOSSES, LEVELS, isSafe, landAt } from '../game/rules/places.js';
+import { BOSSES, LEVELS, NPCS, isSafe, landAt } from '../game/rules/places.js';
 import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
-import { PROCS } from '../game/rules/procs.js';
-import { regear, rehammer, renew } from '../game/regear.js';
+import { PROCS, lodge } from '../game/rules/procs.js';
+import { regear, reglass, rehammer, renew } from '../game/regear.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
 
@@ -273,18 +273,32 @@ test('what the lords’ most special things do with a hit', { skip: hasArea() ? 
     hero[k] = 0;
     const before = [foe.hp, by.hp];
     let stunned = foe.stun, slowed = foe.slowed ?? 0;
-    const struck = foe.wise, gusty = game.gust;
+    const both = by.stun, struck = foe.wise, gusty = game.gust;
     if (k === 'mirage') assert.ok(game.decoy.mirage && !struck);
     hero.maxHp = 1e6; hero.hp = 5e5;
     for (let t = 0; t < 100; t++) { game.target = null; game.order = null; game.swing = 9; update(game, 0.05, { dx: 0, dy: 0 }); }
     const lost = [1e6 - foe.hp, 1e6 - by.hp];
     if (k === 'gust') assert.ok(gusty > 0);
     else if (k === 'gaze') { foe.seenBy = game.time + 1; const was = foe.hp; hurt(game, foe, 100); assert.equal(was - foe.hp, 120); }
-    else if (k !== 'mirage') assert.ok(lost[0] > 30 && lost[0] < 30 * 6, `${k}: ${lost}`);
+    else if (!['mirage', 'nova'].includes(k)) assert.ok(lost[0] > 30 && lost[0] < 30 * 6, `${k}: ${lost}`);
     if (['noon', 'toll', 'orbs', 'winter', 'ghosts', 'breath'].includes(k)) assert.ok(lost[1] > 15, `${k}: ${lost} ${before}`);
     if (k === 'sand') assert.ok(stunned > 1);
+    if (k === 'nova') assert.ok(stunned === 2.5 && both === 2.5 && lost[0] < 30, `${stunned} ${both} ${lost}`);
     if (k === 'winter') assert.ok(slowed > 0);
   }
+});
+
+test('Hummingbird is a step up for a sword of act 5, and its hits stun one time in twenty', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const dps = (item) => { const hero = heroOf('knight', 30); hero.bag.push(item); equip(hero, item); const { min, max } = weaponDamage(hero); return ((min + max) / 2 / hero.weapon.interval) * (1 + hero.haste / 100); };
+  const mine = dps({ base: 'hummingbird', plus: 5 });
+  assert.ok(mine > dps(known('swordmaster')[0]) && mine > dps({ base: 'koboldblade', plus: 6 }) * 1.15);
+  assert.ok(mine <= dps({ base: 'overblade', plus: 7 }) && mine < dps({ base: 'mirage', plus: 5 }));
+  const game = arena(), { hero } = game, foe = game.monsters[0];
+  hero.gear = { weapon: { base: 'hummingbird', plus: 5 } };
+  refresh(hero);
+  let novas = 0;
+  for (let i = 0; i < 4000; i++) { foe.stun = 0; heroStrike(game, foe, 0.001, hero.weapon, true); if (foe.stun === 2.5) novas++; }
+  assert.ok(novas > 150 && novas < 250, String(novas));
 });
 
 test('the drill sergeant’s whistle adds to every fifth hit in a row on the same foe', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
@@ -298,7 +312,8 @@ test('the drill sergeant’s whistle adds to every fifth hit in a row on the sam
 
 test('each power of procs.js is on something a boss of acts 4 to 7 is known for, and older saves get it', () => {
   const all = bosses.filter(([id]) => LATE.includes(landOf[id])).flatMap(([id]) => known(id));
-  for (const k of [...Object.keys(PROCS), 'drill']) assert.ok(EFFECTS.includes(k) && all.some((l) => mods(l)[k]), k);
+  assert.equal(BASES.hummingbird.mods.nova, 5); // this one is the ghost's to give
+  for (const k of [...Object.keys(PROCS).filter((p) => p !== 'nova'), 'drill']) assert.ok(EFFECTS.includes(k) && all.some((l) => mods(l)[k]), k);
   const ring = { base: 'ring', name: 'Lucy’s ring of the open sky', mods: { str: 12, dex: 9, int: 9, wis: 9, hp: 80 } };
   renew(ring);
   assert.deepEqual([ring.mods.cloud, ring.mods.str], [7, 12]);
@@ -371,7 +386,55 @@ test('Last Stand: a shield of 60 below a fifth of one’s health, once in ten mi
   hurtHero(again, 1, 'x'); assert.ok(!again.hero.status.ward);
   again.hero.cooldowns.laststand = 0;
   hurtHero(again, 1, 'x'); assert.equal(again.hero.ward, 60);
+  // The hummingbird amulet has one of 70, and both together make one shield, with one wait.
+  hero.gear = { amulet: make('hummingbirdamulet') }; refresh(hero); assert.equal(hero.laststand, 70);
+  hero.gear.hands = make('puckgloves'); refresh(hero); assert.equal(hero.laststand, 130);
+  hero.cooldowns = {}; delete hero.status.ward; hero.hp = Math.floor(hero.maxHp * 0.2) - 1; game.events.length = 0;
+  hurtHero(game, 1, 'x'); assert.equal(hero.ward, 130); assert.equal(hero.cooldowns.laststand, 600);
+  assert.ok(game.events.some((e) => /^The (gauntlets and amulet|amulet and gauntlets) blaze blue\. Last Stand: a shield of 130/.test(e.text ?? '')));
+  delete hero.status.ward;
   // Without them, nothing of the kind.
   hero.gear = {}; hero.cooldowns = {}; refresh(hero); hero.hp = low;
   hurtHero(game, 1, 'x'); assert.ok(!hero.status.ward);
+});
+
+test('Vulcan’s axe: better than the giant’s hammer, bounces to three, and its fourth shard hurts everyone beside', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const axe = NPCS.find((n) => n.id === 'vulcan').trade.gives, hammer = MONSTERS.giant.loot.find((l) => l.base === 'lawhammer');
+  const worth = (item) => { const b = info(item); return (b.min + b.max) / 2 + plusDamage(b, item.plus); };
+  assert.ok(worth(axe) > worth(hammer) && worth(hammer) > worth({ base: 'daisyhammer', plus: 1 }));
+  const { lost } = thrown('obsidianaxe', 5, 0.12);
+  assert.ok(lost[3] > 0 && lost[4] === 0);
+
+  const game = arena(), { hero } = game, wild = clearing(game);
+  travel(game, { x: wild.x - 1, y: wild.y });
+  game.monsters = [];
+  const [foe, by, far] = [0, 1, 3].map((n) => Object.assign(spawn(game, 'giantbear', { x: wild.x + n, y: wild.y }, { state: 'hunt' }), { hp: 1e6, maxHp: 1e6 }));
+  // It works for the other hand as well: here the axe is in the offhand, and a sword strikes.
+  hero.gear = { weapon: make('longsword'), shield: structuredClone(axe) };
+  refresh(hero);
+  game.rng = () => 0.5;
+  for (let n = 1; n <= 8; n++) {
+    const was = [foe, by, far].map((m) => m.hp);
+    heroStrike(game, foe, 0.001, hero.weapon, true);
+    const all = n % 4 === 0;
+    assert.equal(was[0] - foe.hp > 45, all);
+    assert.equal(was[1] - by.hp, all ? 50 : 0);
+    assert.equal(was[2] - far.hp, 0);
+    assert.equal(foe.shards, n % 4);
+  }
+  assert.equal(by.shards, 2);
+  for (let n = 0; n < 5; n++) lodge(game, by, true);
+  assert.equal(by.shards, 3);
+  assert.equal(1e6 - by.hp, 100);
+});
+
+test('the plain obsidian axe of older saves becomes Vulcan’s, tempering kept', () => {
+  const now = (item) => { reglass(item); return item; };
+  const { gives } = NPCS.find((n) => n.id === 'vulcan').trade;
+  assert.deepEqual(now({ base: 'obsidianaxe' }), structuredClone(gives));
+  assert.equal(now({ base: 'obsidianaxe', plus: 2, tempered: 2 }).plus, 8);
+  assert.deepEqual(now({ ...gives, plus: 7 }), { ...gives, plus: 7 });
+  const dire = now({ base: 'obsidianaxe', dire: true, plus: 9, up: { min: 30, max: 50 } });
+  assert.deepEqual([dire.plus, dire.up.min, dire.mods.shards], [9, 30, 50]);
+  assert.deepEqual(now({ base: 'returnaxe' }), { base: 'returnaxe' });
 });
