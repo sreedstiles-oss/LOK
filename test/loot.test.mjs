@@ -49,8 +49,8 @@ test('all that a boss is known for can still be won, along with many other types
 });
 
 test('the Overlord leaves his own arms and nothing else until the hero has them all', () => {
-  const body = { fighter: 'overplate', knight: 'overplate', martial: 'overmail', thief: 'overmail', wizard: 'overrobe', summoner: 'overrobe', thaum: 'overrobe' };
-  const arm = { fighter: 'overblade', knight: 'overblade', martial: 'overgloves', thief: 'overdagger', wizard: 'overlordstaff', summoner: 'overlordstaff', thaum: 'overmace' };
+  const body = { fighter: 'overplate', knight: 'overplate', martial: 'overmail', thief: 'overmail', hunter: 'overmail', wizard: 'overrobe', summoner: 'overrobe', thaum: 'overrobe' };
+  const arm = { fighter: 'overblade', knight: 'overblade', martial: 'overgloves', thief: 'overdagger', hunter: 'overbow', wizard: 'overlordstaff', summoner: 'overlordstaff', thaum: 'overmace' };
   for (const cls of Object.keys(CLASSES)) {
     const game = setup(cls, 31), { hero } = game;
     addToBag(hero, make('bowl'));
