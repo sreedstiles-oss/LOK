@@ -214,7 +214,8 @@ sand serpent, Cecil, Shelob, Thessk) carry a poison that takes a tenth of all he
 `monsters.js`), and each hides in its own way while it works. Mugwort ends it, and `poison` on gear resists it.
 The spiders and scorpions of Oakvael have a lesser one (`lesser` in `monsters.js`): 5% a second for six seconds and half
 speed, begun again with every hit and never more than one at a time. Everyone in Oakvael but its bosses hits 15% harder (`OAKVAEL`).
-Everyone in Axe Glacier, bosses and those they call included, has 15% more health and hits 15% harder (`AXE`). All of it is new. So is the extra
+Everyone in Axe Glacier, bosses and those they call included, has 15% more health and hits 15% harder (`AXE`). The last areas (the mountain top, the
+lairs of the trio and the woods below) have creatures of level 22 and 23 of their own, and Yoric calls two of them into his fight. All of it is new. So is the extra
 health of twelve bosses who used to fall before they could do anything.
 `node test/duel.mjs knight smokey,mama 10` fights them ten times each and says
 how it went.
