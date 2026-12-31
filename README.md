@@ -6,7 +6,7 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 
 A single-player game for the browser, in real time instead of rounds: the
 original's six professions and two new ones, the summoner and the hunter, its townsfolk and monsters where it had them, four
-dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie six more
+dungeon levels, Trog Jr. and Sr., Ydnac and Daisy the dragon. Beyond Kesmai lie six more
 lands: Leng, Oakvael, Axe Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
@@ -37,8 +37,8 @@ remake's wiki, which may differ from the original.
 | From those sources | Estimated: no source has them |
 | --- | --- |
 | Which monsters live where, how many go together, which cast spells | How many packs there are, how common each kind is, how soon they return |
-| Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
-| Most of what the Trog, Ydnac and Daisy carry | How often monsters and bosses drop each thing |
+| Their order of danger, Trog Jr.'s experience and damage | Every level, all health, all other damage and experience |
+| Most of what Trog Jr., Ydnac and Daisy carry | How often monsters and bosses drop each thing |
 | Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
 | Health and mana per level, the experience each level takes | How fast mana returns |
 | The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
@@ -49,7 +49,7 @@ Every wight calls down hail besides its curses, which is new. `HAIL` in
 `game/rules/sim.js` holds the numbers.
 
 Two things are new, not the original's: the stair between dungeon level 2 and
-the Trog's cave (the rope from the Shrine of Bones is still there), and the
+Trog Jr.'s cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
 they join up with the ones in the towns, and still lead to those lands too. Leng
 and Oakvael have more rings further in, and Axe Glacier has one on the frozen river
@@ -121,7 +121,7 @@ on one, or the E key. Walking over them does nothing.
 
 Open air drops whoever steps into it one level down, for 50 damage and a
 3-second stun. It has a red edge, and routes lead around it. In Kesmai only two
-of its squares can be reached: in the Trog's cave, over the rope, and at the
+of its squares can be reached: in Trog Jr.'s cave, over the rope, and at the
 ledge of the locker room, over the town. Oakvael's holes drop up to five levels,
 at 50 damage each. Thieves land softly by themselves (the original's
 had a spell for it), and so does anyone in feather fall boots, which the tanner sells.
@@ -207,7 +207,8 @@ every few seconds. They are slower than the hero. The numbers are `HOP` in
 
 From Act 4 on each boss also has a rule of its own that decides how the fight is
 played (`game/rules/ways.js`): jars to break, a mirror not to strike, orders to
-obey, a bolt to lead into a spire. `test/ways.test.mjs` holds each of them, and
+obey, a bolt to lead into a spire. Trog Sr. in Act 1 has one too: a barrel to
+keep him from. `test/ways.test.mjs` holds each of them, and
 that no such move is shared.
 
 Every boss fights in its own way (`game/rules/bosses.js`): charges along a

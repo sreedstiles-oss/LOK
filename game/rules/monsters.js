@@ -299,9 +299,16 @@ export const MONSTERS = {
 
   // `loot` is what a boss is best known for; the rest it leaves is made in
   // trophies.js. 'choice' is one of a list. What they drop follows the original's lists.
-  trog: M(57, 'Trog', 7, { boss: true, hp: 7.5, dmg: 1.4, xp: 5000, opens: true, loot: [
+  trog: M(57, 'Trog Jr.', 7, { proper: true, boss: true, hp: 7.5, dmg: 1.4, xp: 5000, opens: true, loot: [
     { base: 'ytrill', qty: 1 },
-    { base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } },
+    { base: 'ring', name: 'Trog Jr.’s ring', mods: { str: 1, dex: 1, hp: 8 } },
+  ] }),
+  // New, and Reed's idea: the father, with a barrel of his own (`barrel` in ways.js).
+  trogsr: M(57, 'Trog Sr.', 12, { proper: true, boss: true, size: 1.4, tint: ['#6a6a6a', '#d8d2c4'], hp: 16, dmg: 1.9, opens: true, loot: [
+    { base: 'ring', name: 'Trog Sr.’s ring', mods: { str: 2, dex: 2, int: 2, wis: 2, hp: 14 } },
+    { base: 'amulet', name: 'Trog Sr.’s barrel bung', mods: { con: 2, hp: 24, regen: 1 } },
+    { base: 'steelshield', plus: 3, name: 'Trog Sr.’s barrel lid', mods: { con: 2, str: 1, hp: 12 } },
+    { base: 'flail', plus: 3, name: 'Trog Sr.’s tap hammer', mods: { str: 2, crush: 6 } },
   ] }),
   smokey: M(24, 'Smokey', 9, { proper: true, boss: true, hp: 6.5, dmg: 1.2, speed: 3, loot: [{ base: 'trollvest', plus: 2, name: 'Smokey’s pelt', mods: { con: 1, hp: 8 } }] }),
   ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 6, dmg: 1, magic: 'curse', ranged: 7, opens: true, loot: [

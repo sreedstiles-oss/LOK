@@ -233,9 +233,10 @@ export function fromSave(area, saved) {
     if (RETIRED[i.base]) hero.gold += RETIRED[i.base] * (i.qty ?? 1);
     return !RETIRED[i.base];
   });
+  // The Trog became Trog Jr. when his father turned up.
   // Riftbound gear was once called cloudsteel, and bracers against stuns keep their name with them.
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare), ...lying.map((l) => l.item)])
-    if (i?.name) i.name = i.name.replace(/^Cloudsteel/, 'Riftbound');
+    if (i?.name) i.name = i.name.replace(/^Cloudsteel/, 'Riftbound').replace(/^Trog’s /, 'Trog Jr.’s ');
   // Elvis's ring once gave none of these.
   for (const i of [...hero.bag, ...hero.locker, ...Object.values(hero.gear), ...Object.values(hero.spare)])
     if (i?.name === 'Immortal sapphire ring' && !i.mods.str) Object.assign(i.mods, { str: 4, dex: 4, int: 4, wis: 4 });

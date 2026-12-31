@@ -1233,7 +1233,18 @@ test('both weapon sets are saved, and a save from before there were two still lo
   assert.deepEqual([fromSave(area, save).hero.set, fromSave(area, save).hero.spare], [1, {}]);
 });
 
-test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {
+test('Trog Sr. lies by his barrel between the fires, and a save from before him finds him there, and the old gear under its new name', real, () => {
+  const lair = BOSSES.find((b) => b.kind === 'trogsr'), game = createGame(createWorld(load()), createHero({ name: 'Old', cls: 'fighter' }));
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  save.monsters = save.monsters?.filter((m) => m.kind !== 'trogsr');
+  save.hero.bag.push({ base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } });
+  const back = fromSave(load(), save), there = back.monsters.filter((m) => m.kind === 'trogsr');
+  assert.deepEqual(there.map((m) => [m.home.x, m.home.y]), [lair.at]);
+  for (const x of [125, 127]) assert.ok(back.world.at(x, 80).fire);
+  assert.ok(back.hero.bag.some((i) => i.name === 'Trog Jr.’s ring'));
+});
+
+test('Trog Jr. has a stair that works both ways, and a rope that leads up', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
@@ -1777,7 +1788,7 @@ test('every bounty names who is to be killed', () => {
   const named = (kind) => quarry(on.find((q) => q.kind === kind));
   assert.equal(named('skeleton'), '6 skeletons');
   assert.equal(named('dragon'), 'Daisy');
-  assert.equal(named('trog'), 'the Trog');
+  assert.equal(named('trog'), 'Trog Jr.');
   assert.equal(named('senncroc'), '4 crocodiles of the Senn');
   assert.equal(named('wrapped'), '5 wrapped dead');
   // Only those who are to be freed have none.

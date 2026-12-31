@@ -56,7 +56,7 @@ test('every boss has a fight of its own, and its acts follow each other', () => 
 
 // Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
 test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
-  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles'];
+  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles', 'drink'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     if (['bolt', 'order', 'dusk', 'noon'].includes(move[0])) continue; // nothing marked, see ways.test.mjs
     if (['squall', 'whirl'].includes(move[0])) continue; // it follows the boss, who follows the hero
@@ -81,7 +81,7 @@ test('a hero who stands still is hit by most of it', real, () => {
   }
 });
 
-test('the Trog’s jumps and his beating of the floor stun whoever stays, and he jumps after whoever keeps away', real, () => {
+test('Trog Jr.’s jumps and his beating of the floor stun whoever stays, and he jumps after whoever keeps away', real, () => {
   for (const [move, holds] of [[['slam', { times: 1 }], 0.4], [FIGHTS.trog.acts[1].opens, 0.9]]) {
     const { game, boss, run } = stage('trog');
     travel(game, { x: 17, y: 80 });

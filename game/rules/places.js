@@ -22,8 +22,8 @@ export const LINKS = [
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
   [[125, 71], [25, 19]], // up to the locker room over the bank
   [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
-  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to the Trog. The way down is the air beside it
-  // New, not in the original: a plain stair from the second level to the Trog.
+  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to Trog Jr. The way down is the air beside it
+  // New, not in the original: a plain stair from the second level to Trog Jr.
   // 35 columns over from [15, 82] is a one-wide passage that a stair would
   // block, so it comes out in the room next to it.
   [[15, 82], [47, 82]],
@@ -32,7 +32,7 @@ export const LINKS = [
 // Open air that can be stepped into, and where it drops the hero: the same place
 // one level down. The rest of the map's air is behind walls.
 export const FALLS = [
-  { at: [17, 79], to: [52, 79], floors: 1 }, // the Trog's cave, to the foot of the rope
+  { at: [17, 79], to: [52, 79], floors: 1 }, // Trog Jr.'s cave, to the foot of the rope
   { at: [130, 73], to: [30, 21], floors: 1 }, // off the ledge of the locker room, into the town
 ];
 
@@ -204,6 +204,7 @@ export const SPAWNS = [
 // them. `guards` is [kind, how many, where, unless beside them].
 export const BOSSES = [
   { kind: 'trog', at: [17, 81], guards: null },
+  { kind: 'trogsr', at: [126, 79], guards: null }, // the fire room at the end of the lowest passage, by his barrel
   { kind: 'smokey', at: [122, 7], guards: ['griffin', 2] },
   { kind: 'ydnac', at: [140, 5], guards: null },
   { kind: 'dragon', at: [127, 48], guards: ['ghoul', 3, [122, 47]] },
@@ -223,7 +224,7 @@ export const QUESTS = [
     ask: 'Some of the orcs got at the books in the old library. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
   { kind: 'wight', count: 4, gold: 320, xp: 10000, title: 'Curses on the second level', where: 'Dungeon level 2, towards the temple in the south-east', at: [62, 72],
     ask: 'Wights. They stand off, curse you and call down hail, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
-  { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'The Trog', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
+  { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'Trog Jr.', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
     ask: 'He was a fighter once. Now he’s part troll, part ogre, and lives over the Shrine of Bones. The easy way: go down at the western ruins, then down again in the far south. In the next room there’s a stair up to his cave. There’s a rope from the shrine too, if you can find your way in.', done: 'Poor devil. Whatever he had on him is yours.' },
   { kind: 'centaur', count: 4, gold: 700, xp: 24000, title: 'The centaurs’ woods', where: 'The eastern woods, and the isle north of the graveyard', at: [96, 14],
     ask: 'The centaurs hate anything on two legs, and they’ve been shooting at people within sight of town. They roam the eastern woods in ones and twos. Four, and they’ll keep their distance.', done: 'I don’t like it any more than you do.' },

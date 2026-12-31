@@ -30,8 +30,14 @@ export const FIGHTS = {
   // Jumps at whoever keeps away, and beats the floor until they fall over. Reed's idea.
   trog: { every: [2.6, 3.6], leaps: { from: 3, every: 5 }, acts: [
     { moves: [['slam', { times: 2 }], ['stamp', { delay: 1.3, power: 1.7 }]] },
-    { at: 0.65, says: 'The Trog beats the floor with both fists.', opens: ['nova', { r: 2, delay: 1.2, look: 'steel' }], moves: [['slam', { times: 2 }], ['rain', { n: 3, delay: 1.4, power: 1.1 }], ['nova', { r: 2, delay: 1.2, look: 'steel' }]] },
-    { at: 0.3, says: 'The Trog tears rocks out of the wall.', every: [2, 2.8], opens: ['slam', { times: 3 }], moves: [['rain', { n: 4, delay: 1.3, power: 1.1 }], ['slam', { times: 3 }], ['nova', { r: 2, delay: 1.1, look: 'steel' }]] },
+    { at: 0.65, says: 'Trog Jr. beats the floor with both fists.', opens: ['nova', { r: 2, delay: 1.2, look: 'steel' }], moves: [['slam', { times: 2 }], ['rain', { n: 3, delay: 1.4, power: 1.1 }], ['nova', { r: 2, delay: 1.2, look: 'steel' }]] },
+    { at: 0.3, says: 'Trog Jr. tears rocks out of the wall.', every: [2, 2.8], opens: ['slam', { times: 3 }], moves: [['rain', { n: 4, delay: 1.3, power: 1.1 }], ['slam', { times: 3 }], ['nova', { r: 2, delay: 1.1, look: 'steel' }]] },
+  ] },
+  // Fights thirsty: see `barrel` in ways.js. Reed's idea, the father of the one above.
+  trogsr: { every: [2, 2.8], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { r: 1, delay: 1, power: 1.6 }], ['charge', { squares: 6, delay: 1, dazed: 1.2 }]] },
+    { at: 0.7, says: '“That was my boy’s favourite tune you’re playing. On my ribs.”', opens: ['drink'], moves: [['slam', { times: 2, hold: 0.75 }], ['cleave', { back: true }], ['charge', { squares: 6, times: 2, dazed: 1.2 }], ['drink']] },
+    { at: 0.35, says: 'Trog Sr. is thirsty, sore and very angry.', every: [1.5, 2.2], opens: ['drink'], moves: [['slam', { times: 3, hold: 0.75 }], ['cleave', { back: true }], ['drink', { time: 2.2 }]] },
   ] },
   ratking: { every: [4, 5.5], acts: [
     { moves: [['charge', { squares: 5, delay: 1.2, power: 1.2 }], ['stamp', { r: 1, delay: 1.2, power: 1.3 }]] },
@@ -358,7 +364,7 @@ export const TRICKS = {
   trollmonk: { every: [4, 6], acts: [{ moves: [['pounce', { delay: 0.75, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.75, power: 1.1, push: true }]] }] },
 };
 const LEARNED = {
-  trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
+  trog: ['quake', { rings: 3, delay: 1.2 }], trogsr: ['quake', { rings: 4, back: true }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
   ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
   bridgetroll: ['rain', { n: 5, look: 'steel' }], sandserpent: ['quake', { rings: 4 }], shidosha: ['cross', { times: 2 }],
   kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }], autocrat: ['sweep', { twice: true }],

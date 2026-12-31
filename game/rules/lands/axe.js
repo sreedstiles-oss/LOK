@@ -176,7 +176,7 @@ export default {
           says: 'Fire, I presume? They all want fire, up here.', refuse: 'You’re no wizard, and you’re letting the cold in.' },
         { id: 'silvermoon', name: 'Silvermoon', sprite: 85, at: [41, 13], front: [42, 14], role: 'favour',
           trade: { needs: ['ore', 'ytrill'], gold: 4000, gives: { base: 'greataxe' }, label: 'Give the ore, the ytrill', done: 'The silver greataxe is yours.',
-            lacking: 'Bring me ore and ytrill, and 4,000 gold, and I’ll make you an axe of silver that takes two hands. It’s the only blade that ever opened Mama’s hide. The ore is in the rockworms, up in the caverns. The Trog of Kesmai hoards ytrill, and so does the giant in the castle.',
+            lacking: 'Bring me ore and ytrill, and 4,000 gold, and I’ll make you an axe of silver that takes two hands. It’s the only blade that ever opened Mama’s hide. The ore is in the rockworms, up in the caverns. Trog Jr. of Kesmai hoards ytrill, and so does the giant in the castle.',
             words: 'That’s ore, and that’s ytrill. The silver I have. Stand over there, and don’t talk to me until it stops singing.' } },
         { id: 'axelockers', name: 'Your locker', sprite: 59, at: [38, 30], front: [41, 30], role: 'locker' },
         { id: 'thurgen', name: 'Thurgen', sprite: 131, at: [40, 40], front: [41, 40], role: 'train', skills: ['hand'], upTo: 18, says: 'Foote takes the feet, I take the hands. We’ll have you thawed in no time.', beyond: 'That’s all of mine. Ogden and Payton, in Lockpick Town, are better. Don’t tell them.' },
