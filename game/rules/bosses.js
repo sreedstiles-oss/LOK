@@ -27,9 +27,11 @@ const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
 // seconds, whatever move is next. What belongs to one boss alone is in ways.js.
 export const FIGHTS = {
   // Kesmai. For new heroes: long warnings, and one or two things to learn each.
-  trog: { every: [4, 5.5], acts: [
-    { moves: [['stamp', { delay: 1.4, power: 1.6 }]] },
-    { at: 0.5, says: 'The Trog tears rocks out of the wall.', moves: [['rain', { n: 3, delay: 1.5, power: 1.1 }], ['stamp', { delay: 1.4, power: 1.6 }]] },
+  // Jumps at whoever keeps away, and beats the floor until they fall over. Reed's idea.
+  trog: { every: [2.6, 3.6], leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { delay: 1.3, power: 1.7 }]] },
+    { at: 0.65, says: 'The Trog beats the floor with both fists.', opens: ['nova', { r: 2, delay: 1.2, look: 'steel' }], moves: [['slam', { times: 2 }], ['rain', { n: 3, delay: 1.4, power: 1.1 }], ['nova', { r: 2, delay: 1.2, look: 'steel' }]] },
+    { at: 0.3, says: 'The Trog tears rocks out of the wall.', every: [2, 2.8], opens: ['slam', { times: 3 }], moves: [['rain', { n: 4, delay: 1.3, power: 1.1 }], ['slam', { times: 3 }], ['nova', { r: 2, delay: 1.1, look: 'steel' }]] },
   ] },
   ratking: { every: [4, 5.5], acts: [
     { moves: [['charge', { squares: 5, delay: 1.2, power: 1.2 }], ['stamp', { r: 1, delay: 1.2, power: 1.3 }]] },

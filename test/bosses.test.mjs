@@ -81,11 +81,28 @@ test('a hero who stands still is hit by most of it', real, () => {
   }
 });
 
-test('a short move waits until the hero is within its reach', real, () => {
+test('the Trog’s jumps and his beating of the floor stun whoever stays, and he jumps after whoever keeps away', real, () => {
+  for (const [move, holds] of [[['slam', { times: 1 }], 0.4], [FIGHTS.trog.acts[1].opens, 0.9]]) {
+    const { game, boss, run } = stage('trog');
+    travel(game, { x: 17, y: 80 });
+    begin(game, boss, move);
+    let stun = 0;
+    assert.ok(run(3, () => { stun = Math.max(stun, game.me.stun); }) > 0 && stun > holds && stun < 1.5, `${move[0]}: ${stun}`);
+  }
   const { game, boss } = stage('trog');
+  Object.assign(boss, { special: 99, plan: null });
+  assert.ok(ready(game, boss, 3) && !ready(game, boss, 2));
+});
+
+test('a short move waits until the hero is within its reach', real, () => {
+  const { game, boss } = stage('ratking');
+  const { acts } = FIGHTS.ratking, moves = acts[0].moves;
+  acts[0].moves = [['stamp']];
   Object.assign(boss, { special: 0, plan: null });
-  assert.ok(ready(game, boss, 2));
-  assert.ok(!ready(game, boss, 5));
+  try {
+    assert.ok(ready(game, boss, 2));
+    assert.ok(!ready(game, boss, 5));
+  } finally { acts[0].moves = moves; }
 });
 
 test('a charge into a wall leaves the boss dazed there', real, () => {

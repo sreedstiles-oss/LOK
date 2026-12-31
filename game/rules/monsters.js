@@ -299,7 +299,7 @@ export const MONSTERS = {
 
   // `loot` is what a boss is best known for; the rest it leaves is made in
   // trophies.js. 'choice' is one of a list. What they drop follows the original's lists.
-  trog: M(57, 'Trog', 7, { boss: true, hp: 6, dmg: 1, xp: 5000, opens: true, loot: [
+  trog: M(57, 'Trog', 7, { boss: true, hp: 7.5, dmg: 1.4, xp: 5000, opens: true, loot: [
     { base: 'ytrill', qty: 1 },
     { base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } },
   ] }),
