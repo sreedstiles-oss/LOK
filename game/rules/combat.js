@@ -11,7 +11,7 @@ import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
 import { landAt, landTitle } from './places.js';
 import { distance, DIRS } from './world.js';
-import { PACT, balks } from './allies.js';
+import { PACT, balks, mendPets } from './allies.js';
 import { HUNT, hinders, repel } from './hunter.js';
 import { toll } from './ways.js';
 import { GAZE, PROCS, beat, count, due, lodge, lampLight } from './procs.js';
@@ -138,12 +138,11 @@ export function outlast(game, dt) {
   const { hero } = game;
   if (game.over || hero.hp <= 0) return;
   due(game, dt);
-  if (hero.regrow && hero.hp < hero.maxHp * LOW) hero.hp = Math.min(hero.maxHp * LOW, hero.hp + dt * hero.maxHp * hero.regrow / 100);
+  if (hero.regrow && hero.hp < hero.maxHp * LOW) mendHero(game, Math.min(hero.maxHp * LOW - hero.hp, dt * hero.maxHp * hero.regrow / 100));
   if (hero.mend && hero.hp < hero.maxHp * MEND.below && !(game.time < game.mended)) {
     game.mended = game.time + MEND.every;
     const back = Math.round(hero.maxHp * hero.mend / 100);
-    hero.hp = Math.min(hero.maxHp, hero.hp + back);
-    float(game, game.me, `+${back}`, 'heal');
+    mendHero(game, back, true);
     say(game, 'The bandage pulls tight, and the worst of it closes.', 'good');
   }
   if (!hero.scorch) return;
@@ -219,7 +218,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
   if (big) float(game, m, 'critical', 'big');
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
   if (ambush?.stun && alive(m)) { stun(game, m, ambush.stun); float(game, m, 'stunned', 'spell'); }
-  if (hero.leech && hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
+  if (hero.leech && hero.hp > 0) mendHero(game, Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
   bear(game, m);
   if (w.stuns && alive(m) && rng() * 100 < w.stuns) { stun(game, m, DAZE); float(game, m, 'stunned', 'spell'); }
   if (w.burns) burn(game, m, w);
@@ -763,11 +762,15 @@ const EFFECTS = {
   },
 };
 
-export function heal(game, amount) {
-  const { hero } = game;
-  const before = hero.hp;
+// Everything that gives a hero health back goes through this, so that a hunter's animals have their share.
+export function mendHero(game, amount, loud = false) {
+  const { hero } = game, before = hero.hp;
   hero.hp = Math.min(hero.maxHp, hero.hp + amount);
-  float(game, game.me, `+${Math.round(hero.hp - before)}`, 'heal');
+  if (loud && (hero.hp > before || !game.allies.length)) float(game, game.me, `+${Math.round(hero.hp - before)}`, 'heal');
+  mendPets(game, amount / hero.maxHp, !loud);
+}
+export function heal(game, amount) {
+  mendHero(game, amount, true);
   sound(game, 'heal');
 }
 
@@ -1070,15 +1073,15 @@ function undying(game) {
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
 const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the hero's health
 // Returns false if it went right through the hero.
+// What a hero's resistance leaves of a kind of damage.
+export const resisted = (hero, look) => 1 - ({ fire: hero.fireproof, ice: hero.fireproof, curse: hero.deathproof, dark: hero.deathproof, lightning: hero.stormproof }[look] ?? 0) / 100;
 export function hurtHero(game, damage, by, look) {
   const { hero } = game, foes = !NATURE.has(by);
   if (game.over) return;
   breakCast(game);
   if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
-  if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
-  if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
+  damage *= resisted(hero, look);
   if (by === 'poison') damage *= 1 - hero.poisonproof / 100;
-  if (look === 'lightning') damage *= 1 - hero.stormproof / 100;
   if (hero.status.brace) {
     hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
     damage *= BRACED;
