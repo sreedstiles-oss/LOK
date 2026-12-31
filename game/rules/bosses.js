@@ -7,7 +7,7 @@
 // every number here is an ESTIMATE, tuned with bots (test/duel.mjs).
 
 import { FIREBALL, kindOf, legs, shove } from './combat.js';
-import { base, called } from './monsters.js';
+import { base, called, tether } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
 import { waits } from './trials.js';
@@ -51,14 +51,14 @@ export const FIGHTS = {
     { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
   ] },
   // Some of what the ice dragon does, in fire. She jumps from the start, and after
-  // whoever keeps away, however far from her altar (`tether` in monsters.js). Reed's idea.
+  // whoever keeps away, as far as she follows (`tether` in monsters.js). Reed's idea.
   dragon: { every: [3.4, 4.6], reach: 8, leaps: { from: 3, every: 5 }, acts: [
     { moves: [['slam', { times: 2 }], ['breath'], ['breath', { len: 5, stays: 3 }]] },
     { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 3 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 3 }]] },
     { at: 0.33, says: 'Daisy’s fire turns blue.', every: [2.8, 3.8], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 3 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
   ] },
-  // Jumps, one after another, in a storm of its own. Reed's idea.
-  icedragon: { every: [2.4, 3.2], reach: 8, acts: [
+  // Jumps, one after another, in a storm of its own, and after whoever keeps away. Reed's idea.
+  icedragon: { every: [2.4, 3.2], reach: 8, leaps: { from: 3, every: 5 }, acts: [
     { moves: [['breath'], ['squall', { time: 8 }], ['slam', { times: 3 }]] },
     { at: 0.66, says: 'The ice dragon beats its wings, and the hail comes down harder.', opens: ['squall', { time: 8 }], moves: [['slam', { times: 3 }], ['breath'], ['squall', { time: 8 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }]] },
     { at: 0.33, says: 'Frost creeps out from under the ice dragon. It doesn’t stop jumping.', every: [2, 2.8], opens: ['slam', { times: 4 }], moves: [['squall', { time: 9 }], ['slam', { times: 4 }], ['sweep', { delay: 1.2, power: 1.6 }]] },
@@ -849,7 +849,7 @@ export function begin(game, m, move) {
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
   const room = roomOf(m), mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
-    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > (kind.tether ?? 9)) return false;
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > tether(kind).jumps) return false;
     if (room && !inRoom(c, room)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;

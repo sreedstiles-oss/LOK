@@ -2,7 +2,7 @@
 
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, LOCKS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
-import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
+import { FAR, tether, MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
@@ -964,7 +964,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > (kind.tether ?? 13) + 1 || distance(me.to, m.home) > 25))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > tether(kind).follows + 1 || distance(me.to, m.home) > FAR))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1144,13 +1144,12 @@ function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
-  // and heals, once the hero has gone much further. With a long `tether` there is
-  // no such edge to stand behind and shoot from.
+  // and heals, once the hero has gone further still. See `tether` in monsters.js.
   const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
     if (room && !inRoom({ x, y }, room)) return false;
-    if (tied && distance({ x, y }, m.home) > (kind.tether ?? 13) && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
+    if (tied && distance({ x, y }, m.home) > tether(kind).follows && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
