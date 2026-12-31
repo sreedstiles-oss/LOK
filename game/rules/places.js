@@ -232,6 +232,9 @@ export const QUESTS = [
     ask: 'Hermann and Harriette, two old knights, live in a cave in the far north-east. Two griffins watch the way, and a bear called Smokey. A bear, yes. Go and see.', done: 'You see what I mean about the bear.' },
   { kind: 'ydnac', count: 1, gold: 1800, xp: 260000, title: 'The last of the brotherhood', where: 'The shrine in the far north-east corner', at: [140, 5],
     ask: 'One of the Brotherhood of Yasnac is still alive. Ydnac keeps to the shrine in the farthest corner of the north-east, across the water, and knows every way there is to kill with a word.', done: 'Then that’s the end of the brotherhood. Keep the hammer.' },
+  // `late` came when heroes had already finished the list (see `spared` in save.js).
+  { kind: 'trogsr', count: 1, gold: 2500, xp: 400000, late: true, title: 'Trog Sr.', where: 'The room with the two fires, at the bottom of dungeon level 4', at: [126, 79],
+    ask: 'You’ll remember Trog Jr. Well, he has a father, and his father has a barrel. Take the stair down in the south-east corner of the third level, and follow the passage west from the foot of it. When he goes for a drink, be standing on the barrel.', done: 'Both of them? Then the barrel’s going spare. I’ll send someone. I’ll go myself.' },
   { kind: 'dragon', count: 1, gold: 5000, xp: 800000, title: 'Daisy', where: 'The great hall, north of dungeon level 4', at: [127, 48],
     ask: 'The brotherhood summoned a dragon, and she ate most of them. The town calls her Daisy. It helps, a little. She’s at the west end of the great hall, on the fourth level, by the altar they called her with.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
 ];

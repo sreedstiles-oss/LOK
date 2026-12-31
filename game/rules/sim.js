@@ -430,7 +430,8 @@ export const landOf = (game) => landAt(game.me.to.x, game.me.to.y);
 // How a land's bounties stand. They are all taken at once, and known by their
 // quarry: `counts` has how many have fallen, `paid` those that are over.
 // `primary` is the one the hero chose to follow, and `prize` whether the reward
-// for doing them all has been given.
+// for doing them all has been given. Whoever is `spared` had finished the list before
+// its `late` ones came, and gets that reward without them.
 export const noQuests = () => ({ taken: false, counts: {}, paid: [], primary: null, prize: false });
 export const tally = (game, land, q) => game.quests[land].counts[q.kind] ?? 0;
 export const isPaid = (game, land, q) => game.quests[land].paid.includes(q.kind);
@@ -509,7 +510,7 @@ export function finishQuests(game) {
   return done;
 }
 // The reward for a land's whole list, once.
-export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q));
+export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q) || (q.late && game.quests[land].spared));
 export function takePrize(game) {
   if (!prizeReady(game)) return null;
   const { prize } = BOUNTIES[landOf(game)];

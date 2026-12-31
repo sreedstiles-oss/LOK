@@ -1210,7 +1210,7 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(fromSave(area, oldSave({ level: 1, xp: 50 })).hero.level, 3);
   // A finished game stays finished, and one saved again is a new save.
   const done = fromSave(area, oldSave({ level: 18 }, { won: true, slain: ['dragon', 'lich'], quest: { index: 9, taken: false, count: 0 } }));
-  assert.ok(done.won && done.quest.paid.length === QUESTS.length && done.slain.has('dragon'));
+  assert.ok(done.won && done.quest.paid.length === QUESTS.length - 1 && done.slain.has('dragon'));
   assert.ok(readable(toSave(done)));
   assert.equal(toSave(done).version, 2);
 });

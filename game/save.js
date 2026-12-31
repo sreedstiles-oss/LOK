@@ -72,7 +72,7 @@ export function toSave(game) {
   const { hero } = game;
   const here = (at) => distance(at, game.me.to) < NEARBY;
   return {
-    version: VERSION, layout: LAYOUT, gear: GEAR, ladder: LADDER, at: Date.now(),
+    version: VERSION, layout: LAYOUT, gear: GEAR, ladder: LADDER, late: true, at: Date.now(),
     hero: structuredClone(hero),
     // Coming back in the middle of a fight would be unkind only to the hero.
     pos: { ...(game.world.at(game.me.to.x, game.me.to.y).lava ? game.me.ashore : game.me.to) }, time: Math.round(game.time), mark: game.mark,
@@ -130,7 +130,7 @@ export function current(saved) {
 // and the count of that one. Whoever had begun a list gets all of it.
 function questsFrom(at, land) {
   if (at.paid) return { ...noQuests(), ...structuredClone(at) };
-  const { list } = BOUNTIES[land], q = list[at.index];
+  const list = BOUNTIES[land].list.filter((o) => !o.late), q = list[at.index];
   return { ...noQuests(), taken: at.taken || at.index > 0, paid: list.slice(0, at.index).map((o) => o.kind), counts: q && at.taken ? { [q.kind]: at.count } : {} };
 }
 
@@ -259,6 +259,11 @@ export function fromSave(area, saved) {
   // Before there were other lands, there was one list of bounties.
   for (const [land, at] of Object.entries(save.quests ?? { kesmai: save.quest })) game.quests[land] = questsFrom(at, land);
   for (const land of Object.keys(BOUNTIES)) if (game.quests[land].taken) takeQuests(game, land); // those that came after it was saved
+  // A list that was finished before it grew still earns its reward.
+  if (!save.late) for (const [land, at] of Object.entries(game.quests)) {
+    const { list } = BOUNTIES[land], first = list.filter((q) => !q.late);
+    if (at.taken && !at.prize && first.length < list.length && first.every((q) => at.paid.includes(q.kind) || at.counts[q.kind] >= q.count)) at.spared = true;
+  }
   sendHome(game);
   unpack(save.explored, game.explored);
   // Nobody can have seen the inside of a rock. Where a place has been built over, forget how it was.
