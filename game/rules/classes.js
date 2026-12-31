@@ -131,7 +131,7 @@ export const CLASSES = {
       A('reflexes', 'Quick reflexes', 'reflexes', 7, 20, 12, 'buff', { status: 'reflex', time: 3, glow: 'force',
         text: 'For 3 seconds, every arrow, missile and spell that flies at you goes back to whoever sent it.' }),
       A('regenerate', 'Regenerate', 'regenerate', 8, 0, 60, 'regen', { time: 20, text: 'Restores 120% of all health over 20 seconds, yours and your animals’.' }),
-      A('callback', 'Resummon pets', 'callback', 3, 0, 1, 'callback', { text: 'Brings back every animal that fell, at any time. You stand still and call for 10 seconds, and a hit breaks it off.' }),
+      A('callback', 'Resummon pets', 'callback', 3, 0, 1, 'callback', { text: 'Brings back every animal that fell, at any time. You stand still and call for 6 seconds, and a hit breaks it off.' }),
       A('chargeshot', 'Charged shot', 'chargeshot', 9, 35, 12, 'charge', { bow: true, power: 3.6, range: 5, time: 1,
         text: 'You draw for a second, at a quarter of your walk. Then an enormous arrow, two squares wide, carries everyone in its way off to the fifth square.' }),
     ],

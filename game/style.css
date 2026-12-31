@@ -65,7 +65,7 @@ button { cursor: pointer; }
 .belt { display: grid; justify-items: center; gap: 6px; }
 .row { display: flex; align-items: end; gap: 5px; }
 .slot { position: relative; width: 56px; height: 56px; padding: 8px; background: var(--slate); border: 2px solid var(--edge); overflow: hidden; }
-.slot:hover { border-color: var(--plaster); }
+@media (hover: hover) { .slot:hover { border-color: var(--plaster); } } /* a phone keeps it after a tap */
 .slot:active { background: var(--stone); }
 .slot.main { border-color: var(--timber); color: var(--plaster); }
 .slot.small { width: 46px; height: 46px; padding: 7px; }

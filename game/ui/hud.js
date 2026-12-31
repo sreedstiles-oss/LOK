@@ -112,7 +112,7 @@ export function createHud(root, art, maps, act) {
     swap.node.setAttribute('aria-label', `Swap weapons. Set ${hero.set} is in use: ${name(now)}. Set ${3 - hero.set}: ${name(other)}`);
   }
 
-  const secondsOf = (call) => Math.ceil((call.left / call.total) * 10); // on the clock
+  const secondsOf = (call) => Math.ceil(call.left * 1.25 - 1e-6); // on the clock, at the normal pace
 
   // How far the controls reach in from each side of the screen, in CSS pixels.
   const covered = { top: 0, right: 0, bottom: 0, left: 0 };

@@ -15,9 +15,9 @@ import { distance } from './world.js';
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
 const TIERS = [[3, 'cat', 'monkey'], [10, 'puma', 'macaw'], [20, 'tiger', 'raven'], [30, 'bear', 'eagle'], [40, 'stormbear', 'fireeagle']];
 export const petsOf = (level) => TIERS.findLast(([from]) => level >= from).slice(1);
-// Reed's: one that fell can be called back at any time, by standing still for 10 seconds on
-// the clock without being hit. At the normal pace that is 8 of these, see RECALL in sim.js.
-export const CALLING = 8;
+// Reed's: one that fell can be called back at any time, by standing still for 6 seconds on
+// the clock without being hit. At the normal pace that is 4.8 of these, see RECALL in sim.js.
+export const CALLING = 4.8;
 export const fallenOf = (game) => (game.hero.cls === 'hunter' ? petsOf(game.hero.level).filter((id) => !game.allies.some((a) => a.ally === id)) : []);
 
 // Every moment. The first two are there from the start, and those of a higher level take over by themselves.
