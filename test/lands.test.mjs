@@ -12,6 +12,7 @@ import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt,
 import { LAVA, RAM, createGame, finishQuests, free, noQuests, openQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS, moved } from '../game/rules/lands/index.js';
+import { TRIALS, standing } from '../game/rules/trials.js';
 import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
 import { fromSave, relocate, settle, toSave } from '../game/save.js';
@@ -317,7 +318,8 @@ test('sandstorms strike out on the plains, and never in town', real, () => {
 });
 
 test('a bot goes to each land and brings home its first bounty', real, () => {
-  for (const { id } of LANDS) {
+  // The Final Test has no errands, only rooms full of lords: test/trial.test.mjs and test/rooms.mjs.
+  for (const { id } of LANDS.filter((l) => l.id !== 'trial')) {
     const r = play('fighter', 4, { hours: 0.25, lands: [id], made: BOUNTIES[id].list[0].level + 1 });
     assert.ok(r.game.quests[id].paid.length > 0, id);
   }
@@ -479,7 +481,7 @@ test('the Claws of Asmodeus throw fireballs with some of the blows', real, () =>
 
 test('loading in the middle of a fight brings every boss back, with its wounds, its place and what it dropped', real, () => {
   const again = (game) => fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
-  const bosses = setup({ populate: true }).monsters.filter((m) => MONSTERS[m.kind].boss);
+  const bosses = setup({ populate: true }).monsters.filter((m) => MONSTERS[m.kind].boss && !MONSTERS[m.kind].trial);
   assert.ok(bosses.some((m) => m.kind === 'asmodeus') && bosses.some((m) => m.kind === 'cursedking'));
   for (const { kind, home } of bosses) {
     const game = setup({ populate: true });
@@ -512,6 +514,22 @@ test('loading in the middle of a fight brings every boss back, with its wounds, 
     assert.deepEqual(after.loot.map((l) => l.item?.base), game.loot.map((l) => l.item?.base), kind);
     travel(game, spot(homeOf('axe')));
     assert.equal(find(again(game)).length, 1, kind);
+  }
+});
+
+test('a room of the Final Test starts afresh when the game is loaded, whoever was wounded or down', real, () => {
+  const again = (game) => fromSave(load(), JSON.parse(JSON.stringify(toSave(game))));
+  for (const name of Object.keys(TRIALS)) {
+    const game = setup({ populate: true }), room = (g) => standing(g, name), all = room(game).length, [one, two] = room(game);
+    const side = DIRS.map(([dx, dy]) => ({ x: one.home.x + dx, y: one.home.y + dy })).find((c) => game.world.open(c.x, c.y));
+    travel(game, side);
+    for (const m of [one, two]) Object.assign(m, { state: 'hunt', hp: Math.round(m.maxHp / 3), guarded: false, called: 99 });
+    hurt(game, two, 1e9);
+    game.monsters = game.monsters.filter((m) => m.hp > 0);
+    assert.equal(room(game).length, all - 1, name);
+    const back = room(again(game));
+    assert.equal(back.length, all, name);
+    assert.ok(back.every((m) => m.hp === m.maxHp && m.state !== 'hunt'), name);
   }
 });
 

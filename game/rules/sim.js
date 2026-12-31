@@ -732,7 +732,12 @@ function follow(game) {
     // With creatures to do it, a summoner only comes near enough to see to them.
     const reachOf = order.then?.range ?? (game.allies.length ? Math.max(STAY_BACK, game.hero.weapon.range) : game.hero.weapon.range);
     if (inReach(game, m, reachOf) || (order.leap && leapNow(game, m))) return null;
+    // Across a cliff or a river there may be no way at all, and finding that out takes a search
+    // of everything on this side. Not at every moment, then, while nobody has moved.
+    const spot = `${me.to.x},${me.to.y},${m.to.x},${m.to.y}`;
+    if (game.noWay?.spot === spot && game.time < game.noWay.until) return null;
     const [step] = route(game, m.to);
+    game.noWay = step ? null : { spot, until: game.time + 0.3 };
     return step && !game.occupied(step.x, step.y) ? step : null;
   }
   const step = game.path[0];

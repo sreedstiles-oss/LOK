@@ -64,7 +64,7 @@ test('whoever leaves marked ground a third of a second after it is marked is not
     for (const seed of [1, 2, 3]) {
       const { game, boss, run } = stage(kind, seed), away = dodger(game);
       boss.calling = 99; // the ground alone, and nobody else, nor the storm that some stand in
-      begin(game, boss, move);
+      begin(game, boss, [move[0], { ...move[1], brood: 0 }]); // nor Old Patience's young, who bite
       boss.leapt = Infinity; // this move alone, without the jump after a hero who runs
       let n = 0, step = null;
       if (run(9, () => { for (const z of game.zones) if (z.gale) z.damage = 1; game.perils = game.perils.filter((p) => p.type !== 'saw'); for (const m of game.monsters) if (m.kind === 'lasertower') m.wait = 9; const now = away(); if (n++ % 3 === 0) step = now; return step; }) > (WAYS[kind]?.gale ? 10 : 0)) hits++;

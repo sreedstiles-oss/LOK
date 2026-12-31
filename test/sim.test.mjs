@@ -54,6 +54,23 @@ test('walls stop the hero and diagonals slide along them', () => {
   assert.deepEqual(position(game.me), { x: 3, y: 1 });
 });
 
+test('a foe with no way to it doesn’t have the hero search for one at every moment, and is gone after as soon as there is one', () => {
+  const { game, world } = setup(['.......', '#######', '.......'], [0, 0]);
+  const foe = Object.assign(spawn(game, 'troll', { x: 6, y: 2 }), { stun: 99 });
+  let looks = 0;
+  const { cost } = world;
+  world.cost = (...at) => { if (at[0] === 1 && at[1] === 0) looks++; return cost(...at); };
+  attack(game, foe);
+  run(game, 0.1);
+  const once = looks;
+  run(game, 10);
+  assert.ok(game.me.to.x > 0 && once > 0 && looks < 100, `${once}, ${looks}`);
+  place(foe, { x: 1, y: 0 }); // on this side now
+  const { x } = game.me.to;
+  run(game, 0.2);
+  assert.ok(isMoving(game.me) || game.me.to.x < x);
+});
+
 test('nobody cuts the corner between two walls', () => {
   assert.equal(setup(['.#', '#.'], [0, 0]).world.canStep(0, 0, 1, 1), false);
 });
@@ -195,7 +212,7 @@ test('a death ring weakens curses, not blows, and never past the cap', () => {
   assert.equal(lost(null), 100);
   for (const slot of ['ring2', 'ring3']) hero.gear[slot] = makeRing('deathring', 'legend', 4);
   refresh(hero);
-  assert.equal(hero.deathproof, 65);
+  assert.equal(hero.deathproof, CAP);
 });
 
 test('a jeweler takes the price, gives any ring in any grade, and can’t be milked', () => {
@@ -659,7 +676,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
     hero.hp = hero.maxHp = 1e6;
     const m = spawn(game, kind, { x: 1, y: 1 });
     game.rng = () => 0.1;
-    monsterStrike(game, m);
+    monsterStrike(game, m, { sure: true });
     assert.ok(hero.status.poison && hero.status.slow, kind);
     game.monsters = [];
     const slow = stride(game);
@@ -671,7 +688,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
   }
   const { game, hero } = setup(wide, [1, 2]);
   game.rng = () => 0.1;
-  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }));
+  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }), { sure: true });
   assert.ok(hero.status.poison && !hero.status.slow);
 });
 
@@ -1432,7 +1449,7 @@ test('a martial artist blocks with bare hands, and strikes back on one block in 
   };
   assert.deepEqual(fights(0.24, 0.19), [false, true]); // blocked, and answered
   assert.deepEqual(fights(0.24, 0.21), [false, false]);
-  assert.deepEqual(fights(0.26, 0.1), [true, false]);
+  assert.deepEqual(fights(0.26, 0.5), [true, false]); // not blocked, and no lucky miss
   addToBag(hero, make('shortsword'));
   equip(hero, hero.bag.at(-1));
   assert.equal(guardOf(hero).odds, 0);
