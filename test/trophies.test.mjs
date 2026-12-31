@@ -180,17 +180,17 @@ test('from Leng on, what a lord’s weapons and gloves do besides grows with the
 });
 
 // The bracers and leggings that are known by name, with the act each is from.
-const POWERS = ['stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch'];
+const POWERS = ['stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'wind'];
 const LATE = ['axe', 'underkingdom', 'rift', 'ouradh'];
 const worn = bosses.filter(([id]) => LORDS[id]).flatMap(([id, m]) => known(id).filter((l) => ['legs', 'wrist'].includes(BASES[l.base].slot) && l.name && LATE.includes(landOf[id])).map((item) => ({ id, item, land: landOf[id], level: m.level, slot: BASES[item.base].slot })));
 
-test('acts 4 to 7 each have two bracers and two pairs of leggings with a power, better from act to act and than any made ones', () => {
+test('acts 4 to 7 each have two bracers, and Old Patience’s a third, and two pairs of leggings with a power, better from act to act and than any made ones', () => {
   const sum = (item) => { const m = mods(item); return { ac: info(item).ac + (item.plus ?? 0), hp: m.hp, str: m.str, dex: m.dex, int: m.int, wis: m.wis }; };
   for (const slot of ['legs', 'wrist']) {
     let before;
     for (const land of LATE) {
       const those = worn.filter((w) => w.land === land && w.slot === slot);
-      assert.equal(those.length, 2, `${land} ${slot}`);
+      assert.equal(those.length, land === 'ouradh' && slot === 'wrist' ? 3 : 2, `${land} ${slot}`);
       for (const { id, item, level } of those) {
         const now = sum(item);
         assert.ok(POWERS.some((k) => item.mods[k]), item.name);

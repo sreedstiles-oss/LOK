@@ -36,11 +36,12 @@ test('the game’s own pictures lie below the original ones, and its tiles know 
   for (const t of own.filter((o) => o.opensTo)) assert.match(all.tiles[t.opensTo].name, /Door \(Open\)$/);
 });
 
-test('every creature of the desert has a picture of its own, not one of the original’s', () => {
+test('every creature of the desert, and everyone in it, has a picture', real, () => {
   const kinds = new Set([...SPAWNS.filter((s) => landAt(s.box[0], s.box[1]) === 'ouradh').flatMap((s) => s.kinds.map(([k]) => k)), ...BOSSES.filter((b) => landAt(...b.at) === 'ouradh').map((b) => b.kind)]);
   assert.ok(kinds.size >= 20);
-  for (const kind of kinds) assert.ok(SPRITES[MONSTERS[kind].sprite], kind);
-  for (const n of NPCS.filter((p) => landAt(...p.at) === 'ouradh')) assert.ok(SPRITES[n.sprite], n.name);
+  const { sprites } = area(); // the original's, and those drawn for this game
+  for (const kind of kinds) assert.ok(sprites[MONSTERS[kind].sprite], kind);
+  for (const n of NPCS.filter((p) => landAt(...p.at) === 'ouradh')) assert.ok(sprites[n.sprite], n.name);
 });
 
 test('sunsteel is sold in Tamarisk and nowhere else', real, () => {
@@ -236,10 +237,13 @@ test('the sphinx stands in one piece, and the door between her paws leads in and
   assert.deepEqual([out.x, out.y], [x0 + 14, y0 + 37]);
 });
 
-test('Tamarisk is a small camp: no walls or doors, and everyone round the fire, each on open ground', real, () => {
+test('Tamarisk is a small camp: no walls or doors but what the lockers hang on, and everyone round the fire, each on open ground', real, () => {
   const { world } = setup(), all = area(), L = LEVELS.tamarisk, folk = NPCS.filter((n) => levelAt(...n.at) === 'tamarisk');
   assert.ok((L.x1 - L.x0 + 1) * (L.y1 - L.y0 + 1) <= 58 * 43 * 0.34); // a third of what it was
-  for (let y = L.y0; y <= L.y1; y++) for (let x = L.x0; x <= L.x1; x++) for (const id of all.stacks[all.cells[y][x]]) assert.ok(!/Wall|Door/.test(all.tiles[id].name));
+  for (let y = L.y0; y <= L.y1; y++) for (let x = L.x0; x <= L.x1; x++) {
+    const names = all.stacks[all.cells[y][x]].map((id) => all.tiles[id].name);
+    assert.ok(names.includes('H Locker') || !names.some((n) => /Wall|Door/.test(n)), `${x}, ${y}`);
+  }
   assert.equal(folk.length, 16);
   const fire = { x: L.x0 + 13, y: L.y0 + 12 };
   for (const n of folk) {

@@ -142,7 +142,7 @@ Bracers can shorten stuns and raise a stat besides, which is new: the bull's
 strength, the cat's dexterity, the bear's constitution, the owl's intelligence and
 wisdom. From level 8 on, half of the bracers that are found are of this kind, and
 every armourer keeps two. They give 10 to 22%, the Autocrat's own 25%, and all of
-it adds up with death rings to 65% at most (`CAP` in `hero.js`, for every resistance). A healer's blessing adds 25% for five minutes (`BLESSINGS` there). The numbers are `STEADY` in `items.js`.
+it adds up with death rings to 50% at most (`CAP` in `hero.js`, for every resistance). A healer's blessing adds 25% for five minutes (`BLESSINGS` there). The numbers are `STEADY` in `items.js`.
 
 The UnderKingdom and Rift Glacier are for heroes who have finished the others, and
 take them from level 25 to 35. From the sources: the kobold city and
@@ -173,7 +173,7 @@ Quicksand takes more than half off a walk (`MIRE` in `sim.js`), though not from
 whoever falls like a feather. Only Tamarisk sells sunsteel. The ring behind Lucy
 leads there, and so does the teleporter in every town.
 
-Its pictures are drawn by code, in `tools/art/`. `node tools/build_art.mjs` (needs
+It has pictures of its own beside the original's, drawn by code in `tools/art/`. `node tools/build_art.mjs` (needs
 Playwright) paints them onto `game/art/sheet.png` and lists them in
 `game/art/sheet.js`; `furnish` in `world.js` adds them to the original's.
 
