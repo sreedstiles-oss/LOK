@@ -217,7 +217,8 @@ webs, bolts to walk between. Whatever strikes the ground marks it first, and can
 be walked away from. As a boss's health falls the fight changes, and most say so.
 The moves come in the same order each time. The ice dragon of the underworld jumps
 up to four times in a row, with a half second's stun under each, and wears a storm of
-hail (`slam` and `squall`). Daisy does some of the same in fire. Vlad calls three
+hail (`slam` and `squall`). Daisy does the same in fire,
+and follows the hero much further than other bosses do (`tether` in `monsters.js`). Vlad calls three
 young vampires at every quarter of his health lost, and their hits heal him (`feeds`). Kosh jumps
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps

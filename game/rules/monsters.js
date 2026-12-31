@@ -27,6 +27,7 @@
 // `size` is how much larger than its picture it is drawn, and `drawn` how large the picture
 // itself is already. One that `floats` lies on the water, and isn't cut off at the waist by it. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
+// `tether` is how far from its lair a boss follows and jumps, if not the usual 13 and 9 squares.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -327,7 +328,7 @@ export const MONSTERS = {
     { base: 'greatbow', plus: 3, name: 'Frozen dragon’s bow' },
     { base: 'dragonscale', plus: 2, name: 'Frozen dragon’s scales', mods: { con: 1, hp: 20 } },
   ] }),
-  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, speed: 3.4, sight: 9, loot: [
+  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, speed: 3.7, tether: 25, sight: 9, loot: [
     { base: 'agate', qty: 1 },
     { base: 'dragonscale', plus: 4, name: 'Daisy’s scales', mods: { con: 2, hp: 25 } },
     { base: 'silversword', plus: 4, name: 'Daisy’s tooth', mods: { str: 2 } },

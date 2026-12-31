@@ -963,7 +963,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 25))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > (kind.tether ?? 13) + 1 || distance(me.to, m.home) > 25))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1143,12 +1143,13 @@ function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
-  // and heals, once the hero has gone much further.
+  // and heals, once the hero has gone much further. With a long `tether` there is
+  // no such edge to stand behind and shoot from.
   const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
     if (room && !inRoom({ x, y }, room)) return false;
-    if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
+    if (tied && distance({ x, y }, m.home) > (kind.tether ?? 13) && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
