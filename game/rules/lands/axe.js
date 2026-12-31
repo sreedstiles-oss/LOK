@@ -187,6 +187,8 @@ export default {
         { id: 'axeherbs', name: 'The apothecary', sprite: 60, at: [75, 14], front: [72, 14], role: 'shop', stock: 'potions' },
         { id: 'axejewels', name: 'The pawnbroker', sprite: 35, at: [75, 23], front: [72, 23], role: 'shop', stock: 'jewels' },
         { id: 'avess', name: 'Avess', sprite: 105, at: [73, 33], front: [72, 33], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'], says: 'Your fingers will stiffen up there. So we practise until they don’t need telling.' },
+        { id: 'axehunter', name: 'Maren Holt', sprite: 2007, at: [57, 24], front: [57, 25], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'Keep the string inside your coat and your hands on something with fur. Then you can shoot all day.', refuse: 'I train hunters. You look like something that gets hunted. Go in and get warm.' },
         { id: 'axeinn', name: 'The innkeeper', sprite: 59, at: [50, 38], front: [50, 40], role: 'rest', words: 'Fire’s lit, beds are warm. Boots by the door, and mind whose you take home.' },
         { id: 'axesage', name: 'The sage of the glacier', sprite: 157, at: [56, 31], front: [55, 31], role: 'advice', tips: [
           'The blue ice of the glacier burns bare feet. Snow is only snow. The furrier’s boots stop it, and so does anything against fire and ice.',

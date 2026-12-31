@@ -196,6 +196,8 @@ export default {
         { id: 'oakpawn', name: 'The pawnbroker', sprite: 35, at: [13, 24], front: [13, 22], role: 'shop', stock: 'bows' },
         { id: 'tombo', name: 'Tombo', sprite: 128, at: [23, 22], front: [22, 22], role: 'train', skills: ['hand'], upTo: 14,
           says: 'Up here you learn balance first. The ground is a strict teacher.', beyond: 'You’ve had all I have. The master lives in the south-west of the woods, if the boars let you by.' },
+        { id: 'oakhunter', name: 'Linnet', sprite: 2006, at: [36, 21], front: [35, 21], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'From up here you shoot down, and everyone aims too high. Everyone. Go on, prove me right.', refuse: 'Hunters only. And don’t lean on the bowstrings.' },
         { id: 'oaklockers', name: 'Your locker', sprite: 59, at: [19, 22], front: [20, 22], role: 'locker' },
         { id: 'oaktanner', name: 'The tanner', sprite: 60, at: [51, 12], front: [51, 14], role: 'shop', stock: 'hides', sells: ['griffinvest'] },
         { id: 'oaksage', name: 'The sage of Oakvael', sprite: 152, at: [58, 12], front: [58, 13], role: 'advice', tips: [

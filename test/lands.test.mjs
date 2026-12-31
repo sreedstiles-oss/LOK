@@ -15,6 +15,7 @@ import { LANDS, moved } from '../game/rules/lands/index.js';
 import { place } from '../game/rules/movement.js';
 import { DIRS, createWorld, furnish } from '../game/rules/world.js';
 import { fromSave, relocate, settle, toSave } from '../game/save.js';
+import { IDS } from '../game/art.js'; // the game's own pictures, joined to the original's in the page
 import { AREA, hasArea, play, rngFrom } from './bot.mjs';
 
 const real = { skip: hasArea() ? false : 'needs game/area, see README' };
@@ -128,7 +129,7 @@ test('every bounty of the lands has its quarry, and pays no less than the one be
 
 test('what the lands name exists: monsters, goods, gifts and their pictures', real, () => {
   const { sprites } = load();
-  const has = (id, what) => assert.ok(!sprites || sprites[id], `${what} has no picture ${id}`);
+  const has = (id, what) => assert.ok(!sprites || sprites[id] || IDS.includes(id), `${what} has no picture ${id}`);
   for (const land of LANDS) for (const [id, level] of Object.entries(land.levels)) {
     assert.ok(LEVELS[id]?.land === land.id, id);
     for (const s of level.spawns ?? []) for (const [kind] of s.kinds) { assert.ok(MONSTERS[kind], kind); has(MONSTERS[kind].sprite, kind); }

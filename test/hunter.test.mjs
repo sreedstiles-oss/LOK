@@ -8,9 +8,10 @@ import { hurtHero, monsterStrike } from '../game/rules/combat.js';
 import { createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { CALLING, DRAWING, REGEN, petsOf } from '../game/rules/hunter.js';
 import { place } from '../game/rules/movement.js';
-import { LEVELS } from '../game/rules/places.js';
+import { LEVELS, NPCS, homeOf, isSafe, landAt } from '../game/rules/places.js';
 import { createGame, quaff, spawn, travel, update, use } from '../game/rules/sim.js';
-import { createWorld, distance } from '../game/rules/world.js';
+import { learn, refusal } from '../game/rules/town.js';
+import { createWorld, distance, findPath } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea, rngFrom } from './bot.mjs';
 import { areaNow } from './duel.mjs';
@@ -226,4 +227,22 @@ test('it takes a bow, and a save keeps the animals', real, () => {
   use(game, ability('powershot'));
   assert.ok(game.events.some((e) => /need a bow/.test(e.text ?? '')));
   assert.equal(typeof strikeAlly, 'function');
+});
+
+test('every town has someone who trains hunters, on ground they can walk to', real, () => {
+  const trainers = NPCS.filter((n) => n.only?.includes('hunter')), { game, hero } = setup();
+  const towns = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
+  assert.deepEqual([...new Set(trainers.map((n) => landAt(...n.at)))].sort(), towns.sort());
+  for (const n of trainers) {
+    const [x, y] = n.front;
+    assert.ok(game.world.open(...n.at) && game.world.open(x, y) && isSafe(x, y), n.name);
+    assert.equal(NPCS.filter((o) => String(o.at) === String(n.at) || String(o.at) === String(n.front)).length, 1, n.name);
+    if (n.id === 'cliffhunter') continue; // out on the cliffs, a level away from the ring
+    const [hx, hy] = homeOf(landAt(x, y)), end = findPath(game.world, { x: hx, y: hy }, { x, y }).at(-1);
+    assert.ok(end && end.x === x && end.y === y, `${n.name} can't be reached`);
+  }
+  hero.gold = 1e6;
+  assert.equal(learn(game, trainers[0], 'bow'), null);
+  assert.equal(hero.skills.bow.level, 4);
+  assert.equal(refusal({ ...hero, cls: 'thief' }, trainers[0], 'bow'), trainers[0].refuse);
 });

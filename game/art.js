@@ -4,8 +4,8 @@
 
 const SHEET = { file: './art/summons.png', first: 2001, size: 60, lift: 3 };
 // In order: the two summoners, Old Wenna, then the four spirits and the hill, which begin at 2011, the two hunters,
-// and from 2021 the ten animals that go with them.
-const IDS = [0, 1, 2, 10, 11, 12, 13, 14, 3, 4, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29].map((n) => SHEET.first + n);
+// from 2021 the ten animals that go with them, and from 2006 the three who train them.
+export const IDS = [0, 1, 2, 10, 11, 12, 13, 14, 3, 4, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 5, 6, 7].map((n) => SHEET.first + n);
 
 export async function joinArt(area, atlas) {
   const sheet = await new Promise((resolve, reject) => {

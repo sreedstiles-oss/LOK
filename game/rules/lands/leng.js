@@ -215,6 +215,8 @@ export default {
           says: 'They call me crazy. I say, who has all his fingers?', refuse: 'Not a wizard? Then mind the rug. It’s listening.' },
         { id: 'graymir', name: 'Graymir', sprite: 104, at: [33, 18], front: [33, 19], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'],
           says: 'Leng folk are small, so we learned to be good.' },
+        { id: 'lenghunter', name: 'Sorrel', sprite: 2008, at: [36, 27], front: [36, 26], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'Out here the wind moves your arrow and the sand moves the target. So we start with waiting.', refuse: 'You walk like a cartload of pots. I teach hunters.' },
         { id: 'lengpawn', name: 'The pawnbroker', sprite: 35, at: [39, 18], front: [39, 20], role: 'shop', stock: 'jewels' },
         { id: 'lengjeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [31, 25], front: [30, 25], role: 'jeweler' },
         { id: 'lengherbs', name: 'The apothecary', sprite: 60, at: [33, 32], front: [33, 30], role: 'shop', stock: 'potions' },
@@ -302,6 +304,8 @@ export default {
       npcs: [
         { id: 'mugs', name: 'Mugs', sprite: 113, at: [6, 37], front: [7, 38], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'],
           says: 'You made it past the griffins with your purse on. That’s most of the exam.', refuse: 'You’re in the wrong house. Out the way you came, and count your fingers.' },
+        { id: 'cliffhunter', name: 'Fenn Harrow', sprite: 2006, at: [12, 36], front: [12, 37], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'Mugs rents me the front room and pretends I’m not here. Griffins turn before they dive. Shoot at the turn.', refuse: 'If you’ve no animal waiting at the door, it’s Mugs you want, in the back. Or nobody, if you were never here.' },
       ],
       spawns: [
         { box: [10, 2, 48, 30], packs: 12, kinds: [['cliffgriffin', 4, 1, 2], ['hobveteran', 2, 2, 3], ['berserker', 1, 3, 3]] },
