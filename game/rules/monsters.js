@@ -27,6 +27,7 @@
 // `size` is how much larger than its picture it is drawn, and `drawn` how large the picture
 // itself is already. One that `floats` lies on the water, and isn't cut off at the waist by it. `tint` colours its
 // picture anew. What bosses do besides their plain blows is in bosses.js.
+// A boss that is `tied` needs something in its lair for its fight, and stays close to it: see `tether`.
 // `treasure` is what one in ten of them carries, or as many as `odds` says. `like` is the kind that a bounty counts it as. `proper` names take no "the".
 //
 // From the original: the kinds, their order of danger, how they fight, the
@@ -299,9 +300,17 @@ export const MONSTERS = {
 
   // `loot` is what a boss is best known for; the rest it leaves is made in
   // trophies.js. 'choice' is one of a list. What they drop follows the original's lists.
-  trog: M(57, 'Trog', 7, { boss: true, hp: 6, dmg: 1, xp: 5000, opens: true, loot: [
+  trog: M(57, 'Trog Jr.', 7, { proper: true, boss: true, hp: 7.5, dmg: 1.4, xp: 5000, opens: true, loot: [
     { base: 'ytrill', qty: 1 },
-    { base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } },
+    { base: 'ring', name: 'Trog Jr.’s ring', mods: { str: 1, dex: 1, hp: 8 } },
+  ] }),
+  // New, and Reed's idea: the father, with a barrel of his own (`barrel` in ways.js).
+  trogsr: M(57, 'Trog Sr.', 12, { proper: true, boss: true, tied: true, size: 1.4, tint: ['#6a6a6a', '#d8d2c4'], hp: 16, dmg: 1.9, opens: true, own: 0.75, loot: [
+    { base: 'greatbow', plus: 3, name: 'Trog Sr.’s barrel-stave bow', mods: { dex: 3, str: 1, hp: 12, crush: 8 } },
+    { base: 'ring', name: 'Trog Sr.’s ring', mods: { str: 2, dex: 2, int: 2, wis: 2, hp: 14 } },
+    { base: 'amulet', name: 'Trog Sr.’s barrel bung', mods: { con: 2, hp: 24, regen: 1 } },
+    { base: 'steelshield', plus: 3, name: 'Trog Sr.’s barrel lid', mods: { con: 2, str: 1, hp: 12 } },
+    { base: 'flail', plus: 3, name: 'Trog Sr.’s tap hammer', mods: { str: 2, crush: 6 } },
   ] }),
   smokey: M(24, 'Smokey', 9, { proper: true, boss: true, hp: 6.5, dmg: 1.2, speed: 3, loot: [{ base: 'trollvest', plus: 2, name: 'Smokey’s pelt', mods: { con: 1, hp: 8 } }] }),
   ydnac: M(39, 'Ydnac', 11, { proper: true, boss: true, hp: 6, dmg: 1, magic: 'curse', ranged: 7, opens: true, loot: [
@@ -315,12 +324,12 @@ export const MONSTERS = {
   ] }),
   // From the original: where she lies, and an ice storm for anyone she sees.
   // Her hoard is new.
-  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 12, dmg: 1.75, magic: 'ice', iceproof: true, speed: 3.2, sight: 9, loot: [
+  icedragon: M(88, 'ice dragon', 14, { boss: true, hp: 12, dmg: 1.75, magic: 'ice', iceproof: true, speed: 3.5, sight: 9, loot: [
     { base: 'amulet', name: 'Frozen dragon’s ankh', mods: { con: 3, hp: 30, regen: 2 } },
     { base: 'greatbow', plus: 3, name: 'Frozen dragon’s bow' },
     { base: 'dragonscale', plus: 2, name: 'Frozen dragon’s scales', mods: { con: 1, hp: 20 } },
   ] }),
-  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, speed: 3.4, sight: 9, loot: [
+  dragon: M(28, 'Daisy', 15, { proper: true, boss: true, hp: 9.5, dmg: 1.8, fireproof: true, swims: true, speed: 3.7, sight: 9, loot: [
     { base: 'agate', qty: 1 },
     { base: 'dragonscale', plus: 4, name: 'Daisy’s scales', mods: { con: 2, hp: 25 } },
     { base: 'silversword', plus: 4, name: 'Daisy’s tooth', mods: { str: 2 } },
@@ -388,8 +397,8 @@ Object.assign(MONSTERS, {
   glamuzu: M(197, 'Glamuzu', 19, { proper: true, boss: true, hp: 8, dmg: 1.65, stuns: 1, opens: true, loot: [
     { base: 'ring', name: 'Glamuzu’s sheriff’s ring', mods: { str: 4, dex: 4, ac: 4, hp: 35 } },
   ] }),
-  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, hp: 17, dmg: 1.4, needs: 'glow', def: 1, speed: 3.6, grace: 1.2, ...undead, loot: [] }),
-  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, hp: 15, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, grace: 1.2, like: 'larry', ...undead, loot: [] }),
+  larry: M(53, 'Larry the iron lich', 20, { proper: true, boss: true, tied: true, hp: 17, dmg: 1.4, needs: 'glow', def: 1, speed: 3.6, grace: 1.2, ...undead, loot: [] }),
+  harvey: M(53, 'Harvey the iron lich', 20, { proper: true, boss: true, tied: true, hp: 15, dmg: 1.05, needs: 'glow', def: 1, magic: 'curse', ranged: 6, grace: 1.2, like: 'larry', ...undead, loot: [] }),
   pitwyrm: M(55, 'great wyrm of the pit', 20, { hp: 5, dmg: 1.4, def: 1, needs: 'silver', sight: 8, treasure: 'wyrmhide', like: 'greatwyrm' }),
   wendy: M(88, 'Wendy', 22, { proper: true, boss: true, hp: 18, dmg: 1.5, grace: 1, needs: 'glow', magic: 'lightning', lightningproof: true, stuns: 1.2, speed: 4, sight: 9, loot: [
     { base: 'drakescale', plus: 5, name: 'Wendy’s whirlwind scales', mods: { con: 4, hp: 45, fire: 10, thorns: 18 } }, { base: 'drakepotion', qty: 1 }, { base: 'ring', name: 'Wendy’s whirlwind ring', mods: { dex: 4, str: 4, int: 4, wis: 4, hp: 40 } },
@@ -422,7 +431,7 @@ Object.assign(MONSTERS, {
     { base: 'dragonleggings', plus: 6, name: 'Yoric’s snow trousers', mods: { chill: 25, str: 3, dex: 3, int: 3, wis: 3, hp: 28, fire: 10 } },
     { base: 'yetidagger' }, { base: 'drakepotion', qty: 1 }, { base: 'amulet', name: 'Yoric’s frozen heart', mods: { frost: 10, str: 4, con: 4, fire: 40, hp: 50 } },
   ] }),
-  mama: M(88, 'Mama', 25, { proper: true, boss: true, hp: 19, dmg: 3.4, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
+  mama: M(88, 'Mama', 25, { proper: true, boss: true, tied: true, hp: 19, dmg: 3.4, needs: 'silver', magic: 'ice', iceproof: true, speed: 3.6, sight: 10, loot: [
     { base: 'drakepotion', qty: 2 }, { base: 'dragonscale', plus: 5, name: 'Mama’s hide', mods: { con: 4, hp: 60, ac: 8, thorns: 20 } }, { base: 'ring', name: 'Mama’s winter ring', mods: { winter: 7, str: 5, dex: 5, int: 5, wis: 5, fire: 40, hp: 45 } },
   ] }),
   // Reed's idea too. In the original he built the castle and was banished. That he
@@ -528,7 +537,7 @@ Object.assign(MONSTERS, {
     { base: 'sunleggings', plus: 7, name: 'Thessk’s sandwalkers', mods: { stride: 17, steady: 50, str: 6, dex: 6, int: 6, wis: 6, con: 4, hp: 55 } },
     { base: 'thesskbow', plus: 7, mods: { venom: 50 } }, { base: 'sungloves', plus: 7, name: 'Thessk’s venom gloves', mods: { venom: 55, poison: 25, dex: 7, str: 7, hp: 85 } }, { base: 'ring', name: 'Thessk’s ring of still sand', mods: { sand: 8, str: 10, dex: 10, int: 10, wis: 10, hp: 85 } }, { base: 'drakepotion', qty: 1 },
   ] }),
-  odrun: M(175, 'Master Odrun', 37, { size: 1.4, proper: true, boss: true, hp: 14, dmg: 1.65, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
+  odrun: M(175, 'Master Odrun', 37, { size: 1.4, proper: true, boss: true, tied: true, hp: 14, dmg: 1.65, needs: 'glow', magic: 'curse', ranged: 7, opens: true, speed: 3, sight: 9, ...undead,
     calls: { kind: 'patient', count: 2, at: [0.7, 0.35], guarded: 1, says: 'Odrun rings a small bell, and two of his patients sit up.' }, loot: [
       { base: 'sunbracer', plus: 7, name: 'Odrun’s last bandage', mods: { mend: 25, str: 7, dex: 7, int: 7, wis: 7, hp: 36 } },
       { base: 'amulet', name: 'Odrun’s bell', mods: { toll: 11, con: 9, str: 8, dex: 8, int: 8, wis: 8, death: 30, hp: 115, regen: 4 } }, { base: 'drakepotion', qty: 1 },
@@ -574,7 +583,7 @@ Object.assign(MONSTERS, {
 // Each has less health and hits less hard than alone, one great move of its own (see
 // bosses.js), and none of the rules, helpers or venom it once had: [room, level, health, damage].
 const LAST = {
-  trog: ['trolls', 41, 7.82, 1.26], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
+  trog: ['trolls', 41, 7.82, 1.26], trogsr: ['trolls', 41, 8.57, 1.3], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
   vlad: ['grave', 42, 3.4, 0.61], larry: ['grave', 42, 3.97, 0.7], harvey: ['grave', 42, 3.69, 0.57], cursedking: ['grave', 42, 6.31, 0.57], swordmaster: ['grave', 42, 6.08, 0.81], apparition: ['grave', 42, 3.12, 0.57],
   odrun: ['grave', 42, 3.12, 0.53], ismerai: ['grave', 42, 3.4, 0.57], asmodeus: ['grave', 42, 7.28, 0.81], pazuzu: ['grave', 42, 6.67, 0.61], overlord: ['grave', 43, 12.05, 2.63],
   dragon: ['wings', 43, 5.85, 0.6], icedragon: ['wings', 43, 5.85, 0.6], kosh: ['wings', 43, 5.85, 0.6], lengdrake: ['wings', 43, 5.85, 0.52], wendy: ['wings', 43, 6.2, 0.55], sparky: ['wings', 43, 6.2, 0.55],
@@ -601,6 +610,12 @@ MONSTERS.lastlucy.loot = [
   { base: 'sunscale', plus: 10, name: 'Hide of eleven dragons', mods: { con: 15, hp: 210, fire: 50, thorns: 60, stun: 15 } },
   { base: 'sungloves', plus: 10, name: 'Claws of eleven dragons', mods: { flame: 45, spark: 40, str: 12, dex: 12, int: 12, wis: 12, hp: 140 } },
 ];
+
+// How many squares from its lair a creature follows the hero, and how many it jumps. A boss
+// goes back and heals once the hero is FAR from there, and follows as far as that, so that
+// there is no edge to stand behind and shoot from. Those of the Final Test stay in their rooms.
+export const FAR = 25;
+export const tether = (kind) => (kind.boss && !kind.tied && !kind.trial ? { follows: FAR, jumps: FAR } : { follows: 13, jumps: 9 });
 
 export const called = (kind) => (kind.proper ? kind.name : `the ${kind.name}`);
 // What a bounty is on, as "6 skeletons" or "Daisy". `prey` on the bounty is for

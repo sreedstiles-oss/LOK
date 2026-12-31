@@ -166,6 +166,7 @@ export function wits(game, boss) {
       const [spire] = game.monsters.filter((m) => m.kind === 'spire').sort((a, b) => distance(a.to, at) - distance(b.to, at));
       if (spire) return distance(spire.to, at) <= 1 ? 'stay' : to(spire.to);
     }
+    if (p.type === 'barrel' && seen(p) && !p.taken) return distance(p.at, at) ? to(p.at) : 'stay';
     if (p.type === 'bone' && seen(p) && !p.taken) return to(p.at);
     if (p.type === 'cold') {
       const [fire] = [...p.fires].sort((a, b) => distance(a, at) - distance(b, at));

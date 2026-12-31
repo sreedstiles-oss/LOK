@@ -183,6 +183,25 @@ test('the drill sergeant wants to be obeyed', real, () => {
   assert.equal(seen.size, 2);
 });
 
+test('whoever stands on the barrel keeps Trog Sr. from his drink, and so does a pet', real, () => {
+  const { barrel } = WAYS.trogsr;
+  for (const who of ['nobody', 'hero', 'pet']) {
+    const { game, boss, run, blow, log } = stage('trogsr');
+    run(0.1);
+    boss.hp = boss.maxHp / 2;
+    place(game.me, who === 'hero' ? barrel : { x: 128, y: 81 });
+    if (who === 'pet') game.allies = [{ hp: 1e6, maxHp: 1e6, to: { ...barrel }, from: { ...barrel }, t: 1, kind: 'puma' }];
+    begin(game, boss, ['drink']);
+    let open = 0;
+    const { hp } = boss, act = () => { if (boss.open > 1 && !open) { open = 1; assert.ok(blow(100) > 1.3); } return null; };
+    if (who === 'pet') { game.allies[0].hp = 1; for (const s of boss.plan.steps) if (s.at >= 2) s.run(); boss.flight = 0; boss.plan.then(); assert.ok(boss.open > 2); continue; }
+    run(4, act);
+    assert.equal(!!open, who === 'hero', who);
+    assert.equal(boss.hp > hp, who === 'nobody', who);
+    assert.ok(log.some((t) => (who === 'hero' ? /no getting at/ : /belches/).test(t)));
+  }
+});
+
 test('whoever is first at the bone has the better of it', real, () => {
   const { game, boss, run } = stage('rover');
   begin(game, boss, ['fetch']);

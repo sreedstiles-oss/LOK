@@ -2,13 +2,13 @@
 
 import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, LOCKS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
-import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
+import { FAR, tether, MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
-import { DRAWING, hunt, mendAll, repel } from './hunter.js';
-import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
+import { DRAWING, comeBack, hunt, mendAll, repel } from './hunter.js';
+import { allies, gather, hurtAlly, mendPets, preyOf, smoulders, strikeAlly, wounded } from './allies.js';
 import { note } from './deeds.js';
 import { isStone, trialOf, trials } from './trials.js';
 import { floorOf, beaten, hardLevel, lordOf, lordsOf } from './hard.js';
@@ -51,7 +51,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     // How the bounties stand in the land the hero is in.
     get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
-    casting: null, // a recall ring at work: { left, total } in seconds, see `cast`
+    casting: null, // a recall ring at work, or with `pets` a hunter's call: { left, total } in seconds, see `cast`
     events: [],
     over: null, won: false,
   };
@@ -314,7 +314,7 @@ function drink(game, id) {
   const potion = POTIONS[id];
   if (game.over || hero.cooldowns[id] > 0) return;
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
-  const hurt = hero.hp < hero.maxHp;
+  const hurt = hero.hp < hero.maxHp || wounded(game);
   if (id === 'balm' ? !hurt : !hurt && hero.mp >= hero.maxMp && hero.st >= hero.maxSt) { tell(game, 'You don’t need it now.', 'dim'); return; }
   hero.cooldowns[id] = potion.cooldown;
   if (id === 'balm') {
@@ -350,9 +350,10 @@ function cast(game, dt, { dx, dy }) {
   const { casting, me, hero } = game;
   if (!casting) return;
   if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
-  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved. Recall broken off.'); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved.'); return; }
   if ((casting.left -= dt) > 1e-6) return;
   game.casting = null;
+  if (casting.pets) { comeBack(game); return; }
   const item = hero.bag.find((i) => i.base === 'recall');
   if (item && takeFromBag(hero, item)) recall(game);
 }
@@ -430,7 +431,8 @@ export const landOf = (game) => landAt(game.me.to.x, game.me.to.y);
 // How a land's bounties stand. They are all taken at once, and known by their
 // quarry: `counts` has how many have fallen, `paid` those that are over.
 // `primary` is the one the hero chose to follow, and `prize` whether the reward
-// for doing them all has been given.
+// for doing them all has been given. Whoever is `spared` had finished the list before
+// its `late` ones came, and gets that reward without them.
 export const noQuests = () => ({ taken: false, counts: {}, paid: [], primary: null, prize: false });
 export const tally = (game, land, q) => game.quests[land].counts[q.kind] ?? 0;
 export const isPaid = (game, land, q) => game.quests[land].paid.includes(q.kind);
@@ -509,7 +511,7 @@ export function finishQuests(game) {
   return done;
 }
 // The reward for a land's whole list, once.
-export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q));
+export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q) || (q.late && game.quests[land].spared));
 export function takePrize(game) {
   if (!prizeReady(game)) return null;
   const { prize } = BOUNTIES[landOf(game)];
@@ -635,6 +637,7 @@ function clocks(game, dt) {
   game.calm += dt;
   const resting = game.calm > 5;
   hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((poisoned ? 0 : hero.maxHp * (hero.status.hidden ? SHADOWS : resting ? 0.035 : 0)) + hero.regen));
+  if (hero.regen) mendPets(game, dt * hero.regen / hero.maxHp, true);
   outlast(game, dt);
   // ESTIMATE: the original's spells were this cheap, but how fast mana returned is not on record.
   hero.mp = Math.min(hero.maxMp, hero.mp + dt * (0.8 + hero.maxMp * (resting ? 0.04 : 0.012)));
@@ -962,7 +965,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 25))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > tether(kind).follows + 1 || distance(me.to, m.home) > FAR))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1142,12 +1145,12 @@ function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
-  // and heals, once the hero has gone much further.
+  // and heals, once the hero has gone further still. See `tether` in monsters.js.
   const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
     if (room && !inRoom({ x, y }, room)) return false;
-    if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
+    if (tied && distance({ x, y }, m.home) > tether(kind).follows && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
@@ -1475,12 +1478,12 @@ function zones(game, dt) {
     if (z.nets) { sound(game, 'net'); return z.burning; }
     if (z.hail) {
       sound(game, z.look);
-      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
       return smoulder(game, z, within, 0);
     }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
-    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
     if (within && hurtHero(game, z.damage, z.by, z.look) !== false) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.poisons) envenom(game, z.of);

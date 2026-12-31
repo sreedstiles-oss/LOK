@@ -868,6 +868,15 @@ export function createRenderer(canvas, area, atlas) {
       ctx.stroke();
       ctx.restore();
     }
+    if (p.type === 'barrel' && !p.taken) {
+      const [x, y] = centre(p.at);
+      drawGlow(x, y, 32, 'holy');
+      ctx.strokeStyle = '#ffe14d';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + Math.max(0, p.left / p.total) * Math.PI * 2);
+      ctx.stroke();
+    }
     if (p.type === 'bone' && !p.taken) {
       const [x, y] = centre(p.at);
       drawGlow(x, y, 32, 'holy');
@@ -924,12 +933,13 @@ export function createRenderer(canvas, area, atlas) {
     ctx.stroke();
   }
   // What to do about it, over the hero's head, in a word or two.
-  const CUES = { dusk: 'into the light!', noon: 'out of the light!', bolt: 'to a spire!', bone: 'get the bone!' };
+  const CUES = { dusk: 'into the light!', noon: 'out of the light!', bolt: 'to a spire!', bone: 'get the bone!', barrel: 'onto the barrel!' };
   function drawCue(game) {
     if (game.over) return;
     const glass = game.monsters.find((m) => m.plan?.name === 'mirror' && m.hp > 0), ice = game.monsters.some((m) => m.kind === 'iceblock' && m.hp > 0);
     const p = game.perils?.find((o) => (o.type === 'saw' || o.type === 'hammer' ? false : o.type === 'order' ? true : o.type === 'cold' ? o.chill >= 0.7 : !o.taken && (o.type !== 'bone' || o.left > 0)));
-    const text = p ? p.word ?? CUES[p.type] ?? 'get warm!' : glass ? 'don’t strike!' : ice ? 'behind the ice!' : null;
+    const held = p?.type === 'barrel' && game.me.to.x === p.at.x && game.me.to.y === p.at.y;
+    const text = held ? 'stay there!' : p ? p.word ?? CUES[p.type] ?? 'get warm!' : glass ? 'don’t strike!' : ice ? 'behind the ice!' : null;
     const [x, y] = centre(position(game.me)), cold = game.perils?.find((o) => o.type === 'cold');
     if (cold?.chill > 0.05) {
       ctx.fillStyle = 'rgba(0,0,0,.7)';

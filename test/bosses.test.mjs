@@ -6,7 +6,7 @@ import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
 import { feed, hurt } from '../game/rules/combat.js';
 import { hardKind } from '../game/rules/hard.js';
-import { MONSTERS } from '../game/rules/monsters.js';
+import { FAR, MONSTERS, tether } from '../game/rules/monsters.js';
 import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, isVisible, spawn, travel, update } from '../game/rules/sim.js';
@@ -56,7 +56,7 @@ test('every boss has a fight of its own, and its acts follow each other', () => 
 
 // Loose shots are for the eyes and fingers to judge, so a few may hit the bot.
 test('whoever leaves marked ground a third of a second after it is marked is not hit, whatever the boss and its lair', real, () => {
-  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles'];
+  const loose = ['fan', 'rings', 'wheel', 'firestorm', 'curtain', 'seeds', 'storm', 'stalkers', 'marbles', 'drink'];
   for (const [kind, { acts }] of Object.entries(FIGHTS)) for (const move of acts.flatMap((a) => [...(a.opens ? [a.opens] : []), ...a.moves])) {
     if (['bolt', 'order', 'dusk', 'noon'].includes(move[0])) continue; // nothing marked, see ways.test.mjs
     if (['squall', 'whirl'].includes(move[0])) continue; // it follows the boss, who follows the hero
@@ -81,11 +81,28 @@ test('a hero who stands still is hit by most of it', real, () => {
   }
 });
 
-test('a short move waits until the hero is within its reach', real, () => {
+test('Trog Jr.’s jumps and his beating of the floor stun whoever stays, and he jumps after whoever keeps away', real, () => {
+  for (const [move, holds] of [[['slam', { times: 1 }], 0.4], [FIGHTS.trog.acts[1].opens, 0.9]]) {
+    const { game, boss, run } = stage('trog');
+    travel(game, { x: 17, y: 80 });
+    begin(game, boss, move);
+    let stun = 0;
+    assert.ok(run(3, () => { stun = Math.max(stun, game.me.stun); }) > 0 && stun > holds && stun < 1.5, `${move[0]}: ${stun}`);
+  }
   const { game, boss } = stage('trog');
+  Object.assign(boss, { special: 99, plan: null });
+  assert.ok(ready(game, boss, 3) && !ready(game, boss, 2));
+});
+
+test('a short move waits until the hero is within its reach', real, () => {
+  const { game, boss } = stage('ratking');
+  const { acts } = FIGHTS.ratking, moves = acts[0].moves;
+  acts[0].moves = [['stamp']];
   Object.assign(boss, { special: 0, plan: null });
-  assert.ok(ready(game, boss, 2));
-  assert.ok(!ready(game, boss, 5));
+  try {
+    assert.ok(ready(game, boss, 2));
+    assert.ok(!ready(game, boss, 5));
+  } finally { acts[0].moves = moves; }
 });
 
 test('a charge into a wall leaves the boss dazed there', real, () => {
@@ -444,6 +461,7 @@ test('a dragon’s storm goes where it goes, hurts every second, and only hail s
 test('a dragon’s storm ends when it stops hunting', real, () => {
   const { game, boss, hero, run } = stage('icedragon');
   begin(game, boss, ['squall']);
+  boss.leapt = Infinity; // the storm alone
   run(1.3);
   Object.assign(boss, { state: 'home', home: { x: boss.home.x - 5, y: boss.home.y } });
   hero.status.hidden = 5; // or it wakes at once
@@ -551,6 +569,49 @@ test('the Leng drake jumps after a hero who keeps away, and not one who stands b
   boss.plan = null;
   at(leaps.from + 1);
   assert.ok(!ready(game, boss, distance(boss.to, game.me.to))); // not at once
+});
+
+test('Daisy jumps after a hero who shoots from the corner east of her hall, and can reach them there', real, () => {
+  // Thirteen squares from her altar, where she used to stop and be shot at. Seen by Reed.
+  const { game, boss, run } = stage('dragon');
+  place(game.me, { x: 141, y: 54 });
+  place(boss, { x: 136, y: 54 });
+  boss.state = 'hunt';
+  boss.special = 99;
+  assert.ok(ready(game, boss, distance(boss.to, game.me.to)));
+  begin(game, boss);
+  assert.equal(boss.plan.name, 'slam');
+  let stun = 0;
+  assert.ok(run(1.5, () => { stun = Math.max(stun, game.me.stun); }) > 0 && stun > 0.4);
+  assert.ok(distance(boss.to, game.me.to) <= 1 && distance(boss.to, boss.home) >= 13);
+  boss.leapt = Infinity;
+  place(game.me, { x: 141, y: 56 }); // round the corner
+  run(4);
+  assert.ok(distance(boss.to, boss.home) >= 14);
+  assert.equal(boss.state, 'hunt');
+  place(game.me, { x: 141, y: 74 }); // out of reach for good
+  run(0.2);
+  assert.equal(boss.state, 'home');
+});
+
+test('the ice dragon jumps after a hero who shoots at it from the grass by the river', real, () => {
+  const { game, boss, run } = stage('icedragon');
+  place(boss, { x: 45, y: 107 });
+  place(game.me, { x: 41, y: 107 });
+  boss.special = 99;
+  assert.ok(ready(game, boss, distance(boss.to, game.me.to)));
+  begin(game, boss);
+  assert.equal(boss.plan.name, 'slam');
+  assert.ok(run(1.5) > 0);
+  assert.ok(distance(boss.to, game.me.to) <= 1 && distance(boss.to, boss.home) >= 12);
+});
+
+test('a boss follows as far as it hunts, but for those that need what is in their lair', () => {
+  for (const { kind } of BOSSES.filter((b) => MONSTERS[b.kind].boss)) {
+    const { follows, jumps } = tether(MONSTERS[kind]), stays = !!WAYS[kind]?.barrel || !!WAYS[kind]?.cold || !!WAYS[kind]?.jars || !!WAYS[kind]?.towers || !!MONSTERS[kind].trial;
+    assert.deepEqual([follows, jumps], stays ? [13, 9] : [FAR, FAR], kind);
+  }
+  assert.equal(tether(MONSTERS.wolf).jumps, 9);
 });
 
 test('four skeleton monks jump at the hero one after another when the Autocrat calls', real, () => {

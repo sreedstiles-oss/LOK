@@ -380,7 +380,8 @@ export function createPanels(root, art, maps, hooks) {
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
       'Wraiths would rather curse you from across the room. Wights bring the hail down on it. Keep walking.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
-      'Ironbar, out east by the pit, can make something of ore and ytrill. The Trog hoards ytrill.',
+      'Ironbar, out east by the pit, can make something of ore and ytrill. Trog Jr. hoards ytrill.',
+      'You’ve met Trog Jr.? His father lives by the fires at the bottom of the fourth level. Don’t let him near his barrel.',
       'Two old knights live in a cave in the far north-east. Fighters come back from there changed.',
       'The library on the first level is where the orcs learned to read. I blame the librarians.',
     ];
@@ -414,7 +415,7 @@ export function createPanels(root, art, maps, hooks) {
     const has = (base) => game.hero.bag.some((i) => i.base === base);
     const missing = ['ore', 'ytrill'].filter((b) => !has(b));
     const view = missing.length
-      ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. The Trog hoards ytrill, and the big ones deep down sometimes carry ore.`)
+      ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. Trog Jr. hoards ytrill, and the big ones deep down sometimes carry ore.`)
       : favour(npc, 'That’s ore, and that’s ytrill. Stand back.', `Forge the sword for ${number(FORGE_PRICE)} gold`, forge, 'The black broadsword is yours.');
     view.body.push(
       el('p', { class: 'speech' }, 'Or there’s this: an axe that comes back when you throw it. Hold it in your other hand, where a shield would go.'),

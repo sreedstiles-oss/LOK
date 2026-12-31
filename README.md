@@ -6,7 +6,7 @@ A single-player take on Legends of Kesmai with faster, continuous pacing.
 
 A single-player game for the browser, in real time instead of rounds: the
 original's six professions and two new ones, the summoner and the hunter, its townsfolk and monsters where it had them, four
-dungeon levels, the Trog, Ydnac and Daisy the dragon. Beyond Kesmai lie six more
+dungeon levels, Trog Jr. and Sr., Ydnac and Daisy the dragon. Beyond Kesmai lie six more
 lands: Leng, Oakvael, Axe Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The world waits while a panel is open, and the game saves by itself.
 
 Convert the original data (below), then:
@@ -37,8 +37,8 @@ remake's wiki, which may differ from the original.
 | From those sources | Estimated: no source has them |
 | --- | --- |
 | Which monsters live where, how many go together, which cast spells | How many packs there are, how common each kind is, how soon they return |
-| Their order of danger, the Trog's experience and damage | Every level, all health, all other damage and experience |
-| Most of what the Trog, Ydnac and Daisy carry | How often monsters and bosses drop each thing |
+| Their order of danger, Trog Jr.'s experience and damage | Every level, all health, all other damage and experience |
+| Most of what Trog Jr., Ydnac and Daisy carry | How often monsters and bosses drop each thing |
 | Townsfolk, trainers and most of their places | The bowyer's and the apothecary's shops, what lessons cost |
 | Health and mana per level, the experience each level takes | How fast mana returns |
 | The spells, with their skill levels and mana | What spells do in figures, and their cooldowns |
@@ -49,7 +49,7 @@ Every wight calls down hail besides its curses, which is new. `HAIL` in
 `game/rules/sim.js` holds the numbers.
 
 Two things are new, not the original's: the stair between dungeon level 2 and
-the Trog's cave (the rope from the Shrine of Bones is still there), and the
+Trog Jr.'s cave (the rope from the Shrine of Bones is still there), and the
 teleporter in the town square. The original's portals led to other lands. Here
 they join up with the ones in the towns, and still lead to those lands too. Leng
 and Oakvael have more rings further in, and Axe Glacier has one on the frozen river
@@ -89,7 +89,7 @@ From those sources: the places and how they join up, the townsfolk and where
 they live, which creatures are where, the bosses, what weapon each boss takes,
 most of what they carry, the trades (Puck, Brych, Gorfwylltra, Silvermoon,
 Vulcan; what Puck’s gauntlets do is new, and so is the better pair Puck makes of them in Rift Glacier for the rift drake's moonsilver, and the Last Stand of the hummingbird amulet), the ice that burns bare feet, and the holes in the woods of Oakvael.
-New: the thirty-one bounties, all levels and numbers, the two sets of gear named
+New: the bounties, all levels and numbers, the two sets of gear named
 Yasnaki and dragonsteel, the teleporters in the towns, and the cursed king in
 the castle of Axe Glacier (only that Poraph once took the castle is the
 original's), and the floor below the Caverns of Doom with Asmodeus on it (the
@@ -121,7 +121,7 @@ on one, or the E key. Walking over them does nothing.
 
 Open air drops whoever steps into it one level down, for 50 damage and a
 3-second stun. It has a red edge, and routes lead around it. In Kesmai only two
-of its squares can be reached: in the Trog's cave, over the rope, and at the
+of its squares can be reached: in Trog Jr.'s cave, over the rope, and at the
 ledge of the locker room, over the town. Oakvael's holes drop up to five levels,
 at 50 damage each. Thieves land softly by themselves (the original's
 had a spell for it), and so does anyone in feather fall boots, which the tanner sells.
@@ -207,7 +207,8 @@ every few seconds. They are slower than the hero. The numbers are `HOP` in
 
 From Act 4 on each boss also has a rule of its own that decides how the fight is
 played (`game/rules/ways.js`): jars to break, a mirror not to strike, orders to
-obey, a bolt to lead into a spire. `test/ways.test.mjs` holds each of them, and
+obey, a bolt to lead into a spire. Trog Sr. in Act 1 has one too: a barrel to
+keep him from. `test/ways.test.mjs` holds each of them, and
 that no such move is shared.
 
 Every boss fights in its own way (`game/rules/bosses.js`): charges along a
@@ -216,7 +217,9 @@ webs, bolts to walk between. Whatever strikes the ground marks it first, and can
 be walked away from. As a boss's health falls the fight changes, and most say so.
 The moves come in the same order each time. The ice dragon of the underworld jumps
 up to four times in a row, with a half second's stun under each, and wears a storm of
-hail (`slam` and `squall`). Daisy does some of the same in fire. Vlad calls three
+hail (`slam` and `squall`). Daisy does the same in fire.
+Bosses follow and jump up to 25 squares from their lairs, but for those that need something
+there and those of the Final Test (`tether` in `monsters.js`). Vlad calls three
 young vampires at every quarter of his health lost, and their hits heal him (`feeds`). Kosh jumps
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps
@@ -372,7 +375,15 @@ in it.
 The hunter is new too, and Reed's: a bow or crossbow and two animals, a tank and an archer,
 which change at levels 10, 20, 30 and 40. `hunter.js` holds the shots and the calling, the
 animals are among the creatures of `allies.js` and fight for a share of what the hunter's bow
-does in a second. Their numbers, and the levels at which abilities open, are ESTIMATES.
+does in a second. One that falls is called back by standing still for 6 seconds without being
+hit (`CALLING`), which shares the recall ring's `cast` in `sim.js`. Their numbers, and the levels at which abilities open, are ESTIMATES.
+
+The animals go by the hunter: 70% of their health for the one in front and 40% for the
+other, all of their armour and resistance, and a share of what their bow does, about a
+quarter of all the damage for the two together. Whatever heals the hunter heals them by
+the same share (`mendHero` in `combat.js`). Marked ground does them half its harm.
+`node test/pets.mjs packs 13,30 12`, or `bosses dragon,lucy`, says how often they fall,
+what hurt them and how much of the damage is theirs.
 
 The summoner is new altogether, and so are the four spirits: their names, what
 is told of them, their spells and their pictures (`tools/draw_summons.py` paints

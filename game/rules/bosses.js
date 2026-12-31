@@ -7,7 +7,7 @@
 // every number here is an ESTIMATE, tuned with bots (test/duel.mjs).
 
 import { FIREBALL, kindOf, legs, shove } from './combat.js';
-import { base, called } from './monsters.js';
+import { base, called, tether } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
 import { waits } from './trials.js';
@@ -27,9 +27,17 @@ const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
 // seconds, whatever move is next. What belongs to one boss alone is in ways.js.
 export const FIGHTS = {
   // Kesmai. For new heroes: long warnings, and one or two things to learn each.
-  trog: { every: [4, 5.5], acts: [
-    { moves: [['stamp', { delay: 1.4, power: 1.6 }]] },
-    { at: 0.5, says: 'The Trog tears rocks out of the wall.', moves: [['rain', { n: 3, delay: 1.5, power: 1.1 }], ['stamp', { delay: 1.4, power: 1.6 }]] },
+  // Jumps at whoever keeps away, and beats the floor until they fall over. Reed's idea.
+  trog: { every: [2.6, 3.6], leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { delay: 1.3, power: 1.7 }]] },
+    { at: 0.65, says: 'Trog Jr. beats the floor with both fists.', opens: ['nova', { r: 2, delay: 1.2, look: 'steel' }], moves: [['slam', { times: 2 }], ['rain', { n: 3, delay: 1.4, power: 1.1 }], ['nova', { r: 2, delay: 1.2, look: 'steel' }]] },
+    { at: 0.3, says: 'Trog Jr. tears rocks out of the wall.', every: [2, 2.8], opens: ['slam', { times: 3 }], moves: [['rain', { n: 4, delay: 1.3, power: 1.1 }], ['slam', { times: 3 }], ['nova', { r: 2, delay: 1.1, look: 'steel' }]] },
+  ] },
+  // Fights thirsty: see `barrel` in ways.js. Reed's idea, the father of the one above.
+  trogsr: { every: [2, 2.8], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { r: 1, delay: 1, power: 1.6 }], ['charge', { squares: 6, delay: 1, dazed: 1.2 }]] },
+    { at: 0.7, says: '“That was my boy’s favourite tune you’re playing. On my ribs.”', opens: ['drink'], moves: [['slam', { times: 2, hold: 0.75 }], ['cleave', { back: true }], ['charge', { squares: 6, times: 2, dazed: 1.2 }], ['drink']] },
+    { at: 0.35, says: 'Trog Sr. is thirsty, sore and very angry.', every: [1.5, 2.2], opens: ['drink'], moves: [['slam', { times: 3, hold: 0.75 }], ['cleave', { back: true }], ['drink', { time: 2.2 }]] },
   ] },
   ratking: { every: [4, 5.5], acts: [
     { moves: [['charge', { squares: 5, delay: 1.2, power: 1.2 }], ['stamp', { r: 1, delay: 1.2, power: 1.3 }]] },
@@ -42,14 +50,15 @@ export const FIGHTS = {
     { moves: [['rain', { n: 2, delay: 1.3 }], ['blink'], ['hunt', { n: 3, r: 0, gap: 0.6, delay: 1.1, power: 1.1 }]] },
     { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
   ] },
-  // Some of what the ice dragon does, in fire.
-  dragon: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['breath', { len: 5, stays: 3 }]] },
-    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 2 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 2 }]] },
-    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 2 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
+  // Some of what the ice dragon does, in fire. She jumps from the start, and after
+  // whoever keeps away, as far as she follows (`tether` in monsters.js). Reed's idea.
+  dragon: { every: [3.4, 4.6], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['breath'], ['breath', { len: 5, stays: 3 }]] },
+    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 3 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 3 }]] },
+    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [2.8, 3.8], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 3 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
   ] },
-  // Jumps, one after another, in a storm of its own. Reed's idea.
-  icedragon: { every: [2.4, 3.2], reach: 8, acts: [
+  // Jumps, one after another, in a storm of its own, and after whoever keeps away. Reed's idea.
+  icedragon: { every: [2.4, 3.2], reach: 8, leaps: { from: 3, every: 5 }, acts: [
     { moves: [['breath'], ['squall', { time: 8 }], ['slam', { times: 3 }]] },
     { at: 0.66, says: 'The ice dragon beats its wings, and the hail comes down harder.', opens: ['squall', { time: 8 }], moves: [['slam', { times: 3 }], ['breath'], ['squall', { time: 8 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }]] },
     { at: 0.33, says: 'Frost creeps out from under the ice dragon. It doesn’t stop jumping.', every: [2, 2.8], opens: ['slam', { times: 4 }], moves: [['squall', { time: 9 }], ['slam', { times: 4 }], ['sweep', { delay: 1.2, power: 1.6 }]] },
@@ -317,7 +326,7 @@ Object.assign(FIGHTS, {
 // The old lords have one or two moves each here, for they are many. Their leaders have more.
 const crowd = (...moves) => ({ every: [7, 10], reach: 12, acts: [{ moves }] });
 Object.assign(FIGHTS, Object.fromEntries(Object.entries({
-  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
+  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), trogsr: crowd(['drink'], ['slam', { times: 2 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
   vlad: crowd(['blink', { look: 'curse' }]), larry: crowd(['ricochet', { times: 2 }]), harvey: crowd(['hunt', { n: 2, look: 'curse' }]), cursedking: crowd(['icefall']), swordmaster: crowd(['cross']), apparition: crowd(['rings', { rings: 1, count: 10 }]),
   odrun: crowd(['stalkers', { n: 2, look: 'curse' }]), ismerai: crowd(['fan', { shots: 5, look: 'fire' }]), asmodeus: crowd(['firestorm', { n: 4, times: 1 }]), pazuzu: crowd(['nova', { r: 2 }]),
   dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['hailfall', { n: 1, time: 4 }], ['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),
@@ -356,7 +365,7 @@ export const TRICKS = {
   trollmonk: { every: [4, 6], acts: [{ moves: [['pounce', { delay: 0.75, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.75, power: 1.1, push: true }]] }] },
 };
 const LEARNED = {
-  trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
+  trog: ['quake', { rings: 3, delay: 1.2 }], trogsr: ['quake', { rings: 4, back: true }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
   ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
   bridgetroll: ['rain', { n: 5, look: 'steel' }], sandserpent: ['quake', { rings: 4 }], shidosha: ['cross', { times: 2 }],
   kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }], autocrat: ['sweep', { twice: true }],
@@ -840,7 +849,7 @@ export function begin(game, m, move) {
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
   const room = roomOf(m), mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
-    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 9) return false;
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > tether(kind).jumps) return false;
     if (room && !inRoom(c, room)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;

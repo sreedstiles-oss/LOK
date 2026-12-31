@@ -9,7 +9,8 @@
 import { FIREBALL, hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
-import { inRoom, isSafe, roomOf } from './places.js';
+import { DEN_BARREL } from './lands/trial.js';
+import { LEVELS, inRoom, isSafe, roomOf } from './places.js';
 import { SHIELDED, sheltered } from './trials.js';
 import { DIRS, distance, findPath } from './world.js';
 
@@ -30,6 +31,8 @@ export const round = ({ x, y }, r) => {
 // `hide` is what is left of a blow, and `weak` what a blow does while the boss is
 // open. `tired` is said when one of its moves leaves it open (see `tire`).
 export const WAYS = {
+  // Fights thirsty. Whoever stands on his `barrel` when he comes for it keeps him from it.
+  trogsr: { barrel: { x: 126, y: 80 }, weak: 1.4, tip: 'Trog Sr. fights thirsty. When he goes for his barrel, stand on it before he gets there.' },
   // Comes up biting, and then its jaws are stuck in the ground.
   patience: { hide: 0.55, weak: 1.6, tip: 'Its hide turns your blows. Wait until its jaws are stuck in the ground.', tired: 'Old Patience bites the ground, and its jaws stick. Now!' },
   // Skin of stone. It cracks when he runs into one of his own boulders.
@@ -57,6 +60,7 @@ export const WAYS = {
   sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
   cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
+  lasttrogsr: { barrel: { x: LEVELS.trialden.x0 + DEN_BARREL[0], y: LEVELS.trialden.y0 + DEN_BARREL[1] }, weak: 1.4 }, // another barrel, in the room of trolls
   lasttrollking: { weak: 1.4, sheltered: true }, lastoverlord: { sheltered: true }, lastlucy: { sheltered: true },
   hadrec: { tip: 'Hadrec is dangerous to stand beside while he turns. Step away until he slows.' },
   sunniva: { tip: 'Sunniva’s axes can’t go through a pillar. Her shout puts a shield round all three.' },
@@ -548,6 +552,35 @@ export const OWN = {
     });
     root(time + 0.6);
   },
+  // Trog Sr.: off to his barrel. If someone is standing on it he runs into them and sits
+  // down. If not, a drink mends him, and he belches fire.
+  drink(f, { time = 2.6, share = 0.1, balls = 8 }) {
+    const { game, m, later, root } = f, at = WAYS[m.kind].barrel;
+    if (distance(m.to, at) > 9) return;
+    const p = { type: 'barrel', of: m, at: { ...at }, left: time, total: time };
+    game.perils.push(p);
+    tell(game, 'Trog Sr. licks his lips and looks at his barrel. Get on it!');
+    // He can't be waiting on it himself.
+    if (distance(m.to, at) === 0) {
+      const off = pick(game, round(at, 2).filter((c) => distance(c, at) && f.mayStand(c)));
+      if (off) f.fly(off, 9);
+    }
+    later(time, () => {
+      p.taken = true;
+      const inWay = (game.me.to.x === at.x && game.me.to.y === at.y) || game.allies.some((a) => alive(a) && a.to.x === at.x && a.to.y === at.y);
+      const there = f.landing(at) ?? { ...m.to };
+      f.fly(there, Math.max(10, distance(there, m.to) / 0.4), () => {
+        if (inWay) { sound(game, 'thud'); tire(game, m, 2.5, 'There’s no getting at the barrel. Trog Sr. sits down and sulks. Now!'); return; }
+        const more = Math.min(m.maxHp - m.hp, Math.round(m.maxHp * share));
+        m.hp += more;
+        float(game, position(m), `+${more}`, 'heal');
+        tell(game, 'Trog Sr. has his drink, feels better, and belches fire.');
+        const start = game.rng() * Math.PI * 2;
+        for (let n = 0; n < balls; n++) f.ball(0.5, start + (n / balls) * Math.PI * 2, { look: 'fire' });
+      });
+    });
+    root(time + 1.2);
+  },
   // The Troll King: his wounds close, unless enough new ones are made meanwhile.
   regrow(f, { time = 5, share = 0.16 }) {
     const { game, m, later, root } = f;
@@ -770,6 +803,8 @@ const PERILS = {
     if (p.last && !p.wrong && !m.plan?.wrong) tire(game, m, 2.5, 'The drill sergeant finds nothing to shout about. Now!');
     return false;
   },
+  // Only to be seen: his move looks who is on it.
+  barrel(game, p, dt) { return (p.left -= dt) > -1 && !p.taken; },
   bone(game, p, dt) {
     if (p.taken) return false;
     if (game.me.to.x === p.at.x && game.me.to.y === p.at.y) {

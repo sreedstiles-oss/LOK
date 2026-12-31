@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { UNDYING, hurt, hurtHero, kindOf } from '../game/rules/combat.js';
+import { begin } from '../game/rules/bosses.js';
+import { place } from '../game/rules/movement.js';
+import { WAYS } from '../game/rules/ways.js';
 import { deedsOf, lasted } from '../game/rules/deeds.js';
 import { barred } from '../game/rules/hard.js';
 import { createHero, equip, refresh, rollStats, weaponDamage } from '../game/rules/hero.js';
@@ -121,6 +124,20 @@ test('only so many of a room make a great move at once', real, () => {
     assert.ok(most >= 1 && most <= t.atOnce, `${name} ${most}`);
     assert.equal(typeof waits(game, standing(game, name)[0]), 'boolean');
   }
+});
+
+test('Trog Sr. is in the room of trolls with a barrel of his own, which works as it does at home', real, () => {
+  const { game } = enter('knight', 'trolls', 3), { barrel } = WAYS.lasttrogsr, all = standing(game, 'trolls');
+  assert.equal(all.length, 6);
+  assert.equal(BOUNTIES.trial.list.find((q) => q.kind === 'lasttrollking').count, 6);
+  assert.ok(game.world.open(barrel.x, barrel.y) && all.every((m) => m.to.x !== barrel.x || m.to.y !== barrel.y));
+  const sr = all.find((m) => m.kind === 'lasttrogsr');
+  Object.assign(game.hero, { hp: 1e6, maxHp: 1e6 });
+  sr.hp = sr.maxHp / 2;
+  begin(game, sr, ['drink']);
+  let open = 0;
+  for (let t = 0; t < 80; t++) { place(game.me, barrel); update(game, 0.05, still); open = Math.max(open, sr.open ?? 0); }
+  assert.ok(open > 2);
 });
 
 test('the dragons’ hail slows and their jumps stun, to the last of them, and none has less than 5,000 health', real, () => {

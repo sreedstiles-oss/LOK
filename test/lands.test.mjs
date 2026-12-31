@@ -9,7 +9,7 @@ import { landLevels, lordOf } from '../game/rules/hard.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt, landTitle, levelAt, nextLand } from '../game/rules/places.js';
-import { LAVA, RAM, createGame, finishQuests, free, noQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuests, free, noQuests, openQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS, moved } from '../game/rules/lands/index.js';
 import { place } from '../game/rules/movement.js';
@@ -206,6 +206,7 @@ test('a save from when bounties came one at a time gets the whole list, and lose
   const { list } = BOUNTIES.leng;
   save.quests = { kesmai: { index: 9, taken: false, count: 0 }, leng: { index: 3, taken: true, count: 2 }, oakvael: { index: 0, taken: false, count: 0 }, axe: { index: 2, taken: false, count: 0 } };
   save.slain = ['kosh', 'dragon'];
+  delete save.late;
   const { quests, hero } = fromSave(load(), save);
   assert.deepEqual(quests.leng, { taken: true, counts: { cliffgriffin: 2, kosh: 1 }, paid: list.slice(0, 3).map((q) => q.kind), primary: null, prize: false });
   assert.equal(quests.kesmai.paid.length, 9);
@@ -214,6 +215,35 @@ test('a save from when bounties came one at a time gets the whole list, and lose
   assert.deepEqual(quests.rift, noQuests());
   assert.ok(quests.axe.taken && quests.axe.paid.length === 2);
   assert.equal(hero.thanks, 0);
+});
+
+test('Trog Sr. came onto a list that some had finished: nobody loses the reward, nobody gets it twice, and he pays whoever beats him', real, () => {
+  const before = BOUNTIES.kesmai.list.filter((q) => q.kind !== 'trogsr').map((q) => q.kind);
+  const from = (kesmai, late, slain = []) => {
+    const game = setup(), save = JSON.parse(JSON.stringify(toSave(game)));
+    if (!late) delete save.late;
+    Object.assign(save, { slain, pos: { x: 30, y: 17 } });
+    save.quests.kesmai = { ...noQuests(), taken: true, ...kesmai };
+    return fromSave(load(), save);
+  };
+  const open = (game) => openQuests(game, 'kesmai').map((q) => q.kind);
+  // All paid, reward not collected. It stays theirs through another save.
+  const done = fromSave(load(), JSON.parse(JSON.stringify(toSave(from({ paid: before })))));
+  assert.ok(prizeReady(done, 'kesmai'));
+  assert.ok(takePrize(done) > 0);
+  assert.deepEqual(open(done), ['trogsr']);
+  // All done, the last not paid yet.
+  const last = from({ paid: before.slice(0, -1), counts: { dragon: 1 } });
+  assert.ok(!prizeReady(last, 'kesmai'));
+  finishQuests(last);
+  assert.ok(prizeReady(last, 'kesmai'));
+  // Collected already: he pays, and the reward doesn't come again.
+  const rich = from({ paid: before, prize: true }, false, ['trogsr']), { gold } = rich.hero;
+  assert.deepEqual(finishQuests(rich).map((q) => q.kind), ['trogsr']);
+  assert.equal(rich.hero.gold, gold + 2500);
+  assert.ok(!prizeReady(rich, 'kesmai') && !open(rich).length);
+  // Anyone else needs all ten.
+  for (const game of [from({ paid: before }, true), from({ paid: before.slice(0, 4) })]) assert.ok(!prizeReady(game, 'kesmai') && !game.quests.kesmai.spared && open(game).includes('trogsr'));
 });
 
 test('a save keeps the place, prisoners and bounties of the lands, and a save from before them loads', real, () => {

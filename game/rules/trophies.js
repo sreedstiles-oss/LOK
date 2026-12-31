@@ -39,7 +39,8 @@ const PARTS = {
 const beast = { dagger: 'fang', hands: 'claws', scales: 'hide', amulet: 'heart' };
 const dragon = { ...beast, dagger: 'tooth', head: 'horns', shield: 'wing shield', scales: 'scales' };
 export const LORDS = {
-  trog: { of: 'Trog’s', gives: 'brute', parts: { mace: 'club', scales: 'hide', feet: 'big boots' } },
+  trog: { of: 'Trog Jr.’s', gives: 'brute', parts: { mace: 'club', scales: 'hide', feet: 'big boots' } },
+  trogsr: { of: 'Trog Sr.’s', gives: 'brute', parts: { mace: 'tankard', scales: 'old hide', feet: 'bigger boots', head: 'bucket', wrist: 'barrel hoop' } },
   smokey: { of: 'Smokey’s', gives: 'brute', parts: { ...beast, scales: 'pelt', head: 'hat', plate: 'winter coat' } },
   ydnac: { of: 'Ydnac’s', gives: 'grave', parts: { head: 'hood' } },
   ratking: { of: 'Rat King’s', gives: 'swift', parts: { dagger: 'gnawer', head: 'crown', scales: 'rat skins', legs: 'tails' } },

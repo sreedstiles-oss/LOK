@@ -679,7 +679,7 @@ test('an ice storm slows whoever stands in it, and other storms don’t', () => 
   for (const [kind, slows] of [['icedragon', true], ['mama', true], ['riftdragon', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
     const { game, hero } = setup(wide, [10, 2]);
     hero.hp = hero.maxHp = 1e6;
-    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
+    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99, leapt: Infinity }); // the storm, not a jump
     run(game, 0.05);
     assert.ok(game.zones.length, kind);
     m.special = 99;
@@ -1210,7 +1210,7 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(fromSave(area, oldSave({ level: 1, xp: 50 })).hero.level, 3);
   // A finished game stays finished, and one saved again is a new save.
   const done = fromSave(area, oldSave({ level: 18 }, { won: true, slain: ['dragon', 'lich'], quest: { index: 9, taken: false, count: 0 } }));
-  assert.ok(done.won && done.quest.paid.length === QUESTS.length && done.slain.has('dragon'));
+  assert.ok(done.won && done.quest.paid.length === QUESTS.length - 1 && done.slain.has('dragon'));
   assert.ok(readable(toSave(done)));
   assert.equal(toSave(done).version, 2);
 });
@@ -1233,7 +1233,18 @@ test('both weapon sets are saved, and a save from before there were two still lo
   assert.deepEqual([fromSave(area, save).hero.set, fromSave(area, save).hero.spare], [1, {}]);
 });
 
-test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {
+test('Trog Sr. lies by his barrel between the fires, and a save from before him finds him there, and the old gear under its new name', real, () => {
+  const lair = BOSSES.find((b) => b.kind === 'trogsr'), game = createGame(createWorld(load()), createHero({ name: 'Old', cls: 'fighter' }));
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  save.monsters = save.monsters?.filter((m) => m.kind !== 'trogsr');
+  save.hero.bag.push({ base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } });
+  const back = fromSave(load(), save), there = back.monsters.filter((m) => m.kind === 'trogsr');
+  assert.deepEqual(there.map((m) => [m.home.x, m.home.y]), [lair.at]);
+  for (const x of [125, 127]) assert.ok(back.world.at(x, 80).fire);
+  assert.ok(back.hero.bag.some((i) => i.name === 'Trog Jr.’s ring'));
+});
+
+test('Trog Jr. has a stair that works both ways, and a rope that leads up', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
@@ -1777,7 +1788,7 @@ test('every bounty names who is to be killed', () => {
   const named = (kind) => quarry(on.find((q) => q.kind === kind));
   assert.equal(named('skeleton'), '6 skeletons');
   assert.equal(named('dragon'), 'Daisy');
-  assert.equal(named('trog'), 'the Trog');
+  assert.equal(named('trog'), 'Trog Jr.');
   assert.equal(named('senncroc'), '4 crocodiles of the Senn');
   assert.equal(named('wrapped'), '5 wrapped dead');
   // Only those who are to be freed have none.
