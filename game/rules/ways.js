@@ -9,7 +9,8 @@
 import { FIREBALL, hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
-import { inRoom, isSafe, roomOf } from './places.js';
+import { DEN_BARREL } from './lands/trial.js';
+import { LEVELS, inRoom, isSafe, roomOf } from './places.js';
 import { SHIELDED, sheltered } from './trials.js';
 import { DIRS, distance, findPath } from './world.js';
 
@@ -59,6 +60,7 @@ export const WAYS = {
   sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
   cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
+  lasttrogsr: { barrel: { x: LEVELS.trialden.x0 + DEN_BARREL[0], y: LEVELS.trialden.y0 + DEN_BARREL[1] }, weak: 1.4 }, // another barrel, in the room of trolls
   lasttrollking: { weak: 1.4, sheltered: true }, lastoverlord: { sheltered: true }, lastlucy: { sheltered: true },
   hadrec: { tip: 'Hadrec is dangerous to stand beside while he turns. Step away until he slows.' },
   sunniva: { tip: 'Sunniva’s axes can’t go through a pillar. Her shout puts a shield round all three.' },

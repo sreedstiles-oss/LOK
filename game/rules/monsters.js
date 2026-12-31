@@ -304,7 +304,8 @@ export const MONSTERS = {
     { base: 'ring', name: 'Trog Jr.’s ring', mods: { str: 1, dex: 1, hp: 8 } },
   ] }),
   // New, and Reed's idea: the father, with a barrel of his own (`barrel` in ways.js).
-  trogsr: M(57, 'Trog Sr.', 12, { proper: true, boss: true, size: 1.4, tint: ['#6a6a6a', '#d8d2c4'], hp: 16, dmg: 1.9, opens: true, loot: [
+  trogsr: M(57, 'Trog Sr.', 12, { proper: true, boss: true, size: 1.4, tint: ['#6a6a6a', '#d8d2c4'], hp: 16, dmg: 1.9, opens: true, own: 0.75, loot: [
+    { base: 'greatbow', plus: 3, name: 'Trog Sr.’s barrel-stave bow', mods: { dex: 3, str: 1, hp: 12, crush: 8 } },
     { base: 'ring', name: 'Trog Sr.’s ring', mods: { str: 2, dex: 2, int: 2, wis: 2, hp: 14 } },
     { base: 'amulet', name: 'Trog Sr.’s barrel bung', mods: { con: 2, hp: 24, regen: 1 } },
     { base: 'steelshield', plus: 3, name: 'Trog Sr.’s barrel lid', mods: { con: 2, str: 1, hp: 12 } },
@@ -581,7 +582,7 @@ Object.assign(MONSTERS, {
 // Each has less health and hits less hard than alone, one great move of its own (see
 // bosses.js), and none of the rules, helpers or venom it once had: [room, level, health, damage].
 const LAST = {
-  trog: ['trolls', 41, 7.82, 1.26], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
+  trog: ['trolls', 41, 7.82, 1.26], trogsr: ['trolls', 41, 8.57, 1.3], bridgetroll: ['trolls', 41, 8.57, 1.37], glamuzu: ['trolls', 41, 8.57, 1.37], drillsergeant: ['trolls', 41, 9.31, 1.26], trollking: ['trolls', 42, 13.97, 2.73],
   vlad: ['grave', 42, 3.4, 0.61], larry: ['grave', 42, 3.97, 0.7], harvey: ['grave', 42, 3.69, 0.57], cursedking: ['grave', 42, 6.31, 0.57], swordmaster: ['grave', 42, 6.08, 0.81], apparition: ['grave', 42, 3.12, 0.57],
   odrun: ['grave', 42, 3.12, 0.53], ismerai: ['grave', 42, 3.4, 0.57], asmodeus: ['grave', 42, 7.28, 0.81], pazuzu: ['grave', 42, 6.67, 0.61], overlord: ['grave', 43, 12.05, 2.63],
   dragon: ['wings', 43, 5.85, 0.6], icedragon: ['wings', 43, 5.85, 0.6], kosh: ['wings', 43, 5.85, 0.6], lengdrake: ['wings', 43, 5.85, 0.52], wendy: ['wings', 43, 6.2, 0.55], sparky: ['wings', 43, 6.2, 0.55],

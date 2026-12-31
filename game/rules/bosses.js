@@ -325,7 +325,7 @@ Object.assign(FIGHTS, {
 // The old lords have one or two moves each here, for they are many. Their leaders have more.
 const crowd = (...moves) => ({ every: [7, 10], reach: 12, acts: [{ moves }] });
 Object.assign(FIGHTS, Object.fromEntries(Object.entries({
-  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
+  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), trogsr: crowd(['drink'], ['slam', { times: 2 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
   vlad: crowd(['blink', { look: 'curse' }]), larry: crowd(['ricochet', { times: 2 }]), harvey: crowd(['hunt', { n: 2, look: 'curse' }]), cursedking: crowd(['icefall']), swordmaster: crowd(['cross']), apparition: crowd(['rings', { rings: 1, count: 10 }]),
   odrun: crowd(['stalkers', { n: 2, look: 'curse' }]), ismerai: crowd(['fan', { shots: 5, look: 'fire' }]), asmodeus: crowd(['firestorm', { n: 4, times: 1 }]), pazuzu: crowd(['nova', { r: 2 }]),
   dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['hailfall', { n: 1, time: 4 }], ['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),

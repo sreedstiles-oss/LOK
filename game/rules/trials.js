@@ -15,7 +15,7 @@ export const TRIALS = {
   three: { level: 'trialsummit', kinds: ['hadrec', 'sunniva', 'orm'], stone: true, atOnce: 1, gem: 'summitgem', name: 'The three of the summit',
     wakes: 'The altar hums, and the stone runs off all three of them like water.', again: 'The three climb back onto their stones, whole again.' },
   trolls: { level: 'trialden', kinds: company('trolls'), lead: 'lasttrollking', atOnce: 2, gem: 'trollgem', name: 'The trolls',
-    wakes: 'Five heads turn. You know every one of them.', again: 'The trolls get up again, all of them.' },
+    wakes: 'Six heads turn. You know every one of them.', again: 'The trolls get up again, all of them.' },
   grave: { level: 'trialcrypt', kinds: company('grave'), lead: 'lastoverlord', atOnce: 2, gem: 'gravegem', name: 'The dead and the damned',
     wakes: 'Everyone you ever put in the ground is in this room.', again: 'The dead don’t stay down. All of them are back.' },
   wings: { level: 'trialroost', kinds: company('wings'), lead: 'lastlucy', atOnce: 2, gem: 'dragongem', name: 'The dragons',

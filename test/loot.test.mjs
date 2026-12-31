@@ -84,6 +84,13 @@ test('what a trade needs comes on top until the hero has it, or has what it was 
   assert.ok(wanted(hero, 'bowl'));
 });
 
+test('Trog Sr. leaves an archer a good bow, more often than anything else', () => {
+  const game = setup('hunter', 11), n = {};
+  for (let i = 0; i < 2000; i++) { game.hero.lastFind = null; for (const { name } of itemsOf(spoils(game, { ...MONSTERS.trogsr, id: 'trogsr' }))) if (name) n[name] = (n[name] ?? 0) + 1; }
+  const bow = n['Trog Sr.’s barrel-stave bow'] / 2000;
+  assert.ok(bow > 0.2 && bow < 0.35, String(bow));
+});
+
 test('a hero who has had ten drake potions finds something else', () => {
   const game = setup();
   game.hero.drakes = 10;

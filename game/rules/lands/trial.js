@@ -25,11 +25,12 @@ const summit = plan(25, 27, 121, 'summitdrop');
   p.put('summitpillar', [5, 10], [19, 10], [5, 17], [19, 17], [9, 6], [15, 6], [9, 20], [15, 20]);
   p.put('brazier', [10, 3], [14, 3]);
 }
+export const DEN_BARREL = [8, 8]; // Trog Sr.'s
 const den = plan(17, 15, 122, 'cave', 'brownrock');
 {
   const p = den;
   p.box(1, 1, 15, 13, 'cave').house(0, 0, 16, 14, 'dungeon', 'cave').sow('bones', 0.07, 'cave').sow('stain', 0.03, 'cave');
-  p.put('banner', [2, 1], [14, 1]).put('cauldron', [1, 7]).put('brazier', [1, 1], [15, 1], [1, 13], [15, 13]).put('clear', [8, 1], [8, 2], [8, 12], [8, 13]);
+  p.put('banner', [2, 1], [14, 1]).put('cauldron', [1, 7]).put('barrel', DEN_BARREL).put('brazier', [1, 1], [15, 1], [1, 13], [15, 13]).put('clear', [8, 1], [8, 2], [8, 12], [8, 13]);
 }
 const crypt = plan(21, 17, 123, 'slate', 'greyrock');
 {
@@ -71,7 +72,7 @@ export default {
     },
     trialden: {
       name: 'The room of trolls', plan: den, trial: 'trolls',
-      bosses: at({ trollking: [8, 3], drillsergeant: [12, 4], glamuzu: [4, 4], bridgetroll: [3, 8], trog: [13, 8] }),
+      bosses: at({ trollking: [8, 3], drillsergeant: [12, 4], glamuzu: [4, 4], bridgetroll: [3, 8], trog: [13, 8], trogsr: [12, 10] }),
     },
     trialcrypt: {
       name: 'The room of the dead', plan: crypt, trial: 'grave', tint: 'rgba(46, 22, 84, .2)',
@@ -92,8 +93,8 @@ export default {
   quests: [
     { kind: 'hadrec', count: 3, prey: 'guardians of the summit', level: 41, title: 'The three who stayed', where: 'The summit, up the stair behind the fire', at: ['trialcamp', 8, 2], lair: ['trialsummit', 12, 11],
       ask: 'Hadrec, Sunniva and Orm. They were the first who ever got this far, and they said somebody ought to see who came next. So they stayed. They’re stone until you step up to the altar. Hadrec spins, and you don’t want to be beside it. Sunniva throws, so keep a pillar between you. Orm jumps. All three together, mind, and if you leave they start again.', done: 'They shook your hand? They never shake hands.' },
-    { kind: 'lasttrollking', count: 5, prey: 'trolls', level: 42, title: 'Every troll you ever met', where: 'The room past the summit', at: ['trialsummit', 12, 2], lair: ['trialden', 8, 6],
-      ask: 'Trog Jr., the one from the bridge, Glamuzu, the drill sergeant and their King. In one room. It’s not a big room. The King hides behind the others, so he’s last.', done: 'I could smell it from here. I moved the fire.' },
+    { kind: 'lasttrollking', count: 6, prey: 'trolls', level: 42, title: 'Every troll you ever met', where: 'The room past the summit', at: ['trialsummit', 12, 2], lair: ['trialden', 8, 6],
+      ask: 'Trog Jr. and Trog Sr., the one from the bridge, Glamuzu, the drill sergeant and their King. In one room. It’s not a big room. They’ve let the old man bring his barrel. The King hides behind the others, so he’s last.', done: 'I could smell it from here. I moved the fire.' },
     { kind: 'lastoverlord', count: 11, prey: 'of the dead and the damned', level: 43, title: 'Everyone you put in the ground', where: 'The room past the trolls', at: ['trialden', 8, 1], lair: ['trialcrypt', 10, 8],
       ask: 'You’ve killed a lot of people who were dead already. Vlad, the liches, Poraph, the Swordmaster, the lot of them, and two demons who came for the company. The Overlord has the chair, of course. He’ll be the last to get up from it.', done: 'And they’ll stay there this time? No. Well. Good enough.' },
     { kind: 'lastlucy', count: 11, prey: 'dragons and drakes', level: 44, title: 'All the dragons', where: 'The last room', at: ['trialcrypt', 10, 1], lair: ['trialroost', 12, 8],
