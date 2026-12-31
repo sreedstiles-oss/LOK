@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addToBag, createHero, refresh, rollStats, skillCap } from '../game/rules/hero.js';
+import { CAP, addToBag, createHero, refresh, rollStats, skillCap } from '../game/rules/hero.js';
 import { CLASSES } from '../game/rules/classes.js';
 import { BASES, info, itemName, make, makeRing, mods, stockFor } from '../game/rules/items.js';
 import { TEMPER, raises, spoils, suits, temper, wanted } from '../game/rules/loot.js';
@@ -49,8 +49,8 @@ test('all that a boss is known for can still be won, along with many other types
 });
 
 test('the Overlord leaves his own arms and nothing else until the hero has them all', () => {
-  const body = { fighter: 'overplate', knight: 'overplate', martial: 'overmail', thief: 'overmail', wizard: 'overrobe', summoner: 'overrobe', thaum: 'overrobe' };
-  const arm = { fighter: 'overblade', knight: 'overblade', martial: 'overgloves', thief: 'overdagger', wizard: 'overlordstaff', summoner: 'overlordstaff', thaum: 'overmace' };
+  const body = { fighter: 'overplate', knight: 'overplate', martial: 'overmail', thief: 'overmail', hunter: 'overmail', wizard: 'overrobe', summoner: 'overrobe', thaum: 'overrobe' };
+  const arm = { fighter: 'overblade', knight: 'overblade', martial: 'overgloves', thief: 'overdagger', hunter: 'overbow', wizard: 'overlordstaff', summoner: 'overlordstaff', thaum: 'overmace' };
   for (const cls of Object.keys(CLASSES)) {
     const game = setup(cls, 31), { hero } = game;
     addToBag(hero, make('bowl'));
@@ -82,6 +82,13 @@ test('what a trade needs comes on top until the hero has it, or has what it was 
   const { hero } = setup();
   hero.bag.push({ base: 'ring', mods: { str: 1 } });
   assert.ok(wanted(hero, 'bowl'));
+});
+
+test('Trog Sr. leaves an archer a good bow, more often than anything else', () => {
+  const game = setup('hunter', 11), n = {};
+  for (let i = 0; i < 2000; i++) { game.hero.lastFind = null; for (const { name } of itemsOf(spoils(game, { ...MONSTERS.trogsr, id: 'trogsr' }))) if (name) n[name] = (n[name] ?? 0) + 1; }
+  const bow = n['Trog Sr.’s barrel-stave bow'] / 2000;
+  assert.ok(bow > 0.2 && bow < 0.35, String(bow));
 });
 
 test('a hero who has had ten drake potions finds something else', () => {
@@ -140,7 +147,7 @@ test('rings and amulets grow in the one power that is chosen', () => {
   assert.ok(!listed.tempered);
 });
 
-test('bracers against stuns: two at every armourer from level 8, for different heroes, and they add up to 65% with a death ring', () => {
+test('bracers against stuns: two at every armourer from level 8, for different heroes, and they add up with a death ring, to the cap', () => {
   const { hero } = setup(), rng = rngFrom(3);
   for (const level of [8, 16, 24]) for (let n = 0; n < 50; n++) {
     const steady = stockFor('armoury', level, rng).filter((i) => mods(i).stun);
@@ -152,9 +159,14 @@ test('bracers against stuns: two at every armourer from level 8, for different h
   Object.assign(hero.gear, { wrist: lords[0], wrist2: lords[1] });
   refresh(hero);
   assert.deepEqual([hero.stunproof, hero.deathproof], [50, 0]);
+  delete hero.gear.wrist2;
+  hero.gear.ring = makeRing('deathring', 'plain', 0);
+  refresh(hero);
+  assert.ok(hero.deathproof > 0 && hero.deathproof < 25);
+  assert.equal(hero.stunproof, 25 + hero.deathproof);
   hero.gear.ring = makeRing('deathring', 'legend', 2);
   refresh(hero);
-  assert.equal(hero.stunproof, 65);
+  assert.equal(hero.stunproof, CAP);
 });
 
 test('the Autocrat’s bracers are often what he leaves, and never one for casters to a hero who isn’t', () => {

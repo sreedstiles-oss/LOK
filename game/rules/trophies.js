@@ -6,6 +6,7 @@
 
 import { classOf } from './hero.js';
 import { BASES } from './items.js';
+import { RISEN } from './monsters.js';
 
 // The curve. What a piece of body armour gives at a level, of which the other
 // slots have the shares in WEIGHT, and the + on anything.
@@ -38,7 +39,8 @@ const PARTS = {
 const beast = { dagger: 'fang', hands: 'claws', scales: 'hide', amulet: 'heart' };
 const dragon = { ...beast, dagger: 'tooth', head: 'horns', shield: 'wing shield', scales: 'scales' };
 export const LORDS = {
-  trog: { of: 'Trog’s', gives: 'brute', parts: { mace: 'club', scales: 'hide', feet: 'big boots' } },
+  trog: { of: 'Trog Jr.’s', gives: 'brute', parts: { mace: 'club', scales: 'hide', feet: 'big boots' } },
+  trogsr: { of: 'Trog Sr.’s', gives: 'brute', parts: { mace: 'tankard', scales: 'old hide', feet: 'bigger boots', head: 'bucket', wrist: 'barrel hoop' } },
   smokey: { of: 'Smokey’s', gives: 'brute', parts: { ...beast, scales: 'pelt', head: 'hat', plate: 'winter coat' } },
   ydnac: { of: 'Ydnac’s', gives: 'grave', parts: { head: 'hood' } },
   ratking: { of: 'Rat King’s', gives: 'swift', parts: { dagger: 'gnawer', head: 'crown', scales: 'rat skins', legs: 'tails' } },
@@ -87,13 +89,21 @@ export const LORDS = {
   ismerai: { of: 'Ismerai’s', gives: 'fire', parts: { robe: 'gown', head: 'diadem', feet: 'sandals', sword: 'royal sword' } },
   hollowsun: { of: 'Hollow Sun’s', gives: 'fire', parts: { head: 'corona', plate: 'burning plate', robe: 'burning robe', shield: 'disc', staff: 'last ray' } },
 };
+Object.assign(LORDS, {
+  hadrec: { of: 'Hadrec’s', gives: 'brute', parts: { shield: 'round shield', plate: 'bronze plate' } },
+  sunniva: { of: 'Sunniva’s', gives: 'storm', parts: { mace: 'hammer', scales: 'wolf coat', robe: 'winter robe' } },
+  orm: { of: 'Orm’s', gives: 'ice', parts: { staff: 'pole', scales: 'bear coat' } },
+});
+// Those who are back in the Final Test leave what they always left, only better.
+for (const [id, { was }] of Object.entries(RISEN)) LORDS[id] = { ...(LORDS[was] ?? { of: 'Overlord’s', gives: 'grave' }), set: undefined };
 const RIFTBORN = 'Riftborn ';
 
 export const partOf = (b) => (b.slot === 'weapon' ? b.skill : b.slot === 'body' ? (b.icon === 'robe' ? 'robe' : b.weight === 'heavy' ? 'plate' : 'scales') : b.slot);
 
 // The thing of this type that lord `id` leaves for this hero. `level` is the lord's own, also on Hard.
-export function trophy(hero, id, level, base) {
-  const { of, gives, set, parts } = LORDS[id], b = BASES[base], c = classOf(hero);
+export const trophy = (hero, id, level, base) => forged(hero, LORDS[id], level, base);
+export function forged(hero, { of, gives, set, parts }, level, base) {
+  const b = BASES[base], c = classOf(hero);
   const [forHealth, forStats] = WEIGHT[b.slot], main = Math.max(1, Math.round(stat(level) * forStats));
   const caster = c.main === 'int' || c.main === 'wis';
   const all = { [c.main]: main };
@@ -112,6 +122,25 @@ export function trophy(hero, id, level, base) {
   const jewel = !!b.needsMods, part = partOf(b);
   return { base, ...(!jewel && { plus: plusOf(level) }), name: `${of} ${set && !jewel ? RIFTBORN : ''}${(!set && parts?.[part]) || PARTS[part]}`, mods: more };
 }
+
+// What the golden jeweler's box may hold besides rings. A legendary one is as good as
+// what a lord half way through the act leaves, and the others are made as if for a
+// lower level, by these shares of it. Reed's idea, the shares are ESTIMATE.
+export const BOX = { plain: 0.7, fine: 0.8, rare: 0.9, legend: 1 };
+export const boxLevel = (grade, middle) => Math.max(1, Math.round(middle * BOX[grade]));
+export function boxed(hero, rng, slot, grade, middle, land, fits) {
+  const level = boxLevel(grade, middle), best = new Map();
+  for (const [base, b] of Object.entries(BASES)) {
+    if (b.slot !== slot || !fits({ base }) || !(b.needsMods || (!b.rare && b.level <= level && !(land && b.land && b.land !== land)))) continue;
+    const k = partOf(b), other = best.get(k);
+    if (!other || BASES[other].level <= b.level) best.set(k, base);
+  }
+  const from = (list) => list[Math.floor(rng() * list.length)];
+  if (!best.size) return null;
+  return { ...forged(hero, { of: 'Gilded', gives: from(Object.keys(GIFTS)) }, level, from([...best.values()])), grade };
+}
+// The health on a legendary ring, by the same curve.
+export const ringHealth = (middle) => Math.round(health(middle) * WEIGHT.ring[0]);
 
 // Which things of a type a lord of that level may leave: for each skill or cut the
 // best make there is, of those found in its land.

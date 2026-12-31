@@ -1,15 +1,18 @@
 // Everything that opens over the game. The world waits while a panel is open.
 
-import { armourShare } from '../rules/combat.js';
+import { costOf, missShare } from '../rules/combat.js';
 import { SKILLS, STATS, buttonsOf } from '../rules/classes.js';
-import { BAG_SIZE, BLESSING, BLESSINGS, CAP, LOCKER_SIZE, MAX_LEVEL, attackRating, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
-import { beaten, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
-import { MONSTERS, quarry } from '../rules/monsters.js';
-import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, mods, placesFor, plusDamage, powerOf, price, rarity, auraOf, sellPrice } from '../rules/items.js';
+import { BLESSING, BLESSINGS, CAP, GUILD, LOCKER_SIZE, MAX_LEVEL, attackRating, bagSize, oreHealth, canHold, canWear, guardOf, placeFor, classOf, equip, equipIn, gateOf, keepsOffhand, lessonPrice, setOf, skillCap, skillLevel, skillNeeds, takeFromBag, totalXp, unequipIn, weaponDamage, xpFor } from '../rules/hero.js';
+import { sealed, barred, beaten, floorOf, middleOf, hardLevel, landLevels, lordOf, lordsOf } from '../rules/hard.js';
+import { MONSTERS, called, quarry } from '../rules/monsters.js';
+import { EFFECTS, GRADES, MOD_NAMES, MOST, ODDS, POINTS, SLOTS, THANKS, info, itemName, leastOf, make, mods, placesFor, plusDamage, powerOf, price, rarity, auraOf, questKind, sellPrice } from '../rules/items.js';
 import { TEMPER, mostFor, raises, temper } from '../rules/loot.js';
-import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landTitle, levelAt } from '../rules/places.js';
+import { BOUNTIES, LEVELS, NPCS, PORTALS, SPAWNS, byAct, landAt, landBefore, landTitle, levelAt } from '../rules/places.js';
 import { choosePrimary, currentQuest, finishQuests, free, landOf, openQuests, prizeReady, readyQuests, setHard, takePrize, takeQuests, tally, travel, useItem } from '../rules/sim.js';
-import { AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
+import { boxLevel, ringHealth } from '../rules/trophies.js';
+import { deedsOf, lasted } from '../rules/deeds.js';
+import { GEMS, HARD_GEMS } from '../rules/trials.js';
+import { BOXES, SMITHS, boxPrice, giveOre, unbeaten, NAMED, forgeNamed, forgeRing, gemsMissing, hardMissing, hasRing, namedFor, ringFor, AGATE_HEALTH, AXE_PRICE, FORGE_PRICE, JEWELERS, KNIGHT_LEVEL, bedPrice, bless, buy, buyAxe, takeOut, forge, gamble, giveAgate, healPrice, isDone, knight, learn, refusal, restore, sell, stock, stow, trade } from '../rules/town.js';
 import { el, icon, number, sprite } from './dom.js';
 
 export function createPanels(root, art, maps, hooks) {
@@ -41,7 +44,7 @@ export function createPanels(root, art, maps, hooks) {
     }
   }, true);
 
-  const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, hard, captive, bounties: quest, portal, fell, won };
+  const VIEWS = { bag, temper: tempering, person, map, quest, menu, shop, jeweler, train, heal, rest, advice, locker, forge: smithy, osiris, anubis, knighthood, agate, favour: master, lastsmith, deeds, hard, captive, bounties: quest, portal, fell, won };
 
   function show(id, arg) {
     if (!open) back = document.activeElement;
@@ -83,6 +86,32 @@ export function createPanels(root, art, maps, hooks) {
 
   // ---- items ----
 
+  // What the ore turned in so far has come to, and what the next piece does.
+  function guildNote() {
+    const { hero } = game, given = hero.ore ?? 0;
+    return given < GUILD.ore ? `Smiths’ guild: ${given} of ${GUILD.ore} turned in. The ${GUILD.ore}th sews another row into your bag.`
+      : `Smiths’ guild: ${number(given)} turned in. Your bag has its extra row${given > GUILD.ore ? `, and you have ${number(oreHealth(hero))} more health` : ''}. Each ore now gives ${GUILD.health} health, for good.`;
+  }
+  // Every smith's counter has room for this, whatever else they do.
+  function guild(npc) {
+    if (!SMITHS.has(npc.id)) return null;
+    const { hero } = game, have = hero.bag.find((i) => i.base === 'ore')?.qty ?? 0, given = hero.ore ?? 0;
+    const give = (count) => {
+      const got = giveOre(game, count);
+      if (!got) return;
+      if (chosen && !hero.bag.includes(chosen)) chosen = null;
+      hooks.sound(got.row || got.health ? 'level' : 'coins');
+      hooks.toast([got.row && 'Another row in your bag, for good.', got.health > 0 && `Your health is ${got.health} higher, for good.`].filter(Boolean).join(' ') || `${hero.ore} of ${GUILD.ore} ore turned in.`, got.row ? 'Smith’s satchel' : undefined);
+      redo();
+    };
+    return el('section', { class: 'guild' }, el('h3', {}, icon('ore'), 'Ore for the smiths’ guild'),
+      el('p', { class: 'lore' }, given < GUILD.ore ? `“Bring any of us ${GUILD.ore} ore, and we’ll sew another row into that bag of yours.”` : '“You’ve done right by the guild. Bring more, and we’ll put iron in your blood.”'),
+      given < GUILD.ore && el('progress', { max: GUILD.ore, value: given, 'aria-label': 'Ore turned in' }),
+      el('p', {}, given < GUILD.ore ? `${given} of ${GUILD.ore} turned in. After that, each ore gives ${GUILD.health} health for good.` : `${number(given)} turned in, ${number(oreHealth(hero))} health earned. Each ore gives ${GUILD.health} more.`),
+      have ? el('div', { class: 'actions' }, button(have > 1 ? `Turn in all ${have}` : 'Turn in your ore', () => give(have), { class: 'action main' }), have > 1 && button('Turn in 1', () => give(1)))
+        : el('p', { class: 'dim' }, 'You carry no ore. Rockworms are full of it, and other creatures drop it now and then.'));
+  }
+
   function facts(item, against) {
     const b = info(item), out = [];
     const line = (text, tone) => out.push(el('li', { class: tone }, text));
@@ -102,15 +131,16 @@ export function createPanels(root, art, maps, hooks) {
     }
     if (b.ac) line(`${b.ac + (item.plus ?? 0)} armour`);
     if (b.fist) line(`+${b.fist} damage with bare hands`);
-    if (auraOf(item)) line('Glows blue: bites what common steel can’t');
+    if (auraOf(item) && b.slot !== 'ring') line(`Glows ${auraOf(item) === 'gold' ? 'gold' : 'blue'}: bites what common steel can’t`);
     if (b.aura && b.silver) line('Silver: hurts the undead more');
     if (b.weight === 'heavy') line('Heavy: fighters and knights only');
     for (const [k, v] of Object.entries(mods(item))) line(`+${v}${MOD_NAMES[k].startsWith('%') ? '' : ' '}${MOD_NAMES[k]}`, EFFECTS.includes(k) ? 'effect' : 'good');
-    const wait = mods(item).laststand && game.hero.cooldowns.laststand;
-    if (wait > 0) line(`Last Stand is ready again in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${Math.ceil(wait)} seconds`}`);
+    const wait = mods(item).undying ? game.hero.cooldowns.undying : mods(item).laststand && game.hero.cooldowns.laststand;
+    if (wait > 0) line(`${mods(item).undying ? 'It can save you' : 'Last Stand is ready'} again in ${wait > 60 ? `${Math.ceil(wait / 60)} minutes` : `${Math.ceil(wait)} seconds`}`);
     if (item.tempered) line(`Tempered ${item.tempered} of ${mostFor(item)} times`);
     if (item.dire) line(`Dire: made to outdo its kind, and takes ${TEMPER.dire} tempering potions`);
     if (b.text) line(b.text);
+    if (item.base === 'ore') line(guildNote(), 'lore');
     if (b.slot && !canWear(game.hero, item)) line(`A ${classOf(game.hero).name.toLowerCase()} can’t use this.`, 'bad');
     if (against && against !== item && canWear(game.hero, item)) out.push(...compare(item));
     return el('ul', { class: 'facts' }, out);
@@ -121,7 +151,7 @@ export function createPanels(root, art, maps, hooks) {
     const trial = structuredClone(hero);
     const at = hero.bag.indexOf(item);
     const mine = at >= 0 ? trial.bag[at] : structuredClone(item);
-    if (at < 0) trial.bag.length = Math.min(trial.bag.length, BAG_SIZE - 3), trial.bag.push(mine);
+    if (at < 0) trial.bag.length = Math.min(trial.bag.length, bagSize(hero) - 3), trial.bag.push(mine);
     // What is thrown from the offhand is weighed there, for whoever holds something else in the main hand.
     const { skill, offhand } = info(item);
     const aside = !!offhand && canHold(hero, item) && (hero.cls === 'martial' || (!!hero.gear.weapon && skillLevel(hero, hero.weapon.skill) > skillLevel(hero, skill)));
@@ -144,7 +174,7 @@ export function createPanels(root, art, maps, hooks) {
     if (!chosen) return el('div', { class: 'details' }, el('p', { class: 'dim' }, empty));
     const { gear } = game.hero;
     const worn = Object.values(gear).includes(chosen) ? chosen : info(chosen).slot && gear[placeFor(game.hero, chosen)];
-    return el('div', { class: `details ${rarity(chosen)} ${auraOf(chosen) ? `aura ${auraOf(chosen)}` : ''}` }, el('h3', {}, itemName(chosen)), chosen.grade && el('p', { class: 'grade' }, GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
+    return el('div', { class: `details ${rarity(chosen)} ${auraOf(chosen) ? `aura ${auraOf(chosen)}` : ''}` }, el('h3', {}, itemName(chosen)), (questKind(chosen) || chosen.grade) && el('p', { class: 'grade' }, questKind(chosen) ?? GRADES[chosen.grade]), facts(chosen, worn ?? {}), el('div', { class: 'actions' }, actions));
   }
 
   function bag() {
@@ -180,8 +210,8 @@ export function createPanels(root, art, maps, hooks) {
         })),
         el('h3', {}, 'Wearing'),
         el('div', { class: 'worn' }, Object.entries(SLOTS).filter(([slot]) => slot !== 'weapon' && slot !== 'shield').map(([slot, label]) => tile(hero.gear[slot], { onpick: pick, label }))),
-        el('h3', {}, `Carrying ${hero.bag.length} of ${BAG_SIZE}`),
-        el('div', { class: 'grid' }, Array.from({ length: BAG_SIZE }, (_, i) => tile(hero.bag[i], { onpick: pick, ondouble: wear })))),
+        el('h3', {}, `Carrying ${hero.bag.length} of ${bagSize(hero)}`),
+        el('div', { class: 'grid' }, Array.from({ length: bagSize(hero) }, (_, i) => tile(hero.bag[i], { onpick: pick, ondouble: wear })))),
       details([actions, chosen !== null && temperings(chosen)], 'Pick something to see what it does. Double-tap to put it on.')) };
   }
 
@@ -240,39 +270,52 @@ export function createPanels(root, art, maps, hooks) {
         el('h3', {}, 'Your bag'),
         el('div', { class: 'grid' }, hero.bag.length ? hero.bag.map((item) => tile(item, { onpick: (i) => { chosen = i; }, ondouble: sellOne })) : el('p', { class: 'dim' }, 'Nothing to sell.')),
         old.length > 1 && button(`Sell ${old.length} plain things for ${number(old.reduce((n, i) => n + sellPrice(i), 0))} gold`, () => attempt(() => { chosen = null; for (const i of old) sell(game, i); }, 'coins'))),
-      el('div', {}, el('p', { class: 'purse' }, icon('gold'), `${number(hero.gold)} gold`), details(actions, 'Pick something to buy or sell. Double-tap a thing in your bag to sell it at once.'))) };
+      el('div', {}, el('p', { class: 'purse' }, icon('gold'), `${number(hero.gold)} gold`), details(actions, 'Pick something to buy or sell. Double-tap a thing in your bag to sell it at once.'), guild(npc))) };
   }
 
-  // A ring for a price, and no saying which.
+  // A ring, an amulet or a weapon for a price, and no saying which.
   function jeweler(npc) {
     const { hero } = game;
-    const land = landOf(game), { price: cost, tier } = JEWELERS[land];
-    const poor = hero.gold < cost, ring = open.ring;
+    const land = landOf(game), { tier } = JEWELERS[land], waits = unbeaten(game, land);
+    if (waits) return { title: npc.name, body: [
+      el('p', { class: 'speech' }, `The box stays shut. My customers have to live long enough to come back, and you haven’t shown me that. Bring me word that ${called(MONSTERS[waits])} is dead, and we’ll talk.`),
+      el('p', { class: 'dim' }, `Opens once you’ve beaten the last boss of ${landTitle(landBefore(land))}.`)] };
+    const kind = open.kind ?? 'ring', cost = boxPrice(land, kind), find = open.find, middle = middleOf(land);
+    const fists = hero.cls === 'martial', nameOf = (k) => (k === 'weapon' && fists ? 'Gauntlets' : BOXES[k].name);
+    const poor = hero.gold < cost, a = { ring: 'a ring', amulet: 'an amulet', weapon: fists ? 'gauntlets' : 'a weapon' }[kind];
     const buyOne = () => attempt(() => {
-      const { ring: got, problem } = gamble(game, land);
+      const { find: got, problem } = gamble(game, land, kind);
       if (problem) return problem;
-      open.ring = chosen = got;
+      open.find = chosen = got;
       hooks.sound(got.grade === 'legend' ? 'level' : got.grade === 'rare' ? 'quest' : 'coins');
       return null;
     });
-    const free = ring && hero.bag.includes(ring) && canWear(hero, ring) && placesFor(ring).some((slot) => !hero.gear[slot]);
+    const mine = find && hero.bag.includes(find);
+    const free = mine && canWear(hero, find) && placesFor(find).some((slot) => !hero.gear[slot]);
     return { title: npc.name, body: [
-      el('p', { class: 'speech' }, ring
-        ? { plain: 'A modest one. The next could be the one they sing about.', fine: 'Better than most. You have an eye, or luck, and luck is cheaper.', rare: 'Oh, that is a good one. I nearly kept it.', legend: 'By all the gold on me. I have sold three of those in my life.' }[ring.grade]
-        : 'Everything you see on me is real, and I bought it with other people’s luck. Pay me, close your eyes, and take a ring from the box. No looking, and no giving back.'),
-      ring && el('div', { class: `drawn ${ring.grade}` }, icon('ring'), el('div', {}, el('p', { class: 'grade' }, GRADES[ring.grade]), el('h3', {}, itemName(ring)), hero.bag.includes(ring) ? facts(ring, hero.gear[placeFor(hero, ring)] ?? {}) : el('p', { class: 'dim' }, 'You’re wearing it.'))),
+      el('p', { class: 'speech' }, find
+        ? { plain: 'A modest one. The next could be the one they sing about.', fine: 'Better than most. You have an eye, or luck, and luck is cheaper.', rare: 'Oh, that is a good one. I nearly kept it.', legend: 'By all the gold on me. I have sold three of those in my life.' }[find.grade]
+        : 'Everything you see on me is real, and I bought it with other people’s luck. Say what you want, pay me, close your eyes, and take one from the box. No looking, and no giving back.'),
+      find && el('div', { class: `drawn ${find.grade}` }, icon(info(find).icon), el('div', {}, el('p', { class: 'grade' }, GRADES[find.grade]), el('h3', {}, itemName(find)), mine ? facts(find, hero.gear[placeFor(hero, find)] ?? {}) : el('p', { class: 'dim' }, 'You’re wearing it.'))),
+      el('div', { class: 'tabs', role: 'group', 'aria-label': 'What to draw' }, Object.keys(BOXES).map((k) => el('button', { class: k === kind ? 'on' : '', 'aria-pressed': String(k === kind), onclick: () => { open.kind = k; open.find = chosen = null; redo(); } }, `${nameOf(k)}, ${number(boxPrice(land, k))}`))),
       el('p', { class: 'purse' }, icon('gold'), `${number(hero.gold)} gold`),
       el('div', { class: 'actions' },
-        button(`${ring ? 'Another' : 'Take a ring'} for ${number(cost)} gold`, buyOne, { class: 'action main', disabled: poor }),
-        free && button('Put it on', () => attempt(() => equip(hero, ring), 'pick'))),
-      ring && hero.bag.includes(ring) && !free && el('p', { class: 'dim' }, 'It’s in your bag. All four of your ring places are taken, so choose there what to swap.'),
+        button(`${find ? 'Draw again' : `Draw ${a}`} for ${number(cost)} gold`, buyOne, { class: 'action main', disabled: poor }),
+        free && button('Put it on', () => attempt(() => equip(hero, find), 'pick'))),
+      mine && !free && canWear(hero, find) && el('p', { class: 'dim' }, `It’s in your bag. ${info(find).slot === 'ring' ? 'All four of your ring places are taken, so choose there what to swap.' : 'You’re wearing something there already, so swap it from your bag.'}`),
       poor && el('p', { class: 'dim' }, `You need ${number(cost - hero.gold)} more gold.`),
       el('h3', {}, 'What’s in the box'),
-      el('table', { class: 'odds' },
-        el('tr', {}, ['Ring', 'Odds', 'Its power', 'Other stats'].map((t) => el('th', { scope: 'col' }, t))),
-        Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)}%`),
-          el('td', {}, `+${POINTS[g][tier]}`), el('td', {}, leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`)))),
-      el('p', { class: 'dim' }, `Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. A Death ring protects 5% for each point, and no resistance goes past ${CAP}%. Every ring also gives some of each stat it isn’t named for, rolled one by one. You can wear four, and they add up.`)] };
+      kind === 'ring'
+        ? el('table', { class: 'odds' },
+          el('tr', {}, ['Ring', 'Odds', 'Its power', 'Other stats'].map((h) => el('th', { scope: 'col' }, h))),
+          Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)}%`),
+            el('td', {}, `+${POINTS[g][tier]}`), el('td', {}, `${leastOf(g, tier) === MOST[tier] ? `+${MOST[tier]}` : `+${leastOf(g, tier)} to +${MOST[tier]}`}${g === 'legend' ? `, +${ringHealth(middle)} health` : ''}`))))
+        : el('table', { class: 'odds' },
+          el('tr', {}, [nameOf(kind), 'Odds', 'As good as'].map((h) => el('th', { scope: 'col' }, h))),
+          Object.keys(ODDS).map((g) => el('tr', { class: g }, el('th', { scope: 'row' }, GRADES[g]), el('td', {}, `${Math.round(ODDS[g] * 100)}%`), el('td', {}, `A level ${boxLevel(g, middle)} boss’s`)))),
+      el('p', { class: 'dim' }, kind === 'ring'
+        ? `Strength, Dexterity, Intelligence, Wisdom and Death rings, each as likely as the others. A Death ring protects 5% for each point, and no resistance goes past ${CAP}%. Every ring also gives some of each stat it isn’t named for, rolled one by one. You can wear four, and they add up.`
+        : `Always something your profession can use, with one of eight kinds of power by luck: fire, ice, lightning, poison, blood, the grave, speed or brute force. A legendary one matches what a boss from the middle of this act leaves.`)] };
   }
 
   // ---- people ----
@@ -337,7 +380,8 @@ export function createPanels(root, art, maps, hooks) {
       'Fire won’t trouble a salamander, or Daisy. Try ice.',
       'Wraiths would rather curse you from across the room. Wights bring the hail down on it. Keep walking.',
       'Behind Daisy’s altar the wall doesn’t quite meet. What’s in the crypt can’t be seen until it bites.',
-      'Ironbar, out east by the pit, can make something of ore and ytrill. The Trog hoards ytrill.',
+      'Ironbar, out east by the pit, can make something of ore and ytrill. Trog Jr. hoards ytrill.',
+      'You’ve met Trog Jr.? His father lives by the fires at the bottom of the fourth level. Don’t let him near his barrel.',
       'Two old knights live in a cave in the far north-east. Fighters come back from there changed.',
       'The library on the first level is where the orcs learned to read. I blame the librarians.',
     ];
@@ -353,7 +397,7 @@ export function createPanels(root, art, maps, hooks) {
     const grid = (items, empty) => el('div', { class: 'grid' }, items.length ? items.map((item) => tile(item, { onpick: (i) => { chosen = i; }, ondouble: move })) : el('p', { class: 'dim' }, empty));
     return { title: npc.name, wide: true, body: el('div', { class: 'split' },
       el('div', {}, el('h3', {}, `Locker, ${hero.locker.length} of ${LOCKER_SIZE}`), grid(hero.locker, 'Empty. What you leave here is safe.'),
-        el('h3', {}, `Bag, ${hero.bag.length} of ${BAG_SIZE}`), grid(hero.bag, 'Nothing to put away.')),
+        el('h3', {}, `Bag, ${hero.bag.length} of ${bagSize(hero)}`), grid(hero.bag, 'Nothing to put away.')),
       details(actions, 'Pick something to move it, or double-tap it.')) };
   }
 
@@ -371,11 +415,11 @@ export function createPanels(root, art, maps, hooks) {
     const has = (base) => game.hero.bag.some((i) => i.base === base);
     const missing = ['ore', 'ytrill'].filter((b) => !has(b));
     const view = missing.length
-      ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. The Trog hoards ytrill, and the big ones deep down sometimes carry ore.`)
+      ? favour(npc, `Bring me ore and ytrill, and I’ll forge you a black broadsword, the best there is. You’re short of ${missing.join(' and ')}. Trog Jr. hoards ytrill, and the big ones deep down sometimes carry ore.`)
       : favour(npc, 'That’s ore, and that’s ytrill. Stand back.', `Forge the sword for ${number(FORGE_PRICE)} gold`, forge, 'The black broadsword is yours.');
     view.body.push(
       el('p', { class: 'speech' }, 'Or there’s this: an axe that comes back when you throw it. Hold it in your other hand, where a shield would go.'),
-      deal(`Buy a returning axe for ${number(AXE_PRICE)} gold`, buyAxe, 'The axe is in your bag. Choose Offhand there, for either weapon set.'));
+      deal(`Buy a returning axe for ${number(AXE_PRICE)} gold`, buyAxe, 'The axe is in your bag. Choose Offhand there, for either weapon set.'), guild(npc));
     return view;
   }
   function knighthood(npc) {
@@ -395,6 +439,11 @@ export function createPanels(root, art, maps, hooks) {
   }
   // The masters of the other lands. What they want and give is in rules/lands/.
   function master(npc) {
+    const view = asked(npc);
+    view.body.push(guild(npc));
+    return view;
+  }
+  function asked(npc) {
     const { hero } = game;
     const { needs = [], cls, refuse, lacking, words, label, gold, done, after } = npc.trade;
     if (cls && hero.cls !== cls) return favour(npc, refuse);
@@ -402,6 +451,62 @@ export function createPanels(root, art, maps, hooks) {
     const has = (base) => [...hero.bag, ...Object.values(hero.gear), ...Object.values(hero.spare)].some((i) => i?.base === base && !i.dire);
     if (!needs.every(has)) return favour(npc, lacking);
     return favour(npc, words, gold ? `${label} ${needs.length ? 'and ' : 'for '}${number(gold)} gold` : label, () => trade(game, npc), done);
+  }
+  // The last smith: four gems for a weapon with the hero's own name on it, and then the tale of it all.
+  function lastsmith(npc) {
+    const { hero } = game, missing = gemsMissing(hero), hard = hardMissing(hero), deeds = deedsOf(game), wears = hasRing(hero);
+    const gem = (g) => el('p', { class: missing.includes(g) ? 'dim' : 'reward' }, `${missing.includes(g) ? '○' : '✓'} ${itemName(make(g))}`);
+    const rough = (g) => el('p', { class: hard.includes(g) ? 'dim' : 'reward' }, `${hard.includes(g) ? '○' : '✓'} ${itemName(make(g))}`);
+    const past = deeds.passed && el('div', { class: 'actions' }, button('What you’ve done', () => show('deeds'), { class: 'action' }));
+    // The ring first: whoever has the four Hard gems has come for it.
+    if (!hard.length && !wears) {
+      const ring = ringFor(hero);
+      chosen = ring;
+      return { title: npc.name, wide: true, body: [
+        el('p', { class: 'speech' }, 'Put those down. Slowly. I’ve heard of this being done, and the person who told me was lying. There’s enough here for one ring. One, ever. Give me your hand, I need the size.'),
+        details([button(`Give the four Hard gems for ${itemName(ring)}`, () => {
+          const problem = forgeRing(game);
+          if (problem) { hooks.toast(problem); return; }
+          chosen = null;
+          hooks.sound('level');
+          hooks.changed();
+          show('deeds', itemName(ring));
+        }, { class: 'action main' })], ''), past] };
+    }
+    const quest = deeds.passed && !wears && [el('h3', {}, 'The One Ring'), el('p', { class: 'dim' }, 'Turn on Hard mode for this land, under Bounties, and the rooms are shut again. Each gives a Hard gem. Four of those make one ring with your name on it.'), ...HARD_GEMS.map(rough)];
+    if (missing.length) return { title: npc.name, body: [
+      el('p', { class: 'speech' }, deeds.passed ? 'You again. The rooms fill up after a while, and I’ve still got the hammer. Four more gems, another weapon.' : 'Four rooms, four gems. Bring me all of them and I’ll make you one weapon, any kind you like. It’ll have your name on it. I only do this for people who come back down.'),
+      ...GEMS.map(gem), ...(quest || []), past] };
+    const kinds = Object.keys(NAMED), kind = open.kind ?? { martial: 'gloves', thief: 'dagger', hunter: 'bow', wizard: 'staff', thaum: 'staff', summoner: 'staff' }[hero.cls] ?? 'sword', made = namedFor(hero, kind);
+    chosen = made;
+    return { title: npc.name, wide: true, body: [
+      el('p', { class: 'speech' }, 'All four. Well. Tell me what you want in your hand, and mind you mean it.'),
+      el('div', { class: 'actions' }, kinds.map((k) => button(info(namedFor(hero, k)).short, () => { open.kind = k; redo(); }, { class: k === kind ? 'action main' : 'action', 'aria-pressed': String(k === kind) }))),
+      details([button(`Give the four gems for ${itemName(made)}`, () => {
+        const problem = forgeNamed(game, kind);
+        if (problem) { hooks.toast(problem); return; }
+        chosen = null;
+        hooks.sound('level');
+        hooks.changed();
+        show('deeds', itemName(made));
+      }, { class: 'action main' })], ''), ...(quest || []), past] };
+  }
+  // The page at the end. Reed's idea.
+  function deeds(prize) {
+    const { hero } = game, d = deedsOf(game), end = d.passed;
+    const fact = (name, value) => el('div', {}, el('dt', {}, name), el('dd', {}, value));
+    const short = (n) => (n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(2)} million` : number(Math.round(n)));
+    return { title: end ? `${hero.name} passed the Final Test` : `${hero.name}’s deeds`, wide: true, body: [
+      prize && el('p', { class: 'reward' }, `${prize}: it’s in your bag, and it’s still glowing.`),
+      el('p', {}, `${end ? `Level ${end.level}` : `Level ${hero.level}`} ${classOf(hero).name.toLowerCase()}. ${end ? 'Nobody is left who hasn’t lost to you at least once.' : ''}`),
+      el('dl', { class: 'tallies' },
+        fact(end ? 'Time to pass the test' : 'Time played', lasted(end?.time ?? game.time)),
+        fact('Creatures killed', number(d.kills)), fact('Bosses killed', number(d.bosses)), fact('Different bosses beaten', `${[...game.slain].filter((k) => MONSTERS[k]?.boss).length}`),
+        fact('Gold earned', number(d.gold)), fact('Damage dealt', short(d.dealt)), fact('Hardest hit', number(Math.round(d.best))), fact('Damage taken', short(d.taken)), fact('Deaths', number(d.deaths)),
+        fact('Weapon in hand', hero.gear.weapon ? itemName(hero.gear.weapon) : hero.gear.hands ? itemName(hero.gear.hands) : 'bare hands')),
+      el('h3', {}, 'You, now'),
+      el('dl', { class: 'tallies' }, fact('Health', number(hero.maxHp)), hero.maxMp > 0 && fact('Mana', number(hero.maxMp)), ...['str', 'dex', 'int', 'wis', 'con'].map((k) => fact(MOD_NAMES[k].replace(/^[+% ]*/, '').replace(/^./, (c) => c.toUpperCase()), String(hero.now[k])))),
+      d.since > 60 && el('p', { class: 'dim' }, `Kills, gold, damage and deaths have been counted since ${lasted(d.since)} into this hero’s life. The game kept no count before that. The time and the different bosses go all the way back.`)] };
   }
   function captive(npc) {
     if (npc.key && !game.hero.bag.some((i) => i.base === npc.key)) return favour(npc, npc.locked);
@@ -502,21 +607,25 @@ export function createPanels(root, art, maps, hooks) {
       if (town) return `${hard}Safe. Outside it, monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
       return `${hard}${LEVELS[levelAt(x, y)].name}. Monsters of level ${Math.min(...levels)} to ${Math.max(...levels)}`;
     };
-    const go = (p) => { close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
+    const landOfRing = (p) => p.land ?? 'kesmai';
+    const go = (p) => { if (barred(game, landOfRing(p))) return; close(); travel(game, { x: p.at[0], y: p.at[1] }); hooks.sound('portal'); };
     if (here.only) {
       const below = PORTALS.find((p) => p.id === here.only);
+      if (here.after) return { title: here.name, body: [
+        el('p', {}, `Where the Hollow Sun hung there is a door of light. Beyond it: ${landTitle(landOfRing(below))}. A fire to rest by, and then four rooms with everyone you ever beat in them. You are level ${game.hero.level}.`),
+        el('div', { class: 'actions' }, button(barred(game, landOfRing(below)) ? `Opens at level ${floorOf[landOfRing(below)]}` : 'Step through', () => go(below), { class: 'action main', disabled: barred(game, landOfRing(below)) }))] };
       return { title: here.name, body: [
         el('p', { class: 'speech' }, 'Someone cut words into the stone between the graves: urruku ya zi xul.'),
         el('p', {}, `They lead to the underworld. You go in alive, with all you carry, and you can leave whenever you like. The creatures there are level 8 to 12, and their ruler is worse. You are level ${game.hero.level}.`),
         el('div', { class: 'actions' }, button('Say the words', () => go(below), { class: 'action main' }))] };
     }
-    const shut = (p) => (p.id === 'under' || p.hidden) && !game.explored[game.world.key(...p.at)];
+    const shut = (p) => (p.id === 'under' || p.hidden) && !game.explored[game.world.key(...p.at)] || !!p.after;
     const ways = PORTALS.filter((p) => p.id !== here.id && !shut(p) && (!p.only || p.only === here.id));
     return { title: here.name, body: [
       el('p', {}, `The ring hums. Where to? You are level ${game.hero.level}.`),
       hardWay(landOf(game)),
       // Where this ring led in the original comes first, then the other towns, its own land, and the rest.
-      groups(here, ways).map(([title, list]) => [el('h3', {}, title), el('div', { class: 'rows' }, list.map((p) => el('button', { class: 'action ring', onclick: () => go(p) }, p.name, el('small', {}, about(p)))))]),
+      groups(here, ways).map(([title, list]) => [el('h3', {}, title), el('div', { class: 'rows' }, list.map((p) => { const no = barred(game, landOfRing(p)); return el('button', { class: 'action ring', disabled: no, onclick: () => go(p) }, p.name, el('small', {}, no ? (game.hero.level >= floorOf[landOfRing(p)] ? `Opens when ${called(MONSTERS[lordOf(sealed(game, landOfRing(p)))])} is dead` : `Opens at level ${floorOf[landOfRing(p)]}. You are level ${game.hero.level}`) : about(p))); }))]),
       PORTALS.some((p) => p.id === 'under' && shut(p)) && el('p', { class: 'dim' }, 'One ring is missing: the underworld’s. The way there is the graveyard, in the east of the island. After a first visit it is listed here.')] };
   }
 
@@ -533,10 +642,11 @@ export function createPanels(root, art, maps, hooks) {
         el('dl', { class: 'stats' },
           cell('Damage', `${Math.round(d.min)} to ${Math.round(d.max)}`), cell('Blow every', `${hero.weapon.interval} s`),
           t && cell('Thrown', `${Math.round(t.min)} to ${Math.round(t.max)}`), t && cell('Throws reach', `${hero.thrown.range} squares`),
-          cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round((0.18 + armourShare(hero, hero.level)) * 100)}%`),
+          cell('Armour', String(hero.ac)), cell('Blows turned', `${Math.round(missShare(hero, hero.level) * 100)}%`),
           (c.parries || guard.odds > 0) && cell(guard.counter && guard.answers === 1 ? 'Counter' : 'Block', `${Math.round(guard.odds * 100)}%`),
           [['Fire and ice', 'fireproof'], ['Death magic', 'deathproof'], ['Lightning', 'stormproof'], ['Stun', 'stunproof'], ['Poison', 'poisonproof']].map(([label, k]) => hero[k] > 0 && cell(`${label} resistance`, `${hero[k]}%${hero[k] === CAP ? ' (most)' : ''}`)),
-          c.magicStat && cell('Magic power', String(Math.round(hero.magicPower))))),
+          c.magicStat && cell('Magic power', String(Math.round(hero.magicPower)))),
+        el('div', { class: 'actions' }, button('What you’ve done', () => show('deeds'), { class: 'action' }))),
       el('div', {},
         el('h3', {}, 'Skills'),
         el('div', { class: 'rows' }, Object.entries(hero.skills).map(([s, v]) => {
@@ -546,7 +656,7 @@ export function createPanels(root, art, maps, hooks) {
         el('p', { class: 'dim' }, `Skills grow as you use them, up to ${skillCap(hero)} at your level.`),
         el('h3', {}, 'Abilities'),
         el('div', { class: 'rows' }, c.abilities.map((a) => el('div', { class: `line ability ${a.level > gate.now ? 'locked' : ''}` }, icon(a.icon),
-          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${buttonsOf(c).indexOf(a) + 1}. ${a.text}${a.cost ? ` Costs ${a.cost} ${c.pool}.` : ''}`))))))) };
+          el('span', {}, el('strong', {}, a.name), el('small', {}, a.level > gate.now ? `Opens at ${gate.name} ${a.level}. ${a.text}` : `Key ${buttonsOf(c).indexOf(a) + 1}. ${a.text}${a.cost ? ` Costs ${costOf(hero, a)} ${c.pool}.` : ''}`))))))) };
   }
 
   let shown = null;

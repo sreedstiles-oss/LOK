@@ -8,6 +8,8 @@
 
 const weapon = (name, icon, skill, min, max, interval, price, level, more) => ({ slot: 'weapon', name, icon, skill, min, max, interval, price, level, ...more });
 const wear = (slot, name, icon, ac, price, level, more) => ({ slot, name, icon, ac, price, level, ...more });
+const test = (short) => ({ short, glow: true, silver: true, rare: true, tone: 'legend', aura: 'gold', keep: true, text: 'Made of four gems and everything you did to get them. There is only one, and it knows whose it is.' });
+const elite = { str: 18, dex: 18, int: 18, wis: 18, con: 14, hp: 220, regen: 6, haste: 10, nova: 6 };
 // Riftborn things, by what each gives besides cold and stuns. See below.
 const RARE = { rare: true, tone: 'legend' };
 const born = (name, icon, skill, min, max, interval, mods, more, text) => weapon(name, icon, skill, min, max, interval, 45000, 34, { glow: true, ...RARE, ...more, mods: { flame: 8, ...mods }, text });
@@ -117,6 +119,13 @@ export const BASES = {
   sunmace: weapon('Sunsteel mace', 'mace', 'mace', 42, 66, 1.15, 100000, 35, { glow: true, blunt: true, deep: 35 }),
   sunstaff: weapon('Sunsteel staff', 'staff', 'staff', 37, 56, 1.1, 100000, 35, { glow: true, blunt: true, twoHanded: true, deep: 35, mods: { magic: 23 } }),
   sunbow: weapon('Sunsteel bow', 'bow', 'bow', 45, 67, 1.2, 102000, 35, { glow: true, range: 8, twoHanded: true, deep: 35 }),
+  // The last smith's, for the four gems. Each bears the name of whoever it was made for,
+  // and all of them do about the same in a second. Reed's idea. ESTIMATE: the numbers.
+  testsword: weapon('Sword of the Final Test', 'katana', 'sword', 76, 114, 1, 250000, 40, { ...test('Sword'), mods: { ...elite, leech: 6, flame: 45, spark: 45 } }),
+  testgreat: weapon('Greatsword of the Final Test', 'axe', 'sword', 140, 210, 1.7, 250000, 40, { ...test('Greatsword'), twoHanded: true, mods: { ...elite, con: 20, hp: 320, leech: 6, crush: 30, flame: 45 } }),
+  testdagger: weapon('Dagger of the Final Test', 'dagger', 'dagger', 57, 86, 0.75, 250000, 40, { ...test('Dagger'), mods: { ...elite, leech: 6, venom: 60, spark: 45 } }),
+  testbow: weapon('Bow of the Final Test', 'bow', 'bow', 91, 137, 1.2, 250000, 40, { ...test('Bow'), range: 9, twoHanded: true, mods: { ...elite, leech: 6, twin: 15, frost: 45 } }),
+  teststaff: weapon('Staff of the Final Test', 'staff', 'staff', 84, 125, 1.1, 250000, 40, { ...test('Staff'), blunt: true, twoHanded: true, mods: { ...elite, magic: 45, mp: 300, leech: 6, flame: 45, frost: 45 } }),
   patiencetooth: weapon('Patience’s tooth', 'dagger', 'dagger', 34, 54, 0.75, 110000, 35, { glow: true, silver: true, rare: true, mods: { con: 6, bleed: 18 }, text: 'She had about seventy of these, and was never in a hurry to use them.' }),
   thesskbow: weapon('Rib of Thessk', 'bow', 'bow', 48, 72, 1.2, 112000, 35, { glow: true, range: 9, twoHanded: true, rare: true, mods: { dex: 5 }, text: 'It bends as she did. It shoots further than any other bow.' }),
   mirage: weapon('Mirage', 'sword', 'sword', 38, 57, 0.8, 120000, 37, { glow: true, silver: true, rare: true, mods: { dex: 6, ac: 6 }, text: 'The queen’s. It’s never quite where it seems to be, so it gets there sooner.' }),
@@ -191,6 +200,7 @@ export const BASES = {
   puckgloves: wear('hands', 'Puck’s crystalline gauntlets', 'gauntlet', 6, 9000, 16, { fist: 42, glow: true, silver: true, rare: true, tone: 'legend', aura: 'blue', keep: true, mods: { dex: 5, laststand: 60 }, text: 'Puck folded the silk between the crystal and the Buddha’s patience. They shine brightest when things look worst. Puck, in Kaza’s hut on the glacier of the rift, can make them better.' }),
   // The same pair, made over in the rift: Reed's idea. `from` is what they were.
   moongloves: wear('hands', 'Puck’s moonsilver gauntlets', 'gauntlet', 12, 60000, 34, { fist: 66, glow: true, silver: true, rare: true, tone: 'legend', aura: 'silver', from: 'puckgloves', keep: true, mods: { dex: 10, str: 8, hp: 80, haste: 8, laststand: 180 }, text: 'The same crystal, with moonsilver poured into every crack. Puck says that the cracks were the point.' }),
+  testgloves: wear('hands', 'Gauntlets of the Final Test', 'gauntlet', 22, 250000, 40, { ...test('Gauntlets'), fist: 104, mods: { ...elite, leech: 6, spark: 45, crush: 20 } }),
   boots: wear('feet', 'Leather boots', 'boots', 1, 20, 1),
   crocboots: wear('feet', 'Crocodile boots', 'boots', 2, 420, 7),
   steelboots: wear('feet', 'Steel boots', 'greaves', 3, 1300, 12),
@@ -231,15 +241,20 @@ export const BASES = {
   dexring: wear('ring', 'Dexterity ring', 'ring', 0, 0, 1, { rare: true, power: 'dex', short: 'Dex' }),
   intring: wear('ring', 'Intelligence ring', 'ring', 0, 0, 1, { rare: true, power: 'int', short: 'Int' }),
   wisring: wear('ring', 'Wisdom ring', 'ring', 0, 0, 1, { rare: true, power: 'wis', short: 'Wis' }),
-  deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens the stuns that some foes deal.' }),
+  deathring: wear('ring', 'Death ring', 'ring', 0, 0, 1, { rare: true, power: 'death', short: 'Death', text: 'Weakens curses and death magic, and shortens fear and the stuns that some foes deal.' }),
   amulet: wear('amulet', 'Amulet', 'amulet', 0, 160, 5, { needsMods: true }),
+  // For the four Hard gems, with the hero's name on it. Reed's idea. A power from each room:
+  // twin from the summit, regrow from the trolls, gaze from the dead and breath from the dragons.
+  onering: wear('ring', 'One Ring', 'ring', 0, 500000, 40, { rare: true, tone: 'legend', aura: 'gold', keep: true,
+    mods: { undying: 100, str: 40, dex: 40, int: 40, wis: 40, con: 30, hp: 600, regen: 15, haste: 10, leech: 5, twin: 15, regrow: 2, gaze: 12, breath: 12 },
+    text: 'Made of the four Hard gems. The smith put their hammer away afterwards. There won’t be another.' }),
   hummingbirdamulet: wear('amulet', 'Hummingbird amulet', 'amulet', 0, 30000, 26, { rare: true, keep: true, mods: { death: 40, dex: 4, str: 4, hp: 60, laststand: 70 }, text: 'The Troll King wore it. It calms the winds around the sword it’s named after.' }),
-  noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { hp: 80, regen: 4, death: 15 }, text: 'A little of the old noon, in black glass. You see further underground, even in the pit of darkness.' }),
+  noonlantern: wear('amulet', 'Noon Lantern', 'amulet', 0, 60000, 36, { rare: true, keep: true, night: true, mods: { lamp: 400, str: 9, dex: 9, int: 9, wis: 9, con: 9, hp: 130, regen: 4, death: 30 }, text: 'A little of the old noon, in black glass. It brightens as you fight, and then it’s midday. You see further underground, even in the pit of darkness.' }),
 
   antidote: { use: 'cure', name: 'Mugwort', icon: 'herb', price: 10, stack: true, text: 'Cures poison, breaks nets and frees your legs. For 3 seconds none of them can take hold again.' },
   recall: { use: 'recall', name: 'Recall ring', icon: 'recall', price: 150, sells: 25, stack: true, text: 'Takes you to the town square, once, after 5 seconds of standing still. Any attack or damage breaks it off, and you keep the ring. Use another in town to go back to where you left.' },
 
-  ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, text: 'Ironbar can forge this, with ytrill, into a black broadsword.' },
+  ore: { name: 'Ore', icon: 'ore', price: 400, stack: true, keep: true, text: 'Any smith takes it for the guild. With ytrill, Ironbar forges it into a black broadsword, and Silvermoon into a silver greataxe.' },
   ytrill: { name: 'Ytrill', icon: 'ytrill', price: 400, stack: true, text: 'A rare metal. Ironbar can forge it, with ore, into a black broadsword.' },
   buddha: { name: 'Buddha figurine', icon: 'focus', price: 1000, stack: true, keep: true, text: 'Shidosha’s. Puck, in the garden over Leng’s gym, wants it, along with silk cloth.' },
   silkcloth: { name: 'Silk cloth', icon: 'scroll', price: 1000, stack: true, keep: true, text: 'A gift from Konran. Puck, in the garden over Leng’s gym, wants it, along with Shidosha’s Buddha.' },
@@ -256,9 +271,18 @@ export const BASES = {
   titanheart: { name: 'Titan’s heart', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Stone, and still warm. Difrod, in Rift Glacier Town, teaches a knight something for it.' },
   riverheart: { name: 'The river’s heart', icon: 'agate', price: 2000, stack: true, keep: true, text: 'A green stone that beats, slowly. Haru, on the jetty of Tamarisk, knows what to do with it.' },
   blackglass: { name: 'Black glass', icon: 'ore', price: 2000, stack: true, keep: true, text: 'From the pit under the Temple of Noon. Sefa, the glassmaker of Tamarisk, can use it.' },
+  summitgem: { name: 'Gem of the summit', icon: 'agate', price: 0, stack: true, keep: true, text: 'Cold and clear. The first of four. The last smith, by the last fire, can use them.' },
+  trollgem: { name: 'Gem of the trolls', icon: 'agate', price: 0, stack: true, keep: true, text: 'Green, and it smells a little. The second of four, for the last smith.' },
+  gravegem: { name: 'Gem of the dead', icon: 'agate', price: 0, stack: true, keep: true, text: 'If you hold it to your ear, somebody is complaining. The third of four, for the last smith.' },
+  dragongem: { name: 'Gem of the dragons', icon: 'agate', price: 0, stack: true, keep: true, text: 'Still warm. The last of four, for the last smith.' },
   sunshard: { name: 'Splinter of noon', icon: 'agate', price: 2000, stack: true, keep: true, text: 'Warm, and too bright to look at. Sefa, the glassmaker of Tamarisk, can use it.' },
   bowl: { name: 'Bowl of peanut butter and bananas', icon: 'balm', price: 1000, stack: true, keep: true, text: 'It’s Elvis’s, and the Overlord stole it. Take it to Elvis, in the plaza of Kobold City, and he gives you the Immortal sapphire ring for it.' },
   kookoopotion: { use: 'royal', name: 'King Kookoo’s potion', icon: 'manapotion', price: 6000, stack: true, keep: true, text: 'Raises your health by 20 for good, and your mana too if you have any. It works once.' },
+  // Those that the same rooms give on Hard. The last smith makes one ring of them.
+  hardsummitgem: { name: 'Hard gem of the summit', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'The same stone, but it hums. The first of four from Hard mode, for the last smith.' },
+  hardtrollgem: { name: 'Hard gem of the trolls', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'A chip in it closed up while you looked. The second of four from Hard mode.' },
+  hardgravegem: { name: 'Hard gem of the dead', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'Nobody in it is complaining. They’re waiting. The third of four from Hard mode.' },
+  harddragongem: { name: 'Hard gem of the dragons', icon: 'agate', price: 0, stack: true, keep: true, tone: 'legend', text: 'Too hot to hold for long. The last of four from Hard mode, for the last smith.' },
   agate: { name: 'Agate gem', icon: 'agate', price: 1000, stack: true, keep: true, text: 'Daisy’s own. Harriette will know what to do with it, if you’re a knight.' },
 };
 
@@ -279,7 +303,7 @@ export const MOD_NAMES = {
   leech: '% of each blow’s damage comes back as health', haste: '% faster blows', thorns: 'damage to whoever hits you up close',
   venom: '% chance that a hit poisons and slows, up to three doses at once', barbs: '% chance that whoever hits you up close is poisoned and slowed',
   // Those of the lords' bracers and leggings: see trophies.js.
-  stride: '% faster running', steady: '% chance to stand fast when something pushes you',
+  stride: '% faster running', kick: '% harder kicks', wind: '% less stamina used', steady: '% chance to stand fast when something pushes you',
   chill: '% chance that whoever hits you up close is slowed for 3 seconds', web: '% chance that whoever hits you up close is stuck in a web for 2 seconds',
   quake: '% chance that a hit on you up close shakes the ground, which hurts and stuns everyone next to you',
   grit: '% less damage from foes while you have less than half your health', fury: '% more damage at the most, the more health you have lost',
@@ -288,6 +312,7 @@ export const MOD_NAMES = {
   fade: '% chance that a foe’s blow or spell goes right through you', guard: '% of a hard blow stopped, once every 10 seconds',
   scorch: 'damage each second to every foe next to you',
   laststand: 'health shield when you drop below 20% health, once every 10 minutes (Last Stand)',
+  undying: '% of your health back instead of a killing blow, once every 10 minutes',
   // Those of procs.js.
   noon: '% chance that a hit brings a scrap of the sun down on them and everyone beside them', sand: '% chance that the ground swallows whoever you hit, which holds and hurts them',
   toll: '% chance that a hit rings the bell three times: hurts every foe within 3 squares and heals you a little', mirage: '% chance that a hit leaves a mirage of you, which foes go for instead',
@@ -297,14 +322,15 @@ export const MOD_NAMES = {
   gaze: '% chance that a hit draws the Overlord’s eye: they take a fifth more from everything for 5 seconds', ghosts: '% chance that a hit sends three spectres at them and those nearby',
   breath: '% chance that a hit breathes fire over everyone in front of you', drill: 'damage with every fifth hit in a row on the same foe',
   nova: '% chance that a hit stuns every foe within 2 squares for 2.5 seconds, bosses for 1',
+  lamp: 'damage to every foe within 4 squares with every 20th hit: the lantern opens, stuns them for 1.5 seconds and heals you by 10%',
   shards: 'damage to a foe and everyone beside them with every fourth hit: each leaves a shard of glass in them, and the fourth blows them up',
 };
 // Damage that the + adds to a blow. A slow weapon strikes less often, so each of its
 // blows gets more, or every point would be worth more on a quick one. ESTIMATE.
 export const plusDamage = ({ interval }, plus = 0) => plus * 1.5 * Math.max(1, interval);
 export const EFFECTS = ['flame', 'spark', 'frost', 'crush', 'leech', 'haste', 'thorns', 'venom', 'barbs',
-  'stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand',
-  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'shards']; // more than a number: shown in the colour of legends
+  'stride', 'kick', 'wind', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'laststand', 'undying',
+  'noon', 'sand', 'toll', 'mirage', 'orbs', 'winter', 'gust', 'cloud', 'swords', 'bleed', 'gaze', 'ghosts', 'breath', 'drill', 'nova', 'lamp', 'shards']; // more than a number: shown in the colour of legends
 const RANDOM_MODS = ['str', 'dex', 'con', 'int', 'wis', 'hp', 'mp', 'ac'];
 // In the order the bag shows them.
 export const SLOTS = {
@@ -347,9 +373,14 @@ export function price(item) {
 // Dik was known for selling at three times what he paid, and here every shop does.
 export const sellPrice = (item) => info(item).sells ?? Math.max(1, Math.round(price(item) / 3));
 export const GRADES = { plain: 'Common', fine: 'Uncommon', rare: 'Rare', legend: 'Legendary' };
-export const rarity = (item) => (item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
+// What somebody makes for the hero, and what is wanted for that or for an errand. Reed's: purple.
+const CRAFTED = new Set(['blacksword', 'greataxe', 'puckgloves', 'moongloves', 'halberd', 'obsidianaxe', 'hummingbird', 'ulfangspear', 'noonlantern', 'testsword', 'testgreat', 'testdagger', 'testbow', 'teststaff', 'testgloves', 'onering']);
+const ERRANDS = new Set(['ore', 'ytrill', 'buddha', 'silkcloth', 'obsidianegg', 'cellkey', 'stockskey', 'crystalshaft', 'spearhead', 'moonsilver', 'titanheart', 'riverheart',
+  'blackglass', 'sunshard', 'summitgem', 'trollgem', 'gravegem', 'dragongem', 'hardsummitgem', 'hardtrollgem', 'hardgravegem', 'harddragongem', 'bowl', 'agate', 'yetidagger', 'hummingbirdamulet', 'thankspotion', 'kookoopotion']);
+export const questKind = (item) => (CRAFTED.has(item.base) ? 'Crafted' : ERRANDS.has(item.base) || item.name === 'Immortal sapphire ring' ? 'Quest item' : null);
+export const rarity = (item) => (questKind(item) ? 'quest' : item.dire ? 'legend' : info(item).tone ? info(item).tone : item.grade ? item.grade : item.name ? 'legend' : (item.plus ?? 0) + Object.keys(item.mods ?? {}).length >= 3 ? 'rare' : item.plus || item.mods ? 'fine' : 'plain');
 
-// How a thing glows by itself, 'blue' or 'silver', if it does. Every legendary pair of gauntlets glows blue: Reed's.
+// How a thing glows by itself, 'blue', 'silver' or 'gold', if it does. Every legendary pair of gauntlets glows blue: Reed's.
 export const auraOf = (item) => info(item).aura ?? (info(item).slot === 'hands' && rarity(item) === 'legend' ? 'blue' : null);
 
 const pick = (rng, list) => list[Math.floor(rng() * list.length)];
@@ -407,15 +438,15 @@ const pointsOf = (item) => { const { power } = info(item), n = item.mods[power];
 export const powerOf = (item) => { const { power } = info(item); return power === 'death' ? `${item.mods.death}%` : `+${item.mods[power]}`; };
 // ESTIMATE: how likely each grade is, and what it gives by tier: what creatures
 // drop on the first levels, then the jewelers of Kesmai, Leng, Oakvael, Axe
-// Glacier, the UnderKingdom, Rift Glacier and the Ouradh Desert. The remake's strength rings run from +1 over +3 and +6 to +12.
+// Glacier, the UnderKingdom, Rift Glacier, the Ouradh Desert and the Final Test. The remake's strength rings run from +1 over +3 and +6 to +12.
 export const ODDS = { plain: 0.5, fine: 0.3, rare: 0.15, legend: 0.05 };
-export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8], fine: [2, 3, 5, 6, 7, 8, 9, 10], rare: [3, 5, 7, 8, 9, 10, 11, 12], legend: [6, 8, 10, 11, 12, 13, 14, 15] };
+export const POINTS = { plain: [1, 2, 3, 4, 5, 6, 7, 8, 9], fine: [2, 3, 5, 6, 7, 8, 9, 10, 12], rare: [3, 5, 7, 8, 9, 10, 11, 12, 14], legend: [6, 8, 10, 11, 12, 13, 14, 15, 17] };
 
 // Reed's idea: every such ring also gives some of each stat it is not named for,
 // each rolled by itself, and never more than 6. MOST is the best roll by tier. A
 // better grade can't roll as low. A lord's ring gives more of them all at its level.
 const STATS = ['str', 'dex', 'con', 'int', 'wis'];
-export const MOST = [1, 2, 3, 4, 4, 5, 6, 6]; // ESTIMATE, but for the 6
+export const MOST = [1, 2, 3, 4, 4, 5, 6, 6, 6]; // ESTIMATE, but for the 6
 export const leastOf = (grade, tier) => 1 + Math.round((MOST[tier] - 1) * Object.keys(ODDS).indexOf(grade) / 5);
 export function addStats(rng, ring, tier) {
   const { power } = info(ring), least = leastOf(ring.grade, tier);
@@ -430,12 +461,22 @@ export function enrich(rng, ring) {
   addStats(rng, ring, Math.max(0, POINTS[ring.grade].findLastIndex((n) => n <= bare)));
 }
 
+// For one day the jeweler of the last act sold rings with no numbers on them. They get them now.
+export function mendRing(rng, ring) {
+  const power = ring && info(ring).power, last = MOST.length - 1;
+  if (!power || !ring.grade || Number.isFinite(ring.mods?.[power])) return;
+  const { hp } = ring.mods ?? {};
+  ring.mods = makeRing(ring.base, ring.grade, last).mods;
+  addStats(rng, ring, last);
+  if (hp) ring.mods.hp = hp;
+}
+
 export const DIRE_POINTS = 3; // what being dire adds to the power
 export function makeRing(base, grade, tier) {
   const { power } = BASES[base], n = POINTS[grade][tier];
   return { base, grade, mods: { [power]: power === 'death' ? n * DEATH : n } };
 }
-function rollGrade(rng) {
+export function rollGrade(rng) {
   let roll = rng();
   return Object.keys(ODDS).find((g) => (roll -= ODDS[g]) < 0) ?? 'plain';
 }

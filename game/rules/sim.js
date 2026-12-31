@@ -1,14 +1,17 @@
 // The game, advanced by real time instead of rounds.
 
-import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
+import { BOUNTIES, CRITTERS, BOSSES, LEVELS, MINES, NPCS, PORTALS, SPAWNS, LOCKS, START, TEMPLE, homeOf, inRoom, isSafe, isTown, landAt, landTitle, levelAt, nextLand, roomOf } from './places.js';
 import { begin, carryOut, drop, ready } from './bosses.js';
-import { MONSTERS, base, called, countsAs, roams } from './monsters.js';
+import { FAR, tether, MONSTERS, base, called, countsAs, roams } from './monsters.js';
 import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
-import { FIREBALL, NEEDS_TARGET, NET, SHOVE, VENOM, ailing, alive, around, breakCast, caught, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, throwNet, trap, useAbility, wake } from './combat.js';
-import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
-import { beaten, hardLevel, lordOf, lordsOf } from './hard.js';
+import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
+import { DRAWING, comeBack, hunt, mendAll, repel } from './hunter.js';
+import { allies, gather, hurtAlly, mendPets, preyOf, smoulders, strikeAlly, wounded } from './allies.js';
+import { note } from './deeds.js';
+import { isStone, trialOf, trials } from './trials.js';
+import { floorOf, beaten, hardLevel, lordOf, lordsOf } from './hard.js';
 import { perils, stand, ways } from './ways.js';
 import { DIRS, distance, findPath } from './world.js';
 import { advance, isMoving, mover, place, position } from './movement.js';
@@ -48,7 +51,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     // How the bounties stand in the land the hero is in.
     get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
-    casting: null, // a recall ring at work: { left, total } in seconds, see `cast`
+    casting: null, // a recall ring at work, or with `pets` a hunter's call: { left, total } in seconds, see `cast`
     events: [],
     over: null, won: false,
   };
@@ -311,7 +314,7 @@ function drink(game, id) {
   const potion = POTIONS[id];
   if (game.over || hero.cooldowns[id] > 0) return;
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
-  const hurt = hero.hp < hero.maxHp;
+  const hurt = hero.hp < hero.maxHp || wounded(game);
   if (id === 'balm' ? !hurt : !hurt && hero.mp >= hero.maxMp && hero.st >= hero.maxSt) { tell(game, 'You don’t need it now.', 'dim'); return; }
   hero.cooldowns[id] = potion.cooldown;
   if (id === 'balm') {
@@ -347,9 +350,10 @@ function cast(game, dt, { dx, dy }) {
   const { casting, me, hero } = game;
   if (!casting) return;
   if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
-  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved. Recall broken off.'); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved.'); return; }
   if ((casting.left -= dt) > 1e-6) return;
   game.casting = null;
+  if (casting.pets) { comeBack(game); return; }
   const item = hero.bag.find((i) => i.base === 'recall');
   if (item && takeFromBag(hero, item)) recall(game);
 }
@@ -387,6 +391,8 @@ export function travel(game, to) {
   game.order = null;
   game.target = null;
   game.shots = [];
+  game.volleys = [];
+  game.drawing = null;
   game.pools = [];
   game.perils = [];
   game.zones = [];
@@ -425,7 +431,8 @@ export const landOf = (game) => landAt(game.me.to.x, game.me.to.y);
 // How a land's bounties stand. They are all taken at once, and known by their
 // quarry: `counts` has how many have fallen, `paid` those that are over.
 // `primary` is the one the hero chose to follow, and `prize` whether the reward
-// for doing them all has been given.
+// for doing them all has been given. Whoever is `spared` had finished the list before
+// its `late` ones came, and gets that reward without them.
 export const noQuests = () => ({ taken: false, counts: {}, paid: [], primary: null, prize: false });
 export const tally = (game, land, q) => game.quests[land].counts[q.kind] ?? 0;
 export const isPaid = (game, land, q) => game.quests[land].paid.includes(q.kind);
@@ -445,13 +452,13 @@ export function takeQuests(game, land = landOf(game)) {
   const at = game.quests[land];
   at.taken = true;
   // A boss who is already dead counts.
-  for (const q of openQuests(game, land)) if (q.count === 1 && game.slain.has(q.kind)) at.counts[q.kind] = 1;
+  for (const q of openQuests(game, land)) if ((q.count === 1 || trialOf(q.kind)) && game.slain.has(q.kind)) at.counts[q.kind] = q.count;
 }
 function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
     const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
     game.slain.add(kind);
-    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}.` : ''}` });
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}, from level ${floorOf[nextLand(land)]}, and its jeweler will deal with you.${nextLand(land) === 'trial' ? ' The way is any ring, or the one that has just opened at the bottom of the well.' : ''}` : ''}` });
     if (m?.hard && !game.hardSlain.has(kind)) {
       game.hardSlain.add(kind);
       const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;
@@ -496,6 +503,7 @@ export function finishQuests(game) {
     delete at.counts[q.kind];
     if (at.primary === q.kind) at.primary = null;
     game.hero.gold += q.gold;
+    note(game, 'gold', q.gold);
     reward(game, q.xp);
     if (q.item) give(game, structuredClone(q.item));
   }
@@ -503,12 +511,13 @@ export function finishQuests(game) {
   return done;
 }
 // The reward for a land's whole list, once.
-export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q));
+export const prizeReady = (game, land = landOf(game)) => !game.quests[land].prize && BOUNTIES[land].list.every((q) => isPaid(game, land, q) || (q.late && game.quests[land].spared));
 export function takePrize(game) {
   if (!prizeReady(game)) return null;
   const { prize } = BOUNTIES[landOf(game)];
   game.quest.prize = true;
   game.hero.gold += prize;
+  note(game, 'gold', prize);
   give(game, make('thankspotion'));
   sound(game, 'level');
   return prize;
@@ -566,8 +575,10 @@ export function update(game, dt, input) {
   burn(game, dt);
   heroFights(game);
   if (game.stale) { game.stale = false; look(game); }
+  hunt(game, dt, (m) => passable(game, m));
   allies(game, dt);
   weather(game, dt);
+  trials(game);
   const active = game.monsters.filter((m) => alive(m) && distance(m.to, game.me.to) <= ACTIVE);
   bands(active, dt);
   for (const m of active) if (alive(m)) monsterTurn(game, m, dt);
@@ -606,6 +617,7 @@ function clocks(game, dt) {
     const { every, share } = POTIONS.balm;
     for (let n = beats(hero.status.balm, dt, every); n > 0; n--) heal(game, hero.maxHp * share);
   }
+  if (hero.status.regen) for (let n = beats(hero.status.regen, dt, 1); n > 0; n--) mendAll(game);
   const spell = hero.status.refresh && classOf(hero).abilities.find((a) => a.kind === 'refresh');
   if (spell) {
     for (let n = beats(hero.status.refresh, dt, spell.every); n > 0; n--) {
@@ -625,6 +637,7 @@ function clocks(game, dt) {
   game.calm += dt;
   const resting = game.calm > 5;
   hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((poisoned ? 0 : hero.maxHp * (hero.status.hidden ? SHADOWS : resting ? 0.035 : 0)) + hero.regen));
+  if (hero.regen) mendPets(game, dt * hero.regen / hero.maxHp, true);
   outlast(game, dt);
   // ESTIMATE: the original's spells were this cheap, but how fast mana returned is not on record.
   hero.mp = Math.min(hero.maxMp, hero.mp + dt * (0.8 + hero.maxMp * (resting ? 0.04 : 0.012)));
@@ -638,7 +651,7 @@ function clocks(game, dt) {
     if (game.burn > 0.5) { game.burn = 0; hurtHero(game, 3 + hero.maxHp * 0.04, 'fire', 'fire'); }
   }
   if (t.water) {
-    hero.st -= 4.5 * dt;
+    hero.st -= 4.5 * dt * thrift(hero);
     if (hero.st <= 0) {
       hero.st = 0;
       game.drown = (game.drown ?? 0) + dt;
@@ -668,8 +681,8 @@ function moveHero(game, dt, input) {
   }
   const inWater = world.at(me.to.x, me.to.y).water;
   game.running = !!input.run && isMoving(me) && hero.st > 0 && !inWater;
-  if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt);
-  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100);
+  if (game.running && !hero.status.hidden) hero.st = Math.max(0, hero.st - 9 * dt * thrift(hero));
+  const speed = WALK * (game.running ? RUN : 1) * (inWater ? SWIM : legs(hero) < 1 ? legs(hero) : world.at(me.to.x, me.to.y).mire && !hero.feather ? MIRE : 1) * (hero.status.speed ? 1.5 : 1) * (1 + (hero.fleet + hero.stride) / 100) * (game.drawing ? DRAWING : 1);
 
   advance(me, dt, speed, () => (dx || dy ? steer(game, dx, dy, dt) : follow(game)), (cell) => arrive(game, cell));
 }
@@ -719,7 +732,12 @@ function follow(game) {
     // With creatures to do it, a summoner only comes near enough to see to them.
     const reachOf = order.then?.range ?? (game.allies.length ? Math.max(STAY_BACK, game.hero.weapon.range) : game.hero.weapon.range);
     if (inReach(game, m, reachOf) || (order.leap && leapNow(game, m))) return null;
+    // Across a cliff or a river there may be no way at all, and finding that out takes a search
+    // of everything on this side. Not at every moment, then, while nobody has moved.
+    const spot = `${me.to.x},${me.to.y},${m.to.x},${m.to.y}`;
+    if (game.noWay?.spot === spot && game.time < game.noWay.until) return null;
     const [step] = route(game, m.to);
+    game.noWay = step ? null : { spot, until: game.time + 0.3 };
     return step && !game.occupied(step.x, step.y) ? step : null;
   }
   const step = game.path[0];
@@ -754,10 +772,14 @@ function inReach(game, m, range) {
 // The stair, rope or pit under the hero's feet. Walking over one does nothing:
 // it is taken with `climb`.
 export const stairHere = ({ world, me }) => world.stairs.get(world.key(me.to.x, me.to.y));
+// A stair of the Final Test is shut until this hero has beaten the room it leads out of, and
+// on Hard until they have beaten it there. Reed's.
+export const shutStair = (game, { x, y }) => { const lock = LOCKS.find((l) => l.x === x && l.y === y); return !!lock && !(game.hard.trial ? game.hardSlain : game.slain).has(lock.needs); };
 export function climb(game) {
   const stair = stairHere(game);
   // The other end is a stair too. A hasty second tap must not lead straight back.
   if (!stair || game.over || game.me.stun > 0 || game.hero.status.net || game.time < game.landed + 0.5) return;
+  if (shutStair(game, game.me.to)) { game.events.push({ type: 'toast', text: 'It’s shut. Everyone in this room has to fall first.' }); return; }
   sound(game, 'stairs');
   travel(game, stair);
   game.landed = game.time;
@@ -779,6 +801,8 @@ function fall(game, { to, floors }) {
   hurtHero(game, FALL.damage * floors, 'a long fall');
 }
 
+// The ring at the bottom of the well is dead until the Hollow Sun is.
+export const shutRing = (game, p) => !!p.after && !beaten(game, p.after);
 function arrive(game, { x, y }) {
   const { world, hero, rng } = game;
   const drop = world.falls.get(world.key(x, y));
@@ -794,7 +818,7 @@ function arrive(game, { x, y }) {
     if (senses ? game.visible.has(world.key(sx, sy)) : rng() < 0.1 + hero.now.int * 0.01) openSecret(game, sx, sy);
   }
   const portal = PORTALS.find((p) => p.at[0] === x && p.at[1] === y);
-  if (portal && !game.path.length) game.events.push({ type: 'portal', portal });
+  if (portal && !game.path.length && !shutRing(game, portal)) game.events.push({ type: 'portal', portal });
 }
 
 // The Overlord's concussion mines, the original's. Each is a mark on the floor,
@@ -817,6 +841,7 @@ function collect(game, at) {
     if (distance(l, at) > (l.gold ? 1 : 0)) return true;
     if (l.gold) {
       hero.gold += l.gold;
+      note(game, 'gold', l.gold);
       tell(game, `You pick up ${l.gold} gold.`);
       sound(game, 'coins');
       return false;
@@ -849,7 +874,7 @@ export function look(game) {
   // A ring that is not on the list from the start joins it when it is first seen.
   for (const p of PORTALS) {
     const k = world.key(...p.at);
-    if (p.hidden && !game.explored[k] && game.visible.has(k)) game.events.push({ type: 'ring', name: p.name });
+    if (p.hidden && !p.after && !game.explored[k] && game.visible.has(k)) game.events.push({ type: 'ring', name: p.name });
   }
   for (const k of game.visible) game.explored[k] = 1;
 }
@@ -857,23 +882,26 @@ export function look(game) {
 // The hero's jumpkick, if it could go off at `m` this moment.
 function leapNow(game, m) {
   const { hero, me } = game, a = leapOf(hero);
-  return a && !(hero.cooldowns[a.id] > 0) && hero[purse(hero)] >= a.cost && !hero.status.net && distance(me.to, m.to) >= 2
+  return a && !(hero.cooldowns[a.id] > 0) && hero[purse(hero)] >= costOf(hero, a) && !hero.status.net && distance(me.to, m.to) >= 2
     && isVisible(game, m) && inReach(game, m, leapReach(hero, a)) && landing(game, m) ? a : null;
 }
 
 function heroFights(game) {
   const { hero, order } = game;
-  if (game.me.stun > 0 || game.casting) return;
+  if (game.me.stun > 0 || game.casting || game.drawing) return;
   let m = game.target;
   if (m && (!alive(m) || distance(m.to, game.me.to) > 14)) m = game.target = null;
-  if (order?.then && alive(m)) {
+  // Fear takes the weapon out of their hands, but not the words out of their mouth.
+  const afraid = hero.status.fear > 0;
+  if (order?.then && alive(m) && !(afraid && PHYSICAL.has(order.then.kind))) {
     const { then } = order;
-    if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range)) {
+    if (inReach(game, m, then.kind === 'strike' || then.kind === 'chain' ? hero.weapon.range : then.range ?? hero.weapon.range)) {
       delete order.then;
       use(game, then);
       return;
     }
   }
+  if (afraid) return;
   if (order?.leap && m && isVisible(game, m)) {
     const jump = leapNow(game, m);
     if (jump || distance(m.to, game.me.to) < 2) order.leap = false; // or walked up to them first
@@ -903,6 +931,7 @@ function monsterTurn(game, m, dt) {
   const { world, me, hero, rng } = game;
   const kind = kindOf(m);
   if (kind.still) { stand(game, m, dt); return; }
+  if (isStone(m)) { Object.assign(m, { poison: null, slowed: 0, stun: 0 }); return; }
   m.swing = Math.max(0, m.swing - dt);
   m.special = Math.max(0, m.special - dt);
   m.rush = Math.max(0, (m.rush ?? 0) - dt);
@@ -941,7 +970,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 25))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > tether(kind).follows + 1 || distance(me.to, m.home) > FAR))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -949,7 +978,7 @@ function monsterTurn(game, m, dt) {
   }
 
   const can = passable(game, m);
-  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1) * (m.slowed > 0 ? (kind.boss ? VENOM.slowBoss : VENOM.slow) : 1);
+  let speed = kind.speed * (m.rush > 0 ? 2.6 : 1) * (m.slowed > 0 && !kind.firm ? (kind.boss ? VENOM.slowBoss : VENOM.slow) : 1);
   if (m.state !== 'hunt') m.dash = 0;
   // The hero, if the next cell is theirs to be struck in.
   const touching = () => distance(m.to, me.to) === 1 && world.canStep(m.to.x, m.to.y, me.to.x - m.to.x, me.to.y - m.to.y);
@@ -1121,12 +1150,12 @@ function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
-  // and heals, once the hero has gone much further.
+  // and heals, once the hero has gone further still. See `tether` in monsters.js.
   const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
     if (room && !inRoom({ x, y }, room)) return false;
-    if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
+    if (tied && distance({ x, y }, m.home) > tether(kind).follows && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);
@@ -1249,24 +1278,27 @@ function ram(game, m) {
 // falls for `time` seconds, hurting every `beat` and slowing whoever is in it and
 // for `lingers` more. It outlasts the wight. Its `power` grows with the wight's
 // level, as gear does. However many wights there are, they take turns, `gap`
-// seconds apart, there is always a way out, and where storms overlap they hurt no
+// seconds apart (from Act 4 on they are fiercer, and every other one is fire, see `storm`), there is always a way out, and where storms overlap they hurt no
 // more than one does. ESTIMATE: the numbers.
 export const HAIL = { size: 3, others: 3, apart: [6, 8], delay: 1.6, time: 5, beat: 1, power: [0.7, 0.012], lingers: 1, every: [7, 10], gap: 3, reach: 8, react: 0.3 };
 function hail(game, m) {
   const { me, rng, world } = game, kind = kindOf(m);
+  // Fire burns, but leaves the legs alone. The first is hail.
+  const fiery = !!kind.storm && !!game.fiery;
   const marked = game.zones.flatMap((z) => z.cells);
   const fall = (at, delay) => {
     const cells = around(game, at, HAIL.size).filter((c) => Math.hypot(c.x - at.x, c.y - at.y) <= HAIL.size + 0.3 && !isSafe(c.x, c.y));
     if (!cells.length || !wayOut(game, [...marked, ...cells])) return false;
     marked.push(...cells);
-    const damage = base(kind.level).dmg * kind.dmg * (HAIL.power[0] + HAIL.power[1] * kind.level);
-    game.zones.push({ cells, left: delay, total: delay, damage, look: 'ice', by: called(kind), stays: HAIL.time, hail: true });
+    const damage = base(kind.level).dmg * kind.dmg * (HAIL.power[0] + HAIL.power[1] * kind.level) * (kind.storm ?? 1);
+    game.zones.push({ cells, left: delay, total: delay, damage, look: fiery ? 'fire' : 'ice', by: called(kind), stays: HAIL.time, hail: true });
     return true;
   };
   // Whoever is hemmed in or slowed is left alone until they could walk away again.
   if (!fall({ ...me.to }, HAIL.delay)) { m.special = 0.5; return false; }
   m.special = HAIL.every[0] + rng() * (HAIL.every[1] - HAIL.every[0]);
-  if (!(game.time - game.hailed < 30)) tell(game, `${called(kind).replace(/^t/, 'T')} calls down the hail.`, 'bad');
+  if (!(game.time - game.hailed < 30)) tell(game, `${called(kind).replace(/^t/, 'T')} calls down ${fiery ? 'fire' : 'the hail'}.`, 'bad');
+  if (kind.storm) game.fiery = !fiery;
   game.hailed = game.time;
   const turn = Math.floor(rng() * 8);
   for (let n = 0, more = 0; n < 8 && more < HAIL.others; n++) {
@@ -1395,11 +1427,17 @@ function shots(game, dt) {
       const burst = () => { game.events.push({ type: 'burst', ...s.at, radius: 0.7, look: s.look }); return false; };
       if (s.ours) {
         // The hero's own. They fly on through whoever they hit.
-        for (const m of game.monsters) if (alive(m) && !m.under && !s.struck.has(m) && Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) < 0.7) { s.struck.add(m); s.ours(m); }
+        for (const m of game.monsters) {
+          if (!alive(m) || m.under || s.struck.has(m) || Math.hypot(s.at.x - position(m).x, s.at.y - position(m).y) >= 0.7) continue;
+          s.struck.add(m);
+          s.ours(m);
+          if (s.stops) return false;
+        }
         return Math.hypot(s.at.x - s.from.x, s.at.y - s.from.y) < s.range && (!world.at(Math.round(s.at.x), Math.round(s.at.y)).opaque || burst());
       }
       const there = position(me);
       if (!s.snow && Math.hypot(s.at.x - there.x, s.at.y - there.y) < FIREBALL.width) {
+        if (s.of && repel(game, s.of, s.damage, s.look, s.at)) return false;
         if (me.struck !== s.volley) hurtHero(game, s.damage, s.by, s.look);
         me.struck = s.volley;
         return burst();
@@ -1445,12 +1483,12 @@ function zones(game, dt) {
     if (z.nets) { sound(game, 'net'); return z.burning; }
     if (z.hail) {
       sound(game, z.look);
-      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
       return smoulder(game, z, within, 0);
     }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
-    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
     if (within && hurtHero(game, z.damage, z.by, z.look) !== false) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.poisons) envenom(game, z.of);

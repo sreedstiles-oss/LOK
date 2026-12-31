@@ -4,6 +4,10 @@ import { CLASSES, SKILLS } from './classes.js';
 import { BASES, DRAKE, EFFECTS, THANKS, auraOf, info, make, mods, placesFor, plusDamage, price } from './items.js';
 
 export const BAG_SIZE = 24;
+// Ore for the smiths' guild, Reed's: the first twenty earn one more row in the bag, and each one after that a point of health for good.
+export const GUILD = { ore: 20, row: 8, health: 1 };
+export const bagSize = (hero) => BAG_SIZE + ((hero.ore ?? 0) >= GUILD.ore ? GUILD.row : 0);
+export const oreHealth = (hero) => Math.max(0, (hero.ore ?? 0) - GUILD.ore) * GUILD.health;
 // Health that a favour gives for good. Gorfwylltra's is the original's, for a
 // knight who comes through the reptile pit. ESTIMATE: Difrod's, and what the
 // kobold king's potion gives. In the original that one gave mana only.
@@ -28,6 +32,7 @@ export function createHero({ name, cls, body = 0, stats }) {
     boon: 0, // health given by Harriette
     drakes: 0, // drake potions drunk
     thanks: 0, // potions of thanks drunk
+    ore: 0, // turned in to the smiths
     favours: [], // what the old masters of the other lands have done, once each
     locker: [],
     skills: Object.fromEntries(Object.entries(c.start).map(([k, level]) => [k, { level, xp: 0 }])),
@@ -54,12 +59,12 @@ const favoured = (hero, what) => (hero.favours ?? []).reduce((n, id) => n + (FAV
 
 // What boss gear does besides: see `bear` in combat.js. ESTIMATE: the most there can be of each.
 const MOST = { flame: 60, spark: 60, frost: 60, crush: 40, leech: 15, haste: 30, venom: 70, barbs: 60,
-  stride: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
+  stride: 30, kick: 30, wind: 30, steady: 100, chill: 60, web: 40, quake: 40, grit: 35, fury: 50, twin: 40, thunder: 100, regrow: 3, mend: 60, fade: 25, guard: 90,
   noon: 30, sand: 30, toll: 30, mirage: 30, orbs: 30, winter: 30, gust: 30, cloud: 30, swords: 30, bleed: 30, gaze: 30, ghosts: 30, breath: 30, nova: 30 };
 
 // The most a hero can resist of anything, whatever they wear: some of it always gets
-// through. Reed's, who left the number between 60 and 70 to Claude.
-export const CAP = 65;
+// through. Reed's, who found 65 too easy at level 34.
+export const CAP = 50;
 // What a healer's care leaves behind: one of these for five minutes, `guards` being
 // what it adds to. Different ones add up, with each other and with gear. Reed's.
 export const BLESSING = { time: 300, share: 25 };
@@ -91,7 +96,7 @@ export function refresh(hero) {
   hero.now = s;
   // The original's figures, for the constitution and casting stat of most heroes.
   const gained = hero.level - FIRST_LEVEL;
-  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + (hero.thanks ?? 0) * THANKS + favoured(hero, 'hp') + total.hp);
+  hero.maxHp = Math.round(c.hp + (c.hpPer + (s.con - 13) * 0.35) * gained + (hero.boon ?? 0) + (hero.drakes ?? 0) * DRAKE.health + (hero.thanks ?? 0) * THANKS + oreHealth(hero) + favoured(hero, 'hp') + total.hp);
   hero.maxMp = c.pool === 'mana' ? Math.round(c.mp + (c.mpPer + (s[c.magicStat] - 16) * 0.2) * gained + favoured(hero, 'mp') + total.mp) : 0;
   hero.maxSt = 100 + 2 * hero.level;
   hero.ac = Math.round(total.ac + Math.max(0, s.dex - 10) / 2);
@@ -166,7 +171,13 @@ export const canHold = (hero, item) => {
 // `answers` is how many of the blocks strike back. A martial artist's bare hands
 // block too, more with skill, and one block in five strikes back: Reed's.
 const HANDS = { odds: 0.2, skill: 0.0025, most: 0.3, answers: 0.2 };
+// Nobody's hands turn aside more than half of all blows. Riposte is a move, and does. Reed's.
+const GUARD_MOST = 0.5;
 export function guardOf(hero) {
+  const guard = handsOf(hero);
+  return { ...guard, odds: Math.min(GUARD_MOST, guard.odds), far: Math.min(GUARD_MOST, guard.far) };
+}
+function handsOf(hero) {
   const { weapon, off } = hero, held = [weapon, off].filter(Boolean);
   if (classOf(hero).blocks && weapon.skill === 'hand') return { odds: Math.min(HANDS.most, HANDS.odds + HANDS.skill * skillLevel(hero, 'hand')), far: 0, counter: weapon, answers: HANDS.answers };
   if (!classOf(hero).parries) return { odds: 0, far: 0, counter: null };
@@ -180,7 +191,7 @@ export function addToBag(hero, item) {
     const same = hero.bag.find((i) => i.base === item.base);
     if (same) { same.qty += item.qty ?? 1; return true; }
   }
-  if (hero.bag.length >= BAG_SIZE) return false;
+  if (hero.bag.length >= bagSize(hero)) return false;
   hero.bag.push({ ...item });
   return true;
 }
@@ -206,7 +217,7 @@ export function equip(hero, item, slot = placeFor(hero, item)) {
   if (b.twoHanded) off.push('shield');
   if (slot === 'shield' && hero.gear.weapon && info(hero.gear.weapon).twoHanded) off.push('weapon');
   const removed = off.map((slot) => hero.gear[slot]).filter(Boolean);
-  if (hero.bag.length - 1 + removed.length > BAG_SIZE) return 'Your bag is full.';
+  if (hero.bag.length - 1 + removed.length > bagSize(hero)) return 'Your bag is full.';
   hero.bag.splice(hero.bag.indexOf(item), 1, ...removed);
   for (const slot of off) delete hero.gear[slot];
   hero.gear[slot] = item;
@@ -215,7 +226,7 @@ export function equip(hero, item, slot = placeFor(hero, item)) {
 }
 export function unequip(hero, slot) {
   if (!hero.gear[slot]) return null;
-  if (hero.bag.length >= BAG_SIZE) return 'Your bag is full.';
+  if (hero.bag.length >= bagSize(hero)) return 'Your bag is full.';
   hero.bag.push(hero.gear[slot]);
   delete hero.gear[slot];
   refresh(hero);
@@ -239,8 +250,9 @@ function exchange(hero) {
 export const setOf = (hero, set) => (set === hero.set ? hero.gear : hero.spare);
 
 // A shield, or whatever else the offhand holds, stays there when the other set
-// has nothing of its own for a hand that would be free.
-export const keepsOffhand = ({ gear, spare }) => !!gear.shield && !spare.shield && !(spare.weapon && info(spare.weapon).twoHanded);
+// has nothing of its own for a hand that would be free. Not a martial artist's:
+// an empty hand is a choice there, so each set holds only what was put in it.
+export const keepsOffhand = ({ cls, gear, spare }) => cls !== 'martial' && !!gear.shield && !spare.shield && !(spare.weapon && info(spare.weapon).twoHanded);
 export function swapSets(hero) {
   const kept = keepsOffhand(hero) && hero.gear.shield;
   exchange(hero);

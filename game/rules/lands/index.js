@@ -17,9 +17,10 @@ import axe from './axe.js';
 import underkingdom from './underkingdom.js';
 import rift from './rift.js';
 import ouradh from './ouradh.js';
+import trial from './trial.js';
 
 // Add new lands at the end: a land's place on the map depends on those before it.
-export const LANDS = [leng, oakvael, axe, underkingdom, rift, ouradh];
+export const LANDS = [leng, oakvael, axe, underkingdom, rift, ouradh, trial];
 
 export const WIDTH = 145;
 export const FIRST_ROW = 118; // right below the underworld
@@ -29,17 +30,19 @@ const STAIRS = {
   rope: ['Rope Climb Down (south)', 'Climb up rope (north)'],
   pit: ['Pit', 'Climb up rope (north)'],
   gate: ['Moongate portal (horz) Palette animating, pale wh', 'Moongate portal (horz) Palette animating, pale wh'],
-  trail: ['Worn cobbled stone road.', 'Worn cobbled stone road.'], // on from one stretch of open country to the next
-  well: ['The Well of Noon', 'Climb up rope (north)'],
+  sandhole: ['Sand Hole', 'Climb up rope (north)'], // through the desert's floor, and on to what has run down
+  cliff: ['Rope over the cliff', 'Rope up the cliff'], // over the edge of a drop, and down a rock at its foot
+  blackpit: ['The Black Pit', 'Climb up rope (north)'], // two cells wide, and both go down
+  blackpitwest: ['The Black Pit, its other half', 'Climb up rope (north)'],
   sphinx: ['Sphinx 5,6', 'Way Out of the Sphinx'], // the door in her breast
   bones: ['Floor littered with crushed and splintered bones.', 'Floor littered with crushed and splintered bones.'],
 };
 // A smaller level has fewer creatures, but not as many fewer as it has less room: 0 would keep them all, 1 the old distance between them.
 const CROWDING = 0.5;
-const FLAT = new Set(['stair', 'pit', 'trail']); // drawn in place of the ground
+const FLAT = new Set(['stair', 'pit']); // drawn in place of the ground
 
 export const rows = []; // rows[y][x] is a list of tile names, where a land has drawn something
-export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {} };
+export const parts = { levels: {}, links: [], npcs: [], spawns: [], bosses: [], portals: [], critters: [], safe: [], falls: [], mines: [], homes: {}, quests: {}, locks: [] };
 
 const drawn = {}; // where each level's plan is on the big map, and what is cut from it
 const kept = (cuts, n) => n - cuts.filter((c) => c < n).length;
@@ -64,16 +67,17 @@ for (const land of LANDS) {
   // The far corner of a box is the last cell in it that is left.
   const boxOf = (id, [x0, y0, x1, y1]) => { const [x, y] = at(id, [x1 + 1, y1 + 1]); return [...at(id, [x0, y0]), x - 1, y - 1]; };
 
-  for (const { from, to, by = 'stair', only } of land.links) {
+  for (const { from, to, by = 'stair', only, needs } of land.links) {
     const [upper, lower] = STAIRS[by];
     for (const [end, tile, there] of [[from, upper, only !== 'up'], [to, lower, only !== 'down']]) {
       if (!there) continue;
       const cell = land.levels[end[0]].plan.cells[end[2]][end[1]];
       cell.thing = null;
-      cell.extra = by === 'rope' ? ['Open ground covered with stones.', tile] : [tile];
+      cell.extra = by === 'rope' ? ['Open ground covered with stones.', tile] : tile === 'Rope over the cliff' ? ['Cliff Edge 1', tile] : by === 'sandhole' && end === to ? ['Heap of Fallen Sand', tile] : [tile];
       cell.flat = FLAT.has(by) && !tile.startsWith('Climb');
     }
     parts.links.push([at(from[0], from.slice(1)), at(to[0], to.slice(1)), ...(only ? [only] : [])]);
+    if (needs) parts.locks.push([at(from[0], from.slice(1)), needs]); // shut until that lord has fallen
   }
   for (const [id, level] of Object.entries(land.levels)) {
     const { plan, npcs = [], spawns = [], bosses = [], portals = [], critters = [], safe = [], falls = [], mines = [], ...about } = level;

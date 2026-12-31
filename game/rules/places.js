@@ -22,8 +22,8 @@ export const LINKS = [
   [[73, 31], [71, 74]], // the caved-in pit and the rope under it
   [[125, 71], [25, 19]], // up to the locker room over the bank
   [[24, 78], [59, 78]], // a pit in the upper halls, and the rope by the Shrine of Bones
-  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to the Trog. The way down is the air beside it
-  // New, not in the original: a plain stair from the second level to the Trog.
+  [[16, 79], [52, 79], 'up'], // the rope on the other side of the shrine, up to Trog Jr. The way down is the air beside it
+  // New, not in the original: a plain stair from the second level to Trog Jr.
   // 35 columns over from [15, 82] is a one-wide passage that a stair would
   // block, so it comes out in the room next to it.
   [[15, 82], [47, 82]],
@@ -32,7 +32,7 @@ export const LINKS = [
 // Open air that can be stepped into, and where it drops the hero: the same place
 // one level down. The rest of the map's air is behind walls.
 export const FALLS = [
-  { at: [17, 79], to: [52, 79], floors: 1 }, // the Trog's cave, to the foot of the rope
+  { at: [17, 79], to: [52, 79], floors: 1 }, // Trog Jr.'s cave, to the foot of the rope
   { at: [130, 73], to: [30, 21], floors: 1 }, // off the ledge of the locker room, into the town
 ];
 
@@ -204,6 +204,7 @@ export const SPAWNS = [
 // them. `guards` is [kind, how many, where, unless beside them].
 export const BOSSES = [
   { kind: 'trog', at: [17, 81], guards: null },
+  { kind: 'trogsr', at: [126, 79], guards: null }, // the fire room at the end of the lowest passage, by his barrel
   { kind: 'smokey', at: [122, 7], guards: ['griffin', 2] },
   { kind: 'ydnac', at: [140, 5], guards: null },
   { kind: 'dragon', at: [127, 48], guards: ['ghoul', 3, [122, 47]] },
@@ -223,7 +224,7 @@ export const QUESTS = [
     ask: 'Some of the orcs got at the books in the old library. Now they throw fire about on the second level. Six should thin them out.', done: 'Good. An orc with a book is still an orc, but it’s a worse one.' },
   { kind: 'wight', count: 4, gold: 320, xp: 10000, title: 'Curses on the second level', where: 'Dungeon level 2, towards the temple in the south-east', at: [62, 72],
     ask: 'Wights. They stand off, curse you and call down hail, so get close and be quick. Four of them, on the second level or below.', done: 'I feel lighter already.' },
-  { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'The Trog', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
+  { kind: 'trog', count: 1, gold: 500, xp: 16000, title: 'Trog Jr.', where: 'Up the stairs in the south-west of dungeon level 2', at: [47, 82], lair: [17, 81],
     ask: 'He was a fighter once. Now he’s part troll, part ogre, and lives over the Shrine of Bones. The easy way: go down at the western ruins, then down again in the far south. In the next room there’s a stair up to his cave. There’s a rope from the shrine too, if you can find your way in.', done: 'Poor devil. Whatever he had on him is yours.' },
   { kind: 'centaur', count: 4, gold: 700, xp: 24000, title: 'The centaurs’ woods', where: 'The eastern woods, and the isle north of the graveyard', at: [96, 14],
     ask: 'The centaurs hate anything on two legs, and they’ve been shooting at people within sight of town. They roam the eastern woods in ones and twos. Four, and they’ll keep their distance.', done: 'I don’t like it any more than you do.' },
@@ -231,6 +232,9 @@ export const QUESTS = [
     ask: 'Hermann and Harriette, two old knights, live in a cave in the far north-east. Two griffins watch the way, and a bear called Smokey. A bear, yes. Go and see.', done: 'You see what I mean about the bear.' },
   { kind: 'ydnac', count: 1, gold: 1800, xp: 260000, title: 'The last of the brotherhood', where: 'The shrine in the far north-east corner', at: [140, 5],
     ask: 'One of the Brotherhood of Yasnac is still alive. Ydnac keeps to the shrine in the farthest corner of the north-east, across the water, and knows every way there is to kill with a word.', done: 'Then that’s the end of the brotherhood. Keep the hammer.' },
+  // `late` came when heroes had already finished the list (see `spared` in save.js).
+  { kind: 'trogsr', count: 1, gold: 2500, xp: 400000, late: true, title: 'Trog Sr.', where: 'The room with the two fires, at the bottom of dungeon level 4', at: [126, 79],
+    ask: 'You’ll remember Trog Jr. Well, he has a father, and his father has a barrel. Take the stair down in the south-east corner of the third level, and follow the passage west from the foot of it. When he goes for a drink, be standing on the barrel.', done: 'Both of them? Then the barrel’s going spare. I’ll send someone. I’ll go myself.' },
   { kind: 'dragon', count: 1, gold: 5000, xp: 800000, title: 'Daisy', where: 'The great hall, north of dungeon level 4', at: [127, 48],
     ask: 'The brotherhood summoned a dragon, and she ate most of them. The town calls her Daisy. It helps, a little. She’s at the west end of the great hall, on the fourth level, by the altar they called her with.', done: 'They will be singing about this when we are all in the graveyard. Drinks are on the town.' },
 ];
@@ -244,17 +248,18 @@ export const BOUNTIES = {
     offer: 'You look like you can hold a sword the right way round. Here’s my whole list. Take all of it, and bring me what’s done whenever you pass.',
     over: 'Nothing left on my list. If you want more, take the ring in the square to another land. They have worse things there than we ever did.',
   },
-  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, offer: land.offer, find: land.find, over: land.over, lord: land.lord, list: parts.quests[land.id] }])),
+  ...Object.fromEntries(LANDS.map((land) => [land.id, { name: land.name, giver: land.giver, call: land.call, offer: land.offer, find: land.find, over: land.over, lord: land.lord, floor: land.floor, list: parts.quests[land.id] }])),
 };
 // The lands are numbered as acts, from the easiest to the hardest. The numbers
 // are only shown. Nothing is stored or worked out by them, and any act can be
 // visited at any time. Every new land needs a place in this list.
-const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh'];
+const ACTS = ['kesmai', 'leng', 'oakvael', 'axe', 'underkingdom', 'rift', 'ouradh', 'trial'];
 // What a land pays for its whole list, on top of a potion of thanks. ESTIMATE.
-[5000, 10000, 20000, 30000, 40000, 50000, 60000].forEach((gold, i) => { BOUNTIES[ACTS[i]].prize = gold; });
+[5000, 10000, 20000, 30000, 40000, 50000, 60000, 100000].forEach((gold, i) => { BOUNTIES[ACTS[i]].prize = gold; });
 export const actOf = (land) => ACTS.indexOf(land) + 1;
 export const landTitle = (land) => `Act ${actOf(land)}: ${BOUNTIES[land].name}`;
 export const nextLand = (land) => ACTS[ACTS.indexOf(land) + 1] ?? null;
+export const landBefore = (land) => ACTS[ACTS.indexOf(land) - 1] ?? null;
 export const byAct = (a, b) => actOf(a) - actOf(b);
 // A level with its act, such as "Act 1 · Dungeon, level 2".
 export const placeTitle = (level) => `Act ${actOf(LEVELS[level].land ?? 'kesmai')} · ${LEVELS[level].name}`;
@@ -278,5 +283,7 @@ export function roomOf(m) {
   return b && m.home && inRoom(m.home, b.room) ? b.room : null;
 }
 PORTALS.push(...parts.portals);
+// Stairs that stay shut until a lord has fallen: cell, and who.
+export const LOCKS = parts.locks.map(([[x, y], needs]) => ({ x, y, needs }));
 // Cells that go off underfoot.
 export const MINES = parts.mines;

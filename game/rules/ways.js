@@ -9,7 +9,9 @@
 import { FIREBALL, hurtHero, kindOf, legs, shove, stunHero } from './combat.js';
 import { base, called } from './monsters.js';
 import { isMoving, place, position } from './movement.js';
-import { inRoom, isSafe, roomOf } from './places.js';
+import { DEN_BARREL } from './lands/trial.js';
+import { LEVELS, inRoom, isSafe, roomOf } from './places.js';
+import { SHIELDED, sheltered } from './trials.js';
 import { DIRS, distance, findPath } from './world.js';
 
 const tell = (game, text, tone = 'bad') => game.events.push({ type: 'log', text, tone });
@@ -29,6 +31,8 @@ export const round = ({ x, y }, r) => {
 // `hide` is what is left of a blow, and `weak` what a blow does while the boss is
 // open. `tired` is said when one of its moves leaves it open (see `tire`).
 export const WAYS = {
+  // Fights thirsty. Whoever stands on his `barrel` when he comes for it keeps him from it.
+  trogsr: { barrel: { x: 126, y: 80 }, weak: 1.4, tip: 'Trog Sr. fights thirsty. When he goes for his barrel, stand on it before he gets there.' },
   // Comes up biting, and then its jaws are stuck in the ground.
   patience: { hide: 0.55, weak: 1.6, tip: 'Its hide turns your blows. Wait until its jaws are stuck in the ground.', tired: 'Old Patience bites the ground, and its jaws stick. Now!' },
   // Skin of stone. It cracks when he runs into one of his own boulders.
@@ -56,6 +60,11 @@ export const WAYS = {
   sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
   cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
+  lasttrogsr: { barrel: { x: LEVELS.trialden.x0 + DEN_BARREL[0], y: LEVELS.trialden.y0 + DEN_BARREL[1] }, weak: 1.4 }, // another barrel, in the room of trolls
+  lasttrollking: { weak: 1.4, sheltered: true }, lastoverlord: { sheltered: true }, lastlucy: { sheltered: true },
+  hadrec: { tip: 'Hadrec is dangerous to stand beside while he turns. Step away until he slows.' },
+  sunniva: { tip: 'Sunniva’s axes can’t go through a pillar. Her shout puts a shield round all three.' },
+  orm: { tip: 'When Orm lands, his poleaxe goes round. Stand right beside him, or well away.' },
   mama: { cold: true, tip: 'It gets colder as long as Mama lives. Stand by a fire now and then.' },
 };
 
@@ -171,6 +180,7 @@ export function toll(game, m, damage, tone) {
 }
 function shareOf(game, m, way = WAYS[m.kind]) {
   if (way.faces) return behind(m, game.me.to) || m.open > 0 ? way.weak : way.hide;
+  if (way.sheltered && sheltered(game, m)) return SHIELDED;
   if (m.open > 0) return way.weak ?? 1;
   if (way.jars) return 1 - way.each * (m.jars?.length ?? 0);
   if (way.arms) return things(game, m, 'lurkerarm').length ? way.arms : 1;
@@ -192,8 +202,26 @@ const pick = (game, cells) => cells[Math.floor(game.rng() * cells.length)];
 // Free ground in sight of `at`, between `least` and `most` squares from it.
 const spots = (game, m, at, least, most) => round(at, most).filter((c) => distance(c, at) >= least && free(game, m, c) && game.world.sees(at.x, at.y, c.x, c.y));
 
+// Old Patience's young, Reed's: one of the five that come up round the hero whenever it goes
+// under. There are never more than `BROOD` of them, and they go when it dies or gives up.
+const BROOD = 10;
+export function hatchling(game, m, n) {
+  if (m.state !== 'hunt' || game.over || game.monsters.filter((s) => s.master === m && alive(s)).length >= BROOD) return;
+  const at = pick(game, spots(game, m, game.me.to, 2, 4)) ?? pick(game, spots(game, m, m.to, 1, 4));
+  if (!at) return;
+  put(game, m, 'croclet', at, { swing: 1, special: 5 });
+  m.brood = true;
+  if (!n) tell(game, m.told ? 'Five more pairs of eyes come up out of the river.' : 'Old Patience goes under, and her young come up. Five of them.');
+  m.told = true;
+}
+
 // Every moment of a boss's turn, whatever else it is doing.
 export function ways(game, m, dt) {
+  if (m.brood && m.state !== 'hunt') {
+    game.monsters = game.monsters.filter((s) => s.master !== m);
+    Object.assign(m, { brood: false, told: false });
+    game.near = null;
+  }
   m.open = Math.max(0, (m.open ?? 0) - dt);
   const way = WAYS[m.kind];
   if (m.state !== 'hunt') {
@@ -275,6 +303,56 @@ export function stand(game, m, dt) {
 
 // Like those in bosses.js, with the same tools.
 export const OWN = {
+  // Hadrec: round and round, and after the hero as he goes. Keep away until it is over.
+  whirl({ about, m, mark, root, game }, { time = 4, delay = 0.95, power = 0.55 }) {
+    game.zones = game.zones.filter((z) => !(z.of === m && z.rides));
+    mark(about(m.to, 1), delay, power, 'steel', { hail: true, rides: 1, stays: time, lasts: time, stuns: 0, slows: false });
+    root(delay);
+  },
+  // Sunniva: axes along marked lines, as far as the first pillar.
+  hurl(f, { axes = 2, times = 1, delay = 0.95, power = 1.35, long = 14 }) {
+    const { game, m, later, mark, root } = f, { me, world } = game;
+    for (let n = 0; n < times; n++) later(n * 0.8, () => {
+      const aim = Math.atan2(me.to.y - m.to.y, me.to.x - m.to.x), from = { ...m.to }, cells = [], ends = [];
+      for (let i = 0; i < axes; i++) {
+        const turn = aim + (axes === 2 ? i * 0.42 : (i - (axes - 1) / 2) * 0.42) * (n % 2 ? -1 : 1);
+        let end = null;
+        for (let k = 1; k <= long; k++) {
+          const c = { x: Math.round(from.x + Math.cos(turn) * k), y: Math.round(from.y + Math.sin(turn) * k) };
+          if (!world.open(c.x, c.y) || !world.sees(from.x, from.y, c.x, c.y)) break;
+          end = c;
+          if (!cells.some((o) => o.x === c.x && o.y === c.y)) cells.push(c);
+        }
+        if (end) ends.push(end);
+      }
+      if (cells.length) mark(cells, delay, power, 'steel', { stuns: 0, slows: false });
+      later(delay - 0.1, () => { for (const to of ends) game.events.push({ type: 'streak', from, to, look: 'steel' }); sound(game, 'arrow'); });
+    });
+    root(delay + (times - 1) * 0.8);
+  },
+  // And her shout: a shield round each of the three who still stands.
+  rally(f, { share = 0.07, delay = 0.7 }) {
+    const { game, m, later, root } = f, { trial } = kindOf(m);
+    later(delay, () => {
+      tell(game, 'Sunniva shouts, and a shield closes round everyone on her side.');
+      sound(game, 'force');
+      for (const o of game.monsters) if (alive(o) && o.state === 'hunt' && kindOf(o).trial === trial) { o.ward = Math.round(o.maxHp * share); burst(game, position(o), 1.3, 'holy'); }
+    });
+    root(delay + 0.3);
+  },
+  // Orm: down on the hero, and then the poleaxe goes round at arm's length. Right beside
+  // him it goes over the hero's head.
+  vault(f, { times = 1, delay = 0.95, power = 1.45, swing = 1.15 }) {
+    const { about, game: { me }, m, later, mark, root } = f, beat = delay + 1.35;
+    for (let n = 0; n < times; n++) later(n * beat, () => {
+      const at = { ...me.to };
+      if (!f.landing(at)) return;
+      mark(about(at, 1), delay + 0.25, power, 'steel', { stuns: 0, slows: false });
+      later(delay, () => { const to = f.landing(at); if (to) f.fly(to, Math.max(6, distance(to, m.to) / 0.25), null, true); });
+      later(delay + 0.32, () => mark(about(m.to, 2).filter((c) => distance(c, m.to) === 2), 0.85, swing, 'steel', { stuns: 0, slows: false }));
+    });
+    root(times * beat);
+  },
   // King Wolf: away again, out of reach.
   leapaway(f) {
     const { game, m, root } = f, { me } = game;
@@ -473,6 +551,35 @@ export const OWN = {
       });
     });
     root(time + 0.6);
+  },
+  // Trog Sr.: off to his barrel. If someone is standing on it he runs into them and sits
+  // down. If not, a drink mends him, and he belches fire.
+  drink(f, { time = 2.6, share = 0.1, balls = 8 }) {
+    const { game, m, later, root } = f, at = WAYS[m.kind].barrel;
+    if (distance(m.to, at) > 9) return;
+    const p = { type: 'barrel', of: m, at: { ...at }, left: time, total: time };
+    game.perils.push(p);
+    tell(game, 'Trog Sr. licks his lips and looks at his barrel. Get on it!');
+    // He can't be waiting on it himself.
+    if (distance(m.to, at) === 0) {
+      const off = pick(game, round(at, 2).filter((c) => distance(c, at) && f.mayStand(c)));
+      if (off) f.fly(off, 9);
+    }
+    later(time, () => {
+      p.taken = true;
+      const inWay = (game.me.to.x === at.x && game.me.to.y === at.y) || game.allies.some((a) => alive(a) && a.to.x === at.x && a.to.y === at.y);
+      const there = f.landing(at) ?? { ...m.to };
+      f.fly(there, Math.max(10, distance(there, m.to) / 0.4), () => {
+        if (inWay) { sound(game, 'thud'); tire(game, m, 2.5, 'There’s no getting at the barrel. Trog Sr. sits down and sulks. Now!'); return; }
+        const more = Math.min(m.maxHp - m.hp, Math.round(m.maxHp * share));
+        m.hp += more;
+        float(game, position(m), `+${more}`, 'heal');
+        tell(game, 'Trog Sr. has his drink, feels better, and belches fire.');
+        const start = game.rng() * Math.PI * 2;
+        for (let n = 0; n < balls; n++) f.ball(0.5, start + (n / balls) * Math.PI * 2, { look: 'fire' });
+      });
+    });
+    root(time + 1.2);
   },
   // The Troll King: his wounds close, unless enough new ones are made meanwhile.
   regrow(f, { time = 5, share = 0.16 }) {
@@ -696,6 +803,8 @@ const PERILS = {
     if (p.last && !p.wrong && !m.plan?.wrong) tire(game, m, 2.5, 'The drill sergeant finds nothing to shout about. Now!');
     return false;
   },
+  // Only to be seen: his move looks who is on it.
+  barrel(game, p, dt) { return (p.left -= dt) > -1 && !p.taken; },
   bone(game, p, dt) {
     if (p.taken) return false;
     if (game.me.to.x === p.at.x && game.me.to.y === p.at.y) {

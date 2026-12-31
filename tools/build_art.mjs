@@ -2,22 +2,33 @@
 // sheet.js with where each is. The creatures are in art/creatures.mjs, the walls,
 // grounds and things in art/tiles.mjs. All of it is original.
 // Needs Playwright, for its browser: node tools/build_art.mjs [preview.png]
+// With ADD=1 the sheet that is there stays as it is, and only what is in art/trial.mjs is laid
+// below it. GAME is another folder to work in than ../game.
 
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { CREATURES, DEFS } from './art/creatures.mjs';
 import { TILES } from './art/tiles.mjs';
+import * as SUMMIT from './art/trial.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
-const OUT = new URL('../game/art/', import.meta.url);
+const OUT = process.env.GAME ? new URL(`file://${process.env.GAME}/art/`) : new URL('../game/art/', import.meta.url);
 const WIDTH = 1024; // as wide as the sheet it is joined to
+
+// What is there already, without anything that is about to be laid below it again.
+const TRIAL = SUMMIT;
+const ADD = !!process.env.ADD;
+const old = ADD ? await import(new URL('sheet.js', OUT)) : { HEIGHT: 0, SPRITES: {}, TILES: [] };
+const kept = { sprites: Object.entries(old.SPRITES).filter(([id]) => !TRIAL.CREATURES[id]), tiles: old.TILES.filter((t) => !TRIAL.TILES[t.name]) };
+const from = !ADD ? 0 : Math.max(...kept.sprites.map(([, s]) => s[1] + s[3]), ...kept.tiles.map((t) => t.sprite[1] + t.sprite[3])) + 2;
+const under = ADD ? readFileSync(new URL('sheet.png', OUT)).toString('base64') : null;
 
 // Shelves: tallest first.
 const wanted = [
-  ...Object.entries(CREATURES).map(([id, svg]) => ({ id, svg, w: 60, h: 60 })),
-  ...Object.entries(TILES).map(([name, t]) => ({ name, ...t })),
+  ...Object.entries(ADD ? TRIAL.CREATURES : { ...CREATURES, ...TRIAL.CREATURES }).map(([id, svg]) => ({ id, svg, w: 60, h: 60 })),
+  ...Object.entries(ADD ? TRIAL.TILES : { ...TILES, ...TRIAL.TILES }).map(([name, t]) => ({ name, ...t })),
 ].sort((a, b) => b.h - a.h);
-let x = 0, y = 0, shelf = 0;
+let x = 0, y = from, shelf = 0;
 for (const p of wanted) {
   if (x + p.w > WIDTH) { x = 0; y += shelf; shelf = 0; }
   Object.assign(p, { x, y });
@@ -29,9 +40,10 @@ const height = y + shelf;
 const browser = await chromium.launch();
 const page = await browser.newPage();
 const shown = process.argv[2];
-const made = await page.evaluate(async ({ wanted, defs, width, height, shown }) => {
+const made = await page.evaluate(async ({ wanted, defs, width, height, shown, under, from }) => {
   const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
   const sheet = canvas(width, height), to = sheet.getContext('2d');
+  if (under) { const was = new Image(); was.src = `data:image/png;base64,${under}`; await was.decode(); to.drawImage(was, 0, 0, width, from, 0, 0, width, from); }
   const FINE = 8; // drawn this much larger, then brought down
   const dots = {};
   for (const p of wanted) {
@@ -86,17 +98,17 @@ const made = await page.evaluate(async ({ wanted, defs, width, height, shown }) 
     preview = c.toDataURL('image/png').split(',')[1];
   }
   return { png: sheet.toDataURL('image/png').split(',')[1], dots, preview };
-}, { wanted: wanted.map(({ set, pixels, ...p }) => ({ ...p, ...(pixels && { pixels: [...pixels] }) })), defs: DEFS(), width: WIDTH, height, shown });
+}, { wanted: wanted.map(({ set, pixels, ...p }) => ({ ...p, ...(pixels && { pixels: [...pixels] }) })), defs: DEFS() + TRIAL.DEFS(), width: WIDTH, height, shown, under, from });
 await browser.close();
 
 mkdirSync(OUT, { recursive: true });
 writeFileSync(new URL('sheet.png', OUT), Buffer.from(made.png, 'base64'));
 if (shown) writeFileSync(shown, Buffer.from(made.preview, 'base64'));
-const sprites = Object.fromEntries(wanted.filter((p) => p.id).sort((a, b) => a.id - b.id).map((p) => [p.id, [p.x, p.y, p.w, p.h, 0, 3]]));
-const tiles = wanted.filter((p) => p.name).map((p) => {
+const sprites = Object.fromEntries([...kept.sprites, ...wanted.filter((p) => p.id).map((p) => [p.id, [p.x, p.y, p.w, p.h, 0, 3]])].sort(([a], [b]) => a - b));
+const tiles = [...kept.tiles, ...wanted.filter((p) => p.name).map((p) => {
   const { name, x, y, w, h, ox = 0, oy = 0, order = 0, solid, opensTo, foundAs } = p;
   return { name, sprite: [x, y, w, h, ox, oy], order, ...(solid && { solid }), ...(opensTo && { opensTo }), ...(foundAs && { foundAs }), dot: p.dot ?? made.dots[name] };
-});
+})];
 writeFileSync(new URL('sheet.js', OUT), `// Made by tools/build_art.mjs: where each of the game's own pictures is on sheet.png,
 // as x, y, width, height, and how far it reaches left of its cell and above it.
 

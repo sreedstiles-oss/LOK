@@ -130,7 +130,7 @@ export function spoils({ hero, rng }, kind, where) {
 // ---- the tempering potion ----
 
 // What one potion adds to a ring or an amulet, by what it gives. Anything else is 1.
-const STEP = { hp: 6, mp: 6, fire: 5, death: 5, poison: 5, venom: 5, barbs: 5, flame: 5, spark: 5, frost: 5, crush: 3, leech: 1, haste: 2, thorns: 5, drill: 8, shards: 8, breath: 2, bleed: 2, orbs: 2, winter: 2, cloud: 2, sand: 2, toll: 2, twin: 2, laststand: 10 };
+const STEP = { hp: 6, mp: 6, fire: 5, death: 5, poison: 5, venom: 5, barbs: 5, flame: 5, spark: 5, frost: 5, crush: 3, leech: 1, haste: 2, thorns: 5, drill: 8, shards: 8, lamp: 20, breath: 2, bleed: 2, orbs: 2, winter: 2, cloud: 2, sand: 2, toll: 2, twin: 2, laststand: 10 };
 const JEWELS = ['ring', 'amulet'];
 
 // What a potion could raise in this thing: [power, amount]. Weapons and armour

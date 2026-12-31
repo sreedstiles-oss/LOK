@@ -54,6 +54,23 @@ test('walls stop the hero and diagonals slide along them', () => {
   assert.deepEqual(position(game.me), { x: 3, y: 1 });
 });
 
+test('a foe with no way to it doesn’t have the hero search for one at every moment, and is gone after as soon as there is one', () => {
+  const { game, world } = setup(['.......', '#######', '.......'], [0, 0]);
+  const foe = Object.assign(spawn(game, 'troll', { x: 6, y: 2 }), { stun: 99 });
+  let looks = 0;
+  const { cost } = world;
+  world.cost = (...at) => { if (at[0] === 1 && at[1] === 0) looks++; return cost(...at); };
+  attack(game, foe);
+  run(game, 0.1);
+  const once = looks;
+  run(game, 10);
+  assert.ok(game.me.to.x > 0 && once > 0 && looks < 100, `${once}, ${looks}`);
+  place(foe, { x: 1, y: 0 }); // on this side now
+  const { x } = game.me.to;
+  run(game, 0.2);
+  assert.ok(isMoving(game.me) || game.me.to.x < x);
+});
+
 test('nobody cuts the corner between two walls', () => {
   assert.equal(setup(['.#', '#.'], [0, 0]).world.canStep(0, 0, 1, 1), false);
 });
@@ -195,7 +212,7 @@ test('a death ring weakens curses, not blows, and never past the cap', () => {
   assert.equal(lost(null), 100);
   for (const slot of ['ring2', 'ring3']) hero.gear[slot] = makeRing('deathring', 'legend', 4);
   refresh(hero);
-  assert.equal(hero.deathproof, 65);
+  assert.equal(hero.deathproof, CAP);
 });
 
 test('a jeweler takes the price, gives any ring in any grade, and can’t be milked', () => {
@@ -204,7 +221,7 @@ test('a jeweler takes the price, gives any ring in any grade, and can’t be mil
   assert.ok(gamble(game, 'kesmai').problem);
   assert.equal(hero.gold, 4999);
   hero.gold = 5000;
-  const { ring } = gamble(game, 'kesmai');
+  const { find: ring } = gamble(game, 'kesmai');
   assert.ok(hero.bag.includes(ring));
   assert.equal(hero.gold, 0);
   hero.gold = 5000;
@@ -216,7 +233,7 @@ test('a jeweler takes the price, gives any ring in any grade, and can’t be mil
   for (const { price: cost, tier } of Object.values(JEWELERS)) {
     const rng = rngFrom(7), seen = {}, kinds = new Set();
     let back = 0;
-    for (let i = 0; i < 4000; i++) { const r = randomRing(rng, tier); seen[r.grade] = (seen[r.grade] ?? 0) + 1; kinds.add(r.base); back += sellPrice(r) / 4000; }
+    for (let i = 0; i < 4000; i++) { const r = randomRing(rng, tier); assert.ok(Object.values(r.mods).every(Number.isInteger), JSON.stringify(r)); seen[r.grade] = (seen[r.grade] ?? 0) + 1; kinds.add(r.base); back += sellPrice(r) / 4000; }
     for (const g of Object.keys(GRADES)) assert.ok(Math.abs(seen[g] / 4000 - ODDS[g]) < 0.03, g);
     assert.equal(kinds.size, 5);
     assert.ok(back < cost / 2, `sells for ${back} on average`);
@@ -659,7 +676,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
     hero.hp = hero.maxHp = 1e6;
     const m = spawn(game, kind, { x: 1, y: 1 });
     game.rng = () => 0.1;
-    monsterStrike(game, m);
+    monsterStrike(game, m, { sure: true });
     assert.ok(hero.status.poison && hero.status.slow, kind);
     game.monsters = [];
     const slow = stride(game);
@@ -671,7 +688,7 @@ test('every snake, ghoul and spectre has a poison that takes 70% off the hero’
   }
   const { game, hero } = setup(wide, [1, 2]);
   game.rng = () => 0.1;
-  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }));
+  monsterStrike(game, spawn(game, 'bee', { x: 1, y: 1 }), { sure: true });
   assert.ok(hero.status.poison && !hero.status.slow);
 });
 
@@ -679,7 +696,7 @@ test('an ice storm slows whoever stands in it, and other storms don’t', () => 
   for (const [kind, slows] of [['icedragon', true], ['mama', true], ['riftdragon', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
     const { game, hero } = setup(wide, [10, 2]);
     hero.hp = hero.maxHp = 1e6;
-    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
+    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99, leapt: Infinity }); // the storm, not a jump
     run(game, 0.05);
     assert.ok(game.zones.length, kind);
     m.special = 99;
@@ -1210,7 +1227,7 @@ test('a hero from before the change keeps level, gear, gold and place in the bou
   assert.equal(fromSave(area, oldSave({ level: 1, xp: 50 })).hero.level, 3);
   // A finished game stays finished, and one saved again is a new save.
   const done = fromSave(area, oldSave({ level: 18 }, { won: true, slain: ['dragon', 'lich'], quest: { index: 9, taken: false, count: 0 } }));
-  assert.ok(done.won && done.quest.paid.length === QUESTS.length && done.slain.has('dragon'));
+  assert.ok(done.won && done.quest.paid.length === QUESTS.length - 1 && done.slain.has('dragon'));
   assert.ok(readable(toSave(done)));
   assert.equal(toSave(done).version, 2);
 });
@@ -1233,7 +1250,18 @@ test('both weapon sets are saved, and a save from before there were two still lo
   assert.deepEqual([fromSave(area, save).hero.set, fromSave(area, save).hero.spare], [1, {}]);
 });
 
-test('the Trog has a stair that works both ways, and a rope that leads up', real, () => {
+test('Trog Sr. lies by his barrel between the fires, and a save from before him finds him there, and the old gear under its new name', real, () => {
+  const lair = BOSSES.find((b) => b.kind === 'trogsr'), game = createGame(createWorld(load()), createHero({ name: 'Old', cls: 'fighter' }));
+  const save = JSON.parse(JSON.stringify(toSave(game)));
+  save.monsters = save.monsters?.filter((m) => m.kind !== 'trogsr');
+  save.hero.bag.push({ base: 'ring', name: 'Trog’s ring', mods: { str: 1, dex: 1, hp: 8 } });
+  const back = fromSave(load(), save), there = back.monsters.filter((m) => m.kind === 'trogsr');
+  assert.deepEqual(there.map((m) => [m.home.x, m.home.y]), [lair.at]);
+  for (const x of [125, 127]) assert.ok(back.world.at(x, 80).fire);
+  assert.ok(back.hero.bag.some((i) => i.name === 'Trog Jr.’s ring'));
+});
+
+test('Trog Jr. has a stair that works both ways, and a rope that leads up', real, () => {
   const { at } = BOSSES.find((b) => b.kind === 'trog');
   for (const only of [[[15, 82], [47, 82]], [[16, 79], [52, 79]]]) {
     const world = createWorld(load());
@@ -1421,7 +1449,7 @@ test('a martial artist blocks with bare hands, and strikes back on one block in 
   };
   assert.deepEqual(fights(0.24, 0.19), [false, true]); // blocked, and answered
   assert.deepEqual(fights(0.24, 0.21), [false, false]);
-  assert.deepEqual(fights(0.26, 0.1), [true, false]);
+  assert.deepEqual(fights(0.26, 0.5), [true, false]); // not blocked, and no lucky miss
   addToBag(hero, make('shortsword'));
   equip(hero, hero.bag.at(-1));
   assert.equal(guardOf(hero).odds, 0);
@@ -1777,7 +1805,7 @@ test('every bounty names who is to be killed', () => {
   const named = (kind) => quarry(on.find((q) => q.kind === kind));
   assert.equal(named('skeleton'), '6 skeletons');
   assert.equal(named('dragon'), 'Daisy');
-  assert.equal(named('trog'), 'the Trog');
+  assert.equal(named('trog'), 'Trog Jr.');
   assert.equal(named('senncroc'), '4 crocodiles of the Senn');
   assert.equal(named('wrapped'), '5 wrapped dead');
   // Only those who are to be freed have none.

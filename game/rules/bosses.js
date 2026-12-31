@@ -7,10 +7,11 @@
 // every number here is an ESTIMATE, tuned with bots (test/duel.mjs).
 
 import { FIREBALL, kindOf, legs, shove } from './combat.js';
-import { base, called } from './monsters.js';
+import { base, called, tether } from './monsters.js';
 import { advance, isMoving, place, position } from './movement.js';
 import { inRoom, isSafe, roomOf } from './places.js';
-import { OWN, round, tire } from './ways.js';
+import { waits } from './trials.js';
+import { hatchling, OWN, round, tire } from './ways.js';
 import { DIRS, distance } from './world.js';
 
 const TURN = Math.PI * 2;
@@ -26,9 +27,17 @@ const Called = (m) => called(kindOf(m)).replace(/^t/, 'T');
 // seconds, whatever move is next. What belongs to one boss alone is in ways.js.
 export const FIGHTS = {
   // Kesmai. For new heroes: long warnings, and one or two things to learn each.
-  trog: { every: [4, 5.5], acts: [
-    { moves: [['stamp', { delay: 1.4, power: 1.6 }]] },
-    { at: 0.5, says: 'The Trog tears rocks out of the wall.', moves: [['rain', { n: 3, delay: 1.5, power: 1.1 }], ['stamp', { delay: 1.4, power: 1.6 }]] },
+  // Jumps at whoever keeps away, and beats the floor until they fall over. Reed's idea.
+  trog: { every: [2.6, 3.6], leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { delay: 1.3, power: 1.7 }]] },
+    { at: 0.65, says: 'Trog Jr. beats the floor with both fists.', opens: ['nova', { r: 2, delay: 1.2, look: 'steel' }], moves: [['slam', { times: 2 }], ['rain', { n: 3, delay: 1.4, power: 1.1 }], ['nova', { r: 2, delay: 1.2, look: 'steel' }]] },
+    { at: 0.3, says: 'Trog Jr. tears rocks out of the wall.', every: [2, 2.8], opens: ['slam', { times: 3 }], moves: [['rain', { n: 4, delay: 1.3, power: 1.1 }], ['slam', { times: 3 }], ['nova', { r: 2, delay: 1.1, look: 'steel' }]] },
+  ] },
+  // Fights thirsty: see `barrel` in ways.js. Reed's idea, the father of the one above.
+  trogsr: { every: [2, 2.8], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['stamp', { r: 1, delay: 1, power: 1.6 }], ['charge', { squares: 6, delay: 1, dazed: 1.2 }]] },
+    { at: 0.7, says: '“That was my boy’s favourite tune you’re playing. On my ribs.”', opens: ['drink'], moves: [['slam', { times: 2, hold: 0.75 }], ['cleave', { back: true }], ['charge', { squares: 6, times: 2, dazed: 1.2 }], ['drink']] },
+    { at: 0.35, says: 'Trog Sr. is thirsty, sore and very angry.', every: [1.5, 2.2], opens: ['drink'], moves: [['slam', { times: 3, hold: 0.75 }], ['cleave', { back: true }], ['drink', { time: 2.2 }]] },
   ] },
   ratking: { every: [4, 5.5], acts: [
     { moves: [['charge', { squares: 5, delay: 1.2, power: 1.2 }], ['stamp', { r: 1, delay: 1.2, power: 1.3 }]] },
@@ -41,14 +50,15 @@ export const FIGHTS = {
     { moves: [['rain', { n: 2, delay: 1.3 }], ['blink'], ['hunt', { n: 3, r: 0, gap: 0.6, delay: 1.1, power: 1.1 }]] },
     { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
   ] },
-  // Some of what the ice dragon does, in fire.
-  dragon: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['breath', { len: 5, stays: 3 }]] },
-    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 2 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 2 }]] },
-    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 2 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
+  // Some of what the ice dragon does, in fire. She jumps from the start, and after
+  // whoever keeps away, as far as she follows (`tether` in monsters.js). Reed's idea.
+  dragon: { every: [3.4, 4.6], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['breath'], ['breath', { len: 5, stays: 3 }]] },
+    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 3 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 3 }]] },
+    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [2.8, 3.8], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 3 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
   ] },
-  // Jumps, one after another, in a storm of its own. Reed's idea.
-  icedragon: { every: [2.4, 3.2], reach: 8, acts: [
+  // Jumps, one after another, in a storm of its own, and after whoever keeps away. Reed's idea.
+  icedragon: { every: [2.4, 3.2], reach: 8, leaps: { from: 3, every: 5 }, acts: [
     { moves: [['breath'], ['squall', { time: 8 }], ['slam', { times: 3 }]] },
     { at: 0.66, says: 'The ice dragon beats its wings, and the hail comes down harder.', opens: ['squall', { time: 8 }], moves: [['slam', { times: 3 }], ['breath'], ['squall', { time: 8 }], ['quake', { rings: 3, delay: 1.2, power: 1.4 }]] },
     { at: 0.33, says: 'Frost creeps out from under the ice dragon. It doesn’t stop jumping.', every: [2, 2.8], opens: ['slam', { times: 4 }], moves: [['squall', { time: 9 }], ['slam', { times: 4 }], ['sweep', { delay: 1.2, power: 1.6 }]] },
@@ -263,9 +273,9 @@ export const FIGHTS = {
   // The Ouradh Desert.
   // Under the mud, then up with its jaws open, then stuck.
   patience: { every: [1.6, 2.4], reach: 9, acts: [
-    { moves: [['burrow', { times: 2, tired: 3 }], ['cleave', { back: true }]] },
-    { at: 0.7, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3, delay: 0.95, tired: 3 }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
-    { at: 0.35, says: 'Old Patience has waited long enough.', every: [1.2, 1.8], moves: [['burrow', { times: 5, delay: 0.95, tired: 3.4 }], ['charge', { squares: 7, times: 2, delay: 0.85, dazed: 2 }], ['cleave', { back: true }]] },
+    { moves: [['burrow', { times: 2, tired: 3, brood: 5 }], ['cleave', { back: true }]] },
+    { at: 0.7, says: 'Old Patience slides under without a sound.', moves: [['burrow', { times: 3, delay: 0.95, tired: 3, brood: 5 }], ['cleave', { back: true }], ['charge', { squares: 7, times: 2, dazed: 2 }]] },
+    { at: 0.35, says: 'Old Patience has waited long enough.', every: [1.2, 1.8], moves: [['burrow', { times: 5, delay: 0.95, tired: 3.4, brood: 5 }], ['charge', { squares: 7, times: 2, delay: 0.85, dazed: 2 }], ['cleave', { back: true }]] },
   ] },
   // The sand runs towards its mouth.
   thessk: { every: [2.6, 3.4], reach: 9, acts: [
@@ -298,6 +308,44 @@ export const FIGHTS = {
   ] },
 };
 
+// The Final Test. The three of the summit: one spins, one throws and shouts, one leaps.
+Object.assign(FIGHTS, {
+  hadrec: { every: [3.4, 4.6], reach: 9, acts: [
+    { moves: [['whirl'], ['cleave', { back: true }]] },
+    { at: 0.5, says: 'Hadrec doesn’t stop turning.', every: [2.6, 3.6], moves: [['whirl', { time: 5.5 }], ['cleave', { back: true }]] },
+  ] },
+  sunniva: { every: [3.2, 4.4], reach: 12, acts: [
+    { moves: [['hurl'], ['rally'], ['hurl', { times: 2 }]] },
+    { at: 0.5, says: 'Sunniva takes an axe in each hand, and another in her teeth.', every: [2.6, 3.6], moves: [['hurl', { times: 3 }], ['rally'], ['hurl', { times: 2, axes: 3 }]] },
+  ] },
+  orm: { every: [3, 4.2], reach: 10, acts: [
+    { moves: [['vault'], ['cross', { look: 'steel' }], ['vault', { times: 2 }]] },
+    { at: 0.5, says: 'Orm’s feet hardly touch the ground.', every: [2.4, 3.4], moves: [['vault', { times: 3 }], ['cross', { look: 'steel' }]] },
+  ] },
+});
+// The old lords have one or two moves each here, for they are many. Their leaders have more.
+const crowd = (...moves) => ({ every: [7, 10], reach: 12, acts: [{ moves }] });
+Object.assign(FIGHTS, Object.fromEntries(Object.entries({
+  trog: crowd(['rain', { n: 3, look: 'steel', delay: 1.3 }]), trogsr: crowd(['drink'], ['slam', { times: 2 }]), bridgetroll: crowd(['charge', { squares: 7, delay: 1.05, dazed: 2.5 }]), glamuzu: crowd(['cleave', { back: true }], ['stamp', { r: 1 }]), drillsergeant: crowd(['fan', { shots: 5, times: 2, look: 'arrow', speed: 6 }]),
+  vlad: crowd(['blink', { look: 'curse' }]), larry: crowd(['ricochet', { times: 2 }]), harvey: crowd(['hunt', { n: 2, look: 'curse' }]), cursedking: crowd(['icefall']), swordmaster: crowd(['cross']), apparition: crowd(['rings', { rings: 1, count: 10 }]),
+  odrun: crowd(['stalkers', { n: 2, look: 'curse' }]), ismerai: crowd(['fan', { shots: 5, look: 'fire' }]), asmodeus: crowd(['firestorm', { n: 4, times: 1 }]), pazuzu: crowd(['nova', { r: 2 }]),
+  dragon: crowd(['breath']), icedragon: crowd(['slam', { times: 2 }]), kosh: crowd(['sweep']), lengdrake: crowd(['hailfall', { n: 1, time: 4 }], ['stripes']), wendy: crowd(['hailfall', { n: 1, time: 4 }]), sparky: crowd(['marbles', { n: 4, life: 5 }]),
+  mama: crowd(['wave']), rover: crowd(['charge', { squares: 7, look: 'fire', dazed: 2 }]), riftdragon: crowd(['burrow', { times: 2, up: true, look: 'ice' }]), riftdrake: crowd(['slam', { times: 2 }], ['seeds', { n: 2, count: 6 }]),
+  trollking: { every: [3.4, 4.6], reach: 10, acts: [
+    { moves: [['quake', { rings: 3 }], ['cleave', { back: true }]] },
+    { at: 0.8, says: 'The Troll King looks round. There’s nobody left to stand behind.', every: [2.4, 3.2], opens: ['quake', { rings: 4, back: true }], moves: [['charge', { times: 2, dazed: 2 }], ['regrow'], ['quake', { rings: 4 }], ['cleave', { back: true }]] },
+  ] },
+  overlord: { every: [3.8, 5], reach: 12, acts: [
+    { moves: [['pull', { r: 1, delay: 1.5 }], ['wheel', { arms: 2, n: 18 }]] },
+    { at: 0.8, says: 'The Overlord gets up out of his chair.', every: [2.4, 3.4], opens: ['rings', { rings: 4, stamp: true }], moves: [['pull', { r: 2, delay: 1.4 }], ['wheel', { arms: 3 }], ['cross', { times: 2 }], ['firestorm', { n: 8, times: 3 }]] },
+  ] },
+  lucy: { every: [3.8, 5], reach: 13, acts: [
+    { moves: [['sweep'], ['hailfall', { n: 1, time: 4 }], ['stalkers', { n: 2 }]] },
+    { at: 0.8, says: 'Lucy spreads her wings from wall to wall. It’s just the two of you now.', every: [2, 2.8], opens: ['storm', { rings: 3 }], moves: [['sweep', { twice: true }], ['hailfall', { n: 2 }], ['slam', { times: 2 }], ['stalkers', { n: 3 }], ['firestorm', { n: 8, times: 3 }], ['wheel', { arms: 3 }]] },
+    { at: 0.35, says: 'The last dragon there is lets go of the whole sky.', every: [1.8, 2.4], opens: ['storm', { rings: 4 }], moves: [['wheel', { arms: 4 }], ['hailfall', { n: 2 }], ['slam', { times: 3 }], ['sweep', { twice: true }], ['stalkers', { n: 4 }], ['firestorm', { n: 10, times: 3 }]] },
+  ] },
+}).map(([was, fight]) => [`last${was}`, fight])));
+
 // On Hard, the one move more that each has. It can be got away from like all the
 // others: test/hard.test.mjs tries each.
 // Others who have moves of their own, though they are no bosses. They have one
@@ -317,7 +365,7 @@ export const TRICKS = {
   trollmonk: { every: [4, 6], acts: [{ moves: [['pounce', { delay: 0.75, power: 1.3, look: 'steel' }], ['stamp', { r: 1, delay: 0.75, power: 1.1, push: true }]] }] },
 };
 const LEARNED = {
-  trog: ['quake', { rings: 3, delay: 1.2 }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
+  trog: ['quake', { rings: 3, delay: 1.2 }], trogsr: ['quake', { rings: 4, back: true }], ratking: ['burrow', { times: 2 }], smokey: ['pounce', { times: 2, look: 'steel' }],
   ydnac: ['wheel', { arms: 2, n: 18 }], dragon: ['rain', { n: 5, stays: 3 }], icedragon: ['wave'],
   bridgetroll: ['rain', { n: 5, look: 'steel' }], sandserpent: ['quake', { rings: 4 }], shidosha: ['cross', { times: 2 }],
   kosh: ['rings', { rings: 3 }], lengdrake: ['wheel', { arms: 3 }], vlad: ['stripes', { times: 3 }], autocrat: ['sweep', { twice: true }],
@@ -332,6 +380,8 @@ const LEARNED = {
   titan: ['rain', { n: 6, look: 'steel' }], riftdrake: ['pounce', { times: 2 }], apparition: ['sweep'], lucy: ['pull', { r: 2, delay: 1.4 }],
   patience: ['wave', { look: 'steel' }], thessk: ['stripes', { times: 3, look: 'steel' }], odrun: ['cross', { times: 2, look: 'curse' }],
   doorkeeper: ['quake', { rings: 5, back: true }], ismerai: ['sundial', { turns: 2 }], hollowsun: ['eclipse', { times: 2 }],
+  hadrec: ['quake', { rings: 3 }], sunniva: ['rain', { n: 4, look: 'steel' }], orm: ['stamp'],
+  ...Object.fromEntries(Object.keys(FIGHTS).filter((k) => k.startsWith('last')).map((k) => [k, ['lasttrog', 'lastcursedking', 'lasttrollking', 'lastoverlord', 'lastlucy'].includes(k) ? ['stripes', { times: 2 }] : ['rain', { n: 3 }]])),
 };
 const SHORTER = 0.8, SOONER = 0.1; // the pauses between moves, and how much earlier a fight changes
 const HARD_FIGHTS = Object.fromEntries(Object.entries(FIGHTS).map(([kind, fight]) => {
@@ -448,8 +498,10 @@ const MOVES = {
     root(0.6);
   },
   // Out of sight, under the ground or up in the dark, and back beneath the hero.
-  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up, poisons, stays }) {
+  burrow(f, { times = 2, r = 1, delay = 1.05, power = 1.5, look = 'steel', up, poisons, stays, brood }) {
     const { about, game, m, later, mark, root } = f, { me } = game, beat = delay + 0.35;
+    // Its young come up as it goes down.
+    for (let i = 0; i < (brood ?? 0); i++) later(0.35 + i * 0.22, () => hatchling(game, m, i));
     game.events.push({ type: 'burst', ...position(m), radius: 1.1, look });
     m.under = up ? 'up' : 'down';
     let last = null;
@@ -774,7 +826,7 @@ const opener = (m, act) => (m.act !== act.n && act.n > (m.act ?? 0) ? act.opens 
 const chases = (game, m, d) => { const { leaps } = fightOf(m); return !!leaps && d >= leaps.from && !(game.time < m.leapt); };
 
 // Whether the next move can begin.
-export const ready = (game, m, d) => !!fightOf(m) && !m.plan && (m.special <= 0 || !!opener(m, actOf(m)) || chases(game, m, d)) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
+export const ready = (game, m, d) => !!fightOf(m) && !m.plan && !waits(game, m) && (m.special <= 0 || !!opener(m, actOf(m)) || chases(game, m, d)) && d <= (fightOf(m).reach ?? Math.max(6, kindOf(m).ranged ?? 0)) && nextMove(m, actOf(m), d) >= 0
   // Nobody is struck while they can't step away.
   && !(game.me.stun > 0) && !game.hero.status.net && !game.me.shoved;
 
@@ -797,7 +849,7 @@ export function begin(game, m, move) {
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
   const room = roomOf(m), mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
-    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 9) return false;
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > tether(kind).jumps) return false;
     if (room && !inRoom(c, room)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;
@@ -815,13 +867,13 @@ export function begin(game, m, move) {
     mark(cells, delay, power, look = f.look, more) {
       const open = cells.filter((c) => world.open(c.x, c.y) && !isSafe(c.x, c.y));
       if (!open.length) return;
-      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * power, look, by: called(kind), of: m, slows: look === 'ice', ...(kind.grace && { grace: kind.grace }), ...more });
+      game.zones.push({ cells: open, left: delay, total: delay, damage: base(kind.level).dmg * kind.dmg * (kind.heavy ?? 1) * power, look, by: called(kind), of: m, slows: look === 'ice', ...(kind.grace && { grace: kind.grace }), ...more });
     },
     ball(at, turn, { look = f.look, speed = FIREBALL.speed, from: source, homes, life, bounces } = {}) {
       const loose = () => {
         // Of those let go at the same moment, only one can hit.
         const from = { ...(source ?? position(m)) }, volley = game.time;
-        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * FIREBALL.power, by: called(kind), of: m, volley, ...(homes && { homes, life }), ...(bounces && { bounces, life }) });
+        game.shots.push({ from, at: { ...from }, way: { x: Math.cos(turn), y: Math.sin(turn) }, look, speed, damage: base(kind.level).dmg * kind.dmg * (kind.heavy ?? 1) * FIREBALL.power, by: called(kind), of: m, volley, ...(homes && { homes, life }), ...(bounces && { bounces, life }) });
         plan.balls--;
         if (plan.heard !== plan.time) { plan.heard = plan.time; sound(game, look === 'steel' ? 'arrow' : look); }
       };

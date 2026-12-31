@@ -1,17 +1,20 @@
 // Blows, spells and their effects, for both sides.
 
-import { attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
+import { addToBag, attackRating, classOf, doubled, gainXp, gateOf, guardOf, practise, refresh, shortXp, skillLevel, weaponDamage, xpFor } from './hero.js';
 import { SKILLS } from './classes.js';
-import { mods } from './items.js';
-import { hardKind } from './hard.js';
+import { info, make, mods } from './items.js';
+import { note, noteBlow, passed } from './deeds.js';
+import { fellWith, hardGem, isStone, trialOf } from './trials.js';
+import { floorOf, hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
-import { landAt } from './places.js';
+import { landAt, landTitle } from './places.js';
 import { distance, DIRS } from './world.js';
-import { PACT, balks } from './allies.js';
+import { PACT, balks, mendPets } from './allies.js';
+import { HUNT, hinders, repel } from './hunter.js';
 import { toll } from './ways.js';
-import { GAZE, PROCS, beat, count, due, lodge } from './procs.js';
+import { GAZE, PROCS, beat, count, due, lodge, lampLight } from './procs.js';
 
 const between = (rng, min, max) => min + rng() * (max - min);
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -135,12 +138,11 @@ export function outlast(game, dt) {
   const { hero } = game;
   if (game.over || hero.hp <= 0) return;
   due(game, dt);
-  if (hero.regrow && hero.hp < hero.maxHp * LOW) hero.hp = Math.min(hero.maxHp * LOW, hero.hp + dt * hero.maxHp * hero.regrow / 100);
+  if (hero.regrow && hero.hp < hero.maxHp * LOW) mendHero(game, Math.min(hero.maxHp * LOW - hero.hp, dt * hero.maxHp * hero.regrow / 100));
   if (hero.mend && hero.hp < hero.maxHp * MEND.below && !(game.time < game.mended)) {
     game.mended = game.time + MEND.every;
     const back = Math.round(hero.maxHp * hero.mend / 100);
-    hero.hp = Math.min(hero.maxHp, hero.hp + back);
-    float(game, game.me, `+${back}`, 'heal');
+    mendHero(game, back, true);
     say(game, 'The bandage pulls tight, and the worst of it closes.', 'good');
   }
   if (!hero.scorch) return;
@@ -163,6 +165,7 @@ function bear(game, m) {
   for (const [k, effect] of Object.entries(GEAR)) if (hero[k] && alive(m) && !kindOf(m)[PROOF[k]] && rng() * 100 < hero[k]) effect(game, m);
   for (const [k, effect] of Object.entries(PROCS)) if (hero[k] && alive(m) && rng() * 100 < hero[k]) effect(game, m);
   if (alive(m)) count(game, m);
+  lampLight(game);
   lodge(game, m);
 }
 // Something goes off around `at`, who or whatever that is.
@@ -215,7 +218,7 @@ export function heroStrike(game, m, power = 1, w = game.hero.weapon, sure = fals
   if (big) float(game, m, 'critical', 'big');
   hurt(game, m, damage, big || power > 1.5 ? 'big' : 'hit');
   if (ambush?.stun && alive(m)) { stun(game, m, ambush.stun); float(game, m, 'stunned', 'spell'); }
-  if (hero.leech && hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
+  if (hero.leech && hero.hp > 0) mendHero(game, Math.min(damage * hero.leech / 100, hero.maxHp * LEECH));
   bear(game, m);
   if (w.stuns && alive(m) && rng() * 100 < w.stuns) { stun(game, m, DAZE); float(game, m, 'stunned', 'spell'); }
   if (w.burns) burn(game, m, w);
@@ -286,6 +289,7 @@ export function opened(game, skill) {
 
 export function hurt(game, m, damage, tone = 'hit') {
   if (!alive(m) || kindOf(m).rock) return;
+  if (isStone(m)) { float(game, m, 'stone', 'miss'); return; }
   if (kindOf(m).boss) {
     damage = toll(game, m, damage, tone);
     if (!damage) { float(game, m, 'glass', 'miss'); return; }
@@ -303,6 +307,7 @@ export function hurt(game, m, damage, tone = 'hit') {
     float(game, m, m.ward > 0 ? `shield ${held}` : 'shield breaks', 'miss');
     if (!damage) { m.flash = 0.12; wake(game, m); return; }
   }
+  noteBlow(game, Math.min(damage, m.hp));
   m.hp -= damage;
   m.flash = 0.12;
   wake(game, m);
@@ -311,7 +316,7 @@ export function hurt(game, m, damage, tone = 'hit') {
 }
 
 export function wake(game, m) {
-  if (kindOf(m).still) return;
+  if (kindOf(m).still || isStone(m)) return;
   if (m.state === 'hunt') { m.lost = 0; return; }
   m.state = 'hunt';
   m.lost = 0;
@@ -336,7 +341,39 @@ function kill(game, m) {
   leaves(game, m);
   sound(game, kind.boss ? 'bossdeath' : 'death');
   if (game.target === m) game.target = null;
+  note(game, 'kills');
+  if (kind.boss) note(game, 'bosses');
+  if (!kind.trial) { finish(game, m); return; }
 
+  // Those who fight as one leave nothing until all of them are down.
+  const all = fellWith(game, m);
+  if (!all) { say(game, `${called(kind).replace(/^t/, 'T')} falls. The others fight on.`, 'good'); return; }
+  const lucky = new Set([m, ...all.filter((o) => o !== m).sort(() => rng() - 0.5).slice(0, 2)]);
+  for (const o of all) finish(game, o, lucky.has(o));
+  triumph(game, trialOf(m.kind), m.hard);
+}
+
+// One of the four rooms is done: whole again, every ability ready, and a gem.
+function triumph(game, { gem: usual, name }, hard) {
+  const gem = hard ? hardGem(usual) : usual;
+  const { hero } = game;
+  cure(hero);
+  Object.assign(hero, { hp: hero.maxHp, mp: hero.maxMp, st: hero.maxSt, cooldowns: {} });
+  Object.assign(game, { gust: 0, shut: 0, zones: [], shots: [], perils: [], pools: [] });
+  sound(game, 'level');
+  float(game, game.me, 'whole again', 'heal');
+  let words = 'You’re healed, and everything you can do is ready again.';
+  if (![...hero.bag, ...hero.locker].some((i) => i.base === gem)) {
+    if (!addToBag(hero, make(gem))) hero.locker.push(make(gem));
+    words += ` ${info(make(gem)).name}${hero.bag.some((i) => i.base === gem) ? ' is yours' : ' is in your locker, for your bag is full'}.`;
+  }
+  if (usual === 'dragongem') { passed(game); words += ` The way back to the fire is open. Take the four ${hard ? 'Hard gems' : 'gems'} to the last smith.`; }
+  game.events.push({ type: 'toast', title: `${name} have fallen`, text: words });
+}
+
+// What anyone who has fallen is worth, and leaves. Without a `find`, a lord leaves only gold.
+function finish(game, m, find = true) {
+  const { hero, rng } = game, kind = kindOf(m), { level } = kind;
   // One lucky kill far above the hero's level never gives more than a share of a level.
   const worth = kind.xp ?? base(level).xp * (kind.boss ? 6 : 1);
   const xp = Math.max(1, Math.round(Math.min(worth, doubled(hero.level) * (kind.boss ? 0.6 : 0.09))));
@@ -349,7 +386,7 @@ function kill(game, m) {
   for (const s of game.monsters) if (s.master === m && alive(s)) { s.hp = 0; leaves(game, s); }
 
   const at = { x: m.to.x, y: m.to.y };
-  for (const thing of spoils(game, kind, landAt(at.x, at.y))) game.loot.push({ ...at, ...thing, age: 0 });
+  for (const thing of spoils(game, kind, landAt(at.x, at.y))) if (find || thing.gold) game.loot.push({ ...at, ...thing, age: 0 });
   game.onKill?.(m.kind, m);
   if (m.home) {
     const back = game.time + (kind.boss ? 1200 : between(rng, 150, 240));
@@ -368,6 +405,7 @@ export function reward(game, xp) {
   if (!gained) return;
   const { level } = game.hero;
   say(game, `You are now level ${level}.`, 'good');
+  for (const [land, floor] of Object.entries(floorOf)) if (floor > 1 && floor <= level && floor > level - gained) game.events.push({ type: 'toast', text: `The rings will take you to ${landTitle(land)} now.` });
   const c = classOf(game.hero);
   const learned = c.gate ? [] : c.abilities.filter((a) => a.level <= level && a.level > level - gained);
   for (const a of learned) say(game, `You learned ${a.name}.`, 'good');
@@ -377,9 +415,17 @@ export function reward(game, xp) {
 
 // ---- the hero's abilities ----
 
-export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun']);
+export const NEEDS_TARGET = new Set(['strike', 'chain', 'line', 'leap', 'bolt', 'volley', 'stun', 'arrows', 'pierce', 'charge']);
+// What takes a hand or a foot, and so can't be done by whoever is afraid.
+export const PHYSICAL = new Set(['strike', 'sweep', 'spin', 'chain', 'line', 'knives', 'leap', 'arrows', 'pierce', 'circle', 'charge']);
 export const known = (hero) => classOf(hero).abilities.filter((a) => a.level <= gateOf(hero).now);
 export const purse = (hero) => (classOf(hero).pool === 'mana' ? 'mp' : 'st');
+// What an ability costs this hero, and how much of any stamina they would lose they do lose:
+// Old Patience's bracers save some.
+export const thrift = (hero) => 1 - (hero.wind ?? 0) / 100;
+export const costOf = (hero, a) => (purse(hero) === 'st' ? Math.round(a.cost * thrift(hero) * 10) / 10 : a.cost);
+// Kicks are the martial artist's. Old Patience's boots make them harder.
+const kick = (hero) => 1 + (hero.kick ?? 0) / 100;
 
 // Tries an ability. Returns a short reason when it can't be used.
 export function useAbility(game, ability, target) {
@@ -388,7 +434,8 @@ export function useAbility(game, ability, target) {
   const gate = gateOf(hero);
   if (gate.now < ability.level) return `${ability.name} opens at ${gate.name} ${ability.level}.`;
   if (hero.cooldowns[ability.id] > 0) return null;
-  if (hero[pool] < ability.cost) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
+  if (hero.status.fear > 0 && PHYSICAL.has(ability.kind)) return 'You’re too afraid to strike. Spells still work.';
+  if (hero[pool] < costOf(hero, ability)) return pool === 'mp' ? 'Not enough mana.' : 'Not enough stamina.';
   if (ability.kind === 'heal' && hero.hp >= hero.maxHp && !((ability.cleanses || ability.cures) && ailing(hero))) return 'You aren’t hurt.';
   if (ability.kind === 'refresh' && hero.hp >= hero.maxHp && hero.mp >= hero.maxMp) return 'You don’t need it now.';
   if (ability.after && hero.status[ability.status]) return 'You are hidden already.';
@@ -398,23 +445,23 @@ export function useAbility(game, ability, target) {
   if (ability.kind === 'knives' && !inFan(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'trap' && game.world.at(me.to.x, me.to.y).water) return 'Not in the water.';
 
-  const why = balks(game, ability, target);
+  const why = balks(game, ability, target) ?? (hero.cls === 'hunter' ? hinders(game, ability) : null);
   if (why) return why;
   if (ability.kind === 'nova' && !inNova(game, ability).length) return 'No one is close enough.';
   if (ability.kind === 'volley' && !marks(game, ability).length) return alive(target) ? 'far' : 'No one to use that on.';
   if (NEEDS_TARGET.has(ability.kind) && ability.kind !== 'volley') {
     if (!alive(target)) return 'No one to use that on.';
-    const range = ability.kind === 'strike' || ability.kind === 'chain' ? hero.weapon.range : ability.kind === 'leap' ? leapReach(hero, ability) : ability.range;
+    const range = ability.kind === 'strike' || ability.kind === 'chain' ? hero.weapon.range : ability.kind === 'leap' ? leapReach(hero, ability) : ability.range ?? hero.weapon.range;
     if (distance(me.to, target.to) > range || !game.world.sees(me.to.x, me.to.y, target.to.x, target.to.y, game.doors)) return 'far';
     if (ability.kind === 'leap' && distance(me.to, target.to) < 2) return 'They’re too close to leap at.';
     if (ability.kind === 'leap' && !landing(game, target)) return 'There’s no room to land.';
   }
-  breakCast(game, 'You acted. Recall broken off.');
-  hero[pool] -= ability.cost;
+  breakCast(game, 'You acted.');
+  hero[pool] -= costOf(hero, ability);
   hero.cooldowns[ability.id] = ability.after ? 0 : ability.cooldown;
   if (pool === 'mp') learn(game, 'magic', 2, target ? kindOf(target).level : hero.level);
   if (hero.status.hidden && ability.id !== 'hide' && ability.kind === 'bolt') unhide(hero);
-  (EFFECTS[ability.kind] ?? PACT[ability.kind])(game, ability, target);
+  (EFFECTS[ability.kind] ?? PACT[ability.kind] ?? HUNT[ability.kind])(game, ability, target);
   return null;
 }
 
@@ -458,7 +505,7 @@ export function roar(game, foes, seconds) {
 }
 
 export const isVisible = (game, m) => !m.under && !(m.kind && kindOf(m).rock) && game.visible.has(game.world.key(m.to.x, m.to.y))
-  && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
+  && !isStone(m) && !(m.kind && kindOf(m).unseen && distance(m.to, game.me.to) > 2);
 
 // How many of the levels in a list the skill behind the hero's abilities has reached.
 const grown = (hero, levels) => levels.filter((level) => gateOf(hero).now >= level).length;
@@ -575,7 +622,7 @@ const EFFECTS = {
     game.events.push({ type: 'burst', ...position(game.me), radius: 1.3, look: 'steel' });
     sound(game, 'miss');
     for (const m of near(game, game.me.to, 1)) {
-      if (!heroStrike(game, m, a.power) || !alive(m)) continue;
+      if (!heroStrike(game, m, a.power * kick(game.hero)) || !alive(m)) continue;
       stun(game, m, a.hold);
       m.stun = Math.max(m.stun, a.hold); // bosses too, for all of it, as with a nova
     }
@@ -588,7 +635,7 @@ const EFFECTS = {
     for (let i = 0; i < kicks; i++) {
       if (!alive(m)) m = near(game, me.to, 1).find((n) => !n.under);
       if (!m) break;
-      const hit = heroStrike(game, m, i ? a.extra : a.power);
+      const hit = heroStrike(game, m, (i ? a.extra : a.power) * kick(hero));
       again ||= hit === 'critical' || !alive(m);
       if (!i && hit && alive(m)) stun(game, m, a.stun);
     }
@@ -627,7 +674,7 @@ const EFFECTS = {
     me.to = { x: spot.x, y: spot.y };
     me.t = 0;
     game.path = [];
-    heroStrike(game, m, a.power);
+    heroStrike(game, m, a.power * kick(game.hero));
     if (!alive(m)) game.hero.cooldowns[a.id] = 0;
     game.swing = 0.4;
   },
@@ -715,11 +762,15 @@ const EFFECTS = {
   },
 };
 
-export function heal(game, amount) {
-  const { hero } = game;
-  const before = hero.hp;
+// Everything that gives a hero health back goes through this, so that a hunter's animals have their share.
+export function mendHero(game, amount, loud = false) {
+  const { hero } = game, before = hero.hp;
   hero.hp = Math.min(hero.maxHp, hero.hp + amount);
-  float(game, game.me, `+${Math.round(hero.hp - before)}`, 'heal');
+  if (loud && (hero.hp > before || !game.allies.length)) float(game, game.me, `+${Math.round(hero.hp - before)}`, 'heal');
+  mendPets(game, amount / hero.maxHp, !loud);
+}
+export function heal(game, amount) {
+  mendHero(game, amount, true);
   sound(game, 'heal');
 }
 
@@ -774,6 +825,15 @@ export function armourShare(hero, level) {
   return level > 25 ? (0.75 * Math.max(0, ac)) / (Math.max(0, ac) + 3.2 * level) : clamp((ac - level * 0.8) * 0.03, -0.12, 0.62);
 }
 
+// The share of blows that miss the hero, armour and luck together. Past level 25 it is half
+// of them at most, or 70% while a martial artist's Focus lasts. Reed's. Before that armour
+// may still turn more aside, for those lands were made for it. A bolt of magic minds armour half as much.
+export const MISS = { luck: 0.18, most: 0.5, focus: 0.2 };
+export function missShare(hero, level, bolt = false) {
+  const share = MISS.luck + armourShare(hero, level) * (bolt ? 0.5 : 1), focus = hero.status.focus ? MISS.focus : 0;
+  return level > 25 ? Math.min(MISS.most, share) + focus : share;
+}
+
 // Whether the hero turns a blow aside: some of them, for a thief, by what
 // the hands hold, or for a martial artist with none, and all that are aimed at one who is set to riposte. Whoever is next to
 // the hero gets a blow back at once, from a weapon made for it.
@@ -783,7 +843,7 @@ function parries(game, m) {
   if (me.stun > 0) return false;
   const { odds, far, answers, counter: weapon } = guardOf(hero);
   if (!hero.status.riposte && rng() >= (beside ? odds : far)) return false;
-  const counter = weapon && (answers === 1 || rng() < answers) ? weapon : null;
+  const counter = weapon && !(hero.status.fear > 0) && (answers === 1 || rng() < answers) ? weapon : null;
   float(game, me, !beside ? 'dodged' : counter ? 'parried' : 'blocked', 'heal');
   sound(game, 'miss');
   // A blow back would give away a hero who is hidden.
@@ -803,7 +863,7 @@ export function feed(game, m) {
 
 export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
   const { hero, me, rng } = game;
-  breakCast(game);
+  if (!game.casting?.pets) breakCast(game);
   const kind = kindOf(m);
   const far = distance(m.to, me.to) > 1 || !!kind.turns;
   const magic = kind.turns ? kind.turns[(m.turn = (m.turn ?? -1) + 1) % kind.turns.length] : kind.magic;
@@ -816,21 +876,22 @@ export function monsterStrike(game, m, { power = 1, sure = false } = {}) {
     if (land() && kind.shoves && !(m.shove > 0) && !game.over) { m.shove = SHOVE.every; shove(game, m.to, SHOVE.blow); }
   }
   function land() {
+    if (far && !game.over && repel(game, m, base(kind.level).dmg * kind.dmg * power, magic)) return;
     if (game.over || (!sure && parries(game, m))) return;
-    const dodge = kind.magic && far ? armourShare(hero, kind.level) * 0.5 : armourShare(hero, kind.level);
-    if (!sure && rng() > 0.82 - dodge) {
+    if (!sure && rng() < missShare(hero, kind.level, !!kind.magic && far)) {
       float(game, me, 'miss', 'miss');
       sound(game, 'miss');
       return;
     }
     const damage = base(kind.level).dmg * kind.dmg * between(rng, 0.65, 1.35) * power;
     if (hurtHero(game, damage, called(kind), far ? magic : null) === false) return; // it went right through
+    if (far && magic === 'curse' && !game.over && rng() < FEAR.odds) frighten(game, called(kind));
     if (kind.feeds) feed(game, m);
     if (hero.thorns && !far && alive(m)) hurt(game, m, hero.thorns, 'spell');
     if (!far && !game.over) answer(game, m);
     if (kind.drains && !game.over) {
       // From the original: their touch takes the vigour out of a hero. ESTIMATE: how much.
-      hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN);
+      hero.st = Math.max(0, hero.st - hero.maxSt * DRAIN * thrift(hero));
       hero.mp = Math.max(0, hero.mp - hero.maxMp * DRAIN);
     }
     if (kind.toxin && !game.over) {
@@ -914,7 +975,7 @@ export const NET = { hold: 1, range: 5, every: [7, 10], grace: 2 };
 export const netResist = (hero) => clamp(0.1 + (Math.max(hero.now.str, hero.now.dex) - 10) * 0.025, 0.1, 0.5);
 export function throwNet(game, m) {
   const { me } = game;
-  breakCast(game);
+  if (!game.casting?.pets) breakCast(game);
   sound(game, 'net');
   game.shots.push({ from: position(m), at: position(m), target: me, look: 'net', speed: 11, land() {
     caught(game, called(kindOf(m)));
@@ -943,18 +1004,37 @@ export function stunHero(game, seconds) {
   return true;
 }
 
+// The fear of death, Reed's: a bolt of death magic may leave the hero unable to strike,
+// throw or shoot for a moment. Spells, potions and legs still work, and blows can still
+// be blocked. Protection from death magic shortens it, and once it has passed it leaves
+// the hero alone for `grace` seconds, however many there are. ESTIMATE: the numbers.
+export const FEAR = { odds: 0.15, time: 3, grace: 8 };
+export function frighten(game, by) {
+  const { hero, me } = game;
+  if (game.over || hero.status.fear || game.time < (me.brave ?? 0)) return false;
+  if (hero.status.brace || hero.status.immune) { float(game, me, 'resisted', 'heal'); return false; }
+  hero.status.fear = FEAR.time * (1 - hero.deathproof / 100);
+  me.brave = game.time + hero.status.fear + FEAR.grace;
+  float(game, me, 'disarmed', 'hurt');
+  sound(game, 'curse');
+  say(game, `${by.replace(/^t/, 'T')} puts the fear of death in you. You can’t strike, but you can cast.`, 'bad');
+  return true;
+}
+
 export function slowHero(hero, seconds) {
   if (hero.status.immune) return false;
   hero.status.slow = Math.max(hero.status.slow ?? 0, seconds);
   return true;
 }
 
-// Ends a recall ring's work early. Whatever is aimed at the hero does, hit or miss.
-export function breakCast(game, why = 'Recall broken off. Ring kept.') {
+// Ends a recall ring's work early. Whatever is aimed at the hero does, hit or miss. A hunter's
+// call for the animals ends the same way, but there only what hits counts.
+export function breakCast(game, why) {
   if (!game.casting) return;
+  const what = game.casting.pets ? 'Resummoning' : 'Recall';
   game.casting = null;
   float(game, game.me, 'interrupted', 'miss');
-  say(game, why, 'bad');
+  say(game, why ? `${why} ${what} broken off.` : `${what} broken off.${what === 'Recall' ? ' Ring kept.' : ''}`, 'bad');
 }
 
 export const BRACED = 0.5; // what is left of the damage to a hero who has braced. Reed's
@@ -974,19 +1054,34 @@ function lastStand(game) {
   const by = Object.entries(hero.gear).filter(([, i]) => i && mods(i).laststand).map(([slot]) => (slot === 'hands' ? 'gauntlets' : slot));
   say(game, `The ${by.join(' and ') || 'shield'} ${by.length === 1 && by[0] !== 'gauntlets' ? 'blazes' : 'blaze'} blue. Last Stand: a shield of ${hero.laststand} holds in front of you.`, 'good');
 }
+// The One Ring's: a blow that would kill fills the hero up instead. Reed asked for something
+// super powered. ESTIMATE: how often.
+export const UNDYING = 600;
+function undying(game) {
+  const { hero } = game;
+  if (!hero.undying || hero.cooldowns.undying > 0) return false;
+  hero.cooldowns.undying = UNDYING;
+  hero.hp = Math.round(hero.maxHp * Math.min(100, hero.undying) / 100);
+  cure(hero);
+  sound(game, 'level');
+  game.events.push({ type: 'burst', ...position(game.me), radius: 3, look: 'holy' });
+  float(game, game.me, 'not today', 'heal');
+  say(game, 'You should be dead. The ring disagrees, and you’re whole again. It needs ten minutes before it can do that again.', 'good');
+  return true;
+}
 // What no gear turns aside: it isn't a foe's.
 const NATURE = new Set(['poison', 'fire', 'the water', 'the lava', 'a long fall', 'the cold']);
 const DOOR = { from: 0.06, every: 10 }; // a hard blow takes this share of the hero's health
 // Returns false if it went right through the hero.
+// What a hero's resistance leaves of a kind of damage.
+export const resisted = (hero, look) => 1 - ({ fire: hero.fireproof, ice: hero.fireproof, curse: hero.deathproof, dark: hero.deathproof, lightning: hero.stormproof }[look] ?? 0) / 100;
 export function hurtHero(game, damage, by, look) {
   const { hero } = game, foes = !NATURE.has(by);
   if (game.over) return;
   breakCast(game);
   if (foes && hero.fade && game.rng() * 100 < hero.fade) { float(game, game.me, 'right through', 'heal'); return false; }
-  if (look === 'fire' || look === 'ice') damage *= 1 - hero.fireproof / 100;
-  if (look === 'curse' || look === 'dark') damage *= 1 - hero.deathproof / 100;
+  damage *= resisted(hero, look);
   if (by === 'poison') damage *= 1 - hero.poisonproof / 100;
-  if (look === 'lightning') damage *= 1 - hero.stormproof / 100;
   if (hero.status.brace) {
     hero.absorbed = (hero.absorbed ?? 0) + damage * (1 - BRACED);
     damage *= BRACED;
@@ -999,6 +1094,7 @@ export function hurtHero(game, damage, by, look) {
     sound(game, 'thud');
   }
   damage = Math.max(1, Math.round(damage));
+  note(game, 'taken', damage);
   game.calm = 0;
   if (hero.status.ward) {
     const kept = Math.min(hero.ward, damage);
@@ -1013,8 +1109,10 @@ export function hurtHero(game, damage, by, look) {
   sound(game, 'hurt');
   game.events.push({ type: 'hurt', share: damage / hero.maxHp });
   if (hero.hp > 0) return void lastStand(game);
+  if (undying(game)) return;
   hero.hp = 0;
   game.over = { by };
+  note(game, 'deaths');
   hero.status = {};
   refresh(hero);
   sound(game, 'fall');

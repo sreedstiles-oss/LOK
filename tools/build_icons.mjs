@@ -20,6 +20,7 @@ const PICKS = {
   cairn: 'stone-pile', bramble: 'thorny-vine', wisp: 'candle-flame', bell: 'ringing-bell', unite: 'linked-rings', rally: 'convergence-target', trade: 'body-swapping',
   thornring: 'crown-of-thorns', fallingstone: 'burning-meteor', standingstones: 'stone-wall', firethorns: 'flame-spin', greenhour: 'sprout', longnote: 'sound-waves',
   rockslide: 'falling-rocks', hedgewall: 'vines', moonrise: 'moon', wildfire: 'fluffy-flame', hill: 'rock-golem',
+  powershot: 'arrow-cluster', whistle: 'whistle', callback: 'paw-heart', stunshot: 'pierced-body', circleshot: 'pentarrows-tornado', reflexes: 'divert', regenerate: 'regeneration', chargeshot: 'heavy-arrow',
   bag: 'knapsack', person: 'character', map: 'treasure-map', quest: 'scroll-unfurled', menu: 'cog', attack: 'crossed-swords', run: 'run', stairs: 'stairs',
 };
 

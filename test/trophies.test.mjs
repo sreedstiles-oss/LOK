@@ -13,7 +13,7 @@ import { BOSSES, LEVELS, NPCS, isSafe, landAt } from '../game/rules/places.js';
 import { LORDS, makes, trophy } from '../game/rules/trophies.js';
 import { createGame, spawn, travel, update } from '../game/rules/sim.js';
 import { createWorld, furnish } from '../game/rules/world.js';
-import { PROCS, lodge } from '../game/rules/procs.js';
+import { LAMP, PROCS, lodge } from '../game/rules/procs.js';
 import { regear, reglass, rehammer, renew } from '../game/regear.js';
 import { fromSave, toSave } from '../game/save.js';
 import { AREA, hasArea, rngFrom } from './bot.mjs';
@@ -180,17 +180,17 @@ test('from Leng on, what a lord’s weapons and gloves do besides grows with the
 });
 
 // The bracers and leggings that are known by name, with the act each is from.
-const POWERS = ['stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch'];
+const POWERS = ['stride', 'steady', 'chill', 'web', 'quake', 'grit', 'fury', 'twin', 'thunder', 'regrow', 'mend', 'fade', 'guard', 'scorch', 'wind'];
 const LATE = ['axe', 'underkingdom', 'rift', 'ouradh'];
 const worn = bosses.filter(([id]) => LORDS[id]).flatMap(([id, m]) => known(id).filter((l) => ['legs', 'wrist'].includes(BASES[l.base].slot) && l.name && LATE.includes(landOf[id])).map((item) => ({ id, item, land: landOf[id], level: m.level, slot: BASES[item.base].slot })));
 
-test('acts 4 to 7 each have two bracers and two pairs of leggings with a power, better from act to act and than any made ones', () => {
+test('acts 4 to 7 each have two bracers, and Old Patience’s a third, and two pairs of leggings with a power, better from act to act and than any made ones', () => {
   const sum = (item) => { const m = mods(item); return { ac: info(item).ac + (item.plus ?? 0), hp: m.hp, str: m.str, dex: m.dex, int: m.int, wis: m.wis }; };
   for (const slot of ['legs', 'wrist']) {
     let before;
     for (const land of LATE) {
       const those = worn.filter((w) => w.land === land && w.slot === slot);
-      assert.equal(those.length, 2, `${land} ${slot}`);
+      assert.equal(those.length, land === 'ouradh' && slot === 'wrist' ? 3 : 2, `${land} ${slot}`);
       for (const { id, item, level } of those) {
         const now = sum(item);
         assert.ok(POWERS.some((k) => item.mods[k]), item.name);
@@ -299,6 +299,22 @@ test('Hummingbird is a step up for a sword of act 5, and its hits stun one time 
   let novas = 0;
   for (let i = 0; i < 4000; i++) { foe.stun = 0; heroStrike(game, foe, 0.001, hero.weapon, true); if (foe.stun === 2.5) novas++; }
   assert.ok(novas > 150 && novas < 250, String(novas));
+});
+
+test('the Noon Lantern opens with every twentieth hit, and reaches everyone near', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {
+  const game = arena(), { hero } = game, wild = clearing(game);
+  travel(game, { x: wild.x, y: wild.y + 1 });
+  game.monsters = [];
+  const [foe, by] = [0, 2].map((n) => spawn(game, 'giantbear', { x: wild.x + n, y: wild.y }, { state: 'hunt', hp: 1e6, maxHp: 1e6 }));
+  hero.gear = { weapon: make('longsword'), amulet: make('noonlantern') };
+  refresh(hero);
+  hero.hp = 100;
+  for (let i = 1; i < LAMP.hits; i++) heroStrike(game, foe, 0.001, hero.weapon, true);
+  assert.deepEqual([by.hp, hero.hp, game.lamp], [1e6, 100, LAMP.hits - 1]);
+  heroStrike(game, foe, 0.001, hero.weapon, true);
+  assert.ok(by.hp === 1e6 - hero.lamp && by.stun === LAMP.stun && foe.hp < 1e6 - hero.lamp && hero.hp > 100 && game.lamp === 0);
+  const bell = known('odrun').find((l) => l.base === 'amulet').mods, mine = mods(make('noonlantern'));
+  for (const k of ['str', 'dex', 'int', 'wis', 'con', 'hp', 'death', 'regen']) assert.ok(mine[k] >= bell[k], k);
 });
 
 test('the drill sergeant’s whistle adds to every fifth hit in a row on the same foe', { skip: hasArea() ? false : 'needs game/area, see README' }, () => {

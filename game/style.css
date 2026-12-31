@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark;
   --slate: #1d2426; --stone: #2c3639; --edge: #495659; --timber: #e8604c; --plaster: #f3e48b;
-  --ink: #f4f6f6; --dim: #a9b6b8; --good: #8fe08a; --bad: #ff8a78; --fine: #7ec8ff; --rare: #ffd84d; --legend: #ff9a5c;
+  --ink: #f4f6f6; --dim: #a9b6b8; --good: #8fe08a; --bad: #ff8a78; --fine: #7ec8ff; --rare: #ffd84d; --legend: #ff9a5c; --quest: #c792ff;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -38,6 +38,11 @@ button { cursor: pointer; }
 .bar span { position: absolute; inset: 0; font-size: 14px; line-height: 17px; font-weight: 700; text-align: center; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 .hp i { background: #cf3a28; } .mp i { background: #3673d9; } .st i { background: #c79a25; } .xp i { background: var(--plaster); }
 .st { height: 6px; } .xp { height: 4px; }
+/* A hunter's two animals. Green is health; gold fills up while one that fell is called back. */
+.herd { display: grid; grid-template-columns: 1fr 1fr; grid-column: 1 / -1; gap: 4px; margin-top: -5px; }
+.herd .bar { margin: 0; }
+.pet i { background: #3d8a45; } .pet.low i { background: #cf3a28; } .pet.away span { color: #ffb3a6; } .pet.call i { background: #94701a; } .pet.call span { color: inherit; }
+.pet span { font-size: 13px; white-space: nowrap; }
 .hp.low i { background: #ff4a33; }
 .status { position: absolute; top: calc(100% + 6px); left: 0; display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 .status span { background: var(--slate); padding: 1px 8px; font-size: 15px; }
@@ -60,7 +65,7 @@ button { cursor: pointer; }
 .belt { display: grid; justify-items: center; gap: 6px; }
 .row { display: flex; align-items: end; gap: 5px; }
 .slot { position: relative; width: 56px; height: 56px; padding: 8px; background: var(--slate); border: 2px solid var(--edge); overflow: hidden; }
-.slot:hover { border-color: var(--plaster); }
+@media (hover: hover) { .slot:hover { border-color: var(--plaster); } } /* a phone keeps it after a tap */
 .slot:active { background: var(--stone); }
 .slot.main { border-color: var(--timber); color: var(--plaster); }
 .slot.small { width: 46px; height: 46px; padding: 7px; }
@@ -116,7 +121,7 @@ button { cursor: pointer; }
 .sets .tile { aspect-ratio: 1.3; padding: 6px; }
 .tile small { font-size: 13px; }
 button.tile:hover { background: var(--stone); }
-.tile.fine { color: var(--fine); } .tile.rare { color: var(--rare); } .tile.legend { color: var(--legend); }
+.tile.fine { color: var(--fine); } .tile.rare { color: var(--rare); } .tile.legend { color: var(--legend); } .tile.quest { color: var(--quest); }
 /* What glows blue by itself: every legendary pair of gauntlets. */
 .tile.aura { color: #a8e4ff; border-color: #3aa0ff; box-shadow: inset 0 0 14px rgba(58,160,255,.55); }
 .tile.aura .icon { filter: drop-shadow(0 0 3px #3aa0ff) drop-shadow(0 0 8px #3aa0ff); animation: aura 2.4s ease-in-out infinite alternate; }
@@ -129,7 +134,7 @@ button.tile:hover { background: var(--stone); }
 .tile.charged { padding: 34% 14% 0; }
 .worn .tile.charged { padding: 24px 6px 0; }
 .grade { margin: 0 0 4px; font-weight: 700; }
-.fine .grade { color: var(--fine); } .rare .grade { color: var(--rare); } .legend .grade { color: var(--legend); }
+.fine .grade { color: var(--fine); } .rare .grade { color: var(--rare); } .legend .grade { color: var(--legend); } .quest .grade { color: var(--quest); }
 .drawn { display: flex; gap: 16px; align-items: flex-start; background: #11171a; border: 2px solid var(--edge); padding: 14px; margin-bottom: 14px; animation: rise .25s; }
 .drawn > .icon { flex: none; width: 72px; height: 72px; }
 .drawn h3 { margin: 0 0 4px; color: var(--ink); } .drawn .facts { margin: 0; }
@@ -143,9 +148,23 @@ button.tile:hover { background: var(--stone); }
 .priced small.bad { color: var(--bad); }
 .details { background: #11171a; padding: 14px; min-height: 190px; }
 .details h3 { margin-top: 0; font-size: 20px; color: var(--ink); }
-.details.fine h3 { color: var(--fine); } .details.rare h3 { color: var(--rare); } .details.legend h3 { color: var(--legend); }
+.details.fine h3 { color: var(--fine); } .details.rare h3 { color: var(--rare); } .details.legend h3 { color: var(--legend); } .details.quest h3 { color: var(--quest); }
+.lore { color: var(--quest); font-style: italic; }
+.guild { margin-top: 18px; padding: 12px 14px 14px; background: #11171a; border: 2px solid var(--quest); }
+.guild h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--quest); }
+.guild h3 .icon { width: 24px; height: 24px; }
+.guild p { margin: 6px 0; }
+.guild progress { width: 100%; accent-color: var(--quest); }
+.tile.aura.gold { color: #fff3b0; border-color: #ffb52e; box-shadow: inset 0 0 18px rgba(255,170,40,.85), 0 0 10px #ffb52e; }
+.tile.aura.gold .icon { filter: drop-shadow(0 0 3px #ffb52e) drop-shadow(0 0 9px #ff8a1e); }
+.tallies { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 8px; margin: 10px 0; }
+.tallies div { padding: 10px 12px; border: 1px solid rgba(255,190,80,.35); border-radius: 8px; background: rgba(255,170,40,.07); }
+.tallies dt { font-size: .85em; opacity: .75; }
+.tallies dd { margin: 2px 0 0; font-size: 1.35em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .details.aura h3 { color: #a8e4ff; text-shadow: 0 0 10px #3aa0ff; }
 .details.aura.silver h3 { color: #f4f8fc; }
+.details.quest.aura h3, .details.quest.aura.silver h3 { color: var(--quest); text-shadow: none; }
+.details.quest.aura.gold h3 { color: #ffe08a; text-shadow: 0 0 12px #ff9d1e; }
 .facts { list-style: none; margin: 0 0 14px; padding: 0; }
 .better { color: var(--good); } .worse { color: var(--bad); }
 .facts .good { color: var(--fine); } .facts .effect { color: #ff9a5c; }
@@ -254,6 +273,7 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .where { font-size: 14px; }
   .tracker { display: none; }
   .foe { top: 172px; left: 10px; translate: none; width: 200px; }
+  .plate:has(.herd:not([hidden])) ~ .foe { top: 192px; }
   .status { top: calc(100% + 4px); }
   .bottom { inset: auto 6px max(20px, env(safe-area-inset-bottom)); gap: 6px; grid-template-columns: 1fr; }
   .log { max-height: 68px; margin-right: 154px; font-size: 15px; }

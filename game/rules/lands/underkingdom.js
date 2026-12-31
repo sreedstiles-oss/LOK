@@ -219,7 +219,7 @@ export default {
         { id: 'ukpawn', name: 'The pawnbroker', sprite: 188, at: [49, 25], front: [46, 25], role: 'shop', stock: 'jewels', deep: 26 },
         { id: 'uksmith', name: 'The smith', sprite: 1, at: [49, 33], front: [46, 33], role: 'shop', stock: 'armoury', deep: 25 },
         { id: 'ukbows', name: 'The bowyer and weaver', sprite: 188, at: [31, 33], front: [31, 31], role: 'shop', stock: 'bows', deep: 25 },
-        { id: 'ukbalm', name: 'The vendor by the pool', sprite: 188, at: [38, 20], front: [38, 21], role: 'shop', stock: 'potions' },
+        { id: 'ukbalm', name: 'The vendor by the pool', sprite: 188, at: [38, 20], front: [38, 22], role: 'shop', stock: 'potions' },
         { id: 'elvis', name: 'Elvis', sprite: 190, at: [26, 21], front: [25, 21], role: 'favour',
           trade: { needs: ['bowl'], gives: { base: 'ring', name: 'Immortal sapphire ring', mods: { ac: 12, death: 20, hp: 70, str: 4, dex: 4, int: 4, wis: 4 } }, label: 'Give the bowl', done: 'The immortal sapphire ring is yours.',
             lacking: 'The Overlord took my bowl. Peanut butter and bananas, friend, and I hadn’t had but the one bite. You bring it on home, and the Immortal sapphire ring is yours.',

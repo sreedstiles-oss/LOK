@@ -4,7 +4,7 @@
 // (`bear` in combat.js). ESTIMATE: all of it. For comparison, a fireball does 2 to
 // 3 times the hero's level.
 
-import { ROAR, alive, bang, float, hunters, hurt, kindOf, roar, sound, stun, throwAt } from './combat.js';
+import { ROAR, alive, bang, float, hunters, hurt, kindOf, mendHero, roar, sound, stun, throwAt } from './combat.js';
 import { mover, position } from './movement.js';
 import { DIRS } from './world.js';
 
@@ -56,7 +56,7 @@ export const PROCS = {
       sound(game, 'holy');
       game.events.push({ type: 'burst', ...position(me), radius: 3, look: 'dark' });
       for (const n of hunters(game, me.to, 3)) hurt(game, n, levels(game, 0.8, 1.2), 'spell');
-      if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.01);
+      if (hero.hp > 0) mendHero(game, hero.maxHp * 0.01);
     });
   },
   // The queen's trick: another hero for them to hit.
@@ -112,7 +112,7 @@ export const PROCS = {
     beat(game, m, 0.8, 0.8, 5, () => {
       const { hero } = game;
       hurt(game, m, levels(game, 0.4, 0.6), 'hurt');
-      if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.01);
+      if (hero.hp > 0) mendHero(game, hero.maxHp * 0.01);
     });
   },
   // Whoever the Overlord has looked at takes more from everything.
@@ -160,6 +160,22 @@ export function lodge(game, m, stray) {
   float(game, m, 'shatter', 'big');
   for (const n of hunters(game, m.to, 1)) if (n !== m) { hurt(game, n, shards, 'big'); lodge(game, n, true); }
   hurt(game, m, shards, 'big');
+}
+
+// The Noon Lantern takes in a little light with each hit, whoever it is that is hit, and
+// opens when it is full. render.js shows how full it is. ESTIMATE: the numbers.
+export const LAMP = { hits: 20, reach: 4, stun: 1.5, heals: 0.1 };
+export function lampLight(game) {
+  const { hero, me } = game;
+  if (!hero.lamp) { game.lamp = 0; return; }
+  game.lamp = (game.lamp ?? 0) + 1;
+  if (game.lamp < LAMP.hits) return;
+  game.lamp = 0;
+  sound(game, 'holy');
+  game.events.push({ type: 'burst', ...position(me), radius: LAMP.reach + 0.5, look: 'holy' });
+  float(game, me, 'noon', 'heal');
+  if (hero.hp > 0) mendHero(game, hero.maxHp * LAMP.heals);
+  for (const n of hunters(game, me.to, LAMP.reach)) { hurt(game, n, hero.lamp, 'big'); if (alive(n)) stun(game, n, LAMP.stun); }
 }
 
 // The drill sergeant counts: every fifth hit in a row on the same foe does `drill` more.

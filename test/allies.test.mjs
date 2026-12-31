@@ -26,7 +26,7 @@ function setup(rows = FIELD, at = [9, 6], skill = 15) {
 const run = (game, seconds, input = {}, dt = 1 / 30) => { for (let i = 0; i < Math.round(seconds / dt); i++) update(game, dt, { dx: 0, dy: 0, ...input }); };
 const spell = (id) => CLASSES.summoner.abilities.find((a) => a.id === id);
 const cast = (game, id) => { game.hero.mp = game.hero.maxMp; delete game.hero.cooldowns[id]; use(game, spell(id)); return creatureOf(game, id); };
-const FOUR = Object.keys(CREATURES);
+const FOUR = Object.keys(CREATURES).filter((id) => !CREATURES[id].pet);
 const troll = (game, x, y, more) => Object.assign(spawn(game, 'troll', { x, y }, more), { hp: 1e6, maxHp: 1e6 });
 
 test('the calls stand together, then what they do together, and the way out by the thumb', () => {

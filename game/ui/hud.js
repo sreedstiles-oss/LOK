@@ -1,21 +1,23 @@
 // What stays on screen while playing.
 
-import { alive, kindOf, purse } from '../rules/combat.js';
-import { countOf, spellReady } from '../rules/allies.js';
+import { PHYSICAL, alive, costOf, kindOf, purse } from '../rules/combat.js';
+import { CREATURES, countOf, spellReady } from '../rules/allies.js';
+import { fallenOf, petsOf } from '../rules/hunter.js';
 import { classOf, gateOf, setOf, xpFor } from '../rules/hero.js';
 import { buttonsOf, forThumb } from '../rules/classes.js';
 import { POTIONS, info, itemName } from '../rules/items.js';
 import { quarry } from '../rules/monsters.js';
-import { currentQuest, isVisible, landOf, prizeReady, readyQuests, stairHere, tally } from '../rules/sim.js';
+import { currentQuest, isVisible, landOf, prizeReady, readyQuests, shutStair, stairHere, tally } from '../rules/sim.js';
 import { BOUNTIES, LEVELS, levelAt, placeTitle } from '../rules/places.js';
 import { el, icon, number, sprite } from './dom.js';
 
 const STATUS = {
-  poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
+  reflex: 'Quick reflexes', regen: 'Regenerating',
+  poison: 'Poisoned', slow: 'Slowed', drag: 'Slowed', net: 'Netted', fear: 'Disarmed by fear', strength: 'Strength', light: 'Light', balm: 'Healing', refresh: 'Refresh', ward: 'Shielded', brace: 'Braced', cry: 'War cry', focus: 'Focus', hidden: 'Hidden', riposte: 'Riposte',
   venom: 'Poisoned weapon', speed: 'Speed', shield: 'Shield', immune: 'Resistant',
   blessfire: 'Fire/ice blessing', blessdeath: 'Death/lightning blessing', blessstun: 'Stun blessing', blesspoison: 'Poison blessing',
 };
-const BAD = new Set(['poison', 'slow', 'drag', 'net']);
+const BAD = new Set(['poison', 'slow', 'drag', 'net', 'fear']);
 
 export function createHud(root, art, maps, act) {
   let game = null;
@@ -34,9 +36,11 @@ export function createHud(root, art, maps, act) {
   const face = el('div', { class: 'face' });
   const name = el('strong'), rank = el('span', { class: 'rank' });
   const hp = bar('hp', 'Health'), mp = bar('mp', 'Mana'), st = bar('st', 'Stamina'), xp = bar('xp', 'Experience');
+  // A hunter's animals: their health, or how far the call for one that fell has come.
+  const pets = [bar('pet', 'Pet'), bar('pet', 'Pet')], herd = el('div', { class: 'herd', hidden: true }, pets.map((b) => b.node));
   const status = el('div', { class: 'status' });
   const plate = el('section', { class: 'plate', 'aria-label': 'Your hero' }, face,
-    el('div', { class: 'vitals' }, el('div', { class: 'who' }, name, rank), hp.node, mp.node, st.node, xp.node), status);
+    el('div', { class: 'vitals' }, el('div', { class: 'who' }, name, rank), hp.node, mp.node, st.node, xp.node), herd, status);
 
   const foeName = el('strong'), foeHp = bar('hp', 'Target’s health');
   const foe = el('section', { class: 'foe', hidden: true, 'aria-label': 'Your target' }, foeName, foeHp.node);
@@ -71,6 +75,7 @@ export function createHud(root, art, maps, act) {
     return { node, shade, count };
   }
 
+  const aboutOf = (hero, a) => `${a.name}: ${a.text}${a.cost ? ` Costs ${costOf(hero, a)} ${classOf(hero).pool}.` : ''}`;
   function begin(next) {
     game = next;
     const { hero } = game;
@@ -80,7 +85,7 @@ export function createHud(root, art, maps, act) {
     mp.node.hidden = classOf(hero).pool !== 'mana';
     slots = buttonsOf(classOf(hero)).map((a, i, all) => ({ a, ...slot(String(i + 1), a.icon, a.name, () => act.ability(i), {
       class: forThumb(a) && !forThumb(all[i - 1]) ? 'thumb' : '',
-      title: `${a.name}: ${a.text}${a.cost ? ` Costs ${a.cost} ${classOf(hero).pool}.` : ''}` }) }));
+      title: aboutOf(hero, a) }) }));
     const potions = [['balm', 'Q', 'balm', `Balm. ${POTIONS.balm.text}`], ['elixir', 'R', 'manapotion', `Elixir. ${POTIONS.elixir.text}`], ['antidote', 'F', 'herb', 'Mugwort, cures poison, breaks nets, and keeps both off for 3 seconds'], ['recall', 'T', 'recall', 'Recall ring, to town and back. Takes 5 seconds, and any attack or damage breaks it off']]
       .map(([base, key, pic, label]) => ({ base, ...slot(key, pic, label, () => act.quaff(base), { class: POTIONS[base] ? `potion ${base}` : 'small' }) }));
     // Holds its place while hidden, so nothing moves when it comes and goes.
@@ -107,6 +112,8 @@ export function createHud(root, art, maps, act) {
     swap.node.setAttribute('aria-label', `Swap weapons. Set ${hero.set} is in use: ${name(now)}. Set ${3 - hero.set}: ${name(other)}`);
   }
 
+  const secondsOf = (call) => Math.ceil(call.left * 1.25 - 1e-6); // on the clock, at the normal pace
+
   // How far the controls reach in from each side of the screen, in CSS pixels.
   const covered = { top: 0, right: 0, bottom: 0, left: 0 };
   function measure() {
@@ -120,6 +127,22 @@ export function createHud(root, art, maps, act) {
     covered.bottom = h - Math.min(...[...belt.querySelectorAll('.slot')].map((s) => s.getBoundingClientRect().top)) + 6;
   }
 
+  function drawPets() {
+    const { hero } = game, ids = hero.cls === 'hunter' ? petsOf(hero.level) : [];
+    herd.hidden = !ids.length;
+    ids.forEach((id, i) => {
+      const { name } = CREATURES[id], a = game.allies.find((o) => o.ally === id), b = pets[i];
+      const call = !a && game.casting?.pets ? game.casting : null;
+      if (a) set(b, a.hp, a.maxHp, name);
+      else set(b, call ? call.total - call.left : 0, call?.total ?? 1, call ? `${name} ${secondsOf(call)}s` : `${name}: down`);
+      b.node.classList.toggle('low', !!a && a.hp < a.maxHp * 0.3);
+      b.node.classList.toggle('away', !a);
+      b.node.classList.toggle('call', !!call);
+      const label = a ? `${name}, ${Math.ceil((a.hp / a.maxHp) * 10) * 10}% health` : call ? `${name}, coming back` : `${name}, down`;
+      if (b.node.getAttribute('aria-label') !== label) b.node.setAttribute('aria-label', label);
+    });
+  }
+
   let slow = 0;
   function update(dt) {
     const { hero } = game;
@@ -128,25 +151,30 @@ export function createHud(root, art, maps, act) {
     set(st, hero.st, hero.maxSt, '');
     set(xp, hero.xp, xpFor(hero.level), '');
     hp.node.classList.toggle('low', hero.hp < hero.maxHp * 0.3);
+    drawPets();
+    const down = fallenOf(game).length > 0;
     pain.style.opacity = hero.hp < hero.maxHp * 0.3 && !game.over ? 0.75 : 0;
     const pool = purse(hero), gate = gateOf(hero), spell = hero.cls === 'summoner' ? spellReady(game) : null;
     for (const { a, node, shade, count } of slots) {
       const locked = gate.now < a.level, left = hero.cooldowns[a.id] ?? 0;
       node.classList.toggle('locked', locked);
-      node.classList.toggle('dry', !locked && hero[pool] < a.cost);
+      if (a.cost && node.dataset.cost !== String(costOf(hero, a))) { node.dataset.cost = costOf(hero, a); node.title = aboutOf(hero, a); }
+      const afraid = hero.status.fear > 0 && PHYSICAL.has(a.kind);
+      node.classList.toggle('dry', !locked && (afraid || hero[pool] < costOf(hero, a)));
       shade.style.transform = `scaleY(${locked ? 0 : Math.min(1, left / a.cooldown)})`;
       // A switch shows which way it is set.
       const on = a.kind === 'leap' && !locked && !hero.leapOff;
       if (a.kind === 'leap') {
         node.classList.toggle('out', on);
-        node.classList.toggle('dry', !locked && (hero.leapOff || hero[pool] < a.cost));
+        node.classList.toggle('dry', !locked && (afraid || hero.leapOff || hero[pool] < costOf(hero, a)));
         if (node.getAttribute('aria-pressed') !== String(on)) node.setAttribute('aria-pressed', String(on));
       }
+      if (a.kind === 'callback') { node.classList.toggle('ready', down); node.classList.toggle('dry', !down); }
       // How many of a spirit are there, and which spell they make together.
       const there = a.kind === 'call' ? countOf(game, a.id) : 0;
       if (a.kind === 'call') node.classList.toggle('out', there > 0);
       if (a.kind === 'unite') {
-        node.classList.toggle('dry', locked || !spell || hero[pool] < a.cost);
+        node.classList.toggle('dry', locked || !spell || hero[pool] < costOf(hero, a));
         node.classList.toggle('ready', !!spell);
         const now = spell?.icon ?? a.icon;
         if (node.dataset.icon !== now) {
@@ -166,7 +194,7 @@ export function createHud(root, art, maps, act) {
         continue;
       }
       const n = hero.bag.find((i) => i.base === p.base)?.qty ?? 0;
-      const cast = p.base === 'recall' ? game.casting : null;
+      const cast = p.base === 'recall' && !game.casting?.pets ? game.casting : null;
       write(p.count, cast ? String(Math.ceil((cast.left / cast.total) * 5)) : String(n));
       p.shade.style.transform = `scaleY(${cast ? cast.left / cast.total : 0})`;
       p.node.classList.toggle('ready', !!cast);
@@ -176,7 +204,7 @@ export function createHud(root, art, maps, act) {
     const stair = stairHere(game);
     belt.stair.node.classList.toggle('away', !stair);
     if (stair) {
-      write(belt.stair.count, stair.way === 'up' ? 'Go up' : 'Go down');
+      write(belt.stair.count, shutStair(game, game.me.to) ? 'Shut' : stair.way === 'up' ? 'Go up' : 'Go down');
       belt.stair.node.setAttribute('aria-label', `${belt.stair.count.textContent} to ${LEVELS[levelAt(stair.x, stair.y)].name.toLowerCase()}`);
     }
     const m = alive(game.target) && isVisible(game, game.target) ? game.target : null;
@@ -200,7 +228,7 @@ export function createHud(root, art, maps, act) {
     const active = Object.entries(hero.status).filter(([k, t]) => t > 0 && !(k === 'drag' && hero.status.slow > 0)).map(([k, t]) => ({ k, text: k === 'ward' ? `Shielded ${hero.ward}` : k === 'hidden' ? STATUS.hidden : k === 'venom' ? `Coated: ${hero.coats} left` : `${STATUS[k]} ${t > 60 ? `${Math.ceil(t / 60)}m` : `${Math.ceil(t)}s`}` }));
     const makes = hero.cls === 'summoner' && spellReady(game);
     if (makes) active.unshift({ k: 'spell', text: `Unite: ${makes.name}` });
-    if (game.casting) active.unshift({ k: 'recall', text: `Recall ${Math.ceil((game.casting.left / game.casting.total) * 5)}s` });
+    if (game.casting && !game.casting.pets) active.unshift({ k: 'recall', text: `Recall ${Math.ceil((game.casting.left / game.casting.total) * 5)}s` });
     if (game.me.stun > 0) active.unshift({ k: 'poison', text: 'Stunned' });
     if (game.world.at(game.me.to.x, game.me.to.y).water) active.push({ k: hero.st < 30 ? 'poison' : 'swim', text: hero.st < 30 ? 'Tiring: get to land' : 'Swimming' });
     const sum = active.map((s) => s.text).join();
