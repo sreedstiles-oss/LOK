@@ -1,6 +1,7 @@
 // The Ouradh Desert: its maps, its way in, its quicksand, and the two moves that
 // only its lords have.
 
+import { IDS } from '../game/art.js'; // the pictures the page joins to the original's
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { begin } from '../game/rules/bosses.js';
@@ -41,7 +42,7 @@ test('every creature of the desert, and everyone in it, has a picture', real, ()
   assert.ok(kinds.size >= 20);
   const { sprites } = area(); // the original's, and those drawn for this game
   for (const kind of kinds) assert.ok(sprites[MONSTERS[kind].sprite], kind);
-  for (const n of NPCS.filter((p) => landAt(...p.at) === 'ouradh')) assert.ok(sprites[n.sprite], n.name);
+  for (const n of NPCS.filter((p) => landAt(...p.at) === 'ouradh')) assert.ok(sprites[n.sprite] || IDS.includes(n.sprite), n.name);
 });
 
 test('sunsteel is sold in Tamarisk and nowhere else', real, () => {
@@ -244,7 +245,7 @@ test('Tamarisk is a small camp: no walls or doors but what the lockers hang on, 
     const names = all.stacks[all.cells[y][x]].map((id) => all.tiles[id].name);
     assert.ok(names.includes('H Locker') || !names.some((n) => /Wall|Door/.test(n)), `${x}, ${y}`);
   }
-  assert.equal(folk.length, 16);
+  assert.equal(folk.length, 17);
   const fire = { x: L.x0 + 13, y: L.y0 + 12 };
   for (const n of folk) {
     assert.ok(world.open(...n.at) && world.open(...n.front) && !folk.some((o) => o.at.join() === n.front.join()), n.name);
