@@ -1,6 +1,7 @@
-"""Draws the pictures of the summoner and the spirits. They are the game's own.
+"""Draws the pictures of the spirits, and lays the heroes of draw_heroes.py and
+the hunter's animals of draw_pets.py beside them. They are the game's own.
 
-    python3 tools/draw_summons.py game/art/summons.png     # needs Pillow
+    python3 tools/draw_summons.py game/art/summons.png     # needs Pillow and numpy
 
 Each is painted large and brought down to 60 by 60 pixels, with a dark edge and
 a dotted shadow, so that it sits well beside the others. The order in the sheet
@@ -12,6 +13,9 @@ import random
 import sys
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+import draw_heroes
+import draw_pets
 
 SIZE, S = 60, 8
 
@@ -247,17 +251,15 @@ def person(cloak, trim, skin, hair, long_hair, hood, prop):
     return b
 
 
-GREEN = ("#143a35", "#23665a", "#3f9a83")
-PLUM = ("#3a1d33", "#6d3a58", "#a86585")
 BROWN = ("#3b2a1c", "#6a4c30", "#987148")
 PALE = ("#a06a48", "#e0a882", "#f6cda6")
-TAN = ("#6d4128", "#a96f48", "#cf9668")
 
 SHEET = [
-    lambda: finish(person(GREEN, "#d9a441", TAN, ("#2b1d14", "#4c3524", "#7a5a3c"), False, "beard", "antler"), turn=33, size=0.84),
-    lambda: finish(person(GREEN, "#d9a441", PALE, ("#5a1f10", "#a8431d", "#e07b3a"), True, "", "antler"), turn=33, size=0.84),
+    lambda: draw_heroes.summoner(False), lambda: draw_heroes.summoner(True),
     lambda: finish(person(BROWN, "#b9563a", PALE, ("#7d8286", "#b9bfc2", "#eef1f2"), True, "", "stick"), turn=33, size=0.84),
     cairn, bramble, wisp, bell, hill,
+    lambda: draw_heroes.hunter(True), lambda: draw_heroes.hunter(False),
+    *draw_pets.PETS,
 ]
 
 

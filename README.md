@@ -187,7 +187,7 @@ each room is beaten there, every lord has twice the health and damage and no mor
 would add is taken off), and each room gives a Hard gem. Four of those make the One Ring, once.
 
 The sheet holds pictures whose sources aren't in `tools/art/`, so don't build it anew:
-`ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` and `hunter.mjs` below what is there.
+`ADD=1 node tools/build_art.mjs` lays what is in `tools/art/trial.mjs` below what is there.
 
 Some fights have a twist of their own, all new. A giant charges up to three
 squares and stuns whoever it runs into for half a second, every five seconds.
@@ -376,7 +376,9 @@ does in a second. Their numbers, and the levels at which abilities open, are EST
 
 The summoner is new altogether, and so are the four spirits: their names, what
 is told of them, their spells and their pictures (`tools/draw_summons.py` paints
-them, `game/art.js` adds them to the original sheet at load). A call costs 8% of
+them, `game/art.js` adds them to the original sheet at load). The summoner and the
+hunter themselves are in `tools/draw_heroes.py`, made to the build of the
+original heroes, and the hunter's animals in `tools/draw_pets.py`. A call costs 8% of
 the health the summoner has at that moment, and no mana. A spirit wanders near
 the summoner and fights whoever comes, until it is killed, and nearly anything
 kills it: ice or lightning breaks a Cairn (tank), fire a Bramble (range), arrows
