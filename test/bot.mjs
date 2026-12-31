@@ -7,7 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { DIRS, createWorld, distance, furnish } from '../game/rules/world.js';
 import { climb, createGame, leapOf, currentQuest, finishQuests, free, isPaid, readyQuests, takePrize, travel, foes, attack, quaff, rise, takeQuests, update, use, useItem, walkTo, isVisible } from '../game/rules/sim.js';
 import { canWear, createHero, equip, placeFor, gainXp, xpFor, addToBag, rollStats, skillLevel, weaponDamage, refresh, lessonPrice } from '../game/rules/hero.js';
-import { petWait, petsOf } from '../game/rules/hunter.js';
+import { fallenOf } from '../game/rules/hunter.js';
 import { alive, inNova, known, near, purse } from '../game/rules/combat.js';
 import { balks, countOf } from '../game/rules/allies.js';
 import { CLASSES } from '../game/rules/classes.js';
@@ -64,9 +64,7 @@ export function lurker(game) {
 export function herd(game) {
   const { hero, me } = game, can = (id) => known(hero).find((a) => a.id === id && !(hero.cooldowns[id] > 0) && hero.mp >= a.cost && !balks(game, a, game.target));
   if (hero.cls === 'hunter' && !(me.stun > 0)) {
-    // Calls whoever fell, mends everyone in time, and sends back what is in the air.
-    const down = petsOf(hero.level).some((id) => !countOf(game, id) && !petWait(hero, id));
-    if (down && can('whistle')) use(game, can('whistle'));
+    // Mends everyone in time, and sends back what is in the air.
     if (can('regenerate') && (hero.hp < hero.maxHp * 0.6 || game.allies.some((a) => a.hp < a.maxHp * 0.35))) use(game, can('regenerate'));
     if (can('reflexes') && game.shots.some((s) => s.target === me || (s.way && !s.ours && Math.hypot(s.at.x - me.to.x, s.at.y - me.to.y) < 3))) use(game, can('reflexes'));
     return;
@@ -80,7 +78,7 @@ export function herd(game) {
   if (can('trade') && share < 0.5 && beside.some((m) => !m.prey)) use(game, can('trade'));
   if (share > (hunters.length ? 0.4 : 0.8)) for (const id of open.sort((a, b) => countOf(game, a) - countOf(game, b))) if (can(id)) { use(game, can(id)); return; }
 }
-export const idle = (game, a) => ['call', 'unite', 'rally', 'trade', 'whistle', 'regen'].includes(a.kind) || a.status === 'reflex' || (a.kind === 'circle' && !near(game, game.me.to, 4).length); // `herd` sees to these
+export const idle = (game, a) => ['call', 'unite', 'rally', 'trade', 'whistle', 'callback', 'regen'].includes(a.kind) || a.status === 'reflex' || (a.kind === 'circle' && !near(game, game.me.to, 4).length); // `herd` sees to these
 
 // Presses the foe again when a jumpkick is ready and they are not close by.
 export function leaps(game, m) {
@@ -219,6 +217,12 @@ export function play(cls, seed, { hours = Number(process.env.H ?? 6), log = () =
     return true;
   };
   const rest = () => {
+    // Whoever fell is called back once it is quiet.
+    if (fallenOf(game).length && !foes(game).some((m) => m.state === 'hunt')) {
+      Object.assign(game, { path: [], order: null });
+      use(game, known(hero).find((a) => a.id === 'callback'));
+      while (game.casting) if (!tick()) return;
+    }
     while (hero.hp < hero.maxHp * 0.85 || (hero.maxMp && hero.mp < hero.maxMp * 0.5)) {
       if (foes(game).some((m) => m.state === 'hunt')) return;
       if (!tick(20)) return;
