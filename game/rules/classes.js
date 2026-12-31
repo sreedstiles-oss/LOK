@@ -117,7 +117,7 @@ export const CLASSES = {
     ],
   },
   hunter: {
-    name: 'Hunter', main: 'dex', sprites: [1080, 1081], hp: 42, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 0.95,
+    name: 'Hunter', main: 'dex', sprites: [2004, 2005], hp: 42, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 0.95,
     start: { bow: 3 }, gear: ['shortbow', 'leather', 'boots'],
     text: 'A bow or a crossbow, and two animals that fight beside you: one stands in front, the other strikes from a distance. Stronger ones come at levels 10, 20, 30 and 40.',
     abilities: [

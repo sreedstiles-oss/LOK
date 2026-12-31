@@ -41,16 +41,16 @@ export const CREATURES = {
   // A hunter's animals: see hunter.js. Their `power` multiplies what the hunter's bow does in a
   // second. `sweeps` is a share for whoever else is beside them, `leaps` how many more foes the
   // lightning goes on to, and `holds` the odds of a short stun.
-  cat: { ...PET, name: 'Cat', sprite: 1082, hp: 0.45, power: 0.25, interval: 0.9, speed: 5.4 },
-  puma: { ...PET, name: 'Puma', sprite: 1083, hp: 0.5, power: 0.34, interval: 1, speed: 5.6, holds: 0.1 },
-  tiger: { ...PET, name: 'Tiger', sprite: 1084, hp: 0.55, power: 0.45, interval: 1.1, speed: 5.4, size: 1.1, holds: 0.12 },
-  bear: { ...PET, name: 'Bear', sprite: 1085, hp: 0.65, power: 0.6, interval: 1.4, speed: 4.8, size: 1.15, sweeps: 0.5, holds: 0.12 },
-  stormbear: { ...PET, name: 'Lightning bear', sprite: 1086, hp: 0.7, power: 0.7, interval: 1.4, speed: 5, size: 1.2, sweeps: 0.5, leaps: 3, holds: 0.12 },
-  monkey: { ...ARCHER, name: 'Monkey', sprite: 1087, hp: 0.28, power: 0.3, interval: 1.2, speed: 5, range: 5, look: 'steel' },
-  macaw: { ...ARCHER, name: 'Macaw', sprite: 1088, hp: 0.28, power: 0.38, interval: 1.2, speed: 5.4, range: 6, look: 'thorn', aloft: true },
-  raven: { ...ARCHER, name: 'Raven', sprite: 1089, hp: 0.3, power: 0.46, interval: 1.2, speed: 5.4, range: 6, look: 'curse', aloft: true },
-  eagle: { ...ARCHER, name: 'Eagle', sprite: 1090, hp: 0.32, power: 0.55, interval: 1.2, speed: 5.8, range: 7, look: 'arrow', aloft: true },
-  fireeagle: { ...ARCHER, name: 'Fire eagle', sprite: 1091, hp: 0.34, power: 0.65, interval: 1.3, speed: 5.8, range: 7, look: 'fire', splash: 1, burns: true, aloft: true },
+  cat: { ...PET, name: 'Cat', sprite: 2021, hp: 0.45, power: 0.25, interval: 0.9, speed: 5.4 },
+  puma: { ...PET, name: 'Puma', sprite: 2022, hp: 0.5, power: 0.34, interval: 1, speed: 5.6, holds: 0.1 },
+  tiger: { ...PET, name: 'Tiger', sprite: 2023, hp: 0.55, power: 0.45, interval: 1.1, speed: 5.4, size: 1.1, holds: 0.12 },
+  bear: { ...PET, name: 'Bear', sprite: 2024, hp: 0.65, power: 0.6, interval: 1.4, speed: 4.8, size: 1.15, sweeps: 0.5, holds: 0.12 },
+  stormbear: { ...PET, name: 'Lightning bear', sprite: 2025, hp: 0.7, power: 0.7, interval: 1.4, speed: 5, size: 1.2, sweeps: 0.5, leaps: 3, holds: 0.12 },
+  monkey: { ...ARCHER, name: 'Monkey', sprite: 2026, hp: 0.28, power: 0.3, interval: 1.2, speed: 5, range: 5, look: 'steel' },
+  macaw: { ...ARCHER, name: 'Macaw', sprite: 2027, hp: 0.28, power: 0.38, interval: 1.2, speed: 5.4, range: 6, look: 'thorn', aloft: true },
+  raven: { ...ARCHER, name: 'Raven', sprite: 2028, hp: 0.3, power: 0.46, interval: 1.2, speed: 5.4, range: 6, look: 'curse', aloft: true },
+  eagle: { ...ARCHER, name: 'Eagle', sprite: 2029, hp: 0.32, power: 0.55, interval: 1.2, speed: 5.8, range: 7, look: 'arrow', aloft: true },
+  fireeagle: { ...ARCHER, name: 'Fire eagle', sprite: 2030, hp: 0.34, power: 0.65, interval: 1.3, speed: 5.8, range: 7, look: 'fire', splash: 1, burns: true, aloft: true },
 };
 const PRICE = 0.08; // of the health the summoner has at that moment. Reed's
 const SHIELD = { share: 0.3, time: 15, most: 0.5 }; // Reed's: 30% of what was paid. ESTIMATE: how long it lasts, and the most of all health it adds up to
