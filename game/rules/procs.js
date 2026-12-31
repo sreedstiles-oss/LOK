@@ -4,7 +4,7 @@
 // (`bear` in combat.js). ESTIMATE: all of it. For comparison, a fireball does 2 to
 // 3 times the hero's level.
 
-import { ROAR, alive, bang, float, hunters, hurt, kindOf, roar, sound, stun, throwAt } from './combat.js';
+import { ROAR, alive, bang, float, hunters, hurt, kindOf, mendHero, roar, sound, stun, throwAt } from './combat.js';
 import { mover, position } from './movement.js';
 import { DIRS } from './world.js';
 
@@ -56,7 +56,7 @@ export const PROCS = {
       sound(game, 'holy');
       game.events.push({ type: 'burst', ...position(me), radius: 3, look: 'dark' });
       for (const n of hunters(game, me.to, 3)) hurt(game, n, levels(game, 0.8, 1.2), 'spell');
-      if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.01);
+      if (hero.hp > 0) mendHero(game, hero.maxHp * 0.01);
     });
   },
   // The queen's trick: another hero for them to hit.
@@ -112,7 +112,7 @@ export const PROCS = {
     beat(game, m, 0.8, 0.8, 5, () => {
       const { hero } = game;
       hurt(game, m, levels(game, 0.4, 0.6), 'hurt');
-      if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * 0.01);
+      if (hero.hp > 0) mendHero(game, hero.maxHp * 0.01);
     });
   },
   // Whoever the Overlord has looked at takes more from everything.
@@ -174,7 +174,7 @@ export function lampLight(game) {
   sound(game, 'holy');
   game.events.push({ type: 'burst', ...position(me), radius: LAMP.reach + 0.5, look: 'holy' });
   float(game, me, 'noon', 'heal');
-  if (hero.hp > 0) hero.hp = Math.min(hero.maxHp, hero.hp + hero.maxHp * LAMP.heals);
+  if (hero.hp > 0) mendHero(game, hero.maxHp * LAMP.heals);
   for (const n of hunters(game, me.to, LAMP.reach)) { hurt(game, n, hero.lamp, 'big'); if (alive(n)) stun(game, n, LAMP.stun); }
 }
 

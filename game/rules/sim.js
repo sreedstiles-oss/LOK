@@ -8,7 +8,7 @@ import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, take
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
 import { DRAWING, comeBack, hunt, mendAll, repel } from './hunter.js';
-import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
+import { allies, gather, hurtAlly, mendPets, preyOf, smoulders, strikeAlly, wounded } from './allies.js';
 import { note } from './deeds.js';
 import { isStone, trialOf, trials } from './trials.js';
 import { floorOf, beaten, hardLevel, lordOf, lordsOf } from './hard.js';
@@ -314,7 +314,7 @@ function drink(game, id) {
   const potion = POTIONS[id];
   if (game.over || hero.cooldowns[id] > 0) return;
   if (game.me.stun > 0) { tell(game, STUNNED, 'dim'); return; }
-  const hurt = hero.hp < hero.maxHp;
+  const hurt = hero.hp < hero.maxHp || wounded(game);
   if (id === 'balm' ? !hurt : !hurt && hero.mp >= hero.maxMp && hero.st >= hero.maxSt) { tell(game, 'You don’t need it now.', 'dim'); return; }
   hero.cooldowns[id] = potion.cooldown;
   if (id === 'balm') {
@@ -637,6 +637,7 @@ function clocks(game, dt) {
   game.calm += dt;
   const resting = game.calm > 5;
   hero.hp = Math.min(hero.maxHp, hero.hp + dt * ((poisoned ? 0 : hero.maxHp * (hero.status.hidden ? SHADOWS : resting ? 0.035 : 0)) + hero.regen));
+  if (hero.regen) mendPets(game, dt * hero.regen / hero.maxHp, true);
   outlast(game, dt);
   // ESTIMATE: the original's spells were this cheap, but how fast mana returned is not on record.
   hero.mp = Math.min(hero.maxMp, hero.mp + dt * (0.8 + hero.maxMp * (resting ? 0.04 : 0.012)));
@@ -1477,12 +1478,12 @@ function zones(game, dt) {
     if (z.nets) { sound(game, 'net'); return z.burning; }
     if (z.hail) {
       sound(game, z.look);
-      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+      for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
       return smoulder(game, z, within, 0);
     }
     game.events.push({ type: 'blast', cells: z.cells, look: z.look });
     sound(game, 'boom');
-    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look);
+    for (const a of game.allies) if (z.cells.some((c) => c.x === a.to.x && c.y === a.to.y)) hurtAlly(game, a, z.damage, z.look, true);
     if (within && hurtHero(game, z.damage, z.by, z.look) !== false) {
       if (z.slows && !game.over && slowHero(game.hero, FROZEN)) { tell(game, 'The ice locks your legs.', 'bad'); }
       if (z.poisons) envenom(game, z.of);

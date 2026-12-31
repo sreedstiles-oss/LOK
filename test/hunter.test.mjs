@@ -9,7 +9,7 @@ import { createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/her
 import { CALLING, DRAWING, REGEN, petsOf } from '../game/rules/hunter.js';
 import { place } from '../game/rules/movement.js';
 import { LEVELS } from '../game/rules/places.js';
-import { createGame, spawn, travel, update, use } from '../game/rules/sim.js';
+import { createGame, quaff, spawn, travel, update, use } from '../game/rules/sim.js';
 import { createWorld, distance } from '../game/rules/world.js';
 import { fromSave, toSave } from '../game/save.js';
 import { hasArea, rngFrom } from './bot.mjs';
@@ -179,6 +179,36 @@ test('regenerate gives back 120% of all health in 20 seconds, the animals’ too
   assert.equal(hero.hp, hero.maxHp);
   assert.equal(REGEN.share, 1.2);
   assert.equal(ability('regenerate').cooldown, 60);
+});
+
+test('whatever mends the hunter mends the animals by the same share', real, () => {
+  const { game, hero } = setup({ level: 20, bow: 20 });
+  const wound = () => { game.calm = -99; for (const a of game.allies) a.hp = 1; };
+  hero.regen = 0;
+  wound();
+  hero.hp = hero.maxHp;
+  quaff(game, 'elixir');
+  assert.ok(game.allies.every((a) => a.hp === a.maxHp), 'an elixir fills them, though the hunter needs none');
+  wound();
+  quaff(game, 'balm');
+  run(game, 1.6);
+  for (const a of game.allies) assert.ok(Math.abs(a.hp / a.maxHp - 0.4) < 0.05, `two sips: ${a.hp / a.maxHp}`);
+  delete hero.status.balm;
+  wound();
+  hero.regen = hero.maxHp / 10;
+  run(game, 2);
+  for (const a of game.allies) assert.ok(Math.abs(a.hp / a.maxHp - 0.2) < 0.05, 'what a ring gives back, too');
+});
+
+test('they have a share of the hunter’s health, all of the armour, and half the harm from marked ground', real, () => {
+  const { game, hero } = setup({ level: 20, bow: 20 }), [tiger, raven] = game.allies, foe = dummy(game, 10, 8, 'drillsergeant');
+  assert.deepEqual([tiger, raven].map((a) => a.maxHp), [0.7, 0.4].map((n) => Math.round(hero.maxHp * n)));
+  const loss = (a, look, ground) => { a.hp = a.maxHp; hurtAlly(game, a, 20, look, ground); return a.maxHp - a.hp; };
+  for (const a of [tiger, raven]) assert.deepEqual([loss(a, 'blow'), loss(a, 'fire', true)], [20, 10]);
+  hero.fireproof = 50;
+  assert.equal(loss(tiger, 'fire'), 10);
+  const hits = (ac) => { hero.ac = ac; let n = 0; for (let i = 0; i < 400; i++) { tiger.hp = tiger.maxHp = 1e6; place(foe, { x: tiger.to.x + 1, y: tiger.to.y }); strikeAlly(game, foe, tiger); if (tiger.hp < 1e6) n++; } return n; };
+  assert.ok(hits(60) < hits(0) * 0.8, 'armour turns blows aside for them');
 });
 
 test('it takes a bow, and a save keeps the animals', real, () => {

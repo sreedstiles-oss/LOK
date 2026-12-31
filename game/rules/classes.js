@@ -119,7 +119,7 @@ export const CLASSES = {
   hunter: {
     name: 'Hunter', main: 'dex', sprites: [2004, 2005], hp: 42, hpPer: 10, mp: 0, mpPer: 0, pool: 'stamina', edge: 0.95,
     start: { bow: 3 }, gear: ['shortbow', 'leather', 'boots'],
-    text: 'A bow or a crossbow, and two animals that fight beside you: one stands in front, the other strikes from a distance. Stronger ones come at levels 10, 20, 30 and 40.',
+    text: 'A bow or a crossbow, and two animals that fight beside you: one stands in front, the other strikes from a distance. Stronger ones come at levels 10, 20, 30 and 40. Your health, armour and bow make them stronger, and whatever heals you heals them.',
     abilities: [
       A('powershot', 'Power shot', 'powershot', 3, 20, 5, 'arrows', { bow: true, power: 1.6, extra: 0.55, more: [5, 15, 25, 35],
         text: 'A hard shot at your target, with one more arrow behind it at bow skill 5, 15, 25 and 35.' }),

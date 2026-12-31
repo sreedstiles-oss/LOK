@@ -7,7 +7,7 @@
 // 20 seconds, the animals' too. ESTIMATE: damage, costs and the waits he didn't name.
 
 import { alive, float, heal, heroStrike, hurt, isVisible, kindOf, lineTo, near, sound, stun } from './combat.js';
-import { CREATURES, gather, join } from './allies.js';
+import { CREATURES, gather, join, wounded } from './allies.js';
 import { skillLevel, weaponDamage } from './hero.js';
 import { position } from './movement.js';
 import { distance } from './world.js';
@@ -124,13 +124,8 @@ export function repel(game, m, damage, look, from) {
 export const REGEN = { time: 20, share: 1.2 };
 // One second's worth.
 export function mendAll(game) {
-  const { hero } = game, share = REGEN.share / REGEN.time;
-  if (hero.hp < hero.maxHp) heal(game, hero.maxHp * share);
-  for (const a of game.allies) {
-    if (a.hp >= a.maxHp) continue;
-    a.hp = Math.min(a.maxHp, a.hp + a.maxHp * share);
-    float(game, a, `+${Math.round(a.maxHp * share)}`, 'heal');
-  }
+  const { hero } = game;
+  if (hero.hp < hero.maxHp || wounded(game)) heal(game, hero.maxHp * REGEN.share / REGEN.time);
 }
 
 // Why one of these can't be done now, or null.

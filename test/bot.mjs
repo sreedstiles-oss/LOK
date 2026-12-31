@@ -66,6 +66,7 @@ export function herd(game) {
   if (hero.cls === 'hunter' && !(me.stun > 0)) {
     // Mends everyone in time, and sends back what is in the air.
     if (can('regenerate') && (hero.hp < hero.maxHp * 0.6 || game.allies.some((a) => a.hp < a.maxHp * 0.35))) use(game, can('regenerate'));
+    if (game.allies.some((a) => a.hp < a.maxHp * 0.4) && !(hero.cooldowns.balm > 0)) quaff(game, 'balm');
     if (can('reflexes') && game.shots.some((s) => s.target === me || (s.way && !s.ours && Math.hypot(s.at.x - me.to.x, s.at.y - me.to.y) < 3))) use(game, can('reflexes'));
     return;
   }
