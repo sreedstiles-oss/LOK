@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CREATURES, hurtAlly, strikeAlly } from '../game/rules/allies.js';
 import { CLASSES, buttonsOf } from '../game/rules/classes.js';
-import { monsterStrike } from '../game/rules/combat.js';
+import { hurtHero, monsterStrike } from '../game/rules/combat.js';
 import { createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
-import { DRAWING, REGEN, petWait, petsOf } from '../game/rules/hunter.js';
+import { CALLING, DRAWING, REGEN, petsOf } from '../game/rules/hunter.js';
 import { place } from '../game/rules/movement.js';
 import { LEVELS } from '../game/rules/places.js';
 import { createGame, spawn, travel, update, use } from '../game/rules/sim.js';
@@ -53,7 +53,7 @@ test('two animals from the start, and stronger ones at levels 10, 20, 30 and 40'
   for (const [i, id] of petsOf(40).entries()) { assert.equal(CREATURES[id].role, ['tank', 'range'][i]); assert.ok(CREATURES[id].power > CREATURES[petsOf(3)[i]].power); }
 });
 
-test('the animals fight by themselves, and one that falls needs a minute', real, () => {
+test('the animals fight by themselves, and one that falls can be called back at any time', real, () => {
   const { game, hero } = setup({ level: 20, bow: 20 }), foe = dummy(game, 10, 8);
   game.target = foe;
   run(game, 6);
@@ -61,17 +61,43 @@ test('the animals fight by themselves, and one that falls needs a minute', real,
   const tiger = game.allies.find((a) => a.ally === 'tiger');
   hurtAlly(game, tiger, 1e6, 'blow');
   assert.deepEqual(game.allies.map((a) => a.ally), ['raven']);
-  assert.equal(petWait(hero, 'tiger'), 60);
   use(game, ability('whistle'));
-  assert.deepEqual(game.allies.map((a) => a.ally), ['raven'], 'too soon');
-  run(game, 60.1);
-  use(game, ability('whistle'));
+  assert.deepEqual(game.allies.map((a) => a.ally), ['raven'], 'the whistle only gathers them');
+  run(game, 3.1);
+  use(game, ability('callback'));
+  run(game, CALLING - 0.1);
+  assert.deepEqual(game.allies.map((a) => a.ally), ['raven'], 'not yet');
+  run(game, 0.2);
   assert.deepEqual(game.allies.map((a) => a.ally).sort(), ['raven', 'tiger']);
   place(game.allies[0], at(16, 16));
   run(game, 3.1);
   place(game.allies[0], at(16, 16));
   use(game, ability('whistle'));
   assert.ok(game.allies.every((a) => distance(a.to, game.me.to) <= 2), 'both at the hunter’s side');
+});
+
+test('a hit, a step or another skill breaks the call off, a miss does not', real, () => {
+  const breaks = {
+    hit: [({ game }) => hurtHero(game, 1, 'a wolf'), true], poison: [({ game }) => hurtHero(game, 1, 'poison'), true],
+    stun: [({ game }) => { game.me.stun = 1; }, true], step: [({ game }) => run(game, 0.05, { dx: 1, dy: 0 }), true],
+    skill: [({ game }) => use(game, ability('whistle')), true],
+    miss: [({ game }) => { const { rng } = game; game.rng = () => 0; monsterStrike(game, dummy(game, 9, 8)); game.rng = rng; }, false],
+    again: [({ game }) => use(game, ability('callback')), false],
+  };
+  for (const [name, [act, ends]] of Object.entries(breaks)) {
+    const it = setup(), { game } = it;
+    use(game, ability('callback'));
+    assert.equal(game.casting, null, 'both are there');
+    hurtAlly(game, game.allies.find((a) => a.ally === 'cat'), 1e6, 'blow');
+    use(game, ability('callback'));
+    run(game, 1);
+    game.events.length = 0;
+    act(it);
+    run(game, 0.05);
+    assert.equal(!game.casting, ends, name);
+    if (ends) assert.ok(game.events.some((e) => /Resummoning broken off/.test(e.text ?? '')), name);
+    assert.equal(game.allies.length, 1, name);
+  }
 });
 
 test('power shot has one more arrow at bow 5, 15, 25 and 35', real, () => {
@@ -155,13 +181,12 @@ test('regenerate gives back 120% of all health in 20 seconds, the animals’ too
   assert.equal(ability('regenerate').cooldown, 60);
 });
 
-test('it takes a bow, and a save keeps the animals and how long one needs', real, () => {
+test('it takes a bow, and a save keeps the animals', real, () => {
   const { game, hero } = setup({ level: 30, bow: 30 });
-  assert.deepEqual(buttonsOf(CLASSES.hunter).map((a) => a.id).join(' '), 'powershot stunshot circleshot chargeshot whistle reflexes regenerate');
+  assert.deepEqual(buttonsOf(CLASSES.hunter).map((a) => a.id).join(' '), 'powershot stunshot circleshot chargeshot whistle reflexes regenerate callback');
   hurtAlly(game, game.allies.find((a) => a.ally === 'bear'), 1e6, 'blow');
   const back = fromSave(areaNow(), JSON.parse(JSON.stringify(toSave(game))));
   assert.deepEqual(back.allies.map((a) => a.ally), ['eagle']);
-  assert.ok(petWait(back.hero, 'bear') > 55);
   update(back, 0.05, still);
   assert.deepEqual(back.allies.map((a) => a.ally), ['eagle'], 'it isn’t back for nothing');
   hero.gear.weapon = { base: 'shortsword' };

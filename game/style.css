@@ -38,6 +38,11 @@ button { cursor: pointer; }
 .bar span { position: absolute; inset: 0; font-size: 14px; line-height: 17px; font-weight: 700; text-align: center; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
 .hp i { background: #cf3a28; } .mp i { background: #3673d9; } .st i { background: #c79a25; } .xp i { background: var(--plaster); }
 .st { height: 6px; } .xp { height: 4px; }
+/* A hunter's two animals. Green is health; gold fills up while one that fell is called back. */
+.herd { display: grid; grid-template-columns: 1fr 1fr; grid-column: 1 / -1; gap: 4px; margin-top: -5px; }
+.herd .bar { margin: 0; }
+.pet i { background: #3d8a45; } .pet.low i { background: #cf3a28; } .pet.away span { color: #ffb3a6; } .pet.call i { background: #94701a; } .pet.call span { color: inherit; }
+.pet span { font-size: 13px; white-space: nowrap; }
 .hp.low i { background: #ff4a33; }
 .status { position: absolute; top: calc(100% + 6px); left: 0; display: flex; flex-wrap: wrap; gap: 4px; width: 100%; }
 .status span { background: var(--slate); padding: 1px 8px; font-size: 15px; }
@@ -60,7 +65,7 @@ button { cursor: pointer; }
 .belt { display: grid; justify-items: center; gap: 6px; }
 .row { display: flex; align-items: end; gap: 5px; }
 .slot { position: relative; width: 56px; height: 56px; padding: 8px; background: var(--slate); border: 2px solid var(--edge); overflow: hidden; }
-.slot:hover { border-color: var(--plaster); }
+@media (hover: hover) { .slot:hover { border-color: var(--plaster); } } /* a phone keeps it after a tap */
 .slot:active { background: var(--stone); }
 .slot.main { border-color: var(--timber); color: var(--plaster); }
 .slot.small { width: 46px; height: 46px; padding: 7px; }
@@ -268,6 +273,7 @@ progress { width: 45%; height: 8px; accent-color: var(--plaster); }
   .where { font-size: 14px; }
   .tracker { display: none; }
   .foe { top: 172px; left: 10px; translate: none; width: 200px; }
+  .plate:has(.herd:not([hidden])) ~ .foe { top: 192px; }
   .status { top: calc(100% + 4px); }
   .bottom { inset: auto 6px max(20px, env(safe-area-inset-bottom)); gap: 6px; grid-template-columns: 1fr; }
   .log { max-height: 68px; margin-right: 154px; font-size: 15px; }

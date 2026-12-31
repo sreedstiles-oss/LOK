@@ -7,7 +7,7 @@ import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
-import { DRAWING, hunt, mendAll, repel } from './hunter.js';
+import { DRAWING, comeBack, hunt, mendAll, repel } from './hunter.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { note } from './deeds.js';
 import { isStone, trialOf, trials } from './trials.js';
@@ -51,7 +51,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     // How the bounties stand in the land the hero is in.
     get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
-    casting: null, // a recall ring at work: { left, total } in seconds, see `cast`
+    casting: null, // a recall ring at work, or with `pets` a hunter's call: { left, total } in seconds, see `cast`
     events: [],
     over: null, won: false,
   };
@@ -350,9 +350,10 @@ function cast(game, dt, { dx, dy }) {
   const { casting, me, hero } = game;
   if (!casting) return;
   if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
-  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved. Recall broken off.'); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved.'); return; }
   if ((casting.left -= dt) > 1e-6) return;
   game.casting = null;
+  if (casting.pets) { comeBack(game); return; }
   const item = hero.bag.find((i) => i.base === 'recall');
   if (item && takeFromBag(hero, item)) recall(game);
 }
@@ -963,7 +964,7 @@ function monsterTurn(game, m, dt) {
   if (m.state === 'hunt') {
     m.lost = seesHero ? 0 : m.lost + dt;
     if (seesHero) m.seen = null;
-    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > 14 || distance(me.to, m.home) > 25))) {
+    if (m.lost > 6 || isSafe(me.to.x, me.to.y) || (kind.boss && (distance(m.to, m.home) > (kind.tether ?? 13) + 1 || distance(me.to, m.home) > 25))) {
       m.state = 'home';
       m.way = null;
       m.seen = null;
@@ -1143,12 +1144,13 @@ function passable(game, m) {
   const { world, me } = game;
   const kind = kindOf(m);
   // A boss after the hero stops at the edge of its ground, and only goes back,
-  // and heals, once the hero has gone much further.
+  // and heals, once the hero has gone much further. With a long `tether` there is
+  // no such edge to stand behind and shoot from.
   const tied = kind.boss && m.state === 'hunt' && m.home, room = roomOf(m);
   return (x, y) => {
     const t = world.at(x, y);
     if (room && !inRoom({ x, y }, room)) return false;
-    if (tied && distance({ x, y }, m.home) > 13 && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
+    if (tied && distance({ x, y }, m.home) > (kind.tether ?? 13) && distance({ x, y }, m.home) > distance(m.to, m.home)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     return !(t.door && !kind.opens && !game.doors.has(world.key(x, y))) && !t.fire && !t.air && !isSafe(x, y)
       && !(m.state === 'idle' && world.stairs.has(world.key(x, y))) && !game.taken(x, y, m) && !(me.to.x === x && me.to.y === y) && !(game.decoy?.to.x === x && game.decoy.to.y === y);

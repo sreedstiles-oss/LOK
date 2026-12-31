@@ -50,11 +50,12 @@ export const FIGHTS = {
     { moves: [['rain', { n: 2, delay: 1.3 }], ['blink'], ['hunt', { n: 3, r: 0, gap: 0.6, delay: 1.1, power: 1.1 }]] },
     { at: 0.5, says: 'Ydnac’s staff begins to hum.', moves: [['rings', { rings: 2, count: 8, delay: 0.9, speed: 3.5 }], ['blink'], ['rain', { n: 3, delay: 1.3 }]] },
   ] },
-  // Some of what the ice dragon does, in fire.
-  dragon: { every: [4.5, 6], acts: [
-    { moves: [['breath'], ['breath', { len: 5, stays: 3 }]] },
-    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 2 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 2 }]] },
-    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [3.5, 5], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 2 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
+  // Some of what the ice dragon does, in fire. She jumps from the start, and after
+  // whoever keeps away, however far from her altar (`tether` in monsters.js). Reed's idea.
+  dragon: { every: [3.4, 4.6], reach: 8, leaps: { from: 3, every: 5 }, acts: [
+    { moves: [['slam', { times: 2 }], ['breath'], ['breath', { len: 5, stays: 3 }]] },
+    { at: 0.66, says: 'Daisy takes to the air.', opens: ['slam', { times: 3 }], moves: [['squall', { time: 5, power: 0.35 }], ['breath'], ['slam', { times: 3 }]] },
+    { at: 0.33, says: 'Daisy’s fire turns blue.', every: [2.8, 3.8], opens: ['squall', { time: 5, power: 0.35 }], moves: [['slam', { times: 3 }], ['sweep', { delay: 1.2, power: 1.6 }], ['squall', { time: 5, power: 0.35 }], ['breath', { stays: 3 }]] },
   ] },
   // Jumps, one after another, in a storm of its own. Reed's idea.
   icedragon: { every: [2.4, 3.2], reach: 8, acts: [
@@ -848,7 +849,7 @@ export function begin(game, m, move) {
   const plan = m.plan = { name, time: 0, steps: [], until: 0, balls: 0 };
   const room = roomOf(m), mayStand = (c, crowded) => {
     const t = world.at(c.x, c.y);
-    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > 9) return false;
+    if (t.solid || t.door || t.fire || t.air || isSafe(c.x, c.y) || world.stairs.has(world.key(c.x, c.y)) || distance(c, m.home) > (kind.tether ?? 9)) return false;
     if (room && !inRoom(c, room)) return false;
     if (kind.swims === 'only' ? !t.water : t.water && !kind.swims) return false;
     if (crowded) return true;

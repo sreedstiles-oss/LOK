@@ -570,6 +570,29 @@ test('the Leng drake jumps after a hero who keeps away, and not one who stands b
   assert.ok(!ready(game, boss, distance(boss.to, game.me.to))); // not at once
 });
 
+test('Daisy jumps after a hero who shoots from the corner east of her hall, and can reach them there', real, () => {
+  // Thirteen squares from her altar, where she used to stop and be shot at. Seen by Reed.
+  const { game, boss, run } = stage('dragon');
+  place(game.me, { x: 141, y: 54 });
+  place(boss, { x: 136, y: 54 });
+  boss.state = 'hunt';
+  boss.special = 99;
+  assert.ok(ready(game, boss, distance(boss.to, game.me.to)));
+  begin(game, boss);
+  assert.equal(boss.plan.name, 'slam');
+  let stun = 0;
+  assert.ok(run(1.5, () => { stun = Math.max(stun, game.me.stun); }) > 0 && stun > 0.4);
+  assert.ok(distance(boss.to, game.me.to) <= 1 && distance(boss.to, boss.home) >= 13);
+  boss.leapt = Infinity;
+  place(game.me, { x: 141, y: 56 }); // round the corner
+  run(4);
+  assert.ok(distance(boss.to, boss.home) >= 14);
+  assert.equal(boss.state, 'hunt');
+  place(game.me, { x: 141, y: 74 }); // out of reach for good
+  run(0.2);
+  assert.equal(boss.state, 'home');
+});
+
 test('four skeleton monks jump at the hero one after another when the Autocrat calls', real, () => {
   const { game, boss, run } = stage('autocrat'), { calls } = MONSTERS.autocrat;
   const monks = () => game.monsters.filter((m) => m.kind === 'bonemonk' && m.hp > 0);
