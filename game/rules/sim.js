@@ -7,7 +7,7 @@ import { DRAKE, POTIONS, THANKS, info, itemName, make } from './items.js';
 import { BLESSINGS, FAVOURS, addToBag, classOf, refresh, shortXp, swapSets, takeFromBag, xpFor } from './hero.js';
 import { GUST } from './procs.js';
 import { FIREBALL, NEEDS_TARGET, NET, PHYSICAL, SHOVE, VENOM, ailing, alive, around, breakCast, caught, costOf, cure, envenom, fooled, heal, heroStrike, heroThrow, hurt, hurtHero, isVisible, kindOf, known, landing, legs, leapReach, monsterStrike, outlast, purse, rains, reward, shove, slam, slowHero, strikeDecoy, stunHero, thrift, throwNet, trap, useAbility, wake } from './combat.js';
-import { DRAWING, hunt, mendAll, repel } from './hunter.js';
+import { DRAWING, comeBack, hunt, mendAll, repel } from './hunter.js';
 import { allies, gather, hurtAlly, preyOf, smoulders, strikeAlly } from './allies.js';
 import { note } from './deeds.js';
 import { isStone, trialOf, trials } from './trials.js';
@@ -51,7 +51,7 @@ export function createGame(world, hero, { at = START, random = Math.random, popu
     // How the bounties stand in the land the hero is in.
     get quest() { return this.quests[landOf(this)]; },
     mark: null, // where a recall ring leads back to
-    casting: null, // a recall ring at work: { left, total } in seconds, see `cast`
+    casting: null, // a recall ring at work, or with `pets` a hunter's call: { left, total } in seconds, see `cast`
     events: [],
     over: null, won: false,
   };
@@ -350,9 +350,10 @@ function cast(game, dt, { dx, dy }) {
   const { casting, me, hero } = game;
   if (!casting) return;
   if (me.stun > 0 || me.shoved || hero.status.net) { breakCast(game); return; }
-  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved. Recall broken off.'); return; }
+  if (dx || dy || game.path.length || game.order) { breakCast(game, 'You moved.'); return; }
   if ((casting.left -= dt) > 1e-6) return;
   game.casting = null;
+  if (casting.pets) { comeBack(game); return; }
   const item = hero.bag.find((i) => i.base === 'recall');
   if (item && takeFromBag(hero, item)) recall(game);
 }

@@ -372,7 +372,8 @@ in it.
 The hunter is new too, and Reed's: a bow or crossbow and two animals, a tank and an archer,
 which change at levels 10, 20, 30 and 40. `hunter.js` holds the shots and the calling, the
 animals are among the creatures of `allies.js` and fight for a share of what the hunter's bow
-does in a second. Their numbers, and the levels at which abilities open, are ESTIMATES.
+does in a second. One that falls is called back by standing still for 10 seconds without being
+hit (`CALLING`), which shares the recall ring's `cast` in `sim.js`. Their numbers, and the levels at which abilities open, are ESTIMATES.
 
 The summoner is new altogether, and so are the four spirits: their names, what
 is told of them, their spells and their pictures (`tools/draw_summons.py` paints

@@ -15,10 +15,10 @@ import { distance } from './world.js';
 const say = (game, text, tone) => game.events.push({ type: 'log', text, tone });
 const TIERS = [[3, 'cat', 'monkey'], [10, 'puma', 'macaw'], [20, 'tiger', 'raven'], [30, 'bear', 'eagle'], [40, 'stormbear', 'fireeagle']];
 export const petsOf = (level) => TIERS.findLast(([from]) => level >= from).slice(1);
-export const RETURN = 60; // seconds until one that fell can be called again
-const waitOf = (id) => `pet-${CREATURES[id].role}`; // among the hero's cooldowns, so that a save keeps it
-export const petWait = (hero, id) => hero.cooldowns[waitOf(id)] ?? 0;
-const withHero = (game, id) => game.allies.find((a) => a.ally === id);
+// Reed's: one that fell can be called back at any time, by standing still for 10 seconds on
+// the clock without being hit. At the normal pace that is 8 of these, see RECALL in sim.js.
+export const CALLING = 8;
+export const fallenOf = (game) => (game.hero.cls === 'hunter' ? petsOf(game.hero.level).filter((id) => !game.allies.some((a) => a.ally === id)) : []);
 
 // Every moment. The first two are there from the start, and those of a higher level take over by themselves.
 export function hunt(game, dt, mayStand) {
@@ -31,7 +31,6 @@ export function hunt(game, dt, mayStand) {
       const old = game.allies.find((a) => CREATURES[a.ally].role === CREATURES[id].role);
       if (old) game.allies = game.allies.filter((a) => a !== old);
       for (const m of game.monsters) if (m.prey === old) m.prey = null;
-      delete hero.cooldowns[waitOf(id)];
       const a = join(game, id);
       game.events.push({ type: 'burst', x: a.to.x, y: a.to.y, radius: 0.9, look: 'holy' });
     }
@@ -45,8 +44,17 @@ export function hunt(game, dt, mayStand) {
 }
 // One of them is down.
 export function fallen(game, a) {
-  game.hero.cooldowns[waitOf(a.ally)] = RETURN;
-  say(game, `Your ${CREATURES[a.ally].name.toLowerCase()} is hurt too badly and runs off. It can come back in a minute.`, 'bad');
+  say(game, `Your ${CREATURES[a.ally].name.toLowerCase()} is hurt too badly and runs off. Resummon pets brings it back.`, 'bad');
+}
+// The call has been heard.
+export function comeBack(game) {
+  const back = fallenOf(game);
+  for (const id of back) {
+    const { to } = join(game, id);
+    game.events.push({ type: 'burst', x: to.x, y: to.y, radius: 0.8, look: 'holy' });
+  }
+  sound(game, 'force');
+  if (back.length) say(game, `Your ${back.map((id) => CREATURES[id].name.toLowerCase()).join(' and ')} ${back.length > 1 ? 'are' : 'is'} back.`, 'good');
 }
 
 // ---- arrows ----
@@ -131,9 +139,11 @@ export function hinders(game, ability) {
   if (ability.bow && hero.weapon.skill !== 'bow') return 'You need a bow or a crossbow in your hands.';
   if (game.drawing) return 'You’re drawing the bow.';
   if (ability.kind === 'circle' && !near(game, game.me.to, ability.range).some((m) => !m.under)) return 'No one is close enough.';
-  if (ability.kind === 'whistle' && !game.allies.length) {
-    const waits = petsOf(hero.level).map((id) => petWait(hero, id));
-    if (waits.every((n) => n > 0)) return `They need ${Math.ceil(Math.min(...waits))} more seconds before either can come back.`;
+  if (ability.kind === 'whistle' && !game.allies.length) return 'Both are down. Resummon pets brings them back.';
+  if (ability.kind === 'callback') {
+    if (game.casting?.pets) return 'You’re calling them already.';
+    if (!fallenOf(game).length) return 'Both your animals are with you.';
+    if (hero.status.net) return 'The net holds you.';
   }
   return null;
 }
@@ -188,17 +198,16 @@ export const HUNT = {
     sound(game, 'door');
   },
   whistle(game) {
-    const { hero } = game, back = [];
-    for (const id of petsOf(hero.level)) {
-      if (withHero(game, id) || petWait(hero, id) > 0) continue;
-      join(game, id);
-      back.push(CREATURES[id].name.toLowerCase());
-    }
     gather(game);
     for (const a of game.allies) game.events.push({ type: 'burst', x: a.to.x, y: a.to.y, radius: 0.8, look: 'holy' });
     sound(game, 'force');
-    if (back.length) say(game, `Your ${back.join(' and ')} ${back.length > 1 ? 'are' : 'is'} back.`, 'good');
-    else for (const id of petsOf(hero.level)) if (petWait(hero, id) > 0) say(game, `Your ${CREATURES[id].name.toLowerCase()} needs ${Math.ceil(petWait(hero, id))} more seconds.`, 'dim');
+  },
+  // `cast` in sim.js does the rest.
+  callback(game) {
+    Object.assign(game, { path: [], order: null, casting: { left: CALLING, total: CALLING, pets: true } });
+    game.events.push({ type: 'cast' });
+    sound(game, 'holy');
+    say(game, 'You call for them. Stand still.');
   },
   regen(game, a) {
     game.hero.status.regen = a.time; // `clocks` in sim.js does the rest
