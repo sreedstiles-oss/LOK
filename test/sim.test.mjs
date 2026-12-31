@@ -679,7 +679,7 @@ test('an ice storm slows whoever stands in it, and other storms don’t', () => 
   for (const [kind, slows] of [['icedragon', true], ['mama', true], ['riftdragon', true], ['pesclanor', true], ['dragon', false], ['ydnac', false]]) {
     const { game, hero } = setup(wide, [10, 2]);
     hero.hp = hero.maxHp = 1e6;
-    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99 });
+    const m = spawn(game, kind, { x: 13, y: 2 }, { state: 'hunt', special: 0, swing: 99, leapt: Infinity }); // the storm, not a jump
     run(game, 0.05);
     assert.ok(game.zones.length, kind);
     m.special = 99;

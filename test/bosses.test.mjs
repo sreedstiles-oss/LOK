@@ -6,7 +6,7 @@ import test from 'node:test';
 import { FIGHTS, TRICKS, begin, ready } from '../game/rules/bosses.js';
 import { feed, hurt } from '../game/rules/combat.js';
 import { hardKind } from '../game/rules/hard.js';
-import { MONSTERS } from '../game/rules/monsters.js';
+import { FAR, MONSTERS, tether } from '../game/rules/monsters.js';
 import { isMoving, place } from '../game/rules/movement.js';
 import { BOSSES } from '../game/rules/places.js';
 import { attack, isVisible, spawn, travel, update } from '../game/rules/sim.js';
@@ -461,6 +461,7 @@ test('a dragon’s storm goes where it goes, hurts every second, and only hail s
 test('a dragon’s storm ends when it stops hunting', real, () => {
   const { game, boss, hero, run } = stage('icedragon');
   begin(game, boss, ['squall']);
+  boss.leapt = Infinity; // the storm alone
   run(1.3);
   Object.assign(boss, { state: 'home', home: { x: boss.home.x - 5, y: boss.home.y } });
   hero.status.hidden = 5; // or it wakes at once
@@ -591,6 +592,26 @@ test('Daisy jumps after a hero who shoots from the corner east of her hall, and 
   place(game.me, { x: 141, y: 74 }); // out of reach for good
   run(0.2);
   assert.equal(boss.state, 'home');
+});
+
+test('the ice dragon jumps after a hero who shoots at it from the grass by the river', real, () => {
+  const { game, boss, run } = stage('icedragon');
+  place(boss, { x: 45, y: 107 });
+  place(game.me, { x: 41, y: 107 });
+  boss.special = 99;
+  assert.ok(ready(game, boss, distance(boss.to, game.me.to)));
+  begin(game, boss);
+  assert.equal(boss.plan.name, 'slam');
+  assert.ok(run(1.5) > 0);
+  assert.ok(distance(boss.to, game.me.to) <= 1 && distance(boss.to, boss.home) >= 12);
+});
+
+test('a boss follows as far as it hunts, but for those that need what is in their lair', () => {
+  for (const { kind } of BOSSES.filter((b) => MONSTERS[b.kind].boss)) {
+    const { follows, jumps } = tether(MONSTERS[kind]), stays = !!WAYS[kind]?.barrel || !!WAYS[kind]?.cold || !!WAYS[kind]?.jars || !!WAYS[kind]?.towers || !!MONSTERS[kind].trial;
+    assert.deepEqual([follows, jumps], stays ? [13, 9] : [FAR, FAR], kind);
+  }
+  assert.equal(tether(MONSTERS.wolf).jumps, 9);
 });
 
 test('four skeleton monks jump at the hero one after another when the Autocrat calls', real, () => {

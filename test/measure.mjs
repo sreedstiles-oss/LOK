@@ -32,12 +32,12 @@ export function watch(game) {
   const dealer = () => {
     const s = callers();
     if (from(s, 'rains') && hero.cls === 'wizard') return names.icestorm;
-    if (from(s, 'smoulders')) return names.unite;
+    if (from(s, 'smoulders')) return hero.cls === 'hunter' ? 'Pets' : names.unite;
     if (from(s, 'trap')) return names.trap;
     if (from(s, 'rains') && hero.cls === 'martial') return names.stormfist;
     if (shot) return shot;
     if (from(s, 'useAbility')) return names[ability];
-    if (s.includes('allies.js') && from(s, 'allyTurn')) return names.cairn;
+    if (s.includes('allies.js') && from(s, 'allyTurn')) return hero.cls === 'hunter' ? 'Pets' : names.cairn;
     if (from(s, 'heroStrike', 'heroFights', 'monsterStrike')) return 'Weapon';
     if (from(s, 'monsterTurn')) return names.venom ?? 'Weapon';
     return 'Weapon';
@@ -74,7 +74,7 @@ export function watch(game) {
       for (const s of all) {
         if (!s.land || s.target === game.me || s.target?.ally) continue;
         const stack = callers();
-        const by = from(stack, 'useAbility') ? names[ability] : from(stack, 'allyTurn') ? (s.look === 'thorn' ? names.bramble : names.wisp) : 'Weapon';
+        const by = from(stack, 'useAbility') ? names[ability] : from(stack, 'allyTurn') ? hero.cls === 'hunter' ? 'Pets' : (s.look === 'thorn' ? names.bramble : names.wisp) : 'Weapon';
         const { land } = s;
         s.land = (...args) => { shot = by; try { return land(...args); } finally { shot = null; } };
       }
@@ -106,7 +106,7 @@ const line = (about, { hero }, { tally }, more) => console.log(JSON.stringify({ 
 const WAVES = 4;
 const TILES = { 1: { name: 'Floor', order: 0 } }, FIELD = { width: 31, height: 21 };
 const ordinary = Object.entries(MONSTERS).filter(([, k]) => !k.boss && !k.needs && k.swims !== 'only' && !k.calls);
-const fieldGame = (hero, seed, level) => {
+export const fieldGame = (hero, seed, level) => {
   const pick = rngFrom(seed * 977 + level), near = [...ordinary].filter(([, k]) => k.level <= level);
   const top = Math.max(...near.map(([, k]) => k.level)), kinds = near.filter(([, k]) => k.level >= top - 1).map(([id]) => id);
   const world = createWorld({ ...FIELD, tiles: TILES, stacks: [[1]], cells: Array.from({ length: FIELD.height }, () => Array(FIELD.width).fill(0)) }, []);

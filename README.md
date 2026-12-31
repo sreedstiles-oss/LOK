@@ -217,8 +217,9 @@ webs, bolts to walk between. Whatever strikes the ground marks it first, and can
 be walked away from. As a boss's health falls the fight changes, and most say so.
 The moves come in the same order each time. The ice dragon of the underworld jumps
 up to four times in a row, with a half second's stun under each, and wears a storm of
-hail (`slam` and `squall`). Daisy does the same in fire,
-and follows the hero much further than other bosses do (`tether` in `monsters.js`). Vlad calls three
+hail (`slam` and `squall`). Daisy does the same in fire.
+Bosses follow and jump up to 25 squares from their lairs, but for those that need something
+there and those of the Final Test (`tether` in `monsters.js`). Vlad calls three
 young vampires at every quarter of his health lost, and their hits heal him (`feeds`). Kosh jumps
 too, and at every 7% lost two skeleton archers get up and a shield of 80 closes round him (`ward`). The Leng
 drake stands in a hurricane that never ends (`gale` in `ways.js`) and jumps after whoever keeps
@@ -376,6 +377,13 @@ which change at levels 10, 20, 30 and 40. `hunter.js` holds the shots and the ca
 animals are among the creatures of `allies.js` and fight for a share of what the hunter's bow
 does in a second. One that falls is called back by standing still for 6 seconds without being
 hit (`CALLING`), which shares the recall ring's `cast` in `sim.js`. Their numbers, and the levels at which abilities open, are ESTIMATES.
+
+The animals go by the hunter: 70% of their health for the one in front and 40% for the
+other, all of their armour and resistance, and a share of what their bow does, about a
+quarter of all the damage for the two together. Whatever heals the hunter heals them by
+the same share (`mendHero` in `combat.js`). Marked ground does them half its harm.
+`node test/pets.mjs packs 13,30 12`, or `bosses dragon,lucy`, says how often they fall,
+what hurt them and how much of the damage is theirs.
 
 The summoner is new altogether, and so are the four spirits: their names, what
 is told of them, their spells and their pictures (`tools/draw_summons.py` paints
