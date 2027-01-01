@@ -56,7 +56,9 @@ export const WAYS = {
   lengdrake: { gale: { r: 1, power: 0.2 }, tip: 'A hurricane of hail turns round the Leng drake. It slows and hurts whoever is in it, and if you keep away the drake jumps after you.' },
   // Blades that spin about the room as long as he lives, and spring off the walls. Nothing
   // breaks them. `n` at first, and one more at each share of his health in `more`. Reed's idea.
-  shidosha: { saws: { n: 5, more: [0.65, 0.35], speed: 2.4, power: 0.5 }, tip: 'Blades spin all about the room, and nothing breaks them. Keep out of their way, and watch where Shidosha comes from.' },
+  // He stays in the room with them, and a `den` is where he has to be fought: what comes from
+  // outside does nothing, and after `wait` seconds of it he heals that share of his health a second.
+  shidosha: { saws: { n: 5, more: [0.65, 0.35], speed: 2.4, power: 0.5 }, den: { wait: 1.5, heals: 0.04 }, tip: 'Blades spin all about the room, and nothing breaks them. Shidosha won’t come out to you, and brushes aside whatever comes from outside.' },
   sandserpent: { tip: 'The sand serpent’s venom takes a tenth of your health every second. Have mugwort ready, and don’t let it bite.' },
   cecil: { tip: 'Cecil’s venom takes a tenth of your health every second. Have mugwort ready, and step off its line when it goes under.' },
   shelob: { tip: 'Shelob’s venom takes a tenth of your health every second, and her webs hold you while it works. Have mugwort ready.' },
@@ -178,7 +180,13 @@ export function toll(game, m, damage, tone) {
   if (m.plan?.took !== undefined) m.plan.took += damage;
   return damage * shareOf(game, m, way);
 }
+// Whether the hero is out of the room that a boss keeps to. The doorway still counts as in.
+function outside(game, m) {
+  const room = roomOf(m);
+  return !!room && !inRoom(game.me.to, [room[0] - 1, room[1] - 1, room[2] + 1, room[3] + 1]);
+}
 function shareOf(game, m, way = WAYS[m.kind]) {
+  if (way.den && outside(game, m)) return 0;
   if (way.faces) return behind(m, game.me.to) || m.open > 0 ? way.weak : way.hide;
   if (way.sheltered && sheltered(game, m)) return SHIELDED;
   if (m.open > 0) return way.weak ?? 1;
@@ -225,7 +233,7 @@ export function ways(game, m, dt) {
   m.open = Math.max(0, (m.open ?? 0) - dt);
   const way = WAYS[m.kind];
   if (m.state !== 'hunt') {
-    if (m.wild) { m.wild = m.open = m.mirror = 0; m.jars = null; clear(game, m); game.perils = game.perils.filter((p) => p.of !== m); }
+    if (m.wild) { m.wild = m.open = m.mirror = m.alone = 0; m.jars = null; clear(game, m); game.perils = game.perils.filter((p) => p.of !== m); }
     return;
   }
   if (!m.wild) {
@@ -245,6 +253,14 @@ export function ways(game, m, dt) {
   }
   const room = way?.towers && roomOf(m);
   if (room) { raise(game, m, room); drag(game, m, dt, room); }
+  if (way?.den) {
+    const was = m.alone ?? 0;
+    m.alone = outside(game, m) ? was + dt : 0;
+    if (m.alone >= way.den.wait) {
+      if (was < way.den.wait && m.hp < m.maxHp) tell(game, `${Called(m)} waits among his blades, and his wounds close. Go in to him.`);
+      m.hp = Math.min(m.maxHp, m.hp + m.maxHp * way.den.heals * dt);
+    }
+  }
   if (way?.pulses) pulse(game, m, dt, way.pulses);
   if (way?.saws) {
     const { n, more } = way.saws, want = n + more.filter((share) => m.hp <= m.maxHp * share).length;

@@ -6,7 +6,7 @@ import { FIGHTS, begin } from '../game/rules/bosses.js';
 import { cure, envenom, hurt } from '../game/rules/combat.js';
 import { MONSTERS } from '../game/rules/monsters.js';
 import { place } from '../game/rules/movement.js';
-import { BOSSES } from '../game/rules/places.js';
+import { BOSSES, roomOf } from '../game/rules/places.js';
 import { attack, isVisible, spawn, update } from '../game/rules/sim.js';
 import { OWN, WAYS, behind } from '../game/rules/ways.js';
 import { distance } from '../game/rules/world.js';
@@ -296,6 +296,33 @@ test('blades spin round Shidosha’s room, more of them as he is hurt, and nothi
   assert.ok(seen.size > 60, `${seen.size}`); // all about the room
   more.forEach((share, i) => { boss.hp = boss.maxHp * share - 1; run(0.1); assert.equal(saws().length, n + i + 1); });
   assert.ok(first.every((p) => game.perils.includes(p)));
+});
+
+test('Shidosha never leaves the room of blades, and nothing from outside it hurts him', real, () => {
+  const { game, boss, hero, run } = stage('shidosha'), { wait, heals } = WAYS.shidosha.den;
+  const [x0, y0, x1, y1] = roomOf(boss), held = () => assert.ok(boss.to.x >= x0 && boss.to.x <= x1 && boss.to.y >= y0 && boss.to.y <= y1, `${boss.to.x}, ${boss.to.y}`);
+  place(game.me, { x: 39, y: y1 + 1 }); // the doorway
+  boss.hp = Math.floor(boss.maxHp / 2);
+  hurt(game, boss, 100);
+  assert.equal(boss.hp, Math.floor(boss.maxHp / 2) - 100);
+  place(game.me, { x: 39, y: y1 + 3 });
+  const was = boss.hp;
+  hurt(game, boss, 1e6);
+  assert.equal(boss.hp, was);
+  run(wait - 0.1, held);
+  assert.equal(boss.hp, was); // a moment outside costs nothing
+  run(2.1, held);
+  assert.ok(Math.abs(boss.hp - was - 2 * heals * boss.maxHp) < boss.maxHp * 0.01);
+  for (const move of [['shadowkick', { times: 3 }], ['blink', { times: 2 }], ['cleave', { back: true }]]) {
+    boss.plan = null;
+    begin(game, boss, move);
+    run(7, held);
+  }
+  place(game.me, { x: 39, y: y1 - 1 });
+  const now = boss.hp;
+  run(0.1);
+  hurt(game, boss, 100);
+  assert.equal(boss.hp, now - 100);
 });
 
 test('Shidosha is somewhere else before every kick, and lands on whoever stands still', real, () => {
