@@ -4,9 +4,9 @@ import { joinArt } from './art.js';
 import { play, setVolume, wakeAudio } from './audio.js';
 import { createRenderer } from './render.js';
 import { createHeroes, newId, openAccount } from './heroes.js';
-import { LADDER, fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
+import { fromSave, readLocal, readable, toSave, writeLocal } from './save.js';
 import { buttonsOf } from './rules/classes.js';
-import { FIRST_LEVEL, classOf, createHero, rollStats } from './rules/hero.js';
+import { FIRST_LEVEL, LADDER, classOf, createHero, rollStats } from './rules/hero.js';
 import { beaten, landLevels } from './rules/hard.js';
 import { itemName } from './rules/items.js';
 import { actAt, attack, attackNearest, climb, createGame, landOf, nextTarget, quaff, rise, stairHere, swapWeapons, talkTo, update, use } from './rules/sim.js';
@@ -106,9 +106,9 @@ function start(art, revived) {
     ondelete(id) { heroes.remove(id); return heroes.list(); },
   });
 
-  // A copy of each hero as they were before levels 10 and up took more experience.
+  // A copy of each hero as they were before levels last came to take more experience.
   function restore(data) {
-    const key = `kesmai-before-${data.hero.id}`;
+    const key = `kesmai-before-${LADDER}-${data.hero.id}`;
     if (data.ladder !== LADDER && !readLocal(key)) writeLocal(data, key);
     return fromSave(area, data);
   }

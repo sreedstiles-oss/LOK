@@ -5,7 +5,7 @@ import { SKILLS } from './classes.js';
 import { info, make, mods } from './items.js';
 import { note, noteBlow, passed } from './deeds.js';
 import { fellWith, hardGem, isStone, trialOf } from './trials.js';
-import { floorOf, hardKind } from './hard.js';
+import { earned, floorOf, hardKind } from './hard.js';
 import { spoils } from './loot.js';
 import { MONSTERS, base, called } from './monsters.js';
 import { mover, position } from './movement.js';
@@ -405,7 +405,7 @@ export function reward(game, xp) {
   if (!gained) return;
   const { level } = game.hero;
   say(game, `You are now level ${level}.`, 'good');
-  for (const [land, floor] of Object.entries(floorOf)) if (floor > 1 && floor <= level && floor > level - gained) game.events.push({ type: 'toast', text: `The rings will take you to ${landTitle(land)} now.` });
+  for (const [land, floor] of Object.entries(floorOf)) if (floor > 1 && floor <= level && floor > level - gained && !earned(game, land)) game.events.push({ type: 'toast', text: `The rings will take you to ${landTitle(land)} now.` });
   const c = classOf(game.hero);
   const learned = c.gate ? [] : c.abilities.filter((a) => a.level <= level && a.level > level - gained);
   for (const a of learned) say(game, `You learned ${a.name}.`, 'good');
