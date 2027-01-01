@@ -377,7 +377,8 @@ which change at levels 10, 20, 30 and 40. `hunter.js` holds the shots and the ca
 animals are among the creatures of `allies.js` and fight for a share of what the hunter's bow
 does in a second. One that falls is called back by standing still for 6 seconds without being
 hit (`CALLING`), which shares the recall ring's `cast` in `sim.js`. Their numbers, and the levels at which abilities open, are ESTIMATES.
-
+Every town has someone who trains hunters, and so does the thieves' house on
+the griffins' cliffs. The camp of the last act has no trainers of any kind.
 The animals go by the hunter: 70% of their health for the one in front and 40% for the
 other, all of their armour and resistance, and a share of what their bow does, about a
 quarter of all the damage for the two together. Whatever heals the hunter heals them by

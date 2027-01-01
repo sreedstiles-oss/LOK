@@ -260,6 +260,10 @@ SHEET = [
     cairn, bramble, wisp, bell, hill,
     lambda: draw_heroes.hunter(True), lambda: draw_heroes.hunter(False),
     *draw_pets.PETS,
+    # Those who train hunters: in the woods, in the snow, and in the desert.
+    lambda: draw_heroes.hunter(False, draw_heroes.RUSSET, draw_heroes.GREY),
+    lambda: draw_heroes.hunter(True, draw_heroes.FROST, draw_heroes.GREY),
+    lambda: draw_heroes.hunter(False, draw_heroes.DUST, draw_heroes.DARK),
 ]
 
 

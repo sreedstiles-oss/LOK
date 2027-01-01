@@ -183,6 +183,8 @@ export default {
         { id: 'riftarms', name: 'Ulfang’s apprentice', sprite: 60, at: [58, 30], front: [58, 33], role: 'shop', stock: 'armoury', deep: 30 },
         { id: 'riftpriest', name: 'The chaplain', sprite: 39, at: [67, 30], front: [67, 32], role: 'train', skills: ['magic'], only: ['thaum'], says: 'We’re close to the sky here. You needn’t shout.', refuse: 'My lessons are for those who pray. The ghost by the lake mends everyone else.' },
         { id: 'riftgym', name: 'The master of arms', sprite: 105, at: [76, 30], front: [76, 32], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow'], says: 'Forget what worked further south. Up here, the first mistake is the only one.' },
+        { id: 'rifthunter', name: 'Isa Winterbourne', sprite: 2007, at: [66, 41], front: [66, 40], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'Your animals will hear the wolves long before you do. Watch their ears, and have the arrow ready.', refuse: 'I teach hunters. For everything with an edge on it, see the master of arms.' },
         { id: 'riftinn', name: 'The innkeeper', sprite: 59, at: [48, 48], front: [48, 45], role: 'rest', words: 'The wall fell down before my time. The beds are warm, though, and nothing has come through the gap that I couldn’t charge for a room.' },
         { id: 'riftlockers', name: 'Your locker', sprite: 59, at: [57, 48], front: [57, 45], role: 'locker' },
         { id: 'riftthief', name: 'The guildmaster', sprite: 114, at: [59, 48], front: [59, 45], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'Snow keeps your footprints. So walk in somebody else’s.', refuse: 'I only mind the lockers. Honestly. Ask anyone.' },

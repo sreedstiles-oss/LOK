@@ -144,6 +144,8 @@ export const NPCS = [
     says: 'Lars does the magic. I do the knives.', refuse: 'This floor belongs to the guild. Mind the stair on your way out.' },
   { id: 'wenna', name: 'Old Wenna', sprite: 2003, at: [29, 30], front: [30, 30], role: 'train', skills: ['magic'], only: ['summoner'],
     says: 'You don’t command them, child. You ask, and you say thank you after.', refuse: 'They don’t know your name, and I’m not going to give it to them. Off you go.' },
+  { id: 'kesmaihunter', name: 'Rowan Thatch', sprite: 2006, at: [41, 20], front: [42, 20], role: 'train', skills: ['bow'], only: ['hunter'],
+    says: 'Feed them before you feed yourself, and you’ll never have to call twice. Now, show me how you draw.', refuse: 'I teach hunters. You I could teach to scare the deer, but you do that already.' },
   { id: 'priest', name: 'The priest', sprite: 39, at: [30, 8], front: [30, 9], role: 'heal' },
   { id: 'sage', name: 'The sage', sprite: 152, at: [40, 23], front: [39, 23], role: 'advice' },
   { id: 'lockers', name: 'Your locker', sprite: 59, at: [126, 73], front: [125, 72], role: 'locker' },

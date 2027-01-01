@@ -212,6 +212,8 @@ export default {
         { id: 'ukjeweler', name: 'The golden jeweler', sprite: 93, gilded: true, at: [29, 10], front: [30, 10], role: 'jeweler' },
         { id: 'ukwizard', name: 'The city’s wizard', sprite: 190, at: [17, 9], front: [18, 9], role: 'train', skills: ['magic'], only: ['wizard', 'summoner'], says: 'We built this whole world out of magic. I can spare you an hour of it.', refuse: 'You’ve no more magic in you than a turnip. Mind the shelf on your way out.' },
         { id: 'ukgym', name: 'The gym master', sprite: 188, at: [17, 17], front: [18, 17], role: 'train', skills: ['hand', 'sword', 'dagger', 'mace', 'staff', 'bow'], says: 'You’re tall. That’s a weakness. I’ll show you why.' },
+        { id: 'ukhunter', name: 'Barnaby Pike', sprite: 2006, at: [34, 28], front: [34, 27], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'Mind your head, they built this place for kobolds. Wyverns, now. Aim where the neck is going, not where it’s been.', refuse: 'I teach hunters. It’s nice to see somebody my own height, though.' },
         { id: 'uklockers', name: 'Your locker', sprite: 190, at: [15, 24], front: [17, 24], role: 'locker' },
         { id: 'uktanner', name: 'The tanner', sprite: 188, at: [15, 31], front: [18, 31], role: 'shop', stock: 'hides', deep: 25 },
         { id: 'chap', name: 'Chap', sprite: 190, at: [48, 9], front: [47, 9], role: 'rest', words: 'Chap’s Bar and Grill. The bar is that. The grill is out of order, on account of wyverns. Beds are short, so bend your knees.' },

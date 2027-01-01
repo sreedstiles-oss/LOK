@@ -35,6 +35,10 @@ GOLD = ramp("#402800", "#805800", "#b88810", "#e0b430", "#f8dc70", "#ffffc0")
 PALE = ramp("#401808", "#803c1c", "#bc7048", "#e09c70", "#f8c89c", "#ffe8cc")
 TAN = ramp("#281004", "#5c2c14", "#8c4c28", "#b87448", "#dc9c6c", "#f4c494")
 RED = ramp("#280800", "#5c1800", "#983000", "#cc5414", "#f08438", "#ffb870")
+RUSSET = ramp("#140400", "#34140a", "#5c2814", "#884020", "#b46438", "#dc9868")
+FROST = ramp("#080c18", "#1c283c", "#384c68", "#607c98", "#98b4c8", "#dcecf4")
+DUST = ramp("#181004", "#3c2c10", "#685020", "#947838", "#c0a460", "#e8d49c")
+GREY = ramp("#242424", "#505050", "#808080", "#acacac", "#d4d4d4", "#ffffff")
 BROWN = ramp("#0c0400", "#201008", "#3c2010", "#5c3820", "#805434", "#a87c50")
 GEM = ramp("#084038", "#108070", "#20c0a0", "#70f0d0", "#c0fff0", "#ffffff")
 FLETCH = ramp("#400000", "#800808", "#b81414", "#e83020", "#ff7050", "#ffc0a0")
@@ -191,10 +195,11 @@ def summoner(woman):
     return f.finish()
 
 
-def hunter(woman):
+# The heroes wear green. Their trainers are older, and dress for where they live.
+def hunter(woman, cloth=GREEN, hair=None):
     f = Figure()
-    cloth = GREEN
-    skin, hair = (PALE, RED) if woman else (TAN, BROWN)
+    skin = PALE if woman else TAN
+    hair = hair or (RED if woman else BROWN)
     w = 0.86 if woman else 1
     # A short cloak behind, then the quiver over the left shoulder.
     f.shape([(-6 * w, 11), (6 * w, 11), (8, 24), (7.4, 34), (2, 32), (-3, 34), (-7.6, 31), (-7.8, 22)], cloth, 0.2, 0.4, [(-6, 14, -6.4, 33, 0.9, 0.25), (6, 14, 6.6, 33, 0.9, 0.3)])

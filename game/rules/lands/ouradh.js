@@ -206,6 +206,8 @@ export default {
         { id: 'sunarms', name: 'The coppersmith', sprite: 177, at: [10, 6], front: [10, 8], role: 'shop', stock: 'armoury', deep: 35 },
         { id: 'sunbows', name: 'The bowyer', sprite: 172, at: [7, 8], front: [9, 8], role: 'shop', stock: 'bows', deep: 35 },
         { id: 'sungym', name: 'The old campaigner', sprite: 177, at: [6, 11], front: [7, 11], role: 'train', skills: ['sword', 'dagger', 'mace', 'staff', 'bow', 'hand'], says: 'Everything out there is patient. So hit first, and then hit again, and don’t stop to admire it.' },
+        { id: 'sunhunter', name: 'Tarek of the dunes', sprite: 2008, at: [12, 13], front: [12, 12], role: 'train', skills: ['bow'], only: ['hunter'],
+          says: 'The sun never moves here, so you have no excuse. Know where your shadow falls, and shoot from the far end of it.', refuse: 'I teach those who hunt. You want the campaigner, by the wall.' },
         { id: 'sunlockers', name: 'Your locker', sprite: 178, at: [18, 17], front: [17, 16], role: 'locker' },
         { id: 'sunthief', name: 'The night porter', sprite: 172, at: [19, 15], front: [18, 15], role: 'train', skills: ['magic', 'dagger', 'bow'], only: ['thief'], says: 'No shadows at midday, they say. We haven’t had a midday in years. Good for business.', refuse: 'I carry bags. At night. That’s all there is to it.' },
         { id: 'suninn', name: 'The innkeeper', sprite: 170, at: [12, 18], front: [12, 17], role: 'rest', words: 'It’s always late afternoon here. You stop noticing. The beds are good for that, at least: you can call it night whenever you like.' },
