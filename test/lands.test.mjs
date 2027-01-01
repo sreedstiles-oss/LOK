@@ -9,7 +9,7 @@ import { landLevels, lordOf } from '../game/rules/hard.js';
 import { BASES, DRAKE, make } from '../game/rules/items.js';
 import { MONSTERS, countsAs } from '../game/rules/monsters.js';
 import { BOUNTIES, LEVELS, NPCS, PORTALS, homeOf, isSafe, isTown, actOf, landAt, landTitle, levelAt, nextLand } from '../game/rules/places.js';
-import { LAVA, RAM, createGame, finishQuests, free, noQuests, openQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, travel, update, useItem } from '../game/rules/sim.js';
+import { LAVA, RAM, createGame, finishQuests, free, noQuests, openQuests, prizeReady, reach, readyQuests, rise, spawn, takePrize, takeQuests, talkTo, travel, update, useItem } from '../game/rules/sim.js';
 import { stock, trade } from '../game/rules/town.js';
 import { LANDS, moved } from '../game/rules/lands/index.js';
 import { TRIALS, standing } from '../game/rules/trials.js';
@@ -324,6 +324,27 @@ test('a bot goes to each land and brings home its first bounty', real, () => {
     const r = play('fighter', 4, { hours: 0.25, lands: [id], made: BOUNTIES[id].list[0].level + 1 });
     assert.ok(r.game.quests[id].paid.length > 0, id);
   }
+});
+
+test('whoever stands beside someone in town talks to them there, also behind a counter', real, () => {
+  const game = setup(), { world, me } = game;
+  const talks = (npc, from) => {
+    place(me, from);
+    talkTo(game, { to: spot(npc.at), npc });
+    game.events.length = 0;
+    for (let n = 0; n < 200 && game.order; n++) update(game, 0.05, { dx: 0, dy: 0 });
+    return game.events.some((e) => e.type === 'talk' && e.npc === npc);
+  };
+  for (const npc of NPCS) for (const [dx, dy] of DIRS) {
+    const [x, y] = npc.at, t = world.at(x + dx, y + dy);
+    if (!world.canStep(x, y, dx, dy) || t.door || t.water || t.air || t.lava) continue;
+    assert.ok(talks(npc, { x: x + dx, y: y + dy }), npc.id);
+    assert.deepEqual(me.to, { x: x + dx, y: y + dy }, npc.id);
+  }
+  // From the door the furrier of Axe Glacier is still met across the counter.
+  const furrier = NPCS.find((n) => n.id === 'axetanner'), [x, y] = furrier.front;
+  assert.ok(talks(furrier, { x: x - 1, y }));
+  assert.deepEqual(me.to, { x, y });
 });
 
 test('a teacher who turns someone away says why', () => {

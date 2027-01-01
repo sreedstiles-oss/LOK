@@ -196,7 +196,16 @@ export function attack(game, m) {
 export const leapOf = (hero) => (hero.leapOff ? null : known(hero).find((a) => a.kind === 'leap'));
 export function talkTo(game, folk) {
   game.order = { type: 'talk', folk };
-  game.path = route(game, folk.npc ? b2(folk.npc.front) : folk.to);
+  game.path = wayTo(game, folk);
+}
+// Shopkeepers are met in front of their counter, but not by whoever is already
+// behind it with them: then right beside them is nearer, and as good.
+const beside = ({ world, me }, { to }) => distance(me.to, to) <= 1 && world.canStep(to.x, to.y, me.to.x - to.x, me.to.y - to.y);
+function wayTo(game, folk) {
+  if (!folk.npc) return route(game, folk.to);
+  if (beside(game, folk)) return [];
+  const front = route(game, b2(folk.npc.front)), close = route(game, folk.to), last = close.pop();
+  return last && !distance(last, folk.to) && close.length < front.length ? close : front;
 }
 
 // Whatever is at a cell decides what a click there means.
@@ -753,7 +762,7 @@ function follow(game) {
   }
   if (order?.type === 'talk') {
     game.order = null;
-    if (order.folk.npc && distance(me.to, b2(order.folk.npc.front)) <= 1) game.events.push({ type: 'talk', npc: order.folk.npc });
+    if (order.folk.npc && (distance(me.to, b2(order.folk.npc.front)) <= 1 || beside(game, order.folk))) game.events.push({ type: 'talk', npc: order.folk.npc });
   } else if (order?.type === 'search') {
     game.order = null;
     if (distance(me.to, order.at) <= 1 && world.at(order.at.x, order.at.y).solid) openSecret(game, order.at.x, order.at.y);
