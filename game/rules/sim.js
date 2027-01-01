@@ -458,7 +458,7 @@ function countKill(game, kind, m) {
   if (MONSTERS[kind]?.boss) {
     const land = Object.keys(lordsOf).find((l) => lordsOf[l].includes(kind)), before = land && beaten(game, land);
     game.slain.add(kind);
-    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}, from level ${floorOf[nextLand(land)]}, and its jeweler will deal with you.${nextLand(land) === 'trial' ? ' The way is any ring, or the one that has just opened at the bottom of the well.' : ''}` : ''}` });
+    if (kind === lordOf(land) && !before) game.events.push({ type: 'toast', text: `${landTitle(land)} is beaten, and Hard mode is open there. You’ll find it under Bounties and at every ring.${nextLand(land) ? ` Next is ${landTitle(nextLand(land))}${nextLand(land) === 'trial' ? `, from level ${floorOf.trial}` : ', which any ring will take you to'}, and its jeweler will deal with you.${nextLand(land) === 'trial' ? ' The way is any ring, or the one that has just opened at the bottom of the well.' : ''}` : ''}` });
     if (m?.hard && !game.hardSlain.has(kind)) {
       game.hardSlain.add(kind);
       const lords = lordsOf[land], n = lords.filter((k) => game.hardSlain.has(k)).length;

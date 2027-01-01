@@ -156,7 +156,7 @@ of Rift Glacier leave, each piece named after its lord, the haunted house as a m
 with the hallway below it, Pazuzu as a foe, and the ring behind the Overlord's throne that
 leads to the rift. Changed: glowing weapons hurt the Overlord, where it used to
 take magic, and anyone can reach Carfel. Each header in `lands/` says more.
-From level 10 on, every level takes a tenth more experience than plain doubling gives (`STEEP` in `hero.js`).
+From level 10 on, levels take more experience than plain doubling gives: 1.3 times as much at 10, growing by 19% a level to 5.3 times at 18, and 5.3 times from there on (`STEEP` in `hero.js`). Whoever has beaten an act can go on to the next at any level, except to the Final Test (`earned` in `hard.js`).
 Above level 25 experience comes half as fast (`pay` in `monsters.js`), and armour
 follows another curve (`armourShare` in `combat.js`), or good gear would have
 stopped nearly everything.

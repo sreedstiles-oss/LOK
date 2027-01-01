@@ -564,7 +564,7 @@ test('a save from when the lands were larger finds everything where it is now', 
       assert.ok(now, b.kind);
       const of = (game) => game.monsters.filter((m) => m.kind === b.kind && m.home.x === now.home.x && m.home.y === now.home.y);
       const fight = fromSave(area, { ...fresh, pos, fights: [{ kind: b.kind, home, to: home, hp: 7 }] });
-      assert.equal(of(fight)[0].hp, b.room ? now.maxHp : 7, b.kind); // whose room has been drawn anew since then begins afresh
+      assert.equal(of(fight)[0].hp, id === 'undeadaltar' && b.room ? now.maxHp : 7, b.kind); // the liches' room has been drawn anew since then, so they begin afresh
       assert.equal(of(fromSave(area, { ...fresh, pos, fallen: [{ kind: b.kind, home, at: 1200 }] })).length, 0, b.kind);
     }
   }

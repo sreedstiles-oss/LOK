@@ -6,7 +6,7 @@
 
 import { regear, reglass, rehammer, renew } from './regear.js';
 import { CLASSES } from './rules/classes.js';
-import { FIRST_LEVEL, MAX_LEVEL, refresh, steepen, xpFor } from './rules/hero.js';
+import { FIRST_LEVEL, LADDER, MAX_LEVEL, refresh, steepen, xpFor } from './rules/hero.js';
 import { BASES, POTIONS, enrich, mendRing } from './rules/items.js';
 import { CREATURES, join } from './rules/allies.js';
 import { moved } from './rules/lands/index.js';
@@ -46,9 +46,8 @@ const ROOMS = [{ layout: 8, box: ['undeadaltar', 18, 24, 34, 34], wake: ['undead
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
 // bosses' things had a power of their own, and before 6 all returning hammers were alike.
 const GEAR = 8;
-// Saves without it are from before levels 10 and up took more experience. Reed asked for
-// one hero, by this id, to have their level counted again from all their experience.
-export const LADDER = 2;
+// Saves without a ladder are from before levels 10 and up took more experience. Reed asked then
+// for one hero, by this id, to have their level counted again from all their experience.
 const RECOUNTED = 'my5afu94izbdljdu';
 
 const pack = (bytes) => {
@@ -248,7 +247,7 @@ export function fromSave(area, saved) {
     if ((save.gear ?? 0) < 8) reglass(i);
     if ((save.gear ?? 0) < 5) renew(i);
   }
-  if (save.ladder !== LADDER) steepen(hero, hero.id === RECOUNTED);
+  if (save.ladder !== LADDER) steepen(hero, save.ladder ?? 1, hero.id === RECOUNTED);
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);

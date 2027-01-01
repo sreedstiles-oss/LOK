@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { cure, envenom, legs, slowHero } from '../game/rules/combat.js';
-import { createHero, gainXp, refresh, rollStats, shortXp, steepen, totalXp, xpFor } from '../game/rules/hero.js';
+import { createHero, doubled, gainXp, refresh, rollStats, shortXp, steepen, totalXp, xpFor } from '../game/rules/hero.js';
 import { MONSTERS, OAKVAEL } from '../game/rules/monsters.js';
 import { BOSSES, SPAWNS, landAt } from '../game/rules/places.js';
 import { createGame, spawn, update } from '../game/rules/sim.js';
@@ -72,49 +72,69 @@ test('all who live in Oakvael but its bosses hit harder, and nobody else', () =>
   assert.ok(Math.abs(MONSTERS.caverntroll.dmg - 1.1 * 1.15) < 1e-9);
 });
 
-test('levels from 10 on take a tenth more', () => {
+test('levels take more from 10 on: 19% more each up to 18, and that much after', () => {
+  const over = (l) => xpFor(l) / doubled(l);
   assert.equal(xpFor(9), 1600 * 2 ** 6);
-  for (let l = 10; l <= 40; l++) assert.ok(Math.abs(xpFor(l) / (1600 * 2 ** (l - 3)) - 1.1) < 1e-6);
+  for (let l = 10; l <= 18; l++) assert.ok(Math.abs(over(l) - 1.1 * 1.19 ** (l - 9)) < 1e-5);
+  for (let l = 19; l <= 40; l++) assert.ok(Math.abs(over(l) - over(18)) < 1e-5);
+});
+
+// What Reed's hunter had earned: level 14 on the way into Leng, and on the way into Oakvael
+// 279,343,005, which was level 20. They asked for 13 and 18.
+test('the play that led to 14 and 20 leads to 13 and 18', () => {
+  const levelFor = (all) => { let l = 3; while (totalXp({ level: l + 1, xp: 0 }) <= all) l++; return l; };
+  assert.equal(levelFor(1600 * (1 + 127) + 1.1 * 1600 * (2 ** 11 - 2 ** 7)), 13);
+  assert.equal(levelFor(279343005), 18);
 });
 
 const at = (level, share, cls = 'martial') => {
   const hero = createHero({ name: 'Ma', cls, stats: rollStats(cls, () => 0.5) });
   while (hero.level < level) gainXp(hero, xpFor(hero.level));
-  hero.xp = Math.round(1600 * 2 ** (level - 3) * share);
+  hero.xp = Math.round(doubled(level) * share);
   return hero;
 };
 
-test('older heroes keep level and progress; one counted again keeps all their experience', () => {
-  const kept = at(20, 0.4);
-  steepen(kept, false);
-  assert.equal(kept.level, 20);
-  assert.ok(Math.abs(kept.xp / xpFor(20) - 0.4) < 1e-6);
-  for (const [level, share, then] of [[20, 0.47, 20], [20, 0.05, 19], [21, 0.05, 20], [9, 0.5, 9], [10, 0.2, 10]]) {
-    const hero = at(level, share), all = 1600 * 2 ** (level - 3) + hero.xp;
-    steepen(hero, true);
+test('older heroes keep level and progress, whichever table they come from', () => {
+  for (const [from, by] of [[1, 1], [2, 1.1]]) for (const level of [10, 14, 20, 39]) {
+    const kept = at(level, 0.4 * by);
+    const { stats } = structuredClone(kept);
+    steepen(kept, from, false);
+    assert.equal(kept.level, level);
+    assert.deepEqual(kept.stats, stats);
+    assert.ok(Math.abs(kept.xp / xpFor(level) - 0.4) < 1e-5);
+  }
+  const low = at(9, 0.5);
+  steepen(low, 2, false);
+  assert.equal(low.xp, doubled(9) / 2);
+});
+
+test('the one counted again gets the level their experience gave on the second table', () => {
+  for (const [level, share, then, left] of [[20, 0.47, 20, 0.336], [20, 0.05, 19, 0.91], [21, 0.05, 20, 0.91], [9, 0.5, 9, 0.5]]) {
+    const hero = at(level, share);
+    steepen(hero, 1, true);
     assert.equal(hero.level, then);
-    assert.equal(totalXp(hero), all);
     assert.deepEqual(hero.stats, at(then, 0).stats);
-    assert.ok(hero.xp >= 0 && hero.xp < xpFor(hero.level));
+    assert.ok(Math.abs(hero.xp / xpFor(then) - left) < 0.01, String(hero.xp / xpFor(then)));
   }
 });
 
-test('an older save is counted again once only', real, () => {
+test('an older save is changed once only', real, () => {
   const area = load();
-  const save = (id, share) => {
+  const save = (id, share, ladder) => {
     const hero = Object.assign(at(20, share), { id });
     refresh(hero);
-    const { ladder: _, ...old } = JSON.parse(JSON.stringify(toSave(createGame(createWorld(area), hero, { populate: false }))));
-    return old;
+    return { ...JSON.parse(JSON.stringify(toSave(createGame(createWorld(area), hero, { populate: false })))), ladder };
   };
   const ma = fromSave(area, save('my5afu94izbdljdu', 0.05));
   assert.equal(ma.hero.level, 19);
   assert.ok(ma.hero.maxHp < 1000 && ma.hero.hp <= ma.hero.maxHp);
-  const again = fromSave(area, JSON.parse(JSON.stringify(toSave(ma))));
-  assert.deepEqual([again.hero.level, again.hero.xp], [ma.hero.level, ma.hero.xp]);
-  const other = fromSave(area, save('someone', 0.05));
-  assert.equal(other.hero.level, 20);
-  assert.ok(Math.abs(other.hero.xp / xpFor(20) - 0.05) < 1e-6);
+  for (const [id, ladder, share] of [['someone', undefined, 0.05], ['someone', 2, 0.055], ['my5afu94izbdljdu', 2, 0.055]]) {
+    const now = fromSave(area, save(id, share, ladder));
+    assert.equal(now.hero.level, 20);
+    assert.ok(Math.abs(now.hero.xp / xpFor(20) - 0.05) < 1e-5);
+    const again = fromSave(area, JSON.parse(JSON.stringify(toSave(now))));
+    assert.deepEqual([again.hero.level, again.hero.xp], [now.hero.level, now.hero.xp]);
+  }
 });
 
 test('the message log shortens experience', () => {

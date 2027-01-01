@@ -279,11 +279,20 @@ export const unequipIn = (hero, set, slot) => within(hero, set, () => unequip(he
 
 // From the original: 1,600 at level 3, and twice as much for each level after.
 // `hero.xp` counts from the start of the level, so a level takes what it began with.
-// Reed, 2026-12-29: from level 10 on each takes a tenth more. What a kill can give
-// at most still goes by the plain doubling, or the tenth would undo itself.
-const STEEP = { from: 10, by: 1.1 };
+// Reed, 2026-12-29: from level 10 on each takes a tenth more. And on 2027-01-01:
+// reach Leng at about 13 and Oakvael at 18, not 14 and 20. So each level from 10 to 18
+// takes 19% more again than the one before it would, and those after stay that far up.
+// What a kill can give at most still goes by the plain doubling, or this would undo itself.
+const STEEP = { from: 10, by: 1.1, grow: 1.19, until: 18 };
 export const doubled = (level) => 1600 * 2 ** (level - FIRST_LEVEL);
-export const xpFor = (level) => (level < STEEP.from ? doubled(level) : Math.round(doubled(level) * STEEP.by));
+const needs = (level, ladder) => {
+  if (level < STEEP.from || ladder < 2) return doubled(level);
+  const grown = ladder < 3 ? 1 : STEEP.grow ** (Math.min(level, STEEP.until) - STEEP.from + 1);
+  return Math.round(doubled(level) * STEEP.by * grown);
+};
+// Which table of levels a save was made with. 1 is the plain doubling, 2 had the tenth.
+export const LADDER = 3;
+export const xpFor = (level) => needs(level, LADDER);
 
 // Experience as the message log writes it: 950, 12.3k, 2.0M. Billions and trillions come past level 25.
 export function shortXp(n) {
@@ -303,16 +312,19 @@ export function totalXp({ level, xp }) {
   return total;
 }
 
-// Heroes from before that. They keep their level and how far they were through it.
-// The one Reed asked for is given the level that all their experience comes to now.
-export function steepen(hero, recount) {
+// Heroes from an older table. They keep their level and how far they were through it.
+// The one Reed asked for in 2026 was first given the level that all their experience came to on table 2.
+export function steepen(hero, from, recount) {
   if (hero.level < STEEP.from) return;
-  if (!recount) { hero.xp = Math.round((hero.xp * xpFor(hero.level)) / doubled(hero.level)); return; }
-  const { level } = hero, main = classOf(hero).main;
-  let left = doubled(level) + hero.xp - doubled(FIRST_LEVEL), now = FIRST_LEVEL;
-  while (now < MAX_LEVEL && left >= xpFor(now)) left -= xpFor(now++);
-  hero.stats[main] += Math.floor(now / 3) - Math.floor(level / 3);
-  Object.assign(hero, { level: now, xp: left });
+  if (recount && from < 2) {
+    const { level } = hero, main = classOf(hero).main;
+    let left = doubled(level) + hero.xp - doubled(FIRST_LEVEL), now = FIRST_LEVEL;
+    while (now < MAX_LEVEL && left >= needs(now, 2)) left -= needs(now++, 2);
+    hero.stats[main] += Math.floor(now / 3) - Math.floor(level / 3);
+    Object.assign(hero, { level: now, xp: left });
+    from = 2;
+  }
+  hero.xp = Math.round(hero.xp * (xpFor(hero.level) / needs(hero.level, from)));
 }
 
 // Returns how many levels were gained.

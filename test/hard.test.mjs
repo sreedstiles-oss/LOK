@@ -5,7 +5,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { FIGHTS, begin, fightOf } from '../game/rules/bosses.js';
 import { hurt, kindOf } from '../game/rules/combat.js';
-import { dire, hardKind, hardLevel, lordOf, lordsOf } from '../game/rules/hard.js';
+import { barred, dire, floorOf, hardKind, hardLevel, lordOf, lordsOf } from '../game/rules/hard.js';
 import { addToBag, createHero, gainXp, refresh, rollStats, xpFor } from '../game/rules/hero.js';
 import { BASES, info, itemName, make, makeRing, mods } from '../game/rules/items.js';
 import { TEMPER, spoils, temper } from '../game/rules/loot.js';
@@ -43,6 +43,18 @@ test('it opens in a land once its last lord has fallen, and changes only that la
   assert.equal(lord(game, 'dragon').hard, 28);
   assert.equal(setHard(game, 'kesmai', false), null);
   assert.ok(game.monsters.every((m) => !m.hard && kindOf(m) === MONSTERS[m.kind]));
+});
+
+test('a land opens at its level, or once the act before it is beaten', real, () => {
+  const game = setup({ level: 20, slain: [] });
+  for (const [land, before] of [['underkingdom', 'axe'], ['ouradh', 'rift']]) {
+    assert.ok(game.hero.level < floorOf[land]);
+    assert.equal(barred(game, land), true);
+    game.slain.add(lordOf(before));
+    assert.equal(barred(game, land), false);
+  }
+  game.slain.add(lordOf('ouradh'));
+  assert.equal(barred(game, 'trial'), true); // the last one keeps its level
 });
 
 test('it can’t be switched in the wild of the same land', real, () => {

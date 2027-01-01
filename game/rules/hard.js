@@ -29,12 +29,15 @@ const weakest = (land) => Math.min(...living(land).map((kind) => MONSTERS[kind].
 
 // The level a hero needs before a ring takes them to a land: that of its weakest
 // creatures. Reed's. Nobody is turned out of a land they are in already, and
-// recall and a carrier home never leave it.
+// recall and a carrier home never leave it. Since levels from 10 on got slower
+// (STEEP in hero.js) the play that used to reach a floor can end a level or two short
+// of it, so whoever has beaten the act before is let in at any level.
 export const floorOf = Object.fromEntries(Object.keys(BOUNTIES).map((land) => [land, land === 'kesmai' ? 1
   : BOUNTIES[land].floor ?? weakest(land)]));
 // The Final Test has a door besides: the lord of the act before it has to be dead.
 export const sealed = (game, land) => (land === 'trial' && !beaten(game, landBefore(land)) ? landBefore(land) : null);
-export const barred = (game, land) => land !== landAt(game.me.to.x, game.me.to.y) && (game.hero.level < floorOf[land] || !!sealed(game, land));
+export const earned = (game, land) => land !== 'trial' && landBefore(land) && beaten(game, landBefore(land));
+export const barred = (game, land) => land !== landAt(game.me.to.x, game.me.to.y) && ((game.hero.level < floorOf[land] && !earned(game, land)) || !!sealed(game, land));
 // Half way from there to the lord it ends with.
 export const middleOf = (land) => Math.round((weakest(land) + MONSTERS[lordOf(land)].level) / 2);
 
