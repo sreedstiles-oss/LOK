@@ -291,7 +291,8 @@ const needs = (level, ladder) => {
   return Math.round(doubled(level) * STEEP.by * grown);
 };
 // Which table of levels a save was made with. 1 is the plain doubling, 2 had the tenth.
-export const LADDER = 3;
+// 4 is the same as 3, and came when one more hero was counted again.
+export const LADDER = 4;
 export const xpFor = (level) => needs(level, LADDER);
 
 // Experience as the message log writes it: 950, 12.3k, 2.0M. Billions and trillions come past level 25.
@@ -312,16 +313,34 @@ export function totalXp({ level, xp }) {
   return total;
 }
 
-// Heroes from an older table. They keep their level and how far they were through it.
-// The one Reed asked for in 2026 was first given the level that all their experience came to on table 2.
-export function steepen(hero, from, recount) {
+// Gives a hero the level that this much experience, counted from the first level, comes to.
+function recount(hero, left, ladder) {
+  const { level } = hero, main = classOf(hero).main;
+  let now = FIRST_LEVEL;
+  while (now < MAX_LEVEL && left >= needs(now, ladder)) left -= needs(now++, ladder);
+  hero.stats[main] += Math.floor(now / 3) - Math.floor(level / 3);
+  Object.assign(hero, { level: now, xp: left });
+}
+const earnedOn = ({ level, xp }, ladder) => {
+  for (let l = FIRST_LEVEL; l < level; l++) xp += needs(l, ladder);
+  return xp;
+};
+
+// Heroes from an older table. They keep their level and how far they were through it,
+// but for two whom Reed asked to have counted again from all their experience.
+// Ma, in 2026, on table 2. Huntz, on 2027-01-01, on table 3: `was` is how they stood when
+// that came, and the xp it turned into, so that whatever they earned on it since counts as well.
+const MA = 'my5afu94izbdljdu', HUNTZ = 'mybyhl3fmxpd16u9';
+const was = { level: 20, xp: 48676765, became: 232940155 };
+export function steepen(hero, from) {
   if (hero.level < STEEP.from) return;
-  if (recount && from < 2) {
-    const { level } = hero, main = classOf(hero).main;
-    let left = doubled(level) + hero.xp - doubled(FIRST_LEVEL), now = FIRST_LEVEL;
-    while (now < MAX_LEVEL && left >= needs(now, 2)) left -= needs(now++, 2);
-    hero.stats[main] += Math.floor(now / 3) - Math.floor(level / 3);
-    Object.assign(hero, { level: now, xp: left });
+  if (hero.id === HUNTZ && from < 4) {
+    const earned = from < 3 ? earnedOn(hero, from)
+      : earnedOn(was, 2) + Math.max(0, earnedOn(hero, 3) - earnedOn({ ...was, xp: was.became }, 3));
+    return recount(hero, earned, LADDER);
+  }
+  if (hero.id === MA && from < 2) {
+    recount(hero, earnedOn(hero, 1), 2);
     from = 2;
   }
   hero.xp = Math.round(hero.xp * (xpFor(hero.level) / needs(hero.level, from)));

@@ -46,8 +46,7 @@ const ROOMS = [{ layout: 8, box: ['undeadaltar', 18, 24, 34, 34], wake: ['undead
 // before 3 hold rings of one power that gave nothing else. Before 5 fewer of the
 // bosses' things had a power of their own, and before 6 all returning hammers were alike.
 const GEAR = 8;
-// Saves without a ladder are from before levels 10 and up took more experience. Reed asked then
-// for one hero, by this id, to have their level counted again from all their experience.
+// Ma's id. Their level was once counted again, see `steepen` in hero.js, which `ladder` in a save is for.
 const RECOUNTED = 'my5afu94izbdljdu';
 
 const pack = (bytes) => {
@@ -247,7 +246,7 @@ export function fromSave(area, saved) {
     if ((save.gear ?? 0) < 8) reglass(i);
     if ((save.gear ?? 0) < 5) renew(i);
   }
-  if (save.ladder !== LADDER) steepen(hero, save.ladder ?? 1, hero.id === RECOUNTED);
+  if (save.ladder !== LADDER) steepen(hero, save.ladder ?? 1);
   // The cap was once lower, and what was earned at it went on adding up. That is worth one level, not several.
   if (hero.level < MAX_LEVEL) hero.xp = Math.min(hero.xp, xpFor(hero.level) - 1);
   refresh(hero);
