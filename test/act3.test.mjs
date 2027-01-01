@@ -98,24 +98,42 @@ test('older heroes keep level and progress, whichever table they come from', () 
   for (const [from, by] of [[1, 1], [2, 1.1]]) for (const level of [10, 14, 20, 39]) {
     const kept = at(level, 0.4 * by);
     const { stats } = structuredClone(kept);
-    steepen(kept, from, false);
+    steepen(kept, from);
     assert.equal(kept.level, level);
     assert.deepEqual(kept.stats, stats);
     assert.ok(Math.abs(kept.xp / xpFor(level) - 0.4) < 1e-5);
   }
   const low = at(9, 0.5);
-  steepen(low, 2, false);
+  steepen(low, 2);
   assert.equal(low.xp, doubled(9) / 2);
 });
 
 test('the one counted again gets the level their experience gave on the second table', () => {
   for (const [level, share, then, left] of [[20, 0.47, 20, 0.336], [20, 0.05, 19, 0.91], [21, 0.05, 20, 0.91], [9, 0.5, 9, 0.5]]) {
-    const hero = at(level, share);
-    steepen(hero, 1, true);
+    const hero = Object.assign(at(level, share), { id: 'my5afu94izbdljdu' });
+    steepen(hero, 1);
     assert.equal(hero.level, then);
     assert.deepEqual(hero.stats, at(then, 0).stats);
     assert.ok(Math.abs(hero.xp / xpFor(then) - left) < 0.01, String(hero.xp / xpFor(then)));
   }
+});
+
+test('Huntz gets the level of all they earned, with what came after the third table', () => {
+  const count = (from, level, xp) => {
+    const hero = Object.assign(at(level, 0, 'hunter'), { id: 'mybyhl3fmxpd16u9', xp });
+    steepen(hero, from);
+    assert.deepEqual(hero.stats, at(hero.level, 0, 'hunter').stats);
+    return hero;
+  };
+  const before = count(2, 20, 48676765), after = count(3, 20, 232940155);
+  assert.equal(before.level, 18);
+  assert.equal(totalXp(before), 279343005);
+  assert.deepEqual(after, { ...before });
+  assert.equal(totalXp(count(3, 20, 232940155 + 5e6)), 279343005 + 5e6);
+  assert.equal(totalXp(count(3, 21, 1000)), 279343005 + xpFor(20) - 232940155 + 1000);
+  assert.equal(totalXp(count(3, 20, 1000)), 279343005); // a death since then costs nothing more
+  const done = count(4, 20, 1000);
+  assert.deepEqual([done.level, done.xp], [20, 1000]);
 });
 
 test('an older save is changed once only', real, () => {
