@@ -260,7 +260,7 @@ export default {
         { box: [39, 12, 43, 29], packs: 2, kinds: [['ninja', 1, 2, 2]] },
         { box: [45, 23, 53, 29], packs: 1, kinds: [['ninja', 1, 3, 3]] },
       ],
-      bosses: [{ kind: 'shidosha', at: [50, 16], guards: ['ninja', 2] }],
+      bosses: [{ kind: 'shidosha', at: [50, 16], room: [45, 12, 53, 21], guards: ['ninja', 2] }],
     },
     amber: {
       name: 'Under the rift', dark: true, plan: amber, safe: [[5, 4, 17, 13]],

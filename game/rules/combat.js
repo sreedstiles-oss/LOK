@@ -292,7 +292,7 @@ export function hurt(game, m, damage, tone = 'hit') {
   if (isStone(m)) { float(game, m, 'stone', 'miss'); return; }
   if (kindOf(m).boss) {
     damage = toll(game, m, damage, tone);
-    if (!damage) { float(game, m, 'glass', 'miss'); return; }
+    if (!damage) { float(game, m, m.mirror > 0 ? 'glass' : 'brushed aside', 'miss'); return; }
   }
   if (m.guarded) damage *= kindOf(m).calls.guarded;
   if (m.seenBy > game.time) damage *= 1 + GAZE.more;
